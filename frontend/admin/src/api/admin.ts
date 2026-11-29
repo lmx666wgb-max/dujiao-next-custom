@@ -389,7 +389,9 @@ export const adminAPI = {
 
   getProducts: (params?: Record<string, unknown>) => api.get('/admin/products', { params }),
   getProduct: (id: number) => api.get(`/admin/products/${id}`),
+  generateProductSlug: () => api.get('/admin/products/slug/generate'),
   createProduct: (data: Partial<AdminProduct>) => api.post('/admin/products', data),
+  duplicateProduct: (id: number) => api.post(`/admin/products/${id}/duplicate`),
   updateProduct: (id: number, data: Partial<AdminProduct>) => api.put(`/admin/products/${id}`, data),
   patchProduct: (id: number, data: { is_active?: boolean; sort_order?: number; category_id?: number }) => api.patch(`/admin/products/${id}`, data),
   updateProductWholesalePrices: (id: number, data: { wholesale_prices: AdminWholesalePrice[] }) =>

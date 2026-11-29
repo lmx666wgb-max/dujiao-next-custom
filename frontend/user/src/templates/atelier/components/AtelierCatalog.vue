@@ -2,18 +2,10 @@
   <div>
     <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
       <!-- 顶部命令搜索中枢（彻底取消左侧边栏，无虚构数据，全部绑定真实站点配置与分类/搜索接口） -->
-      <section class="mx-auto max-w-[780px] text-center" :class="compactHero ? 'pb-7 pt-2' : 'pb-9 pt-4 md:pt-8'">
-        <div
-          v-if="!compactHero"
-          class="inline-flex items-center gap-2 rounded-full border bg-card/90 px-3 py-1 text-xs font-medium text-muted-foreground shadow-xs"
-        >
-          <span class="prism-pulse" aria-hidden="true"></span>
-          <span>{{ t('atelier.trustAuto') }}</span>
-        </div>
-
+      <section class="mx-auto max-w-[780px] text-center" :class="compactHero ? 'pb-5 pt-2 sm:pb-7' : 'pb-9 pt-4 md:pt-8'">
         <h1
-          class="font-bold tracking-[-0.035em] text-foreground"
-          :class="compactHero ? 'text-2xl sm:text-3xl' : 'mt-4 text-3xl leading-[1.15] sm:text-4xl md:text-[42px]'"
+          v-if="compactHero"
+          class="font-bold tracking-[-0.035em] text-foreground text-2xl sm:text-3xl"
         >
           {{ heroHeadline }}
         </h1>
@@ -23,7 +15,7 @@
         </p>
 
         <!-- 命令面板风格大搜索输入框 -->
-        <div class="prism-search-hub mx-auto mt-6 flex max-w-[640px] items-center gap-2.5 rounded-[16px] px-3.5 py-1.5">
+        <div class="prism-search-hub mx-auto mt-4 flex max-w-[640px] items-center gap-2.5 rounded-[16px] px-3.5 py-1.5 sm:mt-6">
           <Search class="h-[17px] w-[17px] shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
             ref="searchInputRef"
@@ -128,7 +120,7 @@
       <slot name="showcase" />
 
       <!-- 实时商品货架顶栏：分类标题 + 接口总数 + 精密卡片/规格横表视图切换 -->
-      <div ref="shelfRef" class="mb-4 mt-8 flex flex-wrap items-center justify-between gap-3">
+      <div ref="shelfRef" class="mb-4 mt-5 flex flex-wrap items-center justify-between gap-3 sm:mt-8">
         <div class="flex min-w-0 items-baseline gap-2.5">
           <h2 class="truncate text-lg font-bold tracking-[-0.02em] text-foreground">
             {{ selectedName || t('atelier.catalogHeading') }}

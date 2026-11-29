@@ -56,28 +56,43 @@
 
         <!-- 右：快捷检索触发器 + 游客查单 + 主题/语言 + 购物车 + 账户入口 -->
         <div class="flex shrink-0 items-center gap-1.5">
-          <!-- ⌘K 快捷检索按钮（桌面） -->
-          <button
-            type="button"
-            class="hidden h-8 items-center gap-2 rounded-full border bg-secondary/80 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground md:inline-flex"
-            :aria-label="t('atelier.quickSearch')"
-            @click="triggerQuickSearch"
-          >
-            <Search class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span class="hidden xl:inline">{{ t('atelier.quickSearch') }}</span>
-            <kbd class="rounded border bg-card px-1.5 py-0.5 font-mono text-[10px] leading-none text-foreground/80">
-              {{ shortcutLabel }}
-            </kbd>
-          </button>
-
           <RouterLink
-            v-if="!userAuthStore.isAuthenticated"
+            v-if="!userAuthStore.isAuthenticated && !topActionsVisible"
             to="/guest/orders"
             class="hidden h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:inline-flex"
           >
             <ClipboardList class="h-3.5 w-3.5 shrink-0" />
             <span>{{ t('navbar.guestOrders') }}</span>
           </RouterLink>
+
+          <!-- 顶栏快捷按钮（后台可配，按「显示设备」范围决定是否展示） -->
+          <template v-if="topActionsVisible">
+            <template v-for="item in topActionItems" :key="item.key">
+            <RouterLink
+              v-if="item.type === 'route' && !isTopActionHidden(item.path)"
+              :to="item.path"
+              :target="item.target"
+              class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-semibold transition-colors sm:text-[12.5px]"
+              :class="isPrimaryAction(item.path)
+                ? 'bg-primary text-primary-foreground shadow-xs hover:opacity-90'
+                : 'border bg-secondary/70 text-foreground hover:border-primary/40'"
+            >
+              {{ item.label }}
+            </RouterLink>
+            <a
+              v-else-if="item.type === 'link'"
+              :href="item.path"
+              :target="item.target"
+              rel="noopener noreferrer"
+              class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-semibold transition-colors sm:text-[12.5px]"
+              :class="isPrimaryAction(item.path)
+                ? 'bg-primary text-primary-foreground shadow-xs hover:opacity-90'
+                : 'border bg-secondary/70 text-foreground hover:border-primary/40'"
+            >
+              {{ item.label }}
+            </a>
+            </template>
+          </template>
 
           <button
             type="button"
@@ -158,7 +173,7 @@
             </button>
           </template>
           <RouterLink
-            v-else
+            v-else-if="!topActionsVisible"
             to="/auth/login"
             class="hidden h-8 items-center justify-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 lg:inline-flex"
           >
@@ -219,15 +234,6 @@
           </div>
 
           <div class="space-y-1">
-            <button
-              type="button"
-              class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              @click="showMobileMenu = false; triggerQuickSearch()"
-            >
-              <Search class="h-4 w-4 shrink-0 opacity-75" />
-              <span>{{ t('atelier.quickSearch') }}</span>
-            </button>
-
             <template v-for="item in secondaryNavItems" :key="item.key">
               <RouterLink
                 v-if="item.type === 'route'"
@@ -451,7 +457,6 @@ import {
   Menu,
   MessageCircle,
   Moon,
-  Search,
   Send,
   ShoppingCart,
   Sun,
@@ -476,7 +481,7 @@ const appStore = useAppStore()
 const cartStore = useCartStore()
 const userAuthStore = useUserAuthStore()
 const { theme, toggleTheme } = useTheme()
-const { isListMode, primaryNavItems, secondaryNavItems } = useNavConfig()
+const { isListMode, primaryNavItems, secondaryNavItems, topActionItems, topActionDisplayMode } = useNavConfig()
 const {
   currentYear,
   brandSiteName,
@@ -493,8 +498,20 @@ const showMobileMenu = ref(false)
 const langOpen = ref(false)
 const cartBounce = ref(false)
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
-const shortcutLabel = isMac ? '⌘K' : 'Ctrl K'
+const mobileMediaQuery = typeof window !== 'undefined' ? window.matchMedia('(max-width: 1023px)') : null
+const isMobileViewport = ref(mobileMediaQuery ? mobileMediaQuery.matches : true)
+
+/** 快捷按钮显示范围：默认仅手机端；桌面端继续用原导航，避免重复入口 */
+const topActionsVisible = computed(() => {
+  if (topActionItems.value.length === 0) return false
+  const mode = topActionDisplayMode.value
+  if (mode === 'all') return true
+  return mode === 'mobile' ? isMobileViewport.value : !isMobileViewport.value
+})
+
+const onMobileViewportChange = (event: MediaQueryListEvent) => {
+  isMobileViewport.value = event.matches
+}
 
 const languages = [
   { code: 'zh-CN', name: '简体中文' },
@@ -513,6 +530,12 @@ const changeLanguage = (code: string) => {
 }
 
 const cartCount = computed(() => cartStore.totalItems)
+
+/** 登录类入口用实心主按钮，其余快捷按钮用描边胶囊 */
+const isPrimaryAction = (path: string) => /\/auth\/login/.test(path)
+
+/** 已登录后隐藏登录快捷按钮 */
+const isTopActionHidden = (path: string) => userAuthStore.isAuthenticated && path === '/auth/login'
 
 const isEditableElement = (target: EventTarget | null): boolean => {
   if (!(target instanceof HTMLElement)) return false
@@ -557,11 +580,13 @@ onMounted(() => {
   // Teleport 到 body 的浮层（弹窗/Toast/Select）依靠 body.atelier-tokens 继承 Prism 令牌
   document.body.classList.add('atelier-tokens')
   window.addEventListener('keydown', onGlobalKeydown)
+  mobileMediaQuery?.addEventListener('change', onMobileViewportChange)
 })
 
 onUnmounted(() => {
   document.body.classList.remove('atelier-tokens')
   window.removeEventListener('keydown', onGlobalKeydown)
+  mobileMediaQuery?.removeEventListener('change', onMobileViewportChange)
 })
 </script>
 

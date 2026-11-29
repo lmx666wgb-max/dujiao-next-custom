@@ -2,6 +2,7 @@ package productwrite
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/dujiao-next/internal/constants"
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
@@ -20,7 +21,16 @@ func (s *WriteService) Create(input CreateProductInput) (*productdomain.Product,
 		return nil, err
 	}
 
-	count, err := s.products.CountBySlug(input.Slug, nil)
+	slug := strings.TrimSpace(input.Slug)
+	if slug == "" {
+		var err error
+		slug, err = s.GenerateUniqueSlug()
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	count, err := s.products.CountBySlug(slug, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +112,7 @@ func (s *WriteService) Create(input CreateProductInput) (*productdomain.Product,
 
 	product := productdomain.Product{
 		CategoryID:           input.CategoryID,
-		Slug:                 input.Slug,
+		Slug:                 slug,
 		SeoMetaJSON:          jsonmap.JSON(input.SeoMetaJSON),
 		TitleJSON:            jsonmap.JSON(input.TitleJSON),
 		DescriptionJSON:      jsonmap.JSON(input.DescriptionJSON),

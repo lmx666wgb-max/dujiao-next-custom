@@ -6,6 +6,7 @@ import "errors"
 var (
 	ErrNotFound                     = errors.New("not found")
 	ErrSlugExists                   = errors.New("slug exists")
+	ErrSlugGenerationFailed         = errors.New("slug generation failed")
 	ErrProductCategoryInvalid       = errors.New("product category invalid")
 	ErrProductPriceInvalid          = errors.New("product price invalid")
 	ErrProductPurchaseInvalid       = errors.New("product purchase invalid")
@@ -19,4 +20,5 @@ var (
 	ErrProductHasStock              = errors.New("product has stock")
 	ErrProductHasOrderRecord        = errors.New("product has order record")
 	ErrResellerProductNotListed     = errors.New("reseller product not listed")
+	ErrProductDuplicateUnsupported  = errors.New("product duplicate unsupported")
 )

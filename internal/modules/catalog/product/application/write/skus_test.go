@@ -318,6 +318,10 @@ func (r *formProductRepo) GetByID(string) (*productdomain.Product, error) {
 	p := r.product
 	return &p, nil
 }
+func (r *formProductRepo) GetAdminByID(string) (*productdomain.Product, error) {
+	p := r.product
+	return &p, nil
+}
 func (r *formProductRepo) Create(p *productdomain.Product) error            { r.product = *p; return nil }
 func (r *formProductRepo) Update(p *productdomain.Product) error            { r.product = *p; return nil }
 func (r *formProductRepo) CountBySlug(string, *string) (int64, error)       { return 0, nil }

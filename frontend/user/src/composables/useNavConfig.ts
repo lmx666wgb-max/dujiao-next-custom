@@ -43,6 +43,25 @@ interface CustomNavItemRaw {
 interface NavConfigRaw {
     builtin?: Record<string, boolean>
     custom_items?: CustomNavItemRaw[]
+    /** 顶栏快捷按钮（后台「站点设置 → 顶栏按钮」写入） */
+    top_actions?: TopActionRaw[]
+}
+
+interface TopActionRaw {
+    id?: number
+    title?: Record<string, string>
+    link_type?: string
+    url?: string
+    target?: string
+    sort_order?: number
+    enabled?: boolean
+}
+
+export type TopActionDisplayMode = 'mobile' | 'desktop' | 'all'
+
+interface TopActionConfigRaw {
+    items?: TopActionRaw[]
+    display_mode?: TopActionDisplayMode
 }
 
 const builtinNavDefs: Record<string, { path: string; label: string; icon: Component }> = {
@@ -123,6 +142,43 @@ export const useNavConfig = () => {
             .filter((item) => item.label && item.path)
     })
 
+    const topActionDisplayMode = computed<TopActionDisplayMode>(() => {
+        const rawConfig = (appStore.config as Record<string, unknown> | undefined)?.top_action_config as TopActionConfigRaw | undefined
+        const mode = String(rawConfig?.display_mode || 'mobile')
+        return mode === 'all' || mode === 'desktop' ? mode : 'mobile'
+    })
+
+    /** 顶栏快捷按钮（后台「站点设置 → 顶栏按钮」写入 top_action_config），未配置时给两个默认入口 */
+    const topActionItems = computed<NavItem[]>(() => {
+        const rawConfig = (appStore.config as Record<string, unknown> | undefined)?.top_action_config as TopActionConfigRaw | undefined
+        const items = rawConfig?.items
+        if (items === undefined) {
+            return [
+                { key: 'default-orders', path: '/guest/orders', label: t('navbar.guestOrders'), icon: Link2, type: 'route', target: '_self' },
+                { key: 'default-login', path: '/auth/login', label: t('navbar.login'), icon: Link2, type: 'route', target: '_self' },
+            ]
+        }
+        if (!Array.isArray(items)) return []
+        return items
+            .filter((item) => item.enabled !== false)
+            .slice()
+            .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+            .map((item, index) => {
+                const url = String(item.url || '').trim()
+                const external = item.link_type === 'external' || isExternalUrl(url)
+                return {
+                    key: `top-action-${item.id ?? index}`,
+                    path: external || url.startsWith('/') ? url : `/${url}`,
+                    label: String(item.title?.[locale.value] || item.title?.['zh-CN'] || '').trim(),
+                    icon: Link2,
+                    type: external ? ('link' as const) : ('route' as const),
+                    target: item.target === '_blank' ? '_blank' : '_self',
+                }
+            })
+            .filter((item) => item.label && item.path)
+            .slice(0, 3)
+    })
+
     /** 首页 + 商品 + 内置 + 自定义，供顶栏主导航使用 */
     const primaryNavItems = computed<NavItem[]>(() => {
         const items: NavItem[] = [
@@ -146,6 +202,8 @@ export const useNavConfig = () => {
         aboutEnabled,
         builtinNavItems,
         customNavItems,
+        topActionItems,
+        topActionDisplayMode,
         primaryNavItems,
         secondaryNavItems,
     }

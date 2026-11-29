@@ -31,7 +31,12 @@ func (s *WriteService) Update(id string, input CreateProductInput) (*productdoma
 		return nil, err
 	}
 
-	count, err := s.products.CountBySlug(input.Slug, &id)
+	slug := strings.TrimSpace(input.Slug)
+	if slug == "" {
+		slug = product.Slug
+	}
+
+	count, err := s.products.CountBySlug(slug, &id)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +45,7 @@ func (s *WriteService) Update(id string, input CreateProductInput) (*productdoma
 	}
 
 	product.CategoryID = input.CategoryID
-	product.Slug = input.Slug
+	product.Slug = slug
 	product.SeoMetaJSON = jsonmap.JSON(input.SeoMetaJSON)
 	product.TitleJSON = jsonmap.JSON(input.TitleJSON)
 	product.DescriptionJSON = jsonmap.JSON(input.DescriptionJSON)

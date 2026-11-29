@@ -34,6 +34,7 @@ const router = useRouter()
 
 const showModal = ref(false)
 const editingProductId = ref<number | null>(null)
+const duplicatingProductId = ref<number | null>(null)
 const editingSortId = ref<number | null>(null)
 const editingSortValue = ref('')
 const editingCategoryId = ref<number | null>(null)
@@ -415,6 +416,23 @@ const handleDelete = async (product: AdminProduct) => {
   } catch (err: any) {
     if (isNotifiedError(err)) return
     notifyError(t('admin.products.errors.deleteFailed', { message: err?.message || '' }))
+  }
+}
+
+const handleDuplicate = async (product: AdminProduct) => {
+  if (duplicatingProductId.value !== null) return
+  duplicatingProductId.value = product.id
+  try {
+    const res = await adminAPI.duplicateProduct(product.id)
+    const duplicated = res.data.data
+    notifySuccess(t('admin.products.actions.duplicateSuccess'))
+    await fetchProducts({ preserveRows: true })
+    if (duplicated?.id) openEditById(duplicated.id)
+  } catch (err: any) {
+    if (isNotifiedError(err)) return
+    notifyError(t('admin.products.errors.duplicateFailed', { message: err?.response?.data?.message || err?.message || '' }))
+  } finally {
+    duplicatingProductId.value = null
   }
 }
 
@@ -804,6 +822,16 @@ watch(
             </TableCell>
             <TableCell class="px-6 py-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  class="whitespace-nowrap"
+                  :disabled="Boolean(product.is_mapped) || duplicatingProductId !== null"
+                  :title="product.is_mapped ? t('admin.products.actions.duplicateUnsupported') : undefined"
+                  @click="handleDuplicate(product)"
+                >
+                  {{ duplicatingProductId === product.id ? t('admin.products.actions.duplicating') : t('admin.products.actions.duplicate') }}
+                </Button>
                 <Button size="sm" variant="outline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</Button>
                 <Button size="sm" variant="destructive" @click="handleDelete(product)">{{ t('admin.products.actions.delete') }}</Button>
               </div>

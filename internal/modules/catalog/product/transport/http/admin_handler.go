@@ -34,6 +34,8 @@ type ProductQueries interface {
 type ProductWriter interface {
 	Create(input productwrite.CreateProductInput) (*productdomain.Product, error)
 	Update(id string, input productwrite.CreateProductInput) (*productdomain.Product, error)
+	Duplicate(id string) (*productdomain.Product, error)
+	GenerateUniqueSlug() (string, error)
 }
 
 // ProductAdminCommands 是商品管理与删除用例。
@@ -217,7 +219,7 @@ type WholesalePriceRequest struct {
 // CreateProductRequest 创建商品请求
 type CreateProductRequest struct {
 	CategoryID          uint                     `json:"category_id" binding:"required"`
-	Slug                string                   `json:"slug" binding:"required"`
+	Slug                string                   `json:"slug"`
 	SeoMetaJSON         map[string]interface{}   `json:"seo_meta"`
 	TitleJSON           map[string]interface{}   `json:"title" binding:"required"`
 	DescriptionJSON     map[string]interface{}   `json:"description"`
@@ -433,6 +435,60 @@ func (h *AdminProductHandler) CreateProduct(c *gin.Context) {
 		return
 	}
 
+	response.Success(c, product)
+}
+
+// GenerateProductSlug 为后台新增/复制商品生成一个未占用的数字 slug。
+func (h *AdminProductHandler) GenerateProductSlug(c *gin.Context) {
+	slug, err := h.writer.GenerateUniqueSlug()
+	if err != nil {
+		if errors.Is(err, productcontract.ErrSlugGenerationFailed) {
+			ginutil.RespondError(c, response.CodeInternal, "error.slug_generation_failed", nil)
+			return
+		}
+		ginutil.RespondError(c, response.CodeInternal, "error.slug_generation_failed", err)
+		return
+	}
+	response.Success(c, gin.H{"slug": slug})
+}
+
+// DuplicateProduct 复制商品为新的下架草稿。
+func (h *AdminProductHandler) DuplicateProduct(c *gin.Context) {
+	id := strings.TrimSpace(c.Param("id"))
+	if id == "" {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		return
+	}
+
+	product, err := h.writer.Duplicate(id)
+	if err != nil {
+		if errors.Is(err, productcontract.ErrNotFound) {
+			ginutil.RespondError(c, response.CodeNotFound, "error.product_not_found", nil)
+			return
+		}
+		if errors.Is(err, productcontract.ErrProductDuplicateUnsupported) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.product_duplicate_unsupported", nil)
+			return
+		}
+		if errors.Is(err, productcontract.ErrProductCategoryInvalid) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.product_category_invalid", nil)
+			return
+		}
+		if errors.Is(err, productcontract.ErrProductPriceInvalid) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.product_price_invalid", nil)
+			return
+		}
+		if errors.Is(err, productcontract.ErrProductSKUInvalid) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+			return
+		}
+		if errors.Is(err, productcontract.ErrSlugGenerationFailed) {
+			ginutil.RespondError(c, response.CodeInternal, "error.slug_generation_failed", nil)
+			return
+		}
+		ginutil.RespondError(c, response.CodeInternal, "error.product_create_failed", err)
+		return
+	}
 	response.Success(c, product)
 }
 

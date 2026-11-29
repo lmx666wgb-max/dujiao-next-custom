@@ -13,6 +13,7 @@ import (
 // ProductRepository 是商品创建和更新所需的最小持久化端口。
 type ProductRepository interface {
 	GetByID(id string) (*productdomain.Product, error)
+	GetAdminByID(id string) (*productdomain.Product, error)
 	Create(item *productdomain.Product) error
 	Update(item *productdomain.Product) error
 	CountBySlug(slug string, excludeID *string) (int64, error)

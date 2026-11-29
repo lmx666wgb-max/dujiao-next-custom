@@ -28,7 +28,9 @@ func AllowedRoutes() []string {
 var businessRoutes = map[string]struct{}{
 	"GET /api/v1/admin/products":                        {},
 	"GET /api/v1/admin/products/:id":                    {},
+	"GET /api/v1/admin/products/slug/generate":          {},
 	"POST /api/v1/admin/products":                       {},
+	"POST /api/v1/admin/products/:id/duplicate":         {},
 	"PUT /api/v1/admin/products/:id":                    {},
 	"PATCH /api/v1/admin/products/:id":                  {},
 	"PATCH /api/v1/admin/products/:id/wholesale-prices": {},

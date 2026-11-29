@@ -37,6 +37,8 @@ const isEditing = ref(false)
 const originalManualStockTotal = ref<number | null>(null)
 const paymentChannels = ref<AdminPaymentChannel[]>([])
 const editingIsMapped = ref(false)
+const slugGenerating = ref(false)
+let slugRequestSeq = 0
 const initialCategoryID = ref<number | null>(null)
 const newTag = ref('')
 const currentLang = ref('zh-CN')
@@ -534,6 +536,27 @@ const isTextLikeField = (fieldType: string) => {
   return fieldType === 'text' || fieldType === 'textarea' || fieldType === 'phone' || fieldType === 'email'
 }
 
+const randomFiveDigitSlug = () => String(Math.floor(10000 + Math.random() * 90000))
+
+const fillAutoSlug = async () => {
+  const requestId = ++slugRequestSeq
+  const localCandidate = randomFiveDigitSlug()
+  slugGenerating.value = true
+  if (!form.slug) form.slug = localCandidate
+  try {
+    const res = await adminAPI.generateProductSlug()
+    const generated = String(res?.data?.data?.slug || '').trim()
+    if (requestId !== slugRequestSeq) return
+    if (generated && (!form.slug || form.slug === localCandidate)) {
+      form.slug = generated
+    }
+  } catch {
+    // 接口失败时保留本地候选；保存仍由后端兜底生成/查重。
+  } finally {
+    if (requestId === slugRequestSeq) slugGenerating.value = false
+  }
+}
+
 const resetForm = () => {
   initialCategoryID.value = null
   originalManualStockTotal.value = null
@@ -564,9 +587,12 @@ const resetForm = () => {
     sort_order: 0,
     manual_form_schema: { fields: [] },
   })
+  void fillAutoSlug()
 }
 
 const populateForm = (product: AdminProduct) => {
+  slugRequestSeq++
+  slugGenerating.value = false
   initialCategoryID.value = Number(product.category_id || 0) || null
   originalManualStockTotal.value = resolveManualStockMetrics(product).total
   let imagesList: string[] = []
@@ -803,8 +829,8 @@ watch(
 
           <div class="col-span-1">
             <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.slug') }}</label>
-            <Input v-model="form.slug" required :placeholder="t('admin.products.form.slugPlaceholder')" />
-            <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.slugTip') }}</p>
+            <Input v-model="form.slug" :placeholder="t('admin.products.form.slugPlaceholder')" />
+            <p class="mt-1 text-xs text-muted-foreground">{{ slugGenerating ? t('admin.products.form.slugGenerating') : t('admin.products.form.slugTip') }}</p>
           </div>
 
           <div class="col-span-1">
