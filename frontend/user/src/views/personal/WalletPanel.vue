@@ -3,10 +3,8 @@
     <WalletBalanceCard
       :alert="walletAlert"
       :balance-display="balanceDisplay"
-      :total-transactions="pagination.total"
-      :current-page="pagination.page"
-      :total-pages="pagination.total_page"
-      :loading="loading"
+      :total-recharged-display="totalRechargedDisplay"
+      :pending-recharge-display="pendingRechargeDisplay"
     />
 
     <WalletRechargeForm
@@ -44,6 +42,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { walletAPI } from '../../api'
 import { useAppStore } from '../../stores/app'
+import { useUserProfileStore } from '../../stores/userProfile'
 import type { PageAlert } from '../../utils/alerts'
 import { amountToCents, basisPointsToPercent, calculateFeeCents, centsToAmount, rateToBasisPoints } from '../../utils/money'
 import { formatCurrency } from '../../utils/currency'
@@ -55,10 +54,12 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
+const userProfileStore = useUserProfileStore()
 
 const loading = ref(true)
 const recharging = ref(false)
 const wallet = ref<any>(null)
+const rechargeStats = ref<Record<string, number> | null>(null)
 const transactions = ref<any[]>([])
 const pagination = ref({
   page: 1,
@@ -271,6 +272,15 @@ const selectedChannelFeeAmountDisplay = computed(() => {
   return formatMoney(centsToAmount(variableFeeCents + fixedFeeCents), selectedChannelCurrency.value)
 })
 const balanceDisplay = computed(() => formatMoney(wallet.value?.balance, String(appStore.config?.currency || 'CNY')))
+const totalRechargedDisplay = computed(() => {
+  const amount = userProfileStore.profile?.total_recharged
+  if (amount === null || amount === undefined || amount === '') return '—'
+  return formatMoney(String(amount), selectedChannelCurrency.value)
+})
+const pendingRechargeDisplay = computed(() => {
+  if (rechargeStats.value === null) return '—'
+  return String(rechargeStats.value.pending || 0)
+})
 
 const loadWallet = async () => {
   const response = await walletAPI.account()
@@ -290,6 +300,16 @@ const loadTransactions = async (page = 1) => {
     transactions.value = []
   } finally {
     loading.value = false
+  }
+}
+
+const loadRechargeStats = async () => {
+  try {
+    const response = await walletAPI.rechargeStats()
+    rechargeStats.value = response.data.data?.by_status || {}
+  } catch {
+    // 统计失败只影响“待处理充值”，余额与流水保持可用
+    rechargeStats.value = null
   }
 }
 
@@ -357,6 +377,7 @@ const refreshCurrentPage = async () => {
   await Promise.all([
     loadWallet(),
     loadTransactions(pagination.value.page),
+    loadRechargeStats(),
   ])
 }
 
@@ -380,6 +401,7 @@ const initialize = async () => {
     await Promise.all([
       loadWallet(),
       loadTransactions(),
+      loadRechargeStats(),
     ])
     redirectRechargeReturn()
   } catch (err: any) {

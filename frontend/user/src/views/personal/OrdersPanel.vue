@@ -17,20 +17,22 @@
       </template>
     </PanelHeading>
 
-    <!-- Tab 切换 -->
-    <div class="flex gap-1 rounded-full bg-secondary p-1">
+    <!-- Tab 切换：桌面端用内容宽度的紧凑分段控件，移动端保持全宽 -->
+    <div class="flex gap-1 rounded-[10px] bg-secondary p-1 md:inline-flex md:w-auto">
       <button
         type="button"
-        class="flex-1 rounded-full py-2 text-sm font-semibold text-center transition-colors"
-        :class="activeTab === 'product' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+        class="h-9 flex-1 rounded-[8px] px-5 text-[13px] font-semibold text-center transition-colors md:min-w-[152px] md:flex-none"
+        :class="activeTab === 'product' ? 'bg-primary/10 text-primary shadow-xs' : 'text-muted-foreground hover:text-foreground'"
+        :aria-pressed="activeTab === 'product'"
         @click="switchTab('product')"
       >
         {{ t('orders.tabs.product') }}
       </button>
       <button
         type="button"
-        class="flex-1 rounded-full py-2 text-sm font-semibold text-center transition-colors"
-        :class="activeTab === 'recharge' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+        class="h-9 flex-1 rounded-[8px] px-5 text-[13px] font-semibold text-center transition-colors md:min-w-[152px] md:flex-none"
+        :class="activeTab === 'recharge' ? 'bg-primary/10 text-primary shadow-xs' : 'text-muted-foreground hover:text-foreground'"
+        :aria-pressed="activeTab === 'recharge'"
         @click="switchTab('recharge')"
       >
         {{ t('orders.tabs.recharge') }}

@@ -14,7 +14,14 @@
       <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div class="md:col-span-2">
           <Label class="mb-2 block">{{ t('personalCenter.profile.emailLabel') }}</Label>
-          <Input :model-value="userProfileStore.profile?.email || ''" disabled class="h-11" />
+          <div class="relative">
+            <Lock class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input :model-value="userProfileStore.profile?.email || ''" disabled class="h-11 pl-9 pr-24" />
+            <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted-foreground">
+              {{ t('personalCenter.profile.emailLockedBadge') }}
+            </span>
+          </div>
+          <p class="mt-2 text-xs leading-relaxed text-muted-foreground">{{ t('personalCenter.profile.emailLockedHint') }}</p>
         </div>
 
         <div>
@@ -55,7 +62,7 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UserCircle } from 'lucide-vue-next'
+import { UserCircle, Lock } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass, type PageAlert } from '../../utils/alerts'
 import { useUserProfileStore } from '../../stores/userProfile'
 import PanelHeading from '../../components/shared/PanelHeading.vue'

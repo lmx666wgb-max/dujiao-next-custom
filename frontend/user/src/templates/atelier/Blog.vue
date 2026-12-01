@@ -27,22 +27,24 @@
         </label>
       </div>
 
-      <div v-if="loading && !hasLoaded" class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-        <div v-for="i in 6" :key="i" class="theme-skeleton h-[280px] rounded-[16px]"></div>
+      <div v-if="loading && !hasLoaded" class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div v-for="i in 4" :key="i" class="theme-skeleton h-[280px] rounded-[16px]"></div>
       </div>
 
       <div v-else-if="posts.length > 0">
-        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
           <article
             v-for="(post, index) in posts"
             :key="post.id"
             class="at-post-card atelier-card group flex cursor-pointer flex-col rounded-[16px] bg-card p-2"
-            :class="index === 0 && 'md:col-span-2 md:flex-row md:p-2.5'"
+            :class="isFeaturedPost(index) && 'md:col-span-2 md:h-[360px] md:flex-row md:p-2.5'"
             @click="goToPost(post.slug)"
           >
             <div
               class="atelier-stage flex shrink-0 items-center justify-center overflow-hidden rounded-[14px]"
-              :class="index === 0 ? 'h-48 md:h-auto md:min-h-64 md:w-1/2' : 'h-44'"
+              :class="isFeaturedPost(index)
+                ? 'aspect-[16/10] md:aspect-auto md:h-full md:w-[46%]'
+                : 'aspect-[16/10]'"
               :style="{ '--h': placeholderHue(post.id) }"
             >
               <img
@@ -61,7 +63,10 @@
               </span>
             </div>
 
-            <div class="flex flex-1 flex-col p-4" :class="index === 0 && 'md:p-6'">
+            <div
+              class="flex flex-1 flex-col p-4"
+              :class="isFeaturedPost(index) && 'md:w-[54%] md:justify-center md:p-7'"
+            >
               <div class="flex items-center gap-2 text-xs text-muted-foreground">
                 <span class="inline-flex h-5 items-center rounded-[5px] border bg-background px-1.5 text-[12px] font-semibold text-foreground/80">
                   {{ t('nav.blog') }}
@@ -70,7 +75,7 @@
               </div>
               <h2
                 class="mt-2.5 line-clamp-2 font-bold leading-snug tracking-[-0.02em] text-foreground"
-                :class="index === 0 ? 'text-xl md:text-[24px]' : 'text-[16.5px]'"
+                :class="isFeaturedPost(index) ? 'text-xl md:text-[26px]' : 'text-[16.5px]'"
               >
                 <RouterLink :to="`/blog/${post.slug}`" class="focus-visible:outline-2 focus-visible:outline-primary" @click.stop>
                   {{ getLocalizedText(post.title) }}
@@ -124,6 +129,10 @@ const {
   loading, hasLoaded, posts, currentPage, totalPages, searchKeyword,
   getLocalizedText, formatDate, goToPost, changePage,
 } = usePostList('blog', { title: () => t('nav.blog'), canonicalPath: '/blog' })
+
+/** 单篇或 3 篇以上时，首篇做全宽 featured；正好 2 篇时保持等宽两列。 */
+const isFeaturedPost = (index: number) =>
+  index === 0 && (posts.value.length === 1 || posts.value.length >= 3)
 </script>
 
 <style scoped>

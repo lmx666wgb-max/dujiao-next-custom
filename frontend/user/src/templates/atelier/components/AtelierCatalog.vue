@@ -999,12 +999,31 @@ onUnmounted(() => {
 }
 
 .atelier-subnav-parent {
+  position: relative;
   display: flex;
-  flex: 0 0 164px;
+  flex: 0 0 220px;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   min-width: 0;
-  padding: 0 13px;
+  padding: 0 16px;
+}
+
+.atelier-subnav-parent::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 1px;
+  height: 24px;
+  background: var(--ui-border);
+  content: "";
+  transform: translateY(-50%);
+}
+
+.atelier-subnav-card.is-multiline .atelier-subnav-parent::after {
+  top: 14px;
+  bottom: 14px;
+  height: auto;
+  transform: none;
 }
 
 .atelier-subnav-parent-icon {
@@ -1029,7 +1048,7 @@ onUnmounted(() => {
   min-width: 0;
   overflow: hidden;
   color: var(--ui-text-primary);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: -0.01em;
   text-overflow: ellipsis;
@@ -1040,7 +1059,7 @@ onUnmounted(() => {
   flex: 0 0 auto;
   color: var(--ui-text-muted);
   font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 600;
 }
 
@@ -1049,16 +1068,17 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   align-items: center;
-  gap: 4px;
+  justify-content: flex-start;
+  gap: 6px;
   overflow: hidden;
-  padding: 0 10px;
+  padding: 0 14px;
 }
 
 .atelier-subnav-card.is-multiline .atelier-subnav-strip {
   flex-wrap: wrap;
   align-content: center;
-  row-gap: 2px;
-  padding: 0 10px;
+  row-gap: 4px;
+  padding: 0 14px;
   overflow-y: hidden;
 }
 
@@ -1068,12 +1088,12 @@ onUnmounted(() => {
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
-  padding: 0 10px;
+  padding: 0 11px;
   border: 0;
   border-radius: 9px;
   background: transparent;
   color: var(--ui-text-secondary);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
   transition: background 160ms ease, color 160ms ease, border-radius 180ms ease, box-shadow 180ms ease;

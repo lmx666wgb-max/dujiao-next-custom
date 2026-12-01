@@ -1,6 +1,7 @@
 <template>
   <nav
-    class="text-sm text-muted-foreground font-medium"
+    class="text-muted-foreground font-medium"
+    :class="size === 'sm' ? 'text-[12px] leading-5' : 'text-sm'"
     :aria-label="t('breadcrumb.label')"
   >
     <!-- Desktop: full breadcrumb trail -->
@@ -62,6 +63,7 @@ interface BreadcrumbItem {
 
 const props = defineProps<{
   items: BreadcrumbItem[]
+  size?: 'default' | 'sm'
 }>()
 
 const { t } = useI18n()

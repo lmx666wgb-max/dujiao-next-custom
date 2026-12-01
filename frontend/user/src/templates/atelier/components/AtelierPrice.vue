@@ -1,5 +1,5 @@
 <template>
-  <span class="inline-flex items-baseline gap-0.5 tabular-nums" :aria-label="parts.text">
+  <span class="inline-flex items-baseline gap-0 tabular-nums" :aria-label="parts.text">
     <span v-if="parts.prefix" class="text-[0.72em] font-semibold text-muted-foreground">
       {{ parts.prefix }}
     </span>
@@ -16,7 +16,7 @@ import { useAppStore } from '../../../stores/app'
 import { formatCurrencyParts } from '../../../utils/currency'
 
 const props = defineProps<{
-  amount?: string | number | null
+  amount?: unknown
   currency?: string | null
 }>()
 

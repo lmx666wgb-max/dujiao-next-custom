@@ -1,68 +1,86 @@
 <template>
-  <form class="space-y-6" @submit.prevent="$emit('submit')">
-    <div>
-      <Label class="mb-2 block">{{ t('personalCenter.security.currentEmailLabel') }}</Label>
-      <Input :model-value="currentEmailDisplay" disabled class="h-11" />
-      <p v-if="!requiresOldEmailCode" class="mt-2 text-xs text-muted-foreground">
-        {{ t('personalCenter.security.bindOnlyTip') }}
-      </p>
-    </div>
-
-    <div>
-      <Label class="mb-2 block">{{ t('personalCenter.security.newEmailLabel') }}</Label>
-      <Input
-        :model-value="newEmail"
-        @update:model-value="(v) => $emit('update:newEmail', String(v))"
-        type="email"
-        :placeholder="t('personalCenter.security.newEmailPlaceholder')"
-        class="h-11"
-      />
-    </div>
-
+  <form class="space-y-5" @submit.prevent="$emit('submit')">
     <div class="grid grid-cols-1 gap-4" :class="requiresOldEmailCode ? 'lg:grid-cols-2' : ''">
-      <div v-if="requiresOldEmailCode">
-        <Label class="mb-2 block">{{ t('personalCenter.security.oldCodeLabel') }}</Label>
-        <div class="flex flex-col gap-2 sm:flex-row">
-          <Input
-            :model-value="oldCode"
-            @update:model-value="(v) => $emit('update:oldCode', String(v))"
-            :placeholder="t('personalCenter.security.codePlaceholder')"
-            class="h-11 flex-1"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            class="h-11 whitespace-nowrap"
-            :disabled="sendingCode || oldCodeCooldown > 0"
-            @click="$emit('sendOldCode')"
-          >
-            {{ oldCodeCooldown > 0 ? t('personalCenter.security.countdown', { seconds: oldCodeCooldown }) : t('personalCenter.security.sendOldCode') }}
-          </Button>
+      <section class="rounded-[14px] border bg-secondary/25 p-4 sm:p-5">
+        <div class="mb-4 flex items-center gap-2.5">
+          <span class="grid h-6 w-6 place-items-center rounded-full bg-primary/10 font-mono text-[11px] font-bold text-primary">01</span>
+          <h3 class="text-sm font-bold text-foreground">{{ t('personalCenter.security.emailStepCurrent') }}</h3>
         </div>
-      </div>
 
-      <div>
-        <Label class="mb-2 block">{{ t('personalCenter.security.newCodeLabel') }}</Label>
-        <div class="flex flex-col gap-2 sm:flex-row">
-          <Input
-            :model-value="newCode"
-            @update:model-value="(v) => $emit('update:newCode', String(v))"
-            :placeholder="t('personalCenter.security.codePlaceholder')"
-            class="h-11 flex-1"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            class="h-11 whitespace-nowrap"
-            :disabled="sendingCode || newCodeCooldown > 0"
-            @click="$emit('sendNewCode')"
-          >
-            {{ newCodeCooldown > 0 ? t('personalCenter.security.countdown', { seconds: newCodeCooldown }) : t('personalCenter.security.sendNewCode') }}
-          </Button>
+        <div class="space-y-4">
+          <div>
+            <Label class="mb-2 block">{{ t('personalCenter.security.currentEmailLabel') }}</Label>
+            <Input :model-value="currentEmailDisplay" disabled class="h-11" />
+            <p v-if="!requiresOldEmailCode" class="mt-2 text-xs leading-relaxed text-muted-foreground">
+              {{ t('personalCenter.security.bindOnlyTip') }}
+            </p>
+          </div>
+
+          <div v-if="requiresOldEmailCode">
+            <Label class="mb-2 block">{{ t('personalCenter.security.oldCodeLabel') }}</Label>
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <Input
+                :model-value="oldCode"
+                @update:model-value="(v) => $emit('update:oldCode', String(v))"
+                :placeholder="t('personalCenter.security.codePlaceholder')"
+                class="h-11 flex-1"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                class="h-11 whitespace-nowrap"
+                :disabled="sendingCode || oldCodeCooldown > 0"
+                @click="$emit('sendOldCode')"
+              >
+                {{ oldCodeCooldown > 0 ? t('personalCenter.security.countdown', { seconds: oldCodeCooldown }) : t('personalCenter.security.sendOldCode') }}
+              </Button>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
+
+      <section class="rounded-[14px] border bg-secondary/25 p-4 sm:p-5">
+        <div class="mb-4 flex items-center gap-2.5">
+          <span class="grid h-6 w-6 place-items-center rounded-full bg-primary/10 font-mono text-[11px] font-bold text-primary">02</span>
+          <h3 class="text-sm font-bold text-foreground">{{ t('personalCenter.security.emailStepNew') }}</h3>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <Label class="mb-2 block">{{ t('personalCenter.security.newEmailLabel') }}</Label>
+            <Input
+              :model-value="newEmail"
+              @update:model-value="(v) => $emit('update:newEmail', String(v))"
+              type="email"
+              :placeholder="t('personalCenter.security.newEmailPlaceholder')"
+              class="h-11"
+            />
+          </div>
+
+          <div>
+            <Label class="mb-2 block">{{ t('personalCenter.security.newCodeLabel') }}</Label>
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <Input
+                :model-value="newCode"
+                @update:model-value="(v) => $emit('update:newCode', String(v))"
+                :placeholder="t('personalCenter.security.codePlaceholder')"
+                class="h-11 flex-1"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                class="h-11 whitespace-nowrap"
+                :disabled="sendingCode || newCodeCooldown > 0"
+                @click="$emit('sendNewCode')"
+              >
+                {{ newCodeCooldown > 0 ? t('personalCenter.security.countdown', { seconds: newCodeCooldown }) : t('personalCenter.security.sendNewCode') }}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
     <div class="border-t pt-5">
