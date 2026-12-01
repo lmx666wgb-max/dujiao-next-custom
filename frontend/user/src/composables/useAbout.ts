@@ -12,7 +12,7 @@ export function useAbout() {
   const appStore = useAppStore()
 
   usePageSeo({
-    title: () => t('nav.about'),
+    title: () => t('about.title'),
     canonicalPath: () => '/about',
   })
 

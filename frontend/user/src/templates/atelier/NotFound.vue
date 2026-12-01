@@ -1,9 +1,9 @@
 <template>
   <div class="min-h-screen pb-16 pt-[96px] text-foreground">
-    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
+    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <div class="atelier-card mx-auto max-w-xl rounded-[16px] bg-card p-7 text-center md:p-11">
         <p class="font-mono text-6xl font-bold tracking-[-0.05em] text-foreground md:text-7xl">404</p>
-        <h1 class="mt-4 text-2xl font-bold tracking-[-0.025em]">
+        <h1 class="at-h1 mt-4">
           {{ t('notFoundPage.title') }}
         </h1>
         <p class="mt-2.5 text-sm leading-relaxed text-muted-foreground">
@@ -52,7 +52,9 @@ import { useI18n } from 'vue-i18n'
 import { ArrowLeft, Bell, BookOpen, Home, ShoppingBag } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { useNotFound } from '../../composables/useNotFound'
+import { usePageSeo } from '../../composables/usePageSeo'
 
 const { t } = useI18n()
 const { brandSiteName, goBack } = useNotFound()
+usePageSeo({ title: () => t('notFoundPage.title'), noindex: () => true })
 </script>

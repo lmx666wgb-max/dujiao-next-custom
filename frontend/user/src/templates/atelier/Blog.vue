@@ -1,9 +1,9 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
+    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
         <div>
-          <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('nav.blog') }}</h1>
+          <h1 class="at-h1">{{ t('nav.blog') }}</h1>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('blog.subtitle') }}</p>
         </div>
         <label class="flex h-10 w-full items-center gap-2 rounded-full border bg-card px-3.5 shadow-xs transition-all focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-primary/20 sm:w-72">
@@ -63,7 +63,7 @@
 
             <div class="flex flex-1 flex-col p-4" :class="index === 0 && 'md:p-6'">
               <div class="flex items-center gap-2 text-xs text-muted-foreground">
-                <span class="inline-flex h-5 items-center rounded-[5px] border bg-background px-1.5 text-[11px] font-semibold text-foreground/80">
+                <span class="inline-flex h-5 items-center rounded-[5px] border bg-background px-1.5 text-[12px] font-semibold text-foreground/80">
                   {{ t('nav.blog') }}
                 </span>
                 <time class="font-mono tabular-nums">{{ formatDate(post.published_at) }}</time>
@@ -92,11 +92,20 @@
         <PaginationNav :current-page="currentPage" :total-pages="totalPages" @change-page="changePage" />
       </div>
 
-      <EmptyState v-else size="lg" fill="page" :title="searchKeyword.trim() ? t('blog.noResults') : t('blog.empty')">
+      <AtelierEmptyState
+        v-else
+        size="page"
+        icon="search"
+        :title="searchKeyword.trim() ? t('blog.noResults') : t('blog.empty')"
+        :description="searchKeyword.trim() ? t('emptyState.blogSearchHint') : t('emptyState.blogHint')"
+        :action-label="searchKeyword.trim() ? t('emptyState.clearFilters') : t('emptyState.goProducts')"
+        :action-to="searchKeyword.trim() ? undefined : '/products'"
+        @action="searchKeyword = ''"
+      >
         <template #icon>
-          <BookOpen class="h-14 w-14 text-muted-foreground opacity-65" :stroke-width="1.5" />
+          <BookOpen class="h-7 w-7" :stroke-width="1.8" />
         </template>
-      </EmptyState>
+      </AtelierEmptyState>
     </div>
   </div>
 </template>
@@ -105,7 +114,7 @@
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, BookOpen, Search, X } from 'lucide-vue-next'
 import { getImageUrl, placeholderHue } from '../../utils/image'
-import EmptyState from '../../components/EmptyState.vue'
+import AtelierEmptyState from './components/AtelierEmptyState.vue'
 import PaginationNav from '../../components/PaginationNav.vue'
 import { usePostList } from '../../composables/usePostList'
 

@@ -14,6 +14,7 @@
     <div class="flex min-w-0 items-center gap-3 max-md:flex-1">
       <div
         class="atelier-stage relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[10px]"
+        :class="!hasImage && 'ring-1 ring-inset ring-border/70'"
       >
         <img
           v-if="hasImage"
@@ -38,7 +39,7 @@
           <span class="line-clamp-2 md:line-clamp-1">{{ title }}</span>
           <span
             v-if="flag"
-            class="inline-flex h-[19px] shrink-0 items-center rounded-[5px] border px-1.5 text-[10.5px] font-semibold max-md:hidden"
+            class="inline-flex h-5 shrink-0 items-center rounded-[5px] border px-1.5 text-[12px] font-semibold max-md:hidden"
             :class="flag.chipClass"
           >
             {{ flag.label }}
@@ -92,15 +93,15 @@
     <div class="soldout-price flex shrink-0 flex-col items-end tabular-nums">
       <span
         v-if="price.discounted"
-        class="theme-price-original text-[11px] leading-tight"
+        class="theme-price-original text-[12px] leading-tight"
         :aria-label="t('products.originalPriceAria', { price: formatPrice(product.price_amount, siteCurrency) })"
       >
         {{ formatPrice(product.price_amount, siteCurrency) }}
       </span>
       <span class="flex items-baseline whitespace-nowrap font-mono" :class="price.class" :aria-label="price.aria">
-        <span v-if="siteCurrency" class="mr-1 font-sans text-[11px] font-semibold text-muted-foreground">{{ siteCurrency }}</span>
-        <b class="text-[16px] font-bold leading-none tracking-tight">{{ priceParts.int }}</b>
-        <span v-if="priceParts.dec" class="text-[12px] font-semibold opacity-70">.{{ priceParts.dec }}</span>
+        <span v-if="priceParts.prefix" class="mr-1 font-sans text-[12px] font-semibold text-muted-foreground">{{ priceParts.prefix }}</span>
+        <b class="text-[16px] font-bold leading-none tracking-tight">{{ priceParts.amount }}</b>
+        <span v-if="priceParts.suffix" class="ml-1 font-sans text-[12px] font-semibold text-muted-foreground">{{ priceParts.suffix }}</span>
       </span>
     </div>
 
@@ -136,6 +137,7 @@
     <div class="flex items-start gap-3.5">
       <div
         class="atelier-stage relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-[12px]"
+        :class="!hasImage && 'ring-1 ring-inset ring-border/70'"
       >
         <img
           v-if="hasImage"
@@ -158,15 +160,15 @@
 
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-2">
-          <span v-if="categoryLabel" class="truncate text-[11px] font-semibold text-muted-foreground">
+          <span v-if="categoryLabel" class="truncate text-[12px] font-semibold text-muted-foreground">
             {{ categoryLabel }}
           </span>
-          <span v-else class="text-[11px] font-semibold text-muted-foreground">
+          <span v-else class="text-[12px] font-semibold text-muted-foreground">
             {{ product.fulfillment_type === 'auto' ? t('atelier.autoShort') : t('atelier.manualShort') }}
           </span>
           <span
             v-if="flag"
-            class="inline-flex h-[20px] shrink-0 items-center rounded-[6px] border px-1.5 text-[10.5px] font-semibold"
+            class="inline-flex h-5 shrink-0 items-center rounded-[6px] border px-1.5 text-[12px] font-semibold"
             :class="flag.chipClass"
           >
             {{ flag.label }}
@@ -187,7 +189,7 @@
     <!-- 真实属性芯片：交付方式 + 实时库存状态 + 商品标签 -->
     <div class="mb-4 mt-3 flex flex-wrap items-center gap-1.5">
       <span
-        class="inline-flex h-[22px] items-center gap-1.5 rounded-[6px] border px-2 text-[11px] font-semibold"
+        class="inline-flex h-[22px] items-center gap-1.5 rounded-[6px] border px-2 text-[12px] font-semibold"
         :class="deliveryTone.chip"
       >
         <span
@@ -209,7 +211,7 @@
       <span
         v-for="(tag, tagIndex) in (product.tags ?? []).slice(0, 2)"
         :key="tagIndex"
-        class="inline-flex h-[22px] max-w-[9rem] items-center truncate rounded-[6px] border bg-secondary/50 px-2 text-[11px] font-medium text-muted-foreground"
+        class="inline-flex h-[22px] max-w-[9rem] items-center truncate rounded-[6px] border bg-secondary/50 px-2 text-[12px] font-medium text-muted-foreground"
       >
         {{ tag }}
       </span>
@@ -220,17 +222,17 @@
       <div class="soldout-price flex min-w-0 flex-col tabular-nums">
         <span
           v-if="price.discounted"
-          class="theme-price-original truncate text-[11px] leading-tight"
+          class="theme-price-original truncate text-[12px] leading-tight"
           :aria-label="t('products.originalPriceAria', { price: formatPrice(product.price_amount, siteCurrency) })"
         >
           {{ formatPrice(product.price_amount, siteCurrency) }}
         </span>
         <span class="flex items-baseline whitespace-nowrap font-mono" :class="price.class" :aria-label="price.aria">
-          <span v-if="siteCurrency" class="mr-1 font-sans text-[11px] font-semibold text-muted-foreground">
-            {{ siteCurrency }}
+          <span v-if="priceParts.prefix" class="mr-1 font-sans text-[12px] font-semibold text-muted-foreground">
+            {{ priceParts.prefix }}
           </span>
-          <b class="text-[21px] font-extrabold leading-none tracking-[-0.03em]">{{ priceParts.int }}</b>
-          <span v-if="priceParts.dec" class="text-[12.5px] font-semibold opacity-70">.{{ priceParts.dec }}</span>
+          <b class="text-[21px] font-extrabold leading-none tracking-[-0.03em]">{{ priceParts.amount }}</b>
+          <span v-if="priceParts.suffix" class="ml-1 font-sans text-[12px] font-semibold text-muted-foreground">{{ priceParts.suffix }}</span>
         </span>
       </div>
 
@@ -263,7 +265,8 @@ import { Bell, ShoppingCart } from 'lucide-vue-next'
 import { getFirstImageUrl, getImageUrl, placeholderHue } from '../../../utils/image'
 import { useLocalized, useProductLabels } from '../../../composables/useProduct'
 import { useArrivalReminder } from '../../../composables/useArrivalReminder'
-import { splitPrice } from '../utils/price'
+import { useAppStore } from '../../../stores/app'
+import { formatCurrencyParts } from '../../../utils/currency'
 
 const props = withDefaults(defineProps<{
   product: any
@@ -282,6 +285,7 @@ defineEmits<{
 }>()
 
 const { t } = useI18n()
+const appStore = useAppStore()
 const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
 const { isSubscribed, isToggling, ensureStatus, toggle: toggleArrival } = useArrivalReminder()
 const {
@@ -339,8 +343,8 @@ const price = computed(() => {
   }
 })
 
-/** 将价格拆分为整数与小数部分，用于等宽大小数排印 */
-const priceParts = computed(() => splitPrice(formatPrice(price.value.amount, '')))
+/** 价格统一拆分为币种前缀/金额/币种后缀，中文站显示 ¥ 前缀，英文站显示 CNY 后缀 */
+const priceParts = computed(() => formatCurrencyParts(price.value.amount, siteCurrency.value, appStore.locale))
 
 const deal = computed(() => {
   const p = props.product

@@ -6,6 +6,8 @@ import { getImageUrl } from '../utils/image'
 export interface PageSeoOptions {
   /** 页面专属标题；若与站点名相同，仅展示站点名 */
   title?: () => string | undefined | null
+  /** 完整标题覆盖（例如首页希望“品牌 · 定位”而不是“页面名 · 品牌”） */
+  fullTitle?: () => string | undefined | null
   /** 页面描述；缺省时回落到站点全局描述 */
   description?: () => string | undefined | null
   /** 分享图：可填绝对 URL、相对路径或上传图 key（自动走 getImageUrl） */
@@ -67,8 +69,12 @@ export function usePageSeo(options: PageSeoOptions = {}) {
   })
 
   const fullTitle = computed(() => {
+    const override = options.fullTitle?.()
+    if (override && String(override).trim()) {
+      return String(override).trim()
+    }
     if (pageTitle.value && siteName.value && pageTitle.value !== siteName.value) {
-      return `${pageTitle.value} - ${siteName.value}`
+      return `${pageTitle.value} · ${siteName.value}`
     }
     return pageTitle.value || siteName.value || undefined
   })

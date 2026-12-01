@@ -9,6 +9,7 @@ import { useUserProfileStore } from '../stores/userProfile'
 import type { PublicMemberLevel } from '../api'
 import { useLocalized } from './useProduct'
 import { formatSkuSpecValues } from '../utils/sku'
+import { formatCurrency } from '../utils/currency'
 
 export type PersonalSection = 'overview' | 'profile' | 'security' | 'orders' | 'wallet' | 'giftCard' | 'affiliate' | 'reseller' | 'api'
 
@@ -92,8 +93,7 @@ export function usePersonalCenter(sectionGetter: () => PersonalSection) {
 
   const formatMoney = (amount?: string, currency?: string) => {
     if (!amount) return '-'
-    if (!currency) return amount
-    return `${amount} ${currency}`
+    return formatCurrency(amount, currency, appStore.locale)
   }
 
   const formatDate = (raw?: string) => {

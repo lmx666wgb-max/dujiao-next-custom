@@ -1,5 +1,6 @@
 <template>
   <div class="min-h-screen pb-16 pt-[68px] text-foreground">
+    <h1 class="sr-only">{{ pageHeading }}</h1>
     <!-- 命令搜索中枢 + Bento 精选展位（真实 Banner / 真实公告动态） + 实时商品货架 -->
     <AtelierCatalog
       :layout="isListMode ? 'list' : 'grid'"
@@ -36,7 +37,7 @@
               <!-- 顶栏：站点标记 + 多轮播序号 -->
               <div class="flex items-center justify-between gap-3">
                 <span
-                  class="inline-flex h-6 items-center gap-1.5 rounded-[7px] border px-2.5 text-[11px] font-semibold backdrop-blur-md"
+                  class="inline-flex h-6 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12px] font-semibold backdrop-blur-md"
                   :class="heroImage
                     ? 'border-white/20 bg-black/35 text-white/90'
                     : 'border-primary/30 bg-primary/10 text-primary'"
@@ -147,11 +148,11 @@
                   :to="`/blog/${post.slug}`"
                   class="group flex items-center gap-2.5 py-2 text-[13px] text-foreground/90 transition-colors hover:text-primary sm:py-2.5"
                 >
-                  <span class="shrink-0 rounded-[5px] border bg-secondary px-1.5 py-0.5 text-[10.5px] font-semibold text-muted-foreground">
+                  <span class="shrink-0 rounded-[5px] border bg-secondary px-1.5 py-0.5 text-[12px] font-semibold text-muted-foreground">
                     {{ postTypeLabel(post) }}
                   </span>
                   <span class="min-w-0 flex-1 truncate font-medium">{{ getLocalizedText(post.title) }}</span>
-                  <time class="shrink-0 font-mono text-[11px] text-muted-foreground">{{ formatShortDate(post.published_at) }}</time>
+                  <time class="shrink-0 font-mono text-[12px] text-muted-foreground">{{ formatShortDate(post.published_at) }}</time>
                 </RouterLink>
               </li>
               <li v-if="hiddenPostCount > 0" class="sm:hidden">
@@ -241,12 +242,22 @@ const hiddenPostCount = computed(() => Math.max(0, posts.value.length - mobileVi
 const postTypeLabel = (post: { type?: string }) => (post.type === 'notice' ? t('nav.notice') : t('nav.blog'))
 
 const seoCategoryName = ref('')
+const pageHeading = computed(() => {
+  if (route.name === 'products') return `${t('nav.products')} · ${brandSiteName.value}`
+  if (route.name === 'category-products') return `${seoCategoryName.value || t('nav.products')} · ${brandSiteName.value}`
+  return `${brandSiteName.value} · ${t('atelier.homeTagline')}`
+})
 usePageSeo({
   canonicalPath: () => route.path,
   title: () => {
     if (route.name === 'category-products') return seoCategoryName.value || t('nav.products')
     if (route.name === 'products') return t('nav.products')
     return undefined
+  },
+  fullTitle: () => {
+    if (route.name === 'category-products') return undefined
+    if (route.name === 'products') return undefined
+    return `${brandSiteName.value} · ${t('atelier.homeTagline')}`
   },
 })
 

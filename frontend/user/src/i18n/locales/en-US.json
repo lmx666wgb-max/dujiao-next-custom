@@ -104,7 +104,8 @@
     "assurance": {
       "autoDesc": "Automatically delivered upon payment",
       "manualDesc": "Verified & delivered promptly"
-    }
+    },
+    "homeTagline": "Digital goods store"
   },
   "breadcrumb": {
     "label": "Breadcrumb",
@@ -116,7 +117,21 @@
     "error": "Failed to load",
     "clearFilters": "Clear filters",
     "goProducts": "Browse products",
-    "retry": "Retry"
+    "retry": "Retry",
+    "cartHint": "Your cart is empty. Add something you like.",
+    "checkoutHint": "Your cart is empty. Browse products before checking out.",
+    "blogHint": "No articles yet. Check back soon.",
+    "blogSearchHint": "Try another keyword, or clear the search to see all articles.",
+    "noticeHint": "No new notices for now.",
+    "ordersHint": "No orders here yet.",
+    "orderMissingHint": "This order may have been removed, or the link is incorrect.",
+    "paymentMissingHint": "This payment no longer exists or has expired.",
+    "productMissingHint": "This product may be unavailable. Browse other products.",
+    "rechargeMissingHint": "This recharge order no longer exists, or the link is incorrect.",
+    "recentOrdersHint": "No recent orders yet. Browse products to get started.",
+    "loginHistoryHint": "No sign-in history yet.",
+    "catalogHint": "Products are being added. Check back soon.",
+    "catalogFilteredHint": "Try another keyword or clear filters to see all products."
   },
   "pagination": {
     "label": "Pagination",

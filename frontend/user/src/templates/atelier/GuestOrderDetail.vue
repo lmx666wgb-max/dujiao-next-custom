@@ -1,9 +1,9 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
+    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <div class="mb-6 flex flex-wrap items-end justify-between gap-4 border-b pb-5">
         <div>
-          <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('guestOrderDetail.title') }}</h1>
+          <h1 class="at-h1">{{ t('guestOrderDetail.title') }}</h1>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('guestOrderDetail.subtitle') }}</p>
         </div>
         <RouterLink to="/guest/orders" class="theme-pill-link pl-2.5 pr-3.5">
@@ -35,9 +35,15 @@
 
       <div v-else-if="viewState === 'loading'" class="theme-skeleton h-40 rounded-[16px]"></div>
 
-      <div v-else-if="viewState === 'empty'" class="atelier-card rounded-[16px] bg-card p-12 text-center">
-        <p class="text-sm text-muted-foreground">{{ t('guestOrderDetail.notFound') }}</p>
-      </div>
+      <AtelierEmptyState
+        v-else-if="viewState === 'empty'"
+        size="page"
+        icon="alert"
+        :title="t('guestOrderDetail.notFound')"
+        :description="t('emptyState.orderMissingHint')"
+        :action-label="t('guestOrderDetail.backSearch')"
+        action-to="/guest/orders"
+      />
 
       <div v-else-if="viewState === 'detail' && order" class="space-y-5">
         <section class="atelier-card rounded-[16px] bg-card p-5 md:p-6">
@@ -114,9 +120,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import AtelierOrderBody from './components/AtelierOrderBody.vue'
+import AtelierEmptyState from './components/AtelierEmptyState.vue'
 import { useGuestOrderDetail } from '../../composables/useGuestOrderDetail'
+import { usePageSeo } from '../../composables/usePageSeo'
 
 const { t } = useI18n()
+usePageSeo({ title: () => t('guestOrderDetail.title'), noindex: () => true })
 
 const {
   order, authError, auth, viewState, handleAuthSubmit, clearAuth,

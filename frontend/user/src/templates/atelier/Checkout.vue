@@ -1,9 +1,9 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
+    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
         <div>
-          <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('checkout.title') }}</h1>
+          <h1 class="at-h1">{{ t('checkout.title') }}</h1>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('checkout.subtitle') }}</p>
         </div>
         <AtelierCheckoutSteps
@@ -13,11 +13,12 @@
         />
       </div>
 
-      <EmptyState
+      <AtelierEmptyState
         v-if="cartItems.length === 0"
-        fill="page"
+        size="page"
         icon="cart"
         :title="t('checkout.empty')"
+        :description="t('emptyState.checkoutHint')"
         :action-label="t('checkout.emptyAction')"
         action-to="/products"
       />
@@ -35,7 +36,13 @@
                 :class="itemStockExceeded(item) && 'rounded-[12px] bg-warning-soft px-3'"
               >
                 <div class="h-14 w-14 shrink-0 overflow-hidden rounded-[12px] border bg-background">
-                  <SmartImage :src="checkoutItemImage(item)" alt="" img-class="h-full w-full object-cover" />
+                  <SmartImage
+                    :src="checkoutItemImage(item)"
+                    alt=""
+                    img-class="h-full w-full object-cover"
+                    fallback-variant="brand"
+                    :fallback-label="getLocalizedText(item.title)"
+                  />
                 </div>
                 <div class="min-w-0 flex-1">
                   <RouterLink
@@ -61,9 +68,9 @@
                     :class="checkoutItemHasPriceDiscount(item) ? 'text-danger' : 'text-foreground'"
                   >
                     {{ checkoutItemPriceParts(item).integer }}<span class="text-xs opacity-75">{{ checkoutItemPriceParts(item).decimal }}</span>
-                    <span class="ml-1 text-[11px] font-semibold text-muted-foreground">{{ checkoutItemCurrency }}</span>
+                    <span class="ml-1 text-[12px] font-semibold text-muted-foreground">{{ checkoutItemCurrency }}</span>
                   </p>
-                  <p v-if="checkoutItemHasPriceDiscount(item)" class="mt-1 whitespace-nowrap text-[11px] text-muted-foreground">
+                  <p v-if="checkoutItemHasPriceDiscount(item)" class="mt-1 whitespace-nowrap text-[12px] text-muted-foreground">
                     <span class="line-through">{{ checkoutItemOriginalPriceParts(item).integer }}{{ checkoutItemOriginalPriceParts(item).decimal }}</span>
                     {{ t('checkout.discountedPriceLabel') }}
                   </p>
@@ -184,9 +191,9 @@
                 class="flex items-baseline tabular-nums"
                 :class="(previewLoading || couponRefreshing) && 'opacity-40'"
               >
-                <b class="text-[30px] font-bold leading-none tracking-[-0.03em] text-foreground">{{ previewTotalParts.int }}</b>
-                <span v-if="previewTotalParts.dec" class="text-[17px] font-semibold text-foreground/75">.{{ previewTotalParts.dec }}</span>
-                <span v-if="previewCurrency" class="ml-1.5 text-xs font-semibold text-muted-foreground">{{ previewCurrency }}</span>
+                <span v-if="previewTotalParts.prefix" class="mr-1 text-[17px] font-semibold text-muted-foreground">{{ previewTotalParts.prefix }}</span>
+                <b class="text-[30px] font-bold leading-none tracking-[-0.03em] text-foreground">{{ previewTotalParts.amount }}</b>
+                <span v-if="previewTotalParts.suffix" class="ml-1.5 text-xs font-semibold text-muted-foreground">{{ previewTotalParts.suffix }}</span>
               </span>
             </div>
             <p v-if="previewLoading || couponRefreshing" class="mt-1.5 text-right text-xs text-muted-foreground">
@@ -285,11 +292,11 @@
                       <img v-if="channel.icon" :src="getImageUrl(channel.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded object-contain" />
                       <div class="truncate text-[13px] font-semibold">{{ channel.name }}</div>
                     </div>
-                    <div v-if="channel.fee_policy === 'customer_surcharge'" class="mt-1 space-y-0.5 text-[11px] text-warning">
+                    <div v-if="channel.fee_policy === 'customer_surcharge'" class="mt-1 space-y-0.5 text-[12px] text-warning">
                       <div>{{ t('payment.feeLabel') }}：{{ formatChannelFeeRate(channel) }}</div>
                       <div>{{ t('payment.fixedFeeLabel') }}：{{ formatChannelFixedFee(channel) }}</div>
                     </div>
-                    <div v-if="isChannelDisabledForAmount(channel)" class="mt-1 text-[11px] text-warning">
+                    <div v-if="isChannelDisabledForAmount(channel)" class="mt-1 text-[12px] text-warning">
                       {{ channelAmountLimitHint(channel) }}
                     </div>
                   </button>
@@ -329,17 +336,19 @@ import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
 import CheckoutManualForm from '../../components/checkout/CheckoutManualForm.vue'
-import EmptyState from '../../components/EmptyState.vue'
+import AtelierEmptyState from './components/AtelierEmptyState.vue'
 import SmartImage from '../../components/SmartImage.vue'
 import AtelierCheckoutSteps from './components/AtelierCheckoutSteps.vue'
-import { splitPrice } from './utils/price'
+import { formatCurrencyParts } from '../../utils/currency'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useCheckout } from '../../composables/useCheckout'
+import { usePageSeo } from '../../composables/usePageSeo'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+usePageSeo({ title: () => t('checkout.title'), canonicalPath: () => '/checkout', noindex: () => true })
 
 const {
   userAuthStore, getLocalizedText, formatPrice, getImageUrl,
@@ -361,7 +370,7 @@ const {
   submitting, canSubmit, handleSubmit,
 } = useCheckout()
 
-const previewTotalParts = computed(() => splitPrice(formatPrice(previewTotal.value, '')))
+const previewTotalParts = computed(() => formatCurrencyParts(previewTotal.value, previewCurrency.value, locale.value))
 
 void guestImageCaptchaRef
 void guestTurnstileRef

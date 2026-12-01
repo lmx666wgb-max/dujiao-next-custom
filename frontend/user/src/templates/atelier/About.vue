@@ -1,8 +1,8 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="mx-auto w-full max-w-4xl px-4 sm:px-6">
+    <div class="at-container-reading mx-auto w-full px-4 sm:px-6">
       <div class="mb-7 border-b pb-5">
-        <h1 class="text-[28px] font-bold tracking-[-0.03em] md:text-[38px]">{{ heroTitle }}</h1>
+        <h1 class="at-h1">{{ heroTitle }}</h1>
         <p class="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {{ heroSubtitle }}
         </p>

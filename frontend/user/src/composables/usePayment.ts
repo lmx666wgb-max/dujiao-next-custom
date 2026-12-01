@@ -9,6 +9,7 @@ import { fulfillmentTypeLabel } from '../utils/fulfillment'
 import { debounceAsync } from '../utils/debounce'
 import { copyText } from '../utils/clipboard'
 import { amountToCents, centsToAmount } from '../utils/money'
+import { formatCurrency } from '../utils/currency'
 import { buildSkuDisplayTextFromSnapshot } from '../utils/sku'
 import {
   getCachedPaymentRestorePolicy,
@@ -1161,10 +1162,7 @@ export function usePayment() {
 
   const formatMoney = (amount?: string, currency?: string) => {
     if (amount === null || amount === undefined || amount === '') return '-'
-    if (currency === null || currency === undefined || currency === '') {
-      return String(amount)
-    }
-    return `${amount} ${currency}`
+    return formatCurrency(amount, currency, appStore.locale)
   }
 
   const hasDiscountAmount = (amount?: string) => {

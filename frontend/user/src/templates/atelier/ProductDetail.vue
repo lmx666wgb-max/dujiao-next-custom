@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
+    <div class="at-container-reading mx-auto w-full px-4 sm:px-6">
       <!-- 骨架屏 -->
       <div v-if="loading" class="space-y-5" aria-hidden="true">
         <div class="mx-auto w-full max-w-[880px] space-y-4">
@@ -51,12 +51,12 @@
                   <div class="order-2 mt-2 flex flex-wrap items-center gap-[5px] sm:order-1 sm:mt-0 sm:gap-2">
                     <span
                       v-if="categoryName"
-                      class="inline-flex h-5 max-w-[18rem] items-center rounded-[6px] border bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground sm:h-auto sm:px-2 sm:text-[11px]"
+                      class="inline-flex h-5 max-w-[18rem] items-center rounded-[6px] border bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground sm:h-auto sm:px-2 sm:text-[12px]"
                     >
                       <span class="truncate">{{ categoryName }}</span>
                     </span>
                     <span
-                      class="inline-flex h-5 items-center gap-1 rounded-[6px] border px-1.5 text-[10px] font-semibold sm:h-5.5 sm:gap-1.5 sm:px-2 sm:text-[11px]"
+                      class="inline-flex h-5 items-center gap-1 rounded-[6px] border px-1.5 text-[10px] font-semibold sm:h-5.5 sm:gap-1.5 sm:px-2 sm:text-[12px]"
                       :class="product.fulfillment_type === 'auto'
                         ? 'border-success/30 bg-success-soft text-success'
                         : 'border-border bg-secondary text-muted-foreground'"
@@ -68,7 +68,7 @@
                       ></span>
                       {{ getFulfillmentTypeLabel(product.fulfillment_type) }}
                     </span>
-                    <span class="inline-flex h-5 items-center gap-1 rounded-[6px] border bg-secondary/70 px-1.5 text-[10px] font-medium text-muted-foreground sm:h-5.5 sm:px-2 sm:text-[11px]">
+                    <span class="inline-flex h-5 items-center gap-1 rounded-[6px] border bg-secondary/70 px-1.5 text-[10px] font-medium text-muted-foreground sm:h-5.5 sm:px-2 sm:text-[12px]">
                       <UserPlus v-if="product.purchase_type === 'guest'" class="h-2.5 w-2.5 sm:h-3 sm:w-3" aria-hidden="true" />
                       <Lock v-else class="h-2.5 w-2.5 sm:h-3 sm:w-3" aria-hidden="true" />
                       {{ getPurchaseTypeLabel(product.purchase_type) }}
@@ -101,7 +101,7 @@
                   <!-- 桌面端：真实库存与标签 -->
                   <div class="order-4 mt-3.5 hidden flex-wrap items-center gap-1.5 sm:flex">
                     <span
-                      class="inline-flex h-6 items-center rounded-[6px] border px-2 font-mono text-[11px] font-semibold"
+                      class="inline-flex h-6 items-center rounded-[6px] border px-2 font-mono text-[12px] font-semibold"
                       :class="stockChipClass"
                     >
                       {{ getStockStatusLabel(product) }}
@@ -109,7 +109,7 @@
                     <span
                       v-for="(tag, index) in product.tags || []"
                       :key="`desktop-${index}`"
-                      class="inline-flex h-6 items-center rounded-[6px] border bg-secondary/50 px-2 text-[11px] font-medium text-muted-foreground"
+                      class="inline-flex h-6 items-center rounded-[6px] border bg-secondary/50 px-2 text-[12px] font-medium text-muted-foreground"
                     >
                       {{ tag }}
                     </span>
@@ -164,7 +164,7 @@
                 <span>{{ t('atelier.stepSku') }}</span>
                 <span
                   v-if="activeSkus.length > 1"
-                  class="ml-auto hidden h-5.5 items-center rounded-full border bg-secondary px-2 font-mono text-[10.5px] font-semibold text-muted-foreground sm:inline-flex"
+                  class="ml-auto hidden h-5.5 items-center rounded-full border bg-secondary px-2 font-mono text-[12px] font-semibold text-muted-foreground sm:inline-flex"
                 >
                   {{ skuCountLabel }}
                 </span>
@@ -197,7 +197,7 @@
                     </span>
                   </div>
                   <div class="mt-1.5 flex w-full items-center justify-between gap-2">
-                    <span class="font-mono text-[11.5px] text-muted-foreground sm:text-[10.5px]">{{ skuStockText(sku) }}</span>
+                    <span class="font-mono text-[11.5px] text-muted-foreground sm:text-[12px]">{{ skuStockText(sku) }}</span>
                     <span
                       v-if="normalizeSkuId(sku.id) === selectedSkuId"
                       class="grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground"
@@ -263,7 +263,7 @@
               <div class="flex items-center justify-between gap-2 border-b border-dashed pb-3.5">
                 <span class="text-sm font-bold tracking-[-0.015em] text-foreground">{{ t('atelier.receiptTitle') }}</span>
                 <span
-                  class="inline-flex h-5.5 items-center gap-1.5 rounded-[6px] border px-2 font-mono text-[10.5px] font-semibold"
+                  class="inline-flex h-5.5 items-center gap-1.5 rounded-[6px] border px-2 font-mono text-[12px] font-semibold"
                   :class="canPurchase || requiresLogin
                     ? 'border-success/35 bg-success-soft text-success'
                     : 'border-border bg-secondary text-muted-foreground'"
@@ -324,9 +324,9 @@
 
                 <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
                   <span class="flex items-baseline font-mono" :class="price.tone || 'text-foreground'">
-                    <b class="text-[32px] font-extrabold leading-none tracking-[-0.035em]">{{ subtotalParts.int }}</b>
-                    <span v-if="subtotalParts.dec" class="text-[18px] font-semibold opacity-70">.{{ subtotalParts.dec }}</span>
-                    <span v-if="siteCurrency" class="ml-1.5 font-sans text-xs font-semibold text-muted-foreground">{{ siteCurrency }}</span>
+                    <span v-if="subtotalParts.prefix" class="mr-1 font-sans text-[18px] font-semibold text-muted-foreground">{{ subtotalParts.prefix }}</span>
+                    <b class="text-[32px] font-extrabold leading-none tracking-[-0.035em]">{{ subtotalParts.amount }}</b>
+                    <span v-if="subtotalParts.suffix" class="ml-1.5 font-sans text-xs font-semibold text-muted-foreground">{{ subtotalParts.suffix }}</span>
                   </span>
                   <span v-if="originalSubtotalDisplay" class="theme-price-original font-mono text-xs">
                     {{ originalSubtotalDisplay }}
@@ -452,7 +452,7 @@
                     <p v-if="rp.summary" class="mb-3 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {{ getLocalizedText(rp.summary) }}
                     </p>
-                    <time class="mt-auto font-mono text-[11px] text-muted-foreground">
+                    <time class="mt-auto font-mono text-[12px] text-muted-foreground">
                       {{ formatRelatedPostDate(rp.published_at) }}
                     </time>
                   </div>
@@ -493,23 +493,25 @@
       </div>
 
       <!-- 错误空态 -->
-      <EmptyState
-        v-else
-        size="lg"
-        fill="page"
-        icon="alert"
-        :title="t('productDetail.notFound')"
-      >
-        <template #action>
-          <Button class="h-10 rounded-[10px]" @click="loadProduct">
-            <RotateCw class="h-4 w-4" />
-            {{ t('errorBoundary.retry') }}
-          </Button>
-          <Button variant="secondary" class="h-10 rounded-[10px]" @click="goBackToList">
-            {{ t('productDetail.backToProducts') }}
-          </Button>
-        </template>
-      </EmptyState>
+      <div v-else>
+        <h1 class="sr-only">{{ t('productDetail.notFound') }}</h1>
+        <AtelierEmptyState
+          size="page"
+          icon="alert"
+          :title="t('productDetail.notFound')"
+          :description="t('emptyState.productMissingHint')"
+        >
+          <template #action>
+            <Button class="h-10 rounded-[10px]" @click="loadProduct">
+              <RotateCw class="h-4 w-4" />
+              {{ t('errorBoundary.retry') }}
+            </Button>
+            <Button variant="secondary" class="h-10 rounded-[10px]" @click="goBackToList">
+              {{ t('productDetail.backToProducts') }}
+            </Button>
+          </template>
+        </AtelierEmptyState>
+      </div>
     </div>
   </div>
 </template>
@@ -537,18 +539,18 @@ import {
 import { getImageUrl } from '../../utils/image'
 import { processHtmlForDisplay } from '../../utils/content'
 import { resolveDetailPrice } from '../../utils/detailPrice'
-import { splitPrice } from './utils/price'
+import { formatCurrencyParts } from '../../utils/currency'
 import { useProductDetail } from '../../composables/useProductDetail'
 import { useArrivalReminder } from '../../composables/useArrivalReminder'
 import AtelierProductStage from './components/AtelierProductStage.vue'
 import ProductMobileBar from '../../components/product/ProductMobileBar.vue'
 import BreadcrumbNav from '../../components/BreadcrumbNav.vue'
-import EmptyState from '../../components/EmptyState.vue'
+import AtelierEmptyState from './components/AtelierEmptyState.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const purchaseActionsRef = ref<HTMLElement | null>(null)
 const showMobileBar = ref(false)
@@ -744,7 +746,7 @@ const subtotalAmount = computed(() => {
   return (unit * qty).toFixed(2)
 })
 
-const subtotalParts = computed(() => splitPrice(formatPrice(subtotalAmount.value, '')))
+const subtotalParts = computed(() => formatCurrencyParts(subtotalAmount.value, siteCurrency.value, locale.value))
 
 const originalSubtotalDisplay = computed(() => {
   if (!price.value.original) return ''

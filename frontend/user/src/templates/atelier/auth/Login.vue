@@ -1,6 +1,6 @@
 <template>
   <div class="relative flex min-h-screen items-center justify-center px-4 pb-16 pt-[96px] text-foreground sm:px-6">
-    <div class="w-full max-w-[460px]">
+    <div class="at-container-form w-full">
       <div class="mb-4">
         <RouterLink to="/" class="theme-pill-link pl-2.5 pr-3.5">
           <ChevronLeft class="h-3.5 w-3.5" aria-hidden="true" />{{ t('auth.login.backHome') }}
@@ -12,7 +12,7 @@
           <span class="inline-flex h-5 items-center rounded-[6px] border bg-background px-2 text-[11px] font-semibold tracking-[0.03em] text-muted-foreground">
             {{ brandSiteName }}
           </span>
-          <h1 class="mt-2.5 text-[26px] font-bold leading-tight tracking-[-0.025em]">
+          <h1 class="at-h1 mt-2.5">
             {{ step === 'totp' ? t('auth.login.totp.title') : t('auth.login.title') }}
           </h1>
           <p class="mt-1.5 text-sm text-muted-foreground">
@@ -258,8 +258,10 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { useLogin } from '../../../composables/useLogin'
+import { usePageSeo } from '../../../composables/usePageSeo'
 
 const { t } = useI18n()
+usePageSeo({ title: () => t('auth.login.title'), noindex: () => true })
 
 const {
   userAuthStore, brandSiteName,

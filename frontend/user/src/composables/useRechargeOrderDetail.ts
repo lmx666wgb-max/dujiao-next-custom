@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import QRCode from 'qrcode'
 import { walletAPI } from '../api/wallet'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
+import { useAppStore } from '../stores/app'
+import { formatCurrency } from '../utils/currency'
 import { copyText } from '../utils/clipboard'
 import { isCustomerSurchargePayment, resolvePaymentLinkNavigationTarget, resolvePaymentPresentationMode, shouldAutoOpenPaymentLink } from '../utils/paymentResumePolicy'
 import type { BadgeTone } from '../utils/status'
@@ -14,6 +16,7 @@ import type { BadgeTone } from '../utils/status'
 export function useRechargeOrderDetail() {
   const { t } = useI18n()
   const route = useRoute()
+  const appStore = useAppStore()
   const telegramMiniAppStore = useTelegramMiniAppStore()
 
   const loading = ref(true)
@@ -122,8 +125,7 @@ export function useRechargeOrderDetail() {
 
   const formatMoney = (amount?: string, currency?: string) => {
     if (amount === null || amount === undefined || amount === '') return '-'
-    if (currency === null || currency === undefined || currency === '') return String(amount)
-    return `${amount} ${currency}`
+    return formatCurrency(amount, currency, appStore.locale)
   }
 
   const formatDate = (raw?: string) => {

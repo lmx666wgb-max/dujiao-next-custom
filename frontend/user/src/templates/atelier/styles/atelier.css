@@ -18,7 +18,8 @@ body.atelier-tokens {
 
   --at-ink: #0f172a;
   --at-ink-2: #475569;
-  --at-ink-3: #64748b;
+  /* 灰底辅助文字：略深于 #64748B，保证在 #F1F3F6 上 ≥ 4.5:1 */
+  --at-ink-3: #5b6779;
   --at-ink-on-dark: #ffffff;
 
   --at-line: rgba(15, 23, 42, 0.085);
@@ -338,5 +339,66 @@ body.atelier-tokens :is([role='dialog'], [role='alertdialog']) > * {
   /* 桌面页脚改成卡片后，页面自身的底部留白交给页脚控制 */
   .atelier-scope main > .min-h-screen {
     padding-bottom: 0;
+  }
+}
+
+/* ---------- 阶段 2：页面容器四档 ----------
+   页面自身保留 px-4 / sm:px-6；这里定义最大宽度。
+   reading / legal 含 24px 内边距，对应内容宽 880 / 720；wide 对应内容宽约 1192。 */
+.at-container-wide {
+  max-width: 1240px;
+}
+
+.at-container-reading {
+  max-width: 928px;
+}
+
+.at-container-legal {
+  max-width: 768px;
+}
+
+.at-container-form {
+  max-width: 432px;
+}
+
+/* ---------- 阶段 2：字阶 ---------- */
+.at-h1 {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.at-h2 {
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.at-h3 {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.at-body {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.at-meta {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.at-micro {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@media (max-width: 767px) {
+  .at-h1 {
+    font-size: 26px;
   }
 }

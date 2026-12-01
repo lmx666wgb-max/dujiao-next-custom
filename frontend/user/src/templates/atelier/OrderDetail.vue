@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
+    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <BreadcrumbNav
         class="mb-5"
         :items="[
@@ -11,7 +11,7 @@
       />
 
       <div class="mb-6 border-b pb-5">
-        <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('orderDetail.title') }}</h1>
+        <h1 class="at-h1">{{ t('orderDetail.title') }}</h1>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('orderDetail.subtitle') }}</p>
       </div>
 
@@ -34,11 +34,12 @@
         </div>
       </div>
 
-      <EmptyState
+      <AtelierEmptyState
         v-else-if="!order"
-        fill="page"
+        size="page"
         icon="alert"
         :title="t('orderDetail.notFound')"
+        :description="t('emptyState.orderMissingHint')"
         :action-label="t('errorBoundary.retry')"
         @action="debouncedLoadOrder()"
       />
@@ -122,12 +123,14 @@
 import { useI18n } from 'vue-i18n'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import EmptyState from '../../components/EmptyState.vue'
+import AtelierEmptyState from './components/AtelierEmptyState.vue'
 import BreadcrumbNav from '../../components/BreadcrumbNav.vue'
 import AtelierOrderBody from './components/AtelierOrderBody.vue'
 import { useOrderDetail } from '../../composables/useOrderDetail'
+import { usePageSeo } from '../../composables/usePageSeo'
 
 const { t } = useI18n()
+usePageSeo({ title: () => t('orderDetail.title'), noindex: () => true })
 
 const {
   loading, order, debouncedLoadOrder, cancelOrder,

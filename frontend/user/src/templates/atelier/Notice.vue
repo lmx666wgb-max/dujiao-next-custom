@@ -1,8 +1,8 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="mx-auto w-full max-w-4xl px-4 sm:px-6">
+    <div class="at-container-reading mx-auto w-full px-4 sm:px-6">
       <div class="mb-7 border-b pb-5">
-        <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('nav.notice') }}</h1>
+        <h1 class="at-h1">{{ t('nav.notice') }}</h1>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('notice.subtitle') }}</p>
       </div>
 
@@ -48,11 +48,19 @@
         <PaginationNav :current-page="currentPage" :total-pages="totalPages" @change-page="changePage" />
       </div>
 
-      <EmptyState v-else size="lg" fill="page" :title="t('notice.empty')">
+      <AtelierEmptyState
+        v-else
+        size="page"
+        icon="inbox"
+        :title="t('notice.empty')"
+        :description="t('emptyState.noticeHint')"
+        :action-label="t('nav.home')"
+        action-to="/"
+      >
         <template #icon>
-          <Bell class="h-14 w-14 text-muted-foreground opacity-65" :stroke-width="1.5" />
+          <Bell class="h-7 w-7" :stroke-width="1.8" />
         </template>
-      </EmptyState>
+      </AtelierEmptyState>
     </div>
   </div>
 </template>
@@ -61,7 +69,7 @@
 import { useI18n } from 'vue-i18n'
 import { Bell, ChevronRight } from 'lucide-vue-next'
 import { getImageUrl } from '../../utils/image'
-import EmptyState from '../../components/EmptyState.vue'
+import AtelierEmptyState from './components/AtelierEmptyState.vue'
 import PaginationNav from '../../components/PaginationNav.vue'
 import { usePostList } from '../../composables/usePostList'
 

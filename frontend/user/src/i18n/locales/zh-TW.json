@@ -104,7 +104,8 @@
     "assurance": {
       "autoDesc": "支付完成後系統自動交付",
       "manualDesc": "專人核驗快速交付"
-    }
+    },
+    "homeTagline": "數位商品商店"
   },
   "breadcrumb": {
     "label": "麵包屑導航",
@@ -116,7 +117,21 @@
     "error": "載入失敗",
     "clearFilters": "清除篩選",
     "goProducts": "去逛逛",
-    "retry": "重試"
+    "retry": "重試",
+    "cartHint": "還沒有加入商品，去挑選一件喜歡的吧。",
+    "checkoutHint": "購物車中還沒有商品，先去選購再結算。",
+    "blogHint": "還沒有發布文章，稍後再來看看。",
+    "blogSearchHint": "換一個關鍵字，或清除搜尋查看全部文章。",
+    "noticeHint": "暫時沒有新的公告。",
+    "ordersHint": "這裡還沒有訂單記錄。",
+    "orderMissingHint": "訂單可能已刪除，或連結不正確。",
+    "paymentMissingHint": "付款單不存在，或已經失效。",
+    "productMissingHint": "商品可能已下架，去看看其他商品吧。",
+    "rechargeMissingHint": "儲值單不存在，或連結不正確。",
+    "recentOrdersHint": "還沒有最近訂單，去逛逛商品吧。",
+    "loginHistoryHint": "還沒有登入記錄。",
+    "catalogHint": "商品正在上架中，稍後再來看看。",
+    "catalogFilteredHint": "換一個關鍵字或清除篩選，查看全部商品。"
   },
   "pagination": {
     "label": "分頁導航",

@@ -5,6 +5,7 @@ import { useAppStore } from '../stores/app'
 import { orderStatusVariant, orderStatusLabel } from '../utils/status'
 import { fulfillmentStatusLabel, fulfillmentTypeLabel } from '../utils/fulfillment'
 import { amountToCents, centsToAmount } from '../utils/money'
+import { formatCurrency } from '../utils/currency'
 import { buildSkuDisplayTextFromSnapshot } from '../utils/sku'
 import { getImageUrl } from '../utils/image'
 import { copyText } from '../utils/clipboard'
@@ -129,10 +130,7 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
 
   const formatMoney = (amount?: string, currency?: string) => {
     if (amount === null || amount === undefined || amount === '') return '-'
-    if (currency === null || currency === undefined || currency === '') {
-      return String(amount)
-    }
-    return `${amount} ${currency}`
+    return formatCurrency(amount, currency, appStore.locale)
   }
 
   const formatDiscountMoney = (amount?: string, currency?: string) => {

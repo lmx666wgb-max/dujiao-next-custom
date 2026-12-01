@@ -1,10 +1,10 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
+    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <!-- 页面头部与精密步骤条 -->
       <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
         <div>
-          <h1 class="flex items-center gap-3 text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">
+          <h1 class="at-h1 flex items-center gap-3">
             <span>{{ t('cart.title') }}</span>
             <span
               v-if="totalItems"
@@ -19,11 +19,12 @@
       </div>
 
       <!-- 空购物车 -->
-      <EmptyState
+      <AtelierEmptyState
         v-if="cartItems.length === 0"
-        fill="page"
+        size="page"
         icon="cart"
         :title="t('cart.empty')"
+        :description="t('emptyState.cartHint')"
         :action-label="t('cart.emptyAction')"
         action-to="/products"
       />
@@ -43,7 +44,13 @@
                 tabindex="-1"
                 aria-hidden="true"
               >
-                <SmartImage :src="cartItemImage(item)" alt="" img-class="h-full w-full object-cover" />
+                <SmartImage
+                  :src="cartItemImage(item)"
+                  alt=""
+                  img-class="h-full w-full object-cover"
+                  fallback-variant="brand"
+                  :fallback-label="getLocalizedText(item.title)"
+                />
               </RouterLink>
 
               <div class="flex min-w-0 flex-1 flex-col">
@@ -58,7 +65,7 @@
                     <p v-if="itemSkuDisplay(item)" class="mt-1 truncate text-xs font-medium text-muted-foreground">
                       {{ itemSkuDisplay(item) }}
                     </p>
-                    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
                       <span
                         class="inline-flex h-5 items-center gap-1 rounded-[5px] px-1.5 font-semibold"
                         :class="item.fulfillmentType === 'auto' ? 'bg-success-soft text-success' : 'bg-secondary text-foreground/75'"
@@ -116,7 +123,7 @@
                   </div>
 
                   <div class="text-right tabular-nums">
-                    <p class="text-[11.5px] text-muted-foreground">
+                    <p class="text-[12px] text-muted-foreground">
                       {{ formatPrice(item.priceAmount, totalCurrency) }} × {{ item.quantity }}
                     </p>
                     <p class="mt-0.5 text-[18px] font-bold leading-none tracking-[-0.02em] text-foreground">
@@ -147,10 +154,8 @@
 
           <div class="mt-4 rounded-[14px] border bg-background px-4 py-3.5">
             <div class="text-xs text-muted-foreground">{{ t('cart.totalLabel') }}</div>
-            <div class="mt-1 flex items-baseline tabular-nums">
-              <b class="text-[30px] font-bold leading-none tracking-[-0.03em] text-foreground">{{ totalParts.int }}</b>
-              <span v-if="totalParts.dec" class="text-[17px] font-semibold text-foreground/75">.{{ totalParts.dec }}</span>
-              <span v-if="totalCurrency" class="ml-1.5 text-xs font-semibold text-muted-foreground">{{ totalCurrency }}</span>
+            <div class="mt-1 text-[30px] leading-none tracking-[-0.03em] text-foreground">
+              <AtelierPrice :amount="totalAmount" :currency="totalCurrency" />
             </div>
           </div>
 
@@ -174,17 +179,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, Minus, Plus, Trash2, Zap } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import EmptyState from '../../components/EmptyState.vue'
+import AtelierEmptyState from './components/AtelierEmptyState.vue'
+import AtelierPrice from './components/AtelierPrice.vue'
 import SmartImage from '../../components/SmartImage.vue'
 import AtelierCheckoutSteps from './components/AtelierCheckoutSteps.vue'
-import { splitPrice } from './utils/price'
 import { useCart } from '../../composables/useCart'
+import { usePageSeo } from '../../composables/usePageSeo'
 
 const { t } = useI18n()
+usePageSeo({ title: () => t('cart.title'), canonicalPath: () => '/cart', noindex: () => true })
 
 const {
   getLocalizedText, formatPrice, totalCurrency,
@@ -193,8 +199,6 @@ const {
   itemPurchaseMin, itemMaxQuantity,
   removeWithUndo, updateQty, handleQtyChange,
 } = useCart()
-
-const totalParts = computed(() => splitPrice(formatPrice(totalAmount.value, '')))
 </script>
 
 <style scoped>

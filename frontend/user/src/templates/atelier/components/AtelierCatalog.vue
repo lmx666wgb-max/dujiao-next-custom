@@ -1,11 +1,11 @@
 <template>
   <div>
-    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
+    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <!-- 顶部搜索与 Banner/最新动态：保持原版全宽，不受下方分类栏挤压 -->
       <section class="mx-auto max-w-[780px] text-center" :class="compactHero ? 'pb-5 pt-2 sm:pb-7' : 'pb-4 pt-4 sm:pb-7 sm:pt-0'">
         <h1
           v-if="compactHero"
-          class="font-bold tracking-[-0.035em] text-foreground text-2xl sm:text-3xl"
+          class="at-h1 text-foreground"
         >
           {{ heroHeadline }}
         </h1>
@@ -64,7 +64,7 @@
               <input
                 v-model="railQuery"
                 type="search"
-                class="min-w-0 flex-1 border-0 bg-transparent text-[11px] text-foreground outline-none placeholder:text-muted-foreground"
+                class="min-w-0 flex-1 border-0 bg-transparent text-[12px] text-foreground outline-none placeholder:text-muted-foreground"
                 :placeholder="t('atelier.categoryRailSearch')"
                 :aria-label="t('atelier.categoryRailSearch')"
               />
@@ -243,7 +243,7 @@
       >
         <button
           type="button"
-          class="inline-flex h-7 max-w-[14rem] items-center rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors"
+          class="inline-flex h-7 max-w-[14rem] items-center rounded-lg border px-2.5 text-[12px] font-semibold transition-colors"
           :class="selectedCategory === activeGroup.id
             ? 'border-primary/50 bg-primary/10 text-primary'
             : 'bg-card/70 text-muted-foreground hover:text-foreground'"
@@ -255,7 +255,7 @@
           v-for="child in activeGroup.children"
           :key="child.id"
           type="button"
-          class="inline-flex h-7 max-w-[14rem] items-center rounded-lg border px-2.5 text-[11.5px] font-medium transition-colors"
+          class="inline-flex h-7 max-w-[14rem] items-center rounded-lg border px-2.5 text-[12px] font-medium transition-colors"
           :class="selectedCategory === child.id
             ? 'border-primary/50 bg-primary/10 font-semibold text-primary'
             : 'bg-card/70 text-muted-foreground hover:border-hairline-strong hover:text-foreground'"
@@ -388,7 +388,7 @@
 
           <div v-if="isTableView" class="prism-card overflow-hidden rounded-[16px] bg-card">
             <div
-              class="hidden items-center gap-x-4 border-b bg-secondary/50 px-5 py-2.5 text-[11.5px] font-semibold tracking-[0.02em] text-muted-foreground"
+              class="hidden items-center gap-x-4 border-b bg-secondary/50 px-5 py-2.5 text-[12px] font-semibold tracking-[0.02em] text-muted-foreground"
               :class="atelierRowColsClass"
               aria-hidden="true"
             >
@@ -433,19 +433,19 @@
         />
       </template>
 
-      <EmptyState
+      <AtelierEmptyState
         v-else
-        size="lg"
-        fill="page"
+        size="page"
         :icon="(searchQuery || selectedCategory) ? 'search' : 'package'"
         :title="(searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty')"
+        :description="(searchQuery || selectedCategory) ? t('emptyState.catalogFilteredHint') : t('emptyState.catalogHint')"
       >
         <template v-if="searchQuery || selectedCategory" #action>
           <Button variant="secondary" class="rounded-[10px]" @click="clearSearch(); selectCategory(null)">
             {{ t('products.clearFilters') }}
           </Button>
         </template>
-      </EmptyState>
+      </AtelierEmptyState>
       </div>
         </div>
       </div>
@@ -475,7 +475,7 @@ import { useFooterConfig } from '../../../composables/useFooterConfig'
 import AtelierProductCard, { atelierRowColsClass } from './AtelierProductCard.vue'
 import ProductQuickBuy from '../../../components/ProductQuickBuy.vue'
 import PaginationNav from '../../../components/PaginationNav.vue'
-import EmptyState from '../../../components/EmptyState.vue'
+import AtelierEmptyState from './AtelierEmptyState.vue'
 import { Button } from '@/components/ui/button'
 
 const props = withDefaults(defineProps<{
@@ -620,7 +620,9 @@ const gridClass = 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3'
 
 const heroHeadline = computed(() => {
   if (props.heading) return props.heading
-  return props.compactHero ? t('nav.products') : brandSiteName.value
+  if (!props.compactHero) return brandSiteName.value
+  const category = selectedCategory.value ? categoryMap.value.get(selectedCategory.value) : undefined
+  return category ? getLocalizedText(category.name) : t('nav.products')
 })
 
 const activeGroup = computed(() => {
@@ -817,7 +819,7 @@ onUnmounted(() => {
   margin: 0;
   color: var(--ui-text-primary);
   font-size: 18px;
-  font-weight: 850;
+  font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.045em;
 }
@@ -839,7 +841,7 @@ onUnmounted(() => {
 .atelier-rail-hint {
   margin: 5px 0 0;
   color: var(--ui-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
 }
 

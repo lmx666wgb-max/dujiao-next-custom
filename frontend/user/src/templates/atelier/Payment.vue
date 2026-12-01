@@ -1,9 +1,9 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
+    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
         <div>
-          <h1 class="flex flex-wrap items-center gap-3 text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">
+          <h1 class="at-h1 flex flex-wrap items-center gap-3">
             <span>{{ t('payment.title') }}</span>
             <RouterLink :to="backLink" class="theme-pill-link tracking-normal">
               {{ t('payment.backToOrders') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
@@ -52,11 +52,12 @@
       </div>
 
       <!-- 未找到订单 -->
-      <EmptyState
+      <AtelierEmptyState
         v-else-if="!order"
-        fill="page"
+        size="page"
         icon="alert"
         :title="t('payment.orderNotFound')"
+        :description="t('emptyState.paymentMissingHint')"
         :action-label="t('payment.backToOrders')"
         :action-to="backLink"
       />
@@ -453,7 +454,7 @@ import { ChevronRight, Copy, ExternalLink } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import PaymentAmountBreakdown from '../../components/payment/PaymentAmountBreakdown.vue'
 import PaymentChannelSelector from '../../components/payment/PaymentChannelSelector.vue'
-import EmptyState from '../../components/EmptyState.vue'
+import AtelierEmptyState from './components/AtelierEmptyState.vue'
 import AtelierCheckoutSteps from './components/AtelierCheckoutSteps.vue'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -461,8 +462,10 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { usePayment } from '../../composables/usePayment'
+import { usePageSeo } from '../../composables/usePageSeo'
 
 const { t } = useI18n()
+usePageSeo({ title: () => t('payment.title'), noindex: () => true })
 
 const {
   loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied,

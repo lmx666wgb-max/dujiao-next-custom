@@ -1,8 +1,8 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
+    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <div class="mb-7 border-b pb-5">
-        <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('guestOrders.title') }}</h1>
+        <h1 class="at-h1">{{ t('guestOrders.title') }}</h1>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('guestOrders.subtitle') }}</p>
       </div>
 
@@ -38,11 +38,14 @@
         </Alert>
       </section>
 
-      <EmptyState
+      <AtelierEmptyState
         v-if="orders.length === 0 && !loading"
-        fill="page"
+        size="page"
         icon="order"
-        :description="emptyMessage"
+        :title="emptyMessage"
+        :description="t('emptyState.ordersHint')"
+        :action-label="t('emptyState.goProducts')"
+        action-to="/products"
       />
 
       <!-- 精密列表卡片 -->
@@ -113,11 +116,13 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import EmptyState from '../../components/EmptyState.vue'
+import AtelierEmptyState from './components/AtelierEmptyState.vue'
 import PaginationNav from '../../components/PaginationNav.vue'
 import { useGuestOrders } from '../../composables/useGuestOrders'
+import { usePageSeo } from '../../composables/usePageSeo'
 
 const { t } = useI18n()
+usePageSeo({ title: () => t('guestOrders.title'), noindex: () => true })
 
 const {
   savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,

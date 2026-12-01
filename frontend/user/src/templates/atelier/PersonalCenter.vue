@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
+    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <!-- 顶部账户名片头卡 -->
       <header class="atelier-card mb-6 rounded-[16px] bg-card p-5 md:p-7">
         <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
@@ -12,7 +12,7 @@
               <p class="text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase">
                 {{ t('personalCenter.title') }}
               </p>
-              <h1 class="mt-0.5 truncate text-2xl font-bold tracking-[-0.025em] lg:text-[28px]">
+              <h1 class="at-h1 mt-0.5 truncate">
                 {{ userProfileStore.displayName }}
               </h1>
               <p class="mt-0.5 truncate text-sm text-muted-foreground">
@@ -293,9 +293,15 @@
                 <div v-for="idx in 3" :key="idx" class="theme-skeleton h-16 rounded-[14px]"></div>
               </div>
 
-              <div v-else-if="userProfileStore.recentOrders.length === 0" class="rounded-[14px] border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-                {{ t('personalCenter.overview.emptyOrders') }}
-              </div>
+              <AtelierEmptyState
+                v-else-if="userProfileStore.recentOrders.length === 0"
+                size="inline"
+                icon="order"
+                :title="t('personalCenter.overview.emptyOrders')"
+                :description="t('emptyState.recentOrdersHint')"
+                :action-label="t('emptyState.goProducts')"
+                action-to="/products"
+              />
 
               <div v-else class="divide-y rounded-[16px] border bg-background">
                 <div
@@ -352,6 +358,7 @@ import { BadgePercent, ChevronDown, ChevronRight, Crown, Percent, ShieldCheck, S
 import { getImageUrl } from '../../utils/image'
 import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import StatCard from '../../components/shared/StatCard.vue'
+import AtelierEmptyState from './components/AtelierEmptyState.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -365,8 +372,10 @@ import AffiliatePanel from '../../views/personal/AffiliatePanel.vue'
 import ApiPanel from '../../views/personal/ApiPanel.vue'
 import { usePersonalCenter, type PersonalSection } from '../../composables/usePersonalCenter'
 import { useOverflowCollapse } from '../../composables/useOverflowCollapse'
+import { usePageSeo } from '../../composables/usePageSeo'
 
 const { t } = useI18n()
+usePageSeo({ title: () => t('personalCenter.title'), noindex: () => true })
 
 const props = withDefaults(defineProps<{ section?: PersonalSection }>(), {
   section: 'overview',

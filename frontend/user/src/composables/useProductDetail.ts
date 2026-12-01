@@ -37,6 +37,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
   const userProfileStore = useUserProfileStore()
 
   const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
+  const siteName = computed(() => String(appStore.config?.brand?.site_name || '').trim())
   const {
     getPurchaseTypeLabel, getFulfillmentTypeLabel, getStockBadgeVariant, getStockStatusLabel,
     hasPromotionPrice, getPromotionPriceAmount, getPromotionSaveAmount,
@@ -598,7 +599,10 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
   })
 
   useHead({
-    title: () => product.value ? getLocalizedText(product.value.title) : '',
+    title: () => {
+      const title = product.value ? getLocalizedText(product.value.title) : t('productDetail.notFound')
+      return title && siteName.value && title !== siteName.value ? `${title} · ${siteName.value}` : title
+    },
     link: () => {
       if (!canonicalUrl.value) return []
       return [{ rel: 'canonical', href: canonicalUrl.value }]

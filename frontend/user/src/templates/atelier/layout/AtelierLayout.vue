@@ -176,7 +176,7 @@
               </button>
             </PopoverTrigger>
             <PopoverContent align="end" class="w-40 rounded-[14px] border bg-card p-1.5 shadow-[var(--at-shadow-float)]">
-              <div class="border-b px-2.5 pb-1.5 pt-1 text-[11px] font-semibold text-muted-foreground">
+              <div class="border-b px-2.5 pb-1.5 pt-1 text-[12px] font-semibold text-muted-foreground">
                 {{ t('navbar.selectLanguage') }}
               </div>
               <div class="mt-1 space-y-0.5">
@@ -365,7 +365,7 @@
 
     <!-- 页脚：手机与桌面同为独立卡片，桌面宽度对齐商品列表 -->
     <footer class="atelier-footer relative z-10 text-muted-foreground">
-      <div class="mx-auto w-full max-w-[1240px] px-4 pb-3.5 pt-[5px] lg:px-6 lg:pb-5 lg:pt-10">
+      <div class="at-container-wide mx-auto w-full px-4 pb-3.5 pt-[5px] lg:px-6 lg:pb-5 lg:pt-10">
         <div class="w-full rounded-[18px] bg-card px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_10px_28px_-14px_rgba(15,23,42,0.22)] dark:ring-1 dark:ring-inset dark:ring-white/[0.06] lg:rounded-[20px] lg:px-[30px] lg:pb-4 lg:pt-6 lg:shadow-[0_1px_2px_rgba(15,23,42,0.05),0_18px_44px_-28px_rgba(15,23,42,0.28)]">
           <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:border-b lg:border-[rgba(15,23,42,0.075)] lg:pb-5">
           <!-- 品牌简介 -->
@@ -458,7 +458,7 @@
         </div>
 
         <!-- 底部版权与条款 -->
-        <div class="footer-legal mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t pt-2.5 text-[10.5px] text-muted-foreground lg:mt-0 lg:justify-between lg:border-t-0 lg:pt-3.5 lg:text-[11.5px]">
+        <div class="footer-legal mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t pt-2.5 text-[12px] text-muted-foreground lg:mt-0 lg:justify-between lg:border-t-0 lg:pt-3.5 lg:text-[12.5px]">
           <div class="contents lg:flex lg:items-center lg:gap-x-3">
             <span>&copy; {{ currentYear }} {{ brandSiteName }}<span class="hidden lg:inline">. {{ t('footer.rights') }}</span></span>
             <a

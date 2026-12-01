@@ -32,7 +32,7 @@
               >
                 <div class="flex min-w-0 items-start gap-3">
                   <div class="h-14 w-14 shrink-0 overflow-hidden rounded-[12px] border bg-card sm:h-16 sm:w-16">
-                    <SmartImage :src="orderItemImage(item)" :alt="getLocalizedText(item.title)" img-class="h-full w-full object-cover" />
+                    <SmartImage :src="orderItemImage(item)" :alt="getLocalizedText(item.title)" fallback-variant="brand" :fallback-label="getLocalizedText(item.title)" img-class="h-full w-full object-cover" />
                   </div>
                   <div class="min-w-0">
                     <div class="font-semibold text-foreground">{{ getLocalizedText(item.title) }}</div>
@@ -246,7 +246,7 @@
         >
           <div class="flex min-w-0 items-start gap-3.5">
             <div class="h-14 w-14 shrink-0 overflow-hidden rounded-[12px] border bg-background sm:h-16 sm:w-16">
-              <SmartImage :src="orderItemImage(item)" :alt="getLocalizedText(item.title)" img-class="h-full w-full object-cover" />
+              <SmartImage :src="orderItemImage(item)" :alt="getLocalizedText(item.title)" fallback-variant="brand" :fallback-label="getLocalizedText(item.title)" img-class="h-full w-full object-cover" />
             </div>
             <div class="min-w-0">
               <div class="text-[15px] font-semibold text-foreground">{{ getLocalizedText(item.title) }}</div>

@@ -4,13 +4,16 @@ import { guestOrderAPI } from '../api'
 import { orderStatusVariant, orderStatusLabel } from '../utils/status'
 import { debounceAsync } from '../utils/debounce'
 import { amountToCents } from '../utils/money'
+import { formatCurrency } from '../utils/currency'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
+import { useAppStore } from '../stores/app'
 
 /**
  * 游客订单查询/列表逻辑（classic + vault 共用）。
  */
 export function useGuestOrders() {
   const { t } = useI18n()
+  const appStore = useAppStore()
 
   const savedAuth = ref<{ email: string; order_password: string }>({ email: '', order_password: '' })
   const email = ref('')
@@ -124,10 +127,7 @@ export function useGuestOrders() {
 
   const formatMoney = (amount?: string, currency?: string) => {
     if (amount === null || amount === undefined || amount === '') return '-'
-    if (currency === null || currency === undefined || currency === '') {
-      return String(amount)
-    }
-    return `${amount} ${currency}`
+    return formatCurrency(amount, currency, appStore.locale)
   }
 
   const formatDiscountMoney = (amount?: string, currency?: string) => {

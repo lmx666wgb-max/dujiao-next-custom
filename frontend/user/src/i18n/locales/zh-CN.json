@@ -104,7 +104,8 @@
     "assurance": {
       "autoDesc": "支付完成后系统自动交付",
       "manualDesc": "专人核验快速交付"
-    }
+    },
+    "homeTagline": "数字商品商店"
   },
   "breadcrumb": {
     "label": "面包屑导航",
@@ -116,7 +117,21 @@
     "error": "加载失败",
     "clearFilters": "清除筛选",
     "goProducts": "去逛逛",
-    "retry": "重试"
+    "retry": "重试",
+    "cartHint": "还没有添加商品，去挑选一件喜欢的吧。",
+    "checkoutHint": "购物车中还没有商品，先去选购再结算。",
+    "blogHint": "还没有发布文章，稍后再来看看。",
+    "blogSearchHint": "换一个关键词，或清空搜索查看全部文章。",
+    "noticeHint": "暂时没有新的公告。",
+    "ordersHint": "这里还没有订单记录。",
+    "orderMissingHint": "订单可能已删除，或链接不正确。",
+    "paymentMissingHint": "支付单不存在，或已经失效。",
+    "productMissingHint": "商品可能已下架，去看看其他商品吧。",
+    "rechargeMissingHint": "充值单不存在，或链接不正确。",
+    "recentOrdersHint": "还没有最近订单，去逛逛商品吧。",
+    "loginHistoryHint": "还没有登录记录。",
+    "catalogHint": "商品正在上架中，稍后再来看看。",
+    "catalogFilteredHint": "换一个关键词或清除筛选，查看全部商品。"
   },
   "pagination": {
     "label": "分页导航",
