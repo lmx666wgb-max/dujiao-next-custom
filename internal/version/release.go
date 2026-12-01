@@ -166,7 +166,11 @@ func FetchLatestRelease(ctx context.Context) (*Release, error) {
 type semver struct {
 	// core 也用十进制字符串保存：SemVer 对数字位数没有上限，major/minor/patch
 	// 与预发布数字标识符一样不能依赖本机 int 宽度。
-	core [3]string
+	//
+	// 第 4 段是自定义发布序号：上游基线 1.6.1 打自定义版时记作 1.6.1.1，
+	// 下一个自定义版是 1.6.1.2；上游升到 1.6.2 后重新从 1.6.2.1 开始。
+	// 3 段号按第 4 段为 "0" 处理，因此 1.6.1.1 > 1.6.1。
+	core [4]string
 	// prerelease 预发布标识按 "." 拆分后的各段，例如 "rc.1" -> ["rc", "1"]
 	prerelease []string
 }
@@ -185,8 +189,9 @@ func IsNewerVersion(latest, current string) (bool, error) {
 }
 
 // compareSemver 按 SemVer 2.0.0 的优先级规则比较，返回 -1 / 0 / 1。
+// 第 4 段是自定义发布序号，参与比较且优先级最低：1.6.1.2 > 1.6.1.1 > 1.6.1。
 func compareSemver(a, b semver) int {
-	for i := range 3 {
+	for i := range 4 {
 		if c := compareNumericIdentifiers(a.core[i], b.core[i]); c != 0 {
 			return c
 		}
@@ -281,11 +286,16 @@ func compareNumericIdentifiers(a, b string) int {
 var semverIdentifier = regexp.MustCompile(`^[0-9A-Za-z-]+$`)
 
 // parseSemver 将 "v1.2.3" / "1.2.3" / "v1.2.3-rc.1" / "v1.2.3-rc.1+build.5" 等格式
-// 解析为核心三段加预发布段。构建元数据（+ 之后）按 SemVer 规定不参与优先级比较，直接丢弃。
+// 解析为核心段加预发布段。构建元数据（+ 之后）按 SemVer 规定不参与优先级比较，直接丢弃。
 //
-// 严格要求核心版本恰好是 X.Y.Z 三段：宽松接受 "1.2" 或 "1.2.3.4" 会把一个明显畸形的
-// 标签悄悄解析成某个版本号，然后据此判断要不要自动替换二进制 —— 这种地方宁可报错，
-// 让调用方拒绝自动升级，也不要猜。
+// 核心段支持两种写法：标准三段 X.Y.Z，以及本项目自定义发布用的四段 X.Y.Z.N
+// （N 为自定义发布序号，上游基线是 X.Y.Z）。四段号并不是合法 SemVer，
+// 但自定义仓库的标签就是按这种规则发布的，解析层必须认它，否则一键升级会在
+// 版本比较这一步直接失败。三段号的第 4 段补 "0"，使 1.6.1.1 > 1.6.1 成立。
+//
+// 除此之外仍严格要求核心段数是 3 或 4 段：宽松接受 "1.2" 或 "1.2.3.4.5" 会把一个
+// 明显畸形的标签悄悄解析成某个版本号，然后据此判断要不要自动替换二进制 ——
+// 这种地方宁可报错，让调用方拒绝自动升级，也不要猜。
 func parseSemver(v string) (semver, error) {
 	var out semver
 	s := strings.TrimSpace(v)
@@ -335,18 +345,22 @@ func parseSemver(v string) (semver, error) {
 	}
 
 	parts := strings.Split(s, ".")
-	if len(parts) != 3 {
-		return out, fmt.Errorf("core version must have exactly 3 segments, got %d in %s", len(parts), v)
+	if len(parts) != 3 && len(parts) != 4 {
+		return out, fmt.Errorf("core version must have 3 or 4 segments, got %d in %s", len(parts), v)
 	}
 	for i, part := range parts {
 		if !isNumericIdentifier(part) {
 			return out, fmt.Errorf("invalid version segment %q in %s", part, v)
 		}
-		// SemVer 2.0.0 §2：major/minor/patch 不能有前导零。
+		// SemVer 2.0.0 §2：core 段不能有前导零，自定义发布序号同样不允许。
 		if len(part) > 1 && part[0] == '0' {
 			return out, fmt.Errorf("version segment %q has leading zeros in %s", part, v)
 		}
 		out.core[i] = part
+	}
+	// 三段号的第 4 段按 0 处理，保证与四段号比较时语义正确。
+	if len(parts) == 3 {
+		out.core[3] = "0"
 	}
 	return out, nil
 }
