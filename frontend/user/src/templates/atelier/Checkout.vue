@@ -231,52 +231,82 @@
               </div>
             </div>
 
-            <template v-if="!walletOnlyPayment">
-              <div v-if="requiresOnlineChannel && paymentChannels.length > 0" class="grid grid-cols-2 gap-2">
-                <button
-                  v-for="channel in paymentChannels"
-                  :key="channel.id"
-                  type="button"
-                  :disabled="isChannelDisabledForAmount(channel)"
-                  :title="isChannelDisabledForAmount(channel) ? channelAmountLimitHint(channel) : ''"
-                  :aria-pressed="selectedChannelId === channel.id"
-                  class="relative min-h-[50px] rounded-[14px] border-[1.5px] px-3 py-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45"
-                  :class="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel)
-                    ? 'border-primary bg-primary/10 shadow-xs'
-                    : 'border-border bg-card hover:border-hairline-strong'"
-                  @click="handleSelectChannel(channel)"
-                >
-                  <span
-                    v-if="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel)"
-                    class="absolute right-2 top-2 grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground"
-                    aria-hidden="true"
-                  >
-                    <Check class="h-2.5 w-2.5" :stroke-width="3" />
-                  </span>
-                  <div class="flex items-center gap-2 pr-4">
-                    <img v-if="channel.icon" :src="getImageUrl(channel.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded object-contain" />
-                    <div class="truncate text-[13px] font-semibold">{{ channel.name }}</div>
+            <div v-if="paymentBlocked" class="mt-2.5 rounded-[14px] border border-warning/30 bg-warning-soft px-4 py-4">
+              <div class="flex items-start gap-3">
+                <Info class="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-semibold text-foreground">
+                    {{ walletOnlyPayment ? t('checkout.walletInsufficientTitle') : t('checkout.noPaymentChannelsTitle') }}
+                  </p>
+                  <p class="mt-1 text-xs leading-relaxed text-muted-foreground">{{ paymentBlockedReason }}</p>
+                  <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
+                    <RouterLink
+                      v-if="walletOnlyPayment && userAuthStore.isAuthenticated"
+                      to="/me/wallet"
+                      class="text-primary hover:underline"
+                    >
+                      {{ t('checkout.goRecharge') }}
+                    </RouterLink>
+                    <RouterLink to="/cart" class="text-foreground/80 hover:text-foreground">
+                      {{ t('checkout.backToCart') }}
+                    </RouterLink>
+                    <RouterLink to="/about" class="text-foreground/80 hover:text-foreground">
+                      {{ t('checkout.contactSupport') }}
+                    </RouterLink>
                   </div>
-                  <div v-if="channel.fee_policy === 'customer_surcharge'" class="mt-1 space-y-0.5 text-[11px] text-warning">
-                    <div>{{ t('payment.feeLabel') }}：{{ formatChannelFeeRate(channel) }}</div>
-                    <div>{{ t('payment.fixedFeeLabel') }}：{{ formatChannelFixedFee(channel) }}</div>
-                  </div>
-                  <div v-if="isChannelDisabledForAmount(channel)" class="mt-1 text-[11px] text-warning">
-                    {{ channelAmountLimitHint(channel) }}
-                  </div>
-                </button>
+                </div>
               </div>
-              <div v-else-if="requiresOnlineChannel && paymentChannels.length === 0" class="text-xs text-muted-foreground">
-                {{ t('checkout.noPaymentChannels') }}
+            </div>
+
+            <template v-else>
+              <template v-if="!walletOnlyPayment">
+                <div v-if="requiresOnlineChannel && paymentChannels.length > 0" class="grid grid-cols-2 gap-2">
+                  <button
+                    v-for="channel in paymentChannels"
+                    :key="channel.id"
+                    type="button"
+                    :disabled="isChannelDisabledForAmount(channel)"
+                    :title="isChannelDisabledForAmount(channel) ? channelAmountLimitHint(channel) : ''"
+                    :aria-pressed="selectedChannelId === channel.id"
+                    class="relative min-h-[50px] rounded-[14px] border-[1.5px] px-3 py-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45"
+                    :class="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel)
+                      ? 'border-primary bg-primary/10 shadow-xs'
+                      : 'border-border bg-card hover:border-hairline-strong'"
+                    @click="handleSelectChannel(channel)"
+                  >
+                    <span
+                      v-if="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel)"
+                      class="absolute right-2 top-2 grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground"
+                      aria-hidden="true"
+                    >
+                      <Check class="h-2.5 w-2.5" :stroke-width="3" />
+                    </span>
+                    <div class="flex items-center gap-2 pr-4">
+                      <img v-if="channel.icon" :src="getImageUrl(channel.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded object-contain" />
+                      <div class="truncate text-[13px] font-semibold">{{ channel.name }}</div>
+                    </div>
+                    <div v-if="channel.fee_policy === 'customer_surcharge'" class="mt-1 space-y-0.5 text-[11px] text-warning">
+                      <div>{{ t('payment.feeLabel') }}：{{ formatChannelFeeRate(channel) }}</div>
+                      <div>{{ t('payment.fixedFeeLabel') }}：{{ formatChannelFixedFee(channel) }}</div>
+                    </div>
+                    <div v-if="isChannelDisabledForAmount(channel)" class="mt-1 text-[11px] text-warning">
+                      {{ channelAmountLimitHint(channel) }}
+                    </div>
+                  </button>
+                </div>
+                <div v-else-if="requiresOnlineChannel && paymentChannels.length === 0" class="text-xs text-muted-foreground">
+                  {{ t('checkout.noPaymentChannels') }}
+                </div>
+              </template>
+
+              <div v-if="!requiresOnlineChannel" class="mt-2 text-xs font-medium text-success">
+                {{ t('checkout.walletCoversAll') }}
               </div>
             </template>
-
-            <div v-if="!requiresOnlineChannel" class="mt-2 text-xs font-medium text-success">
-              {{ t('checkout.walletCoversAll') }}
-            </div>
           </div>
 
           <Button
+            v-if="!paymentBlocked"
             class="mt-6 h-11.5 w-full rounded-[11px] bg-primary font-semibold text-primary-foreground shadow-xs hover:bg-primary/90"
             :disabled="!canSubmit"
             @click="handleSubmit"
@@ -294,7 +324,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowRight, Check } from 'lucide-vue-next'
+import { ArrowRight, Check, Info } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
@@ -326,6 +356,7 @@ const {
   showBalanceOption, walletLoading, walletBalance, useBalance, walletOnlyPayment,
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents,
   requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,
+  paymentBlocked, paymentBlockedReason,
   handleSelectChannel, formatChannelFeeRate, formatChannelFixedFee,
   submitting, canSubmit, handleSubmit,
 } = useCheckout()

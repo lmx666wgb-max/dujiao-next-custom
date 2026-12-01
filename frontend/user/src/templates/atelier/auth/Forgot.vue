@@ -13,7 +13,7 @@
             {{ brandSiteName }}
           </span>
           <h1 class="mt-2.5 text-[26px] font-bold leading-tight tracking-[-0.025em]">{{ t('auth.forgot.title') }}</h1>
-          <p class="mt-1.5 text-sm text-muted-foreground">{{ t('auth.forgot.subtitle') }}</p>
+          <p class="mt-1.5 text-sm text-muted-foreground">{{ t(emailVerificationEnabled ? 'auth.forgot.subtitle' : 'auth.forgot.subtitleDisabled') }}</p>
         </div>
 
         <Alert v-if="!emailVerificationEnabled" variant="destructive" class="text-center">
@@ -86,7 +86,7 @@
         </form>
       </div>
 
-      <div class="mt-4 text-center">
+      <div v-if="emailVerificationEnabled" class="mt-4 text-center">
         <RouterLink to="/auth/login" class="text-sm font-medium text-foreground underline-offset-4 hover:underline">
           {{ t('auth.forgot.backLogin') }}
         </RouterLink>

@@ -41,9 +41,8 @@
                 v-show="index < navVisibleCount"
                 data-ov-item
                 :to="item.path"
-                class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                :active-class="item.path === '/' ? undefined : '!bg-secondary !font-semibold !text-foreground'"
-                :exact-active-class="item.path === '/' ? '!bg-secondary !font-semibold !text-foreground' : undefined"
+                class="atelier-dock-link inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                :class="{ 'atelier-dock-link-active': isNavItemActive(item) }"
               >
                 {{ item.label }}
               </RouterLink>
@@ -54,7 +53,7 @@
                 :href="item.path"
                 :target="item.target"
                 rel="noopener noreferrer"
-                class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                class="atelier-dock-link inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 {{ item.label }}
               </a>
@@ -569,9 +568,11 @@ const { visibleCount: navVisibleCount, remeasure: remeasureNav } = useOverflowCo
   fallbackReserve: 74,
 })
 const navHiddenItems = computed(() => primaryNavItems.value.slice(navVisibleCount.value))
+const isHomePath = (path: string) =>
+  path === '/' || path === '/categories' || path.startsWith('/categories/') || path === '/products' || path.startsWith('/products/')
 const isNavItemActive = (item: NavItem) =>
   item.type === 'route'
-  && (item.path === '/' ? route.path === '/' : route.path === item.path || route.path.startsWith(`${item.path}/`))
+  && (item.path === '/' ? isHomePath(route.path) : route.path === item.path || route.path.startsWith(`${item.path}/`))
 const navMoreActive = computed(() => navHiddenItems.value.some(isNavItemActive))
 
 // 当前页高亮会加粗、宽度会变，切换路由后重新量一次

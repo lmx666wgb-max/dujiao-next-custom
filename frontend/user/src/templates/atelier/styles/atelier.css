@@ -10,7 +10,7 @@
 /* ---------- Tokens: 亮色（冰川极净浅灰） ---------- */
 .atelier-scope,
 body.atelier-tokens {
-  --at-bg-page: #f8fafc;
+  --at-bg-page: #f1f3f6;
   --at-bg-surface: #ffffff;
   --at-bg-subtle: #f1f5f9;
   --at-bg-hover: #e2e8f0;
@@ -41,7 +41,7 @@ body.atelier-tokens {
   --at-aurora: rgba(79, 70, 229, 0.1);
   --at-sheen: rgba(255, 255, 255, 0.8);
 
-  --at-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -16px rgba(15, 23, 42, 0.12);
+  --at-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 28px -18px rgba(15, 23, 42, 0.18);
   --at-shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.05), 0 18px 36px -18px rgba(79, 70, 229, 0.22);
   --at-shadow-float: 0 14px 40px -14px rgba(15, 23, 42, 0.18), 0 0 0 1px var(--at-line);
   --at-shadow-dock: 0 10px 30px -14px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -163,6 +163,11 @@ body.atelier-tokens {
   position: relative;
 }
 
+/* 亮色：中性浅灰画布，去掉点阵，让白色卡片成为唯一内容层 */
+html:not(.dark) .atelier-scope {
+  background-image: none;
+}
+
 /* 顶部柔和极光氛围光晕 */
 .prism-aurora {
   position: fixed;
@@ -171,6 +176,29 @@ body.atelier-tokens {
   pointer-events: none;
   z-index: 0;
   background: radial-gradient(58% 92% at 50% 0%, var(--at-aurora) 0%, transparent 72%);
+}
+
+html:not(.dark) .prism-aurora {
+  display: none;
+}
+
+/* ---------- 顶部导航按钮：统一 32px 触控高度，选中态使用品牌浅底 ---------- */
+.atelier-dock-link-active,
+.atelier-dock-link-active:hover {
+  background: var(--ui-accent-soft) !important;
+  color: var(--ui-accent) !important;
+  font-weight: 650 !important;
+}
+
+/* 未选中的主导航在悬停时也回到同一品牌色系，避免灰色 hover 与选中态割裂 */
+.atelier-dock-link:not(.atelier-dock-link-active):hover {
+  background: var(--ui-accent-soft) !important;
+  color: var(--ui-accent) !important;
+}
+
+.prism-dock :where(a, button):focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: 2px;
 }
 
 /* ---------- 精密科技卡片：1px 边框 + 顶部高光线 ---------- */

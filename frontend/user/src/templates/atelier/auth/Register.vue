@@ -21,7 +21,7 @@
               {{ brandSiteName }}
             </span>
             <h1 class="mt-2.5 text-[26px] font-bold leading-tight tracking-[-0.025em]">{{ t('auth.register.title') }}</h1>
-            <p class="mt-1.5 text-sm text-muted-foreground">{{ t('auth.register.subtitle') }}</p>
+            <p class="mt-1.5 text-sm text-muted-foreground">{{ t(emailVerificationEnabled ? 'auth.register.subtitle' : 'auth.register.subtitleNoVerification') }}</p>
           </div>
 
           <form class="space-y-5" @submit.prevent="handleRegister">

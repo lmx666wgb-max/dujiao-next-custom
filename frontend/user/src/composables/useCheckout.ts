@@ -145,6 +145,18 @@ export function useCheckout() {
     return expectedOnlinePayCents.value > 0
   })
 
+  const paymentBlocked = computed(() => {
+    if (walletOnlyPayment.value) return expectedOnlinePayCents.value > 0
+    return requiresOnlineChannel.value && paymentChannels.value.length === 0
+  })
+
+  const paymentBlockedReason = computed(() => {
+    if (walletOnlyPayment.value && expectedOnlinePayCents.value > 0) {
+      return t('payment.walletInsufficientHint')
+    }
+    return t('checkout.noPaymentChannelsHint')
+  })
+
   const channelLimitMeta = (channel?: any) => {
     const minCents = amountToCents(String(channel?.min_amount ?? ''))
     const maxCents = amountToCents(String(channel?.max_amount ?? ''))
@@ -429,11 +441,19 @@ export function useCheckout() {
   }
 
   const getManualFieldLabel = (field: ManualFormField) => {
-    return resolveLocalizedText(field.label, field.key)
+    const resolved = resolveLocalizedText(field.label, '')
+    if (field.type === 'phone' && (!resolved || resolved === field.key || /^shouji$/i.test(resolved))) {
+      return t('checkout.phoneLabel')
+    }
+    return resolved || field.key
   }
 
   const getManualFieldPlaceholder = (field: ManualFormField) => {
-    return resolveLocalizedText(field.placeholder, '')
+    const resolved = resolveLocalizedText(field.placeholder, '')
+    if (field.type === 'phone' && (!resolved || resolved === field.key || /^shouji$/i.test(resolved))) {
+      return t('checkout.phonePlaceholder')
+    }
+    return resolved
   }
 
   const manualFieldErrorKey = (itemKey: string, fieldKey: string) => `${itemKey}:${fieldKey}`
@@ -625,6 +645,7 @@ export function useCheckout() {
       return t('cart.minPurchaseNotMet', { count: itemPurchaseMin(minBlockedItem) })
     }
     if (walletOnlyPayment.value && expectedOnlinePayCents.value > 0) return t('payment.walletInsufficientHint')
+    if (paymentBlocked.value) return paymentBlockedReason.value
     if (!walletOnlyPayment.value && requiresOnlineChannel.value && !selectedChannelId.value) return t('checkout.errors.selectPayment')
     if (requiresOnlineChannel.value && selectedChannelAmountHint.value) return selectedChannelAmountHint.value
     if (userAuthStore.isAuthenticated) return ''
@@ -655,6 +676,7 @@ export function useCheckout() {
       return { level: 'error' as const, message: previewError.value }
     }
     if (!canSubmit.value && submitBlockedReason.value) {
+      if (paymentBlocked.value && submitBlockedReason.value === paymentBlockedReason.value) return null
       return { level: 'warning' as const, message: submitBlockedReason.value }
     }
     return null
@@ -1181,6 +1203,8 @@ export function useCheckout() {
     // payment channels
     requiresOnlineChannel,
     paymentChannels,
+    paymentBlocked,
+    paymentBlockedReason,
     selectedChannelId,
     isChannelDisabledForAmount,
     channelAmountLimitHint,

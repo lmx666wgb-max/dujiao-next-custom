@@ -159,16 +159,23 @@
 
             <!-- 步骤 01：真实 SKU 规格选择 -->
             <section v-if="activeSkus.length" class="prism-card rounded-[16px] bg-card p-5 sm:p-6">
-              <h2 class="mb-3.5 flex items-center text-sm font-bold tracking-[-0.015em] text-foreground">
-                <span class="prism-step-badge mr-2 font-mono">01</span>
+              <h2 class="mb-3.5 flex items-center gap-2 text-sm font-bold tracking-[-0.015em] text-foreground">
+                <span class="prism-step-badge font-mono">01</span>
                 <span>{{ t('atelier.stepSku') }}</span>
+                <span
+                  v-if="activeSkus.length > 1"
+                  class="ml-auto hidden h-5.5 items-center rounded-full border bg-secondary px-2 font-mono text-[10.5px] font-semibold text-muted-foreground sm:inline-flex"
+                >
+                  {{ skuCountLabel }}
+                </span>
               </h2>
-              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div class="grid grid-cols-1 gap-2.5" :class="skuGridClass">
                 <button
-                  v-for="sku in activeSkus"
+                  v-for="sku in visibleSkus"
                   :key="sku.id"
                   type="button"
-                  class="relative flex min-h-[60px] flex-col items-start rounded-[12px] border-[1.5px] px-3.5 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary"
+                  :title="skuDisplayText(sku)"
+                  class="relative flex min-h-[60px] flex-col items-start rounded-[12px] border-[1.5px] px-3.5 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary sm:min-h-[66px] sm:px-3 sm:py-2.5"
                   :class="[
                     normalizeSkuId(sku.id) === selectedSkuId
                       ? 'border-primary bg-primary/10 shadow-xs'
@@ -180,7 +187,7 @@
                   @click="selectedSkuId = normalizeSkuId(sku.id)"
                 >
                   <div class="flex w-full items-start justify-between gap-2">
-                    <span class="text-[13.5px] font-semibold leading-snug text-foreground">{{ skuDisplayText(sku) }}</span>
+                    <span class="min-w-0 flex-1 text-[13.5px] font-semibold leading-snug text-foreground sm:line-clamp-2">{{ skuDisplayText(sku) }}</span>
                     <span
                       v-if="sku.price_amount != null"
                       class="shrink-0 font-mono text-xs font-bold"
@@ -190,7 +197,7 @@
                     </span>
                   </div>
                   <div class="mt-1.5 flex w-full items-center justify-between gap-2">
-                    <span class="font-mono text-[11.5px] text-muted-foreground">{{ skuStockText(sku) }}</span>
+                    <span class="font-mono text-[11.5px] text-muted-foreground sm:text-[10.5px]">{{ skuStockText(sku) }}</span>
                     <span
                       v-if="normalizeSkuId(sku.id) === selectedSkuId"
                       class="grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground"
@@ -199,6 +206,18 @@
                       <Check class="h-2.5 w-2.5" :stroke-width="3" />
                     </span>
                   </div>
+                </button>
+              </div>
+              <div v-if="hasSkuOverflow" class="mt-2.5">
+                <button
+                  type="button"
+                  class="flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] border bg-background text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                  :aria-expanded="skuExpanded"
+                  @click="toggleSkuExpanded"
+                >
+                  <span>{{ skuExpanded ? t('productDetail.skuCollapse') : t('productDetail.skuExpandAll', { n: activeSkus.length }) }}</span>
+                  <ChevronUp v-if="skuExpanded" class="h-3.5 w-3.5" aria-hidden="true" />
+                  <ChevronDown v-else class="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
               <p v-if="requiresSKUSelection" class="mt-2.5 text-xs font-medium text-warning">{{ t('productDetail.skuRequired') }}</p>
@@ -317,14 +336,35 @@
 
               <!-- 购买操作区 -->
               <div ref="purchaseActionsRef" class="space-y-2.5">
-                <Alert v-if="cannotPurchaseReason" variant="destructive">
+                <Alert v-if="cannotPurchaseReason && !isOutOfStock" variant="destructive">
                   <AlertDescription class="font-semibold">{{ cannotPurchaseReason }}</AlertDescription>
                 </Alert>
-                <Alert v-if="purchaseWarning" class="border-warning/40 text-warning">
+                <Alert v-if="purchaseWarning && !isOutOfStock" class="border-warning/40 text-warning">
                   <AlertDescription class="font-semibold text-warning">{{ purchaseWarning }}</AlertDescription>
                 </Alert>
 
-                <div class="grid gap-2.5 sm:grid-cols-2">
+                <div v-if="isOutOfStock" class="rounded-[14px] border border-hairline-strong bg-secondary/40 px-4 py-4">
+                  <div class="flex items-start gap-3">
+                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-card text-foreground/70">
+                      <Bell class="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-sm font-semibold text-foreground">{{ t('productDetail.restockTitle') }}</p>
+                      <p class="mt-1 text-xs leading-relaxed text-muted-foreground">{{ t('productDetail.restockHint') }}</p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    class="mt-3 h-10 w-full rounded-[10px] border border-hairline-strong bg-card font-semibold text-foreground hover:bg-secondary"
+                    :disabled="isToggling(product.id)"
+                    @click="toggleArrival(product)"
+                  >
+                    <Bell class="h-4 w-4" aria-hidden="true" />
+                    {{ isSubscribed(product.id) ? t('arrivalReminder.disableAria') : t('arrivalReminder.enableAria') }}
+                  </Button>
+                </div>
+
+                <div v-else class="grid gap-2.5 sm:grid-cols-2">
                   <Button
                     v-if="requiresLogin"
                     class="h-11 w-full rounded-[11px] font-semibold shadow-sm sm:col-span-2"
@@ -353,7 +393,7 @@
                   </template>
                 </div>
 
-                <div v-if="canShareAffiliateLink" class="space-y-1">
+                <div v-if="canShareAffiliateLink && !isOutOfStock" class="space-y-1">
                   <Button
                     variant="ghost"
                     class="h-10 w-full rounded-[11px] font-semibold"
@@ -475,12 +515,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ArrowLeft,
   ArrowRight,
+  Bell,
   Check,
+  ChevronDown,
+  ChevronUp,
   Link2,
   Lock,
   Minus,
@@ -496,6 +539,7 @@ import { processHtmlForDisplay } from '../../utils/content'
 import { resolveDetailPrice } from '../../utils/detailPrice'
 import { splitPrice } from './utils/price'
 import { useProductDetail } from '../../composables/useProductDetail'
+import { useArrivalReminder } from '../../composables/useArrivalReminder'
 import AtelierProductStage from './components/AtelierProductStage.vue'
 import ProductMobileBar from '../../components/product/ProductMobileBar.vue'
 import BreadcrumbNav from '../../components/BreadcrumbNav.vue'
@@ -549,6 +593,96 @@ const {
   mobileBarShowSkuPrice, mobileBarSkuPriceDisplay,
   mobileBarShowProductPromotionPrice, mobileBarProductPromotionPriceDisplay, mobileBarProductPriceDisplay,
 } = useProductDetail({ onLoaded: () => setupMobileBarObserver() })
+
+const { isSubscribed, isToggling, ensureStatus, toggle: toggleArrival } = useArrivalReminder()
+const isOutOfStock = computed(() => product.value?.stock_status === 'out_of_stock' || Boolean(product.value?.is_sold_out))
+watch(product, (value) => {
+  if (value?.id) ensureStatus(value.id)
+}, { immediate: true })
+
+// 多规格：桌面端每行最多 4 个；超过 8 个默认折叠两行。
+// 移动端保持原样，不启用折叠。
+const SKU_COLLAPSE_LIMIT = 8
+const skuExpanded = ref(false)
+const isSkuCollapseViewport = ref(
+  typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
+)
+let skuViewportQuery: MediaQueryList | null = null
+
+const syncSkuViewport = (event?: MediaQueryListEvent) => {
+  isSkuCollapseViewport.value = event
+    ? event.matches
+    : Boolean(window.matchMedia('(min-width: 640px)').matches)
+}
+
+onMounted(() => {
+  skuViewportQuery = window.matchMedia('(min-width: 640px)')
+  syncSkuViewport()
+  skuViewportQuery.addEventListener('change', syncSkuViewport)
+})
+
+const hasSkuOverflow = computed(
+  () => isSkuCollapseViewport.value && activeSkus.value.length > SKU_COLLAPSE_LIMIT
+)
+
+const selectedSkuIndex = computed(() =>
+  activeSkus.value.findIndex((sku: any) => normalizeSkuId(sku?.id) === selectedSkuId.value)
+)
+
+const visibleSkus = computed(() => {
+  if (!hasSkuOverflow.value || skuExpanded.value) return activeSkus.value
+  const firstPage = activeSkus.value.slice(0, SKU_COLLAPSE_LIMIT)
+  const selected = activeSkus.value[selectedSkuIndex.value]
+  // 已选规格在折叠区之外时，收起后把它置顶，避免选中态被折叠隐藏。
+  if (selected && selectedSkuIndex.value >= SKU_COLLAPSE_LIMIT) {
+    return [selected, ...firstPage.slice(0, SKU_COLLAPSE_LIMIT - 1)]
+  }
+  return firstPage
+})
+
+const skuGridClass = computed(() => {
+  const count = activeSkus.value.length
+  if (count <= 1) return ''
+  if (count === 2) return 'sm:grid-cols-2'
+  if (count === 3) return 'sm:grid-cols-3'
+  return 'sm:grid-cols-2 lg:grid-cols-4'
+})
+
+const skuCountLabel = computed(() => {
+  if (hasSkuOverflow.value && !skuExpanded.value) {
+    return t('productDetail.skuVisibleCount', {
+      total: activeSkus.value.length,
+      visible: visibleSkus.value.length,
+    })
+  }
+  return t('productDetail.skuCount', { n: activeSkus.value.length })
+})
+
+const toggleSkuExpanded = () => {
+  if (!hasSkuOverflow.value) return
+  skuExpanded.value = !skuExpanded.value
+}
+
+watch(
+  () => product.value?.id,
+  () => {
+    skuExpanded.value = false
+  }
+)
+
+watch(
+  [() => product.value?.id, () => activeSkus.value.length, selectedSkuId, isSkuCollapseViewport],
+  () => {
+    if (!hasSkuOverflow.value) {
+      skuExpanded.value = false
+      return
+    }
+    if (selectedSkuIndex.value >= SKU_COLLAPSE_LIMIT) {
+      skuExpanded.value = true
+    }
+  },
+  { immediate: true }
+)
 
 const TONE = {
   member: 'text-warning',
@@ -624,6 +758,10 @@ onUnmounted(() => {
   if (observer) {
     observer.disconnect()
     observer = null
+  }
+  if (skuViewportQuery) {
+    skuViewportQuery.removeEventListener('change', syncSkuViewport)
+    skuViewportQuery = null
   }
 })
 </script>

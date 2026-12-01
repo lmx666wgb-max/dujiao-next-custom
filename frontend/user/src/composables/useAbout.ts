@@ -18,6 +18,10 @@ export function useAbout() {
 
   const aboutConfig = computed(() => appStore.config?.about || null)
   const contactConfig = computed(() => appStore.config?.contact || null)
+  const brandSiteName = computed(() => {
+    const siteName = String(appStore.config?.brand?.site_name || '').trim()
+    return siteName !== '' ? siteName : 'Dujiao-Next'
+  })
 
   const resolveLocalizedText = (raw: unknown): string => {
     if (!raw || typeof raw !== 'object') {
@@ -37,8 +41,9 @@ export function useAbout() {
     return ''
   }
 
-  const heroTitle = computed(() => resolveLocalizedText(aboutConfig.value?.hero?.title))
-  const heroSubtitle = computed(() => resolveLocalizedText(aboutConfig.value?.hero?.subtitle))
+  const heroTitle = computed(() => resolveLocalizedText(aboutConfig.value?.hero?.title) || t('about.title'))
+  const heroSubtitle = computed(() => resolveLocalizedText(aboutConfig.value?.hero?.subtitle)
+    || t('about.fallbackSubtitle', { site: brandSiteName.value }))
   const introductionText = computed(() => resolveLocalizedText(aboutConfig.value?.introduction))
   const servicesTitle = computed(() => resolveLocalizedText(aboutConfig.value?.services?.title))
   const contactTitle = computed(() => resolveLocalizedText(aboutConfig.value?.contact?.title))
@@ -59,6 +64,7 @@ export function useAbout() {
   const hasServices = computed(() => servicesTitle.value !== '' || serviceItems.value.length > 0)
   const hasContactLinks = computed(() => !!(contactConfig.value?.telegram || contactConfig.value?.whatsapp || contactConfig.value?.email || contactConfig.value?.support_url))
   const hasContact = computed(() => contactTitle.value !== '' || contactText.value !== '' || hasContactLinks.value)
+  const hasContent = computed(() => hasIntroduction.value || hasServices.value || hasContact.value)
 
   onMounted(async () => {
     if (!appStore.config) {
@@ -68,6 +74,7 @@ export function useAbout() {
 
   return {
     contactConfig,
+    brandSiteName,
     heroTitle,
     heroSubtitle,
     introductionText,
@@ -79,5 +86,6 @@ export function useAbout() {
     hasServices,
     hasContactLinks,
     hasContact,
+    hasContent,
   }
 }

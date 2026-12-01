@@ -8,7 +8,7 @@
         </p>
       </div>
 
-      <div v-if="hasIntroduction || hasServices || hasContact" class="atelier-card space-y-9 rounded-[16px] bg-card p-6 md:p-10">
+      <div v-if="hasContent" class="atelier-card space-y-9 rounded-[16px] bg-card p-6 md:p-10">
         <section v-if="hasIntroduction">
           <p class="whitespace-pre-line text-base leading-relaxed text-muted-foreground md:text-[17px]">
             {{ introductionText }}
@@ -82,19 +82,61 @@
           </div>
         </section>
       </div>
+
+      <div v-else class="atelier-card rounded-[16px] bg-card p-6 md:p-10">
+        <div class="flex flex-col gap-5 md:flex-row md:items-start">
+          <div class="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-primary/10 text-primary">
+            <Sparkles class="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <h2 class="text-lg font-bold tracking-[-0.015em]">{{ t('about.fallbackHeading', { site: brandSiteName }) }}</h2>
+            <p class="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+              {{ t('about.fallbackBody', { site: brandSiteName }) }}
+            </p>
+            <div class="mt-5 grid grid-cols-1 gap-2.5 md:grid-cols-3">
+              <div
+                v-for="(service, index) in fallbackServices"
+                :key="`at-about-fallback-${index}`"
+                class="flex items-start gap-2.5 rounded-[12px] border bg-background p-3.5"
+              >
+                <Check class="mt-0.5 h-4 w-4 shrink-0 text-success" :stroke-width="2.8" />
+                <span class="text-[13px] leading-relaxed text-muted-foreground">{{ service }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-5">
+          <RouterLink
+            to="/products"
+            class="inline-flex h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            {{ t('about.fallbackBrowse') }}
+            <ArrowRight class="h-4 w-4" aria-hidden="true" />
+          </RouterLink>
+          <span class="text-xs text-muted-foreground">{{ t('about.fallbackContactHint') }}</span>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, Headphones, Mail, MessageCircle, Send } from 'lucide-vue-next'
+import { ArrowRight, Check, Headphones, Mail, MessageCircle, Send, Sparkles } from 'lucide-vue-next'
 import { useAbout } from '../../composables/useAbout'
 
 const { t } = useI18n()
 
 const {
-  contactConfig, heroTitle, heroSubtitle, introductionText, servicesTitle, contactTitle, contactText,
-  serviceItems, hasIntroduction, hasServices, hasContactLinks, hasContact,
+  contactConfig, brandSiteName, heroTitle, heroSubtitle, introductionText, servicesTitle, contactTitle, contactText,
+  serviceItems, hasIntroduction, hasServices, hasContactLinks, hasContact, hasContent,
 } = useAbout()
+
+const fallbackServices = computed(() => [
+  t('about.fallbackService1'),
+  t('about.fallbackService2'),
+  t('about.fallbackService3'),
+])
 </script>
