@@ -13,14 +13,18 @@ import (
 )
 
 const (
-	// repoOwner GitHub 仓库所有者，用于检测最新发布版本
-	repoOwner = "dujiao-next"
+	// repoOwner GitHub 仓库所有者，用于检测最新发布版本与一键升级下载附件。
+	// 自定义版指向自己的仓库，上游更新不会混进来。
+	repoOwner = "lmx666wgb-max"
 	// repoName GitHub 仓库名称
-	repoName = "dujiao-next"
+	repoName = "dujiao-next-custom"
 
-	githubAPIBaseURL = "https://api.github.com"
 	releaseUserAgent = "dujiao-next-update-checker"
 )
+
+// githubAPIBaseURL GitHub API 根地址。
+// 用变量而不是常量，测试时指向本地假服务，避免真打 GitHub。
+var githubAPIBaseURL = "https://api.github.com"
 
 // releasePayload GitHub Releases API 响应中本检测器关心的字段
 type releasePayload struct {
@@ -73,7 +77,7 @@ type CheckResult struct {
 var ErrRateLimited = errors.New("github api rate limit exceeded")
 
 // CheckLatestRelease 通过 GitHub Releases API 获取最新发行版并与当前版本比较。
-// 仓库地址固定为 dujiao-next/dujiao-next，不接受外部传入，避免 SSRF。
+// 仓库地址固定为本项目的自定义仓库，不接受外部传入，避免 SSRF。
 func CheckLatestRelease(ctx context.Context) (*CheckResult, error) {
 	release, err := FetchLatestRelease(ctx)
 	if err != nil {

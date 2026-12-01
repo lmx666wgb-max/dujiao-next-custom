@@ -15,6 +15,7 @@
 
       <EmptyState
         v-if="cartItems.length === 0"
+        fill="page"
         icon="cart"
         :title="t('checkout.empty')"
         :action-label="t('checkout.emptyAction')"

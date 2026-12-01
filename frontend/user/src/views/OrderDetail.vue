@@ -46,6 +46,7 @@
 
       <EmptyState
         v-else-if="!order"
+        fill="page"
         icon="alert"
         :title="t('orderDetail.notFound')"
         :action-label="t('errorBoundary.retry')"

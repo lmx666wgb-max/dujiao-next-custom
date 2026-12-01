@@ -1,10 +1,12 @@
 package container
 
 import (
+	arrivalreminderbootstrap "github.com/dujiao-next/internal/bootstrap/arrivalreminder"
 	catalogmappingbootstrap "github.com/dujiao-next/internal/bootstrap/catalogmapping"
 	telegrambroadcast "github.com/dujiao-next/internal/bootstrap/telegrambroadcast"
 	"github.com/dujiao-next/internal/logger"
 	apicredentialapp "github.com/dujiao-next/internal/modules/apicredential/application"
+	arrivalreminderapp "github.com/dujiao-next/internal/modules/arrivalreminder/application"
 	auditlogapp "github.com/dujiao-next/internal/modules/auditlog/application"
 	channelclientapp "github.com/dujiao-next/internal/modules/channelclient/application"
 	contentapp "github.com/dujiao-next/internal/modules/content/application"
@@ -59,6 +61,12 @@ func (c *Container) initIntegrationServices() {
 		telegramNotifyService,
 		notificationfeishu.New(),
 	)
+	c.ArrivalReminderService = arrivalreminderapp.New(arrivalreminderapp.Options{
+		Repository: c.ArrivalReminderRepo,
+		Products:   arrivalreminderbootstrap.NewProductReader(c.ProductReadService, c.ProductMappingRepo, c.SKUMappingRepo),
+		Emails:     c.EmailSender,
+		Brand:      arrivalreminderbootstrap.NewBrandReader(c.SettingService),
+	})
 	c.ApiCredentialService = apicredentialapp.NewService(c.ApiCredentialRepo)
 	c.SiteConnectionService = siteconnectionapp.NewService(c.SiteConnectionRepo, c.Config.App.SecretKey, "uploads")
 	mediaCore := contentapp.NewMediaService(

@@ -3,11 +3,12 @@ package container
 import (
 	"github.com/dujiao-next/internal/authz"
 	"github.com/dujiao-next/internal/config"
-	adproxyapp "github.com/dujiao-next/internal/modules/adproxy/application"
 	affiliateapp "github.com/dujiao-next/internal/modules/affiliate/application"
 	affiliatecontract "github.com/dujiao-next/internal/modules/affiliate/contract"
 	apicredentialapp "github.com/dujiao-next/internal/modules/apicredential/application"
 	apicredentialcontract "github.com/dujiao-next/internal/modules/apicredential/contract"
+	arrivalreminderapp "github.com/dujiao-next/internal/modules/arrivalreminder/application"
+	arrivalremindercontract "github.com/dujiao-next/internal/modules/arrivalreminder/contract"
 	auditlogapp "github.com/dujiao-next/internal/modules/auditlog/application"
 	auditlogcontract "github.com/dujiao-next/internal/modules/auditlog/contract"
 	captchaapp "github.com/dujiao-next/internal/modules/captcha/application"
@@ -25,7 +26,6 @@ import (
 	productgormstore "github.com/dujiao-next/internal/modules/catalog/product/store/gormstore"
 	channelclientapp "github.com/dujiao-next/internal/modules/channelclient/application"
 	channelclientcontract "github.com/dujiao-next/internal/modules/channelclient/contract"
-	complianceapp "github.com/dujiao-next/internal/modules/compliance/application"
 	contentapp "github.com/dujiao-next/internal/modules/content/application"
 	couponapp "github.com/dujiao-next/internal/modules/coupon/application"
 	coupongormstore "github.com/dujiao-next/internal/modules/coupon/infrastructure/gormstore"
@@ -102,6 +102,7 @@ type Container struct {
 	PaymentChannelStore    paymentcontract.ChannelStore
 	CardSecretRepo         *cardsecretgormstore.Store
 	CardSecretBatchRepo    *cardsecretgormstore.BatchStore
+	ArrivalReminderRepo    arrivalremindercontract.Repository
 	GiftCardRepo           *giftcardgormstore.Store
 	FulfillmentStore       fulfillmentcontract.Store
 	ProductRepo            *productgormstore.ProductStore
@@ -174,6 +175,7 @@ type Container struct {
 	NotificationLogService        *notificationapp.LogService
 	DashboardService              *dashboardapp.Service
 	NotificationService           *notificationapp.Service
+	ArrivalReminderService        *arrivalreminderapp.Service
 	AffiliateService              *affiliateapp.Service
 	ResellerDomainResolver        *reseller.DomainResolver
 	ResellerPricingResolver       *orderapp.ResellerPricingResolver
@@ -194,9 +196,7 @@ type Container struct {
 	ChannelClientService          *channelclientapp.Service
 	TelegramBroadcastService      *broadcastapp.Service
 	MemberLevelService            *memberlevelapp.Service
-	AdProxyService                *adproxyapp.Service
 	OrderRiskControlService       *orderriskapp.Service
-	ComplianceService             *complianceapp.Service
 
 	PaymentProviderRegistry *paymentprovider.Registry
 }

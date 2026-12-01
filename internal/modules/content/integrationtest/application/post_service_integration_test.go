@@ -447,3 +447,36 @@ func TestPostServiceListPostsForProductFiltersTypeAndPublication(t *testing.T) {
 		t.Fatalf("expected first related published blog, got %#v", limited)
 	}
 }
+
+func TestPostServiceCreateGeneratesSlugWhenEmpty(t *testing.T) {
+	svc, _ := newPostServiceForTest(t)
+
+	post, err := svc.Create(context.Background(), contentapp.CreatePostInput{
+		Slug:      "",
+		Type:      constants.PostTypeBlog,
+		TitleJSON: map[string]interface{}{"zh-CN": "自动文章"},
+	})
+	if err != nil {
+		t.Fatalf("create post with empty slug failed: %v", err)
+	}
+	if len(post.Slug) != 5 {
+		t.Fatalf("generated slug = %q, want 5 digits", post.Slug)
+	}
+}
+
+func TestPostServiceUpdatePreservesSlugWhenEmpty(t *testing.T) {
+	svc, db := newPostServiceForTest(t)
+	post := createPostFixture(t, db, "keep-post-slug", constants.PostTypeBlog, nil)
+
+	updated, err := svc.Update(context.Background(), fmt.Sprintf("%d", post.ID), contentapp.CreatePostInput{
+		Slug:      "",
+		Type:      constants.PostTypeBlog,
+		TitleJSON: map[string]interface{}{"zh-CN": "保留文章 slug"},
+	})
+	if err != nil {
+		t.Fatalf("update post with empty slug failed: %v", err)
+	}
+	if updated.Slug != "keep-post-slug" {
+		t.Fatalf("updated slug = %q, want keep-post-slug", updated.Slug)
+	}
+}

@@ -10,18 +10,15 @@
               v-if="brandLogo"
               :src="brandLogo"
               :alt="brandSiteName"
-              class="h-9 max-w-[180px] object-contain"
+              class="h-9 w-9 shrink-0 theme-logo-mark object-cover"
             />
             <div
               v-else
-              class="w-8 h-8 bg-foreground rounded-lg flex items-center justify-center">
+              class="w-8 h-8 bg-foreground theme-logo-mark flex items-center justify-center">
               <span class="text-background font-bold text-sm">{{ brandInitial }}</span>
             </div>
             <h3 class="text-foreground text-xl font-bold tracking-tight">{{ brandSiteName }}</h3>
           </div>
-          <p class="text-sm leading-relaxed max-w-sm text-muted-foreground">
-            {{ brandDescription || t('footer.description') }}
-          </p>
           <div class="flex space-x-4">
             <!-- Social Icons (Placeholder) -->
             <!--
@@ -138,7 +135,6 @@ const {
   brandSiteName,
   brandInitial,
   brandLogo,
-  brandDescription,
   quickLinks,
   footerLinks,
 } = useFooterConfig()

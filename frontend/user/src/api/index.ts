@@ -54,6 +54,7 @@ export type {
 
 // Re-export domain APIs
 export { productAPI, postAPI, bannerAPI, categoryAPI, memberLevelAPI } from './product'
+export { arrivalReminderAPI } from './arrivalReminder'
 export { userAuthAPI, captchaAPI, configAPI } from './auth'
 export { userProfileAPI } from './user'
 export { userOrderAPI, guestOrderAPI, paymentAPI } from './order'

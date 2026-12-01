@@ -7,6 +7,7 @@ import (
 	"github.com/dujiao-next/internal/config"
 	affiliatetransport "github.com/dujiao-next/internal/modules/affiliate/transport/http"
 	apicredentialtransport "github.com/dujiao-next/internal/modules/apicredential/transport/http"
+	arrivalremindertransport "github.com/dujiao-next/internal/modules/arrivalreminder/transport/http"
 	auditlogtransport "github.com/dujiao-next/internal/modules/auditlog/transport/http"
 	captchatransport "github.com/dujiao-next/internal/modules/captcha/transport/http"
 	carttransport "github.com/dujiao-next/internal/modules/cart/transport/http"
@@ -142,6 +143,7 @@ func registerStorefrontRoutes(
 		)
 		userauthtransport.RegisterUserEmailRoutes(user, userEmailHandler)
 		userauthtransport.RegisterUser2FARoutes(user, user2FAHandler)
+		arrivalremindertransport.RegisterUserRoutes(user, arrivalremindertransport.NewHandler(c.ArrivalReminderService))
 		carttransport.RegisterUserRoutes(user, userCartHandler)
 		ordertransport.RegisterUserCreateRoute(user, orderCreateHandler)
 		ordertransport.RegisterUserCreateAndPayRoute(user, orderCreateHandler)

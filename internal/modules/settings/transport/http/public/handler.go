@@ -220,7 +220,7 @@ func (h *Handler) GetConfig(c *gin.Context) {
 		data["nav_config"] = navConfigVal
 	} else {
 		data["nav_config"] = map[string]interface{}{
-			"builtin":      map[string]interface{}{"blog": true, "notice": true, "about": true},
+			"builtin":      map[string]interface{}{"blog": true, "notice": true, "about": true, "home_news_mobile": true},
 			"custom_items": make([]interface{}, 0),
 		}
 	}

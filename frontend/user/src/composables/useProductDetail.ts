@@ -12,8 +12,10 @@ import { useUserProfileStore } from '../stores/userProfile'
 import { debounceAsync } from '../utils/debounce'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
 import { resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
+import { goBackToPreviousList, PRODUCT_LIST_ROUTE_NAMES } from '../utils/listBack'
 import { useLocalized, useProductLabels } from './useProduct'
 import { toast } from './useToast'
+import { flyToCart } from './useFlyToCart'
 import { useAffiliateProductLink } from './useAffiliateProductLink'
 
 /**
@@ -346,13 +348,12 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
    *   2. 商品所属分类有 slug → 跳到该分类页
    *   3. 兜底 → /products
    */
-  const LIST_ROUTE_NAMES = new Set(['home', 'products', 'category-products'])
   const backToListTo = computed<string | object>(() => {
     const back = (history.state as Record<string, unknown>)?.back
     if (typeof back === 'string' && back) {
       try {
         const resolved = router.resolve(back)
-        if (LIST_ROUTE_NAMES.has(String(resolved.name))) {
+        if (PRODUCT_LIST_ROUTE_NAMES.has(String(resolved.name))) {
           return back
         }
       } catch {
@@ -365,6 +366,11 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     }
     return '/products'
   })
+
+  /** 返回列表：优先浏览器后退（恢复离开位置），直达详情时再跳到分类/全部商品 */
+  const goBackToList = () => {
+    goBackToPreviousList(router, backToListTo.value, PRODUCT_LIST_ROUTE_NAMES)
+  }
 
   const images = computed(() => {
     if (!product.value?.images) return []
@@ -479,7 +485,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       return
     }
     cartStore.addItem(buildItemPayload(sku), quantity.value)
-    toast.success(t('toast.addedToCart'))
+    if (!flyToCart()) toast.success(t('toast.addedToCart'))
   }
 
   const buyNow = () => {
@@ -731,6 +737,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
     purchaseType, requiresLogin, requiresSKUSelection, canPurchase, cannotPurchaseReason,
     categoryName, images,
     backToListTo,
+    goBackToList,
     // 动作
     addToCart, buyNow, goLogin, loadProduct,
     // 推广返利：复制带推广码的单品链接

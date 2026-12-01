@@ -12,7 +12,7 @@
     </div>
 
     <!-- Loading -->
-    <div v-if="loading" class="grid gap-5 grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
+    <div v-if="loading && !hasLoaded" class="grid gap-5 grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
       <div v-for="i in 6" :key="i" class="h-[280px] rounded-xl border bg-card opacity-50"></div>
     </div>
 
@@ -67,7 +67,7 @@ import { usePostList } from '../../composables/usePostList'
 const { t } = useI18n()
 
 const {
-  loading, posts, currentPage, totalPages, searchKeyword,
+  loading, hasLoaded, posts, currentPage, totalPages, searchKeyword,
   getLocalizedText, formatDate, changePage,
 } = usePostList('blog', { title: () => t('nav.blog'), canonicalPath: '/blog' })
 </script>

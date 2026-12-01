@@ -189,7 +189,6 @@ const form = reactive({
     // site_icon 是浏览器 favicon；site_logo 是前台页面 Logo，二者必须独立保存和清除。
     site_icon: '',
     site_logo: '',
-    site_description: createLocalizedField(),
   },
   currency: 'CNY',
   order_max_refund_days: 30,
@@ -396,7 +395,6 @@ const fetchSettings = async () => {
         form.brand.site_url = String(brand.site_url || '')
         form.brand.site_icon = String(brand.site_icon || '')
         form.brand.site_logo = String(brand.site_logo || '')
-        form.brand.site_description = normalizeLocalizedField(brand.site_description)
       }
       {
         const rawCurrency = String(data.currency || 'CNY').trim().toUpperCase()
@@ -1006,14 +1004,6 @@ onMounted(() => {
             </div>
             <p class="text-xs text-muted-foreground">{{ t('admin.settings.brand.siteLogoTip') }}</p>
             <MediaPicker ref="siteLogoPickerRef" v-model="form.brand.site_logo" scene="common" dialog-only />
-          </div>
-          <div class="space-y-2 md:col-span-2">
-            <div class="flex items-center justify-between">
-              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.brand.siteDescription') }}</label>
-              <span class="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">{{ currentLang }}</span>
-            </div>
-            <Input v-model="form.brand.site_description[currentLang]" :placeholder="t('admin.settings.brand.siteDescriptionPlaceholder')" />
-            <p class="text-xs text-muted-foreground">{{ t('admin.settings.brand.siteDescriptionTip') }}</p>
           </div>
         </div>
       </div>

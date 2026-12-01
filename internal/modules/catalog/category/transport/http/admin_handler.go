@@ -14,6 +14,7 @@ import (
 // CategoryService 是后台分类 HTTP 端点所需的最小用例接口。
 type CategoryService interface {
 	List() ([]categorydomain.Category, error)
+	GenerateUniqueSlug() (string, error)
 	Create(input categoryapp.UpsertInput) (*categorydomain.Category, error)
 	Update(id string, input categoryapp.UpsertInput) (*categorydomain.Category, error)
 	SetActive(id string, active bool) (*categorydomain.Category, error)
@@ -43,12 +44,22 @@ func (h *AdminCategoryHandler) GetAdminCategories(c *gin.Context) {
 	response.Success(c, categories)
 }
 
+// GenerateCategorySlug 为后台新增分类生成一个未占用的数字 slug。
+func (h *AdminCategoryHandler) GenerateCategorySlug(c *gin.Context) {
+	slug, err := h.service.GenerateUniqueSlug()
+	if err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.slug_generation_failed", err)
+		return
+	}
+	response.Success(c, gin.H{"slug": slug})
+}
+
 // ====================  分类管理  ====================
 
 // CreateCategoryRequest 创建分类请求
 type CreateCategoryRequest struct {
 	ParentID  uint                   `json:"parent_id"`
-	Slug      string                 `json:"slug" binding:"required"`
+	Slug      string                 `json:"slug"`
 	NameJSON  map[string]interface{} `json:"name" binding:"required"`
 	Icon      string                 `json:"icon"`
 	SortOrder int                    `json:"sort_order"`

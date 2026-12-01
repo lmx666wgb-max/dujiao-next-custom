@@ -61,21 +61,56 @@
             </button>
           </div>
 
-          <!-- 移动端横向胶囊选项卡 -->
-          <div class="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide lg:hidden">
-            <button
-              v-for="item in visibleSectionItems"
-              :key="item.key"
-              type="button"
-              class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors"
-              :class="currentSection === item.key
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'bg-card text-muted-foreground hover:text-foreground'"
-              @click="switchSection(item.key)"
-            >
-              <component :is="item.icon" class="h-3.5 w-3.5" />
-              <span>{{ t(item.label) }}</span>
-            </button>
+          <!-- 移动端横向胶囊选项卡（放不下折叠成更多） -->
+          <div ref="tabRowRef" class="relative flex items-center gap-1.5 overflow-hidden pb-1 lg:hidden">
+            <template v-for="(item, index) in visibleSectionItems" :key="item.key">
+              <button
+                v-show="index < tabVisibleCount"
+                data-ov-item
+                type="button"
+                class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors"
+                :class="currentSection === item.key
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'bg-card text-muted-foreground hover:text-foreground'"
+                @click="switchSection(item.key)"
+              >
+                <component :is="item.icon" class="h-3.5 w-3.5" />
+                <span>{{ t(item.label) }}</span>
+              </button>
+            </template>
+
+            <Popover v-model:open="tabMoreOpen">
+              <PopoverTrigger as-child>
+                <button
+                  ref="tabMoreBtnRef"
+                  type="button"
+                  class="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border px-3.5 text-xs font-semibold transition-colors"
+                  :class="tabHiddenItems.length === 0
+                    ? 'pointer-events-none absolute right-0 top-1/2 -z-10 -translate-y-1/2 opacity-0'
+                    : tabMoreActive
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'bg-card text-muted-foreground hover:text-foreground'"
+                  :aria-label="t('navbar.more')"
+                  :tabindex="tabHiddenItems.length === 0 ? -1 : undefined"
+                >
+                  {{ t('navbar.more') }}
+                  <ChevronDown class="h-3.5 w-3.5 shrink-0 opacity-60" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" class="w-44 rounded-[14px] border bg-card p-1.5 shadow-[var(--at-shadow-float)]">
+                <button
+                  v-for="item in tabHiddenItems"
+                  :key="item.key"
+                  type="button"
+                  class="flex h-9 w-full items-center gap-2 rounded-[9px] px-2.5 text-left text-[13px] outline-none transition-colors hover:bg-secondary focus-visible:bg-secondary"
+                  :class="currentSection === item.key ? 'bg-secondary font-semibold text-foreground' : 'text-muted-foreground'"
+                  @click="onTabMoreSelect(item.key)"
+                >
+                  <component :is="item.icon" class="h-3.5 w-3.5 shrink-0 opacity-75" />
+                  <span class="truncate">{{ t(item.label) }}</span>
+                </button>
+              </PopoverContent>
+            </Popover>
           </div>
         </aside>
 
@@ -311,14 +346,16 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { BadgePercent, ChevronRight, Crown, Percent, ShieldCheck, ShoppingBag } from 'lucide-vue-next'
+import { BadgePercent, ChevronDown, ChevronRight, Crown, Percent, ShieldCheck, ShoppingBag } from 'lucide-vue-next'
 import { getImageUrl } from '../../utils/image'
 import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import StatCard from '../../components/shared/StatCard.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import ProfilePanel from '../../views/personal/ProfilePanel.vue'
 import SecurityPanel from '../../views/personal/SecurityPanel.vue'
 import OrdersPanel from '../../views/personal/OrdersPanel.vue'
@@ -327,6 +364,7 @@ import GiftCardPanel from '../../views/personal/GiftCardPanel.vue'
 import AffiliatePanel from '../../views/personal/AffiliatePanel.vue'
 import ApiPanel from '../../views/personal/ApiPanel.vue'
 import { usePersonalCenter, type PersonalSection } from '../../composables/usePersonalCenter'
+import { useOverflowCollapse } from '../../composables/useOverflowCollapse'
 
 const { t } = useI18n()
 
@@ -340,6 +378,26 @@ const {
   emailVerifiedLabel, emailVerifiedVariant, discountText, isImagePath, levelName, exclusivePriceItems,
   visibleExclusivePriceItems, hasMoreExclusivePrices, exclusivePriceExpanded, toggleExclusivePrices,
 } = usePersonalCenter(() => props.section)
+
+/* 移动端标签：宽度够就全显示，不够则把末尾几项收进「更多」 */
+const tabRowRef = ref<HTMLElement | null>(null)
+const tabMoreBtnRef = ref<HTMLElement | null>(null)
+const tabMoreOpen = ref(false)
+const { visibleCount: tabVisibleCount, remeasure: remeasureTabs } = useOverflowCollapse({
+  rowRef: tabRowRef,
+  count: computed(() => visibleSectionItems.value.length),
+  moreRef: tabMoreBtnRef,
+  fallbackReserve: 72,
+})
+const tabHiddenItems = computed(() => visibleSectionItems.value.slice(tabVisibleCount.value))
+const tabMoreActive = computed(() => tabHiddenItems.value.some((item) => item.key === currentSection.value))
+const onTabMoreSelect = (key: PersonalSection) => {
+  tabMoreOpen.value = false
+  switchSection(key)
+}
+watch(currentSection, () => {
+  void remeasureTabs()
+})
 </script>
 
 <style scoped>

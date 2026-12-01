@@ -70,7 +70,6 @@
       "shop": "Shop",
       "support": "Support",
       "legal": "Legal",
-      "tagline": "Digital goods, auto-delivered. Keys, licenses and top-ups delivered on payment.",
       "faq": "FAQ",
       "payAlipay": "Alipay",
       "payWechat": "WeChat"
@@ -82,7 +81,6 @@
     "manualShort": "Manual Delivery",
     "buyShort": "Buy",
     "quickSearch": "Quick Search",
-    "heroSubtitle": "Search by keyword or pick a category to inspect live stock and variants.",
     "viewCard": "Cards",
     "viewTable": "Table",
     "catalogHeading": "All Products",
@@ -97,7 +95,6 @@
     "stepSku": "Select Variant",
     "stepQty": "Configure Quantity",
     "stepDetail": "Specifications & Details",
-    "changelogTag": "UPDATES",
     "assurance": {
       "autoDesc": "Automatically delivered upon payment",
       "manualDesc": "Verified & delivered promptly"
@@ -124,7 +121,6 @@
     "label": "Checkout progress"
   },
   "footer": {
-    "description": "Professional online studio providing quality products and services.",
     "quickLinks": "Quick Links",
     "contact": "Contact Us",
     "rights": "All rights reserved",
@@ -165,7 +161,9 @@
     },
     "latest": {
       "title": "Latest Updates",
-      "description": "Stay updated with our latest news and announcements"
+      "description": "Stay updated with our latest news and announcements",
+      "viewAll": "View all {n}",
+      "collapse": "Show less"
     }
   },
   "products": {
@@ -261,6 +259,14 @@
     "loginToBuy": "Login to Buy",
     "soldOut": "Sold Out",
     "viewDetail": "View Details"
+  },
+  "arrivalReminder": {
+    "enabled": "Restock alert on. We'll email you when it's back.",
+    "disabled": "Restock alert turned off",
+    "loginRequired": "Log in to turn on restock alerts",
+    "failed": "Couldn't update restock alert. Please try again.",
+    "enableAria": "Turn on restock alert",
+    "disableAria": "Turn off restock alert"
   },
   "productPurchase": {
     "label": "Purchase type",
@@ -1057,6 +1063,8 @@
       "submit": "Login",
       "submitting": "Logging in...",
       "noAccount": "No account? Register now",
+      "noAccountHint": "No account yet?",
+      "noAccountAction": "Sign up",
       "backHome": "Back to home",
       "error": "Login failed, please check email or password",
       "passwordChangedTip": "Password updated, please sign in again",

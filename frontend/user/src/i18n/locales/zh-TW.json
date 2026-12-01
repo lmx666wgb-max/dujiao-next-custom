@@ -70,7 +70,6 @@
       "shop": "商城",
       "support": "支援",
       "legal": "條款",
-      "tagline": "數位商品自動發貨平台。卡密、授權、儲值，付款即交付。",
       "faq": "常見問題",
       "payAlipay": "支付寶",
       "payWechat": "微信"
@@ -82,7 +81,6 @@
     "manualShort": "人工交付",
     "buyShort": "選購",
     "quickSearch": "快速檢索",
-    "heroSubtitle": "直接輸入關鍵詞或選擇分類，快速查看即時庫存與規格報價。",
     "viewCard": "精密卡片",
     "viewTable": "規格橫表",
     "catalogHeading": "全部商品",
@@ -97,7 +95,6 @@
     "stepSku": "選擇商品規格",
     "stepQty": "配置購買數量",
     "stepDetail": "商品詳情與說明",
-    "changelogTag": "UPDATES",
     "assurance": {
       "autoDesc": "支付完成後系統自動交付",
       "manualDesc": "專人核驗快速交付"
@@ -165,7 +162,9 @@
     },
     "latest": {
       "title": "最新動態",
-      "description": "隨時掌握我們的最新消息和公告"
+      "description": "隨時掌握我們的最新消息和公告",
+      "viewAll": "查看全部 {n} 條",
+      "collapse": "收起"
     }
   },
   "products": {
@@ -261,6 +260,14 @@
     "loginToBuy": "登入後購買",
     "soldOut": "已售罄",
     "viewDetail": "查看詳情"
+  },
+  "arrivalReminder": {
+    "enabled": "已開啟到貨提醒，補貨後郵件通知你",
+    "disabled": "已關閉到貨提醒",
+    "loginRequired": "登入後可開啟到貨提醒",
+    "failed": "到貨提醒設定失敗，請稍後再試",
+    "enableAria": "開啟到貨提醒",
+    "disableAria": "關閉到貨提醒"
   },
   "productPurchase": {
     "label": "購買身份",
@@ -1057,6 +1064,8 @@
       "submit": "登入",
       "submitting": "登入中...",
       "noAccount": "還沒有帳號？立即註冊",
+      "noAccountHint": "還沒有帳號？",
+      "noAccountAction": "立即註冊",
       "backHome": "返回首頁",
       "error": "登入失敗，請檢查信箱或密碼",
       "passwordChangedTip": "密碼已更新，請重新登入",

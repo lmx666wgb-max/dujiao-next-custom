@@ -54,6 +54,7 @@
       <!-- 未找到订单 -->
       <EmptyState
         v-else-if="!order"
+        fill="page"
         icon="alert"
         :title="t('payment.orderNotFound')"
         :action-label="t('payment.backToOrders')"

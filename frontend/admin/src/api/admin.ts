@@ -327,27 +327,9 @@ export interface AdminAffiliateSetting {
   withdraw_channels: string[]
 }
 
-export interface ComplianceStatus {
-  acknowledged: boolean
-  acknowledged_at?: string
-  acknowledged_by_admin_id?: number
-  acknowledged_by_username?: string
-  version?: string
-}
-
-export interface ComplianceAcknowledgePayload {
-  segment1: string
-  segment2: string
-  segment3: string
-}
-
 export const adminAPI = {
   login: (data: AdminLoginRequest) => api.post('/admin/login', data),
   verify2FA: (data: Verify2FAPayload) => api.post('/admin/login/verify-2fa', data),
-  // 合规声明
-  getComplianceStatus: () => api.get('/admin/compliance/status'),
-  acknowledgeCompliance: (data: ComplianceAcknowledgePayload) =>
-    api.post('/admin/compliance/acknowledge', data),
   get2FAStatus: () => api.get('/admin/2fa/status'),
   setup2FA: () => api.post('/admin/2fa/setup', {}),
   enable2FA: (data: { code: string }) => api.post('/admin/2fa/enable', data),
@@ -405,12 +387,14 @@ export const adminAPI = {
     api.post('/admin/products/batch-purchase-type', { ids, purchase_type: purchaseType }),
   batchDeleteProducts: (ids: number[]) => api.post('/admin/products/batch-delete', { ids }),
   getCategories: (params?: Record<string, unknown>) => api.get('/admin/categories', { params }),
+  generateCategorySlug: () => api.get('/admin/categories/slug/generate'),
   createCategory: (data: Partial<AdminCategory>) => api.post('/admin/categories', data),
   updateCategory: (id: number, data: Partial<AdminCategory>) => api.put(`/admin/categories/${id}`, data),
   patchCategoryActive: (id: number, isActive: boolean) => api.patch(`/admin/categories/${id}/active`, { is_active: isActive }),
   deleteCategory: (id: number) => api.delete(`/admin/categories/${id}`),
   getPosts: (params?: Record<string, unknown>) => api.get('/admin/posts', { params }),
   getPost: (id: number) => api.get(`/admin/posts/${id}`),
+  generatePostSlug: () => api.get('/admin/posts/slug/generate'),
   createPost: (data: Partial<AdminPost> & { product_ids?: number[] }) => api.post('/admin/posts', data),
   updatePost: (id: number, data: Partial<AdminPost> & { product_ids?: number[] }) => api.put(`/admin/posts/${id}`, data),
   deletePost: (id: number) => api.delete(`/admin/posts/${id}`),
@@ -705,14 +689,9 @@ export const adminAPI = {
   getTelegramBroadcastUsers: (params?: Record<string, unknown>) =>
     api.get('/admin/telegram-bot/users', { params }),
 
-  // 广告代理
-  renderAdSlot: (slotCode: string, params?: Record<string, string>) =>
-    api.get(`/admin/ads/render/${slotCode}`, { params }),
-  reportAdImpression: (data: { tenant: string; client: string; slot_code: string; items: { ad_id: number; impression_token: string }[] }) =>
-    api.post('/admin/ads/impression', data),
-
   // 文章分类
   getPostCategories: (params?: Record<string, unknown>) => api.get('/admin/post-categories', { params }),
+  generatePostCategorySlug: () => api.get('/admin/post-categories/slug/generate'),
   createPostCategory: (data: any) => api.post('/admin/post-categories', data),
   updatePostCategory: (id: number, data: any) => api.put(`/admin/post-categories/${id}`, data),
   deletePostCategory: (id: number) => api.delete(`/admin/post-categories/${id}`),

@@ -105,6 +105,8 @@ export const useNavConfig = () => {
     const blogEnabled = computed(() => navConfig.value?.builtin?.blog !== false)
     const noticeEnabled = computed(() => navConfig.value?.builtin?.notice !== false)
     const aboutEnabled = computed(() => navConfig.value?.builtin?.about !== false)
+    /** 手机端首页是否展示「最新动态」卡片（后台「设置 → 导航 → 首页模块」），默认展示 */
+    const homeNewsMobileEnabled = computed(() => navConfig.value?.builtin?.home_news_mobile !== false)
 
     /** 内置导航项（博客 / 公告 / 关于），受后台开关控制 */
     const builtinNavItems = computed<NavItem[]>(() => {
@@ -200,6 +202,7 @@ export const useNavConfig = () => {
         blogEnabled,
         noticeEnabled,
         aboutEnabled,
+        homeNewsMobileEnabled,
         builtinNavItems,
         customNavItems,
         topActionItems,

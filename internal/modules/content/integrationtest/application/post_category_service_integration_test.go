@@ -175,3 +175,34 @@ func TestPostCategoryServiceListTreeIncludesDisabledChildren(t *testing.T) {
 		t.Fatalf("disabled child should remain visible in admin tree: %#v", tree[0].Children)
 	}
 }
+
+func TestPostCategoryServiceCreateGeneratesSlugWhenEmpty(t *testing.T) {
+	svc, _ := newPostCategoryServiceForTest(t)
+
+	category, err := svc.Create(context.Background(), contentapp.CreatePostCategoryInput{
+		NameJSON: jsonmap.JSON{"zh-CN": "自动文章分类"},
+		Slug:     "",
+	})
+	if err != nil {
+		t.Fatalf("create post category with empty slug failed: %v", err)
+	}
+	if len(category.Slug) != 5 {
+		t.Fatalf("generated slug = %q, want 5 digits", category.Slug)
+	}
+}
+
+func TestPostCategoryServiceUpdatePreservesSlugWhenEmpty(t *testing.T) {
+	svc, _ := newPostCategoryServiceForTest(t)
+	category := createCategoryThroughService(t, svc, "keep-post-category-slug", nil, 0)
+
+	updated, err := svc.Update(context.Background(), category.ID, contentapp.CreatePostCategoryInput{
+		NameJSON: jsonmap.JSON{"zh-CN": "保留文章分类 slug"},
+		Slug:     "",
+	})
+	if err != nil {
+		t.Fatalf("update post category with empty slug failed: %v", err)
+	}
+	if updated.Slug != "keep-post-category-slug" {
+		t.Fatalf("updated slug = %q, want keep-post-category-slug", updated.Slug)
+	}
+}

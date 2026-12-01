@@ -400,6 +400,7 @@ const (
 	TaskDownstreamCallback          = "downstream:callback"
 	TaskBotNotify                   = "bot:notify"
 	TaskTelegramBroadcast           = "telegram:broadcast"
+	TaskArrivalReminderCheck        = "catalog:arrival_reminder_check"
 )
 
 // Telegram Bot 群发常量

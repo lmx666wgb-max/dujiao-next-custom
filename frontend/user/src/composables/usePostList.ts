@@ -23,6 +23,8 @@ export function usePostList(
   })
 
   const loading = ref(true)
+  /** 首次请求是否已经结束；用于避免搜索/翻页时用骨架屏替换已有内容 */
+  const hasLoaded = ref(false)
   const posts = ref<any[]>([])
   const currentPage = ref(1)
   const pageSize = ref(12)
@@ -68,6 +70,7 @@ export function usePostList(
       console.error('Failed to load posts:', error)
     } finally {
       loading.value = false
+      hasLoaded.value = true
     }
   }
 
@@ -99,6 +102,7 @@ export function usePostList(
 
   return {
     loading,
+    hasLoaded,
     posts,
     currentPage,
     totalPages,

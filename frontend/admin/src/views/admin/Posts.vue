@@ -46,6 +46,8 @@ const isEditing = ref(false)
 const currentTab = ref(route.params.type === 'notice' ? 'notice' : 'blog')
 const currentLang = ref('zh-CN')
 const submitting = ref(false)
+const slugGenerating = ref(false)
+let slugRequestSeq = 0
 
 watch(currentTab, (tab) => {
   pagination.page = 1
@@ -81,6 +83,27 @@ const form = reactive({
   category_id: null as number | null,
   product_ids: [] as number[],
 })
+
+const randomFiveDigitSlug = () => String(Math.floor(10000 + Math.random() * 90000))
+
+const fillAutoSlug = async () => {
+  const requestId = ++slugRequestSeq
+  const localCandidate = randomFiveDigitSlug()
+  slugGenerating.value = true
+  if (!form.slug) form.slug = localCandidate
+  try {
+    const res = await adminAPI.generatePostSlug()
+    const generated = String(res?.data?.data?.slug || '').trim()
+    if (requestId !== slugRequestSeq) return
+    if (generated && (!form.slug || form.slug === localCandidate)) {
+      form.slug = generated
+    }
+  } catch {
+    // 接口失败时保留本地候选；保存仍由后端兜底生成/查重。
+  } finally {
+    if (requestId === slugRequestSeq) slugGenerating.value = false
+  }
+}
 
 const relatedProducts = ref<RelatedProductRef[]>([])
 const productSearch = ref('')
@@ -147,7 +170,6 @@ const removeRelatedProduct = (id: number) => {
 }
 
 const { errors, validate, clearErrors } = useFormValidation({
-  slug: [rules.required('This field is required')],
   type: [rules.required('This field is required')],
   title: [rules.required('This field is required')],
 })
@@ -263,11 +285,14 @@ const openCreateModal = () => {
     product_ids: [],
   })
   showModal.value = true
+  void fillAutoSlug()
 }
 
 const openEditModal = (post: AdminPost) => {
   isEditing.value = true
   currentLang.value = 'zh-CN'
+  slugRequestSeq++
+  slugGenerating.value = false
   resetRelatedProductsState()
   Object.assign(form, {
     id: post.id,
@@ -293,7 +318,7 @@ const closeModal = () => {
 }
 
 const handleSubmit = async () => {
-  if (!validate({ slug: form.slug, type: form.type, title: form.title['zh-CN'] } as Record<string, unknown>)) return
+  if (!validate({ type: form.type, title: form.title['zh-CN'] } as Record<string, unknown>)) return
   submitting.value = true
   try {
     const { product_ids, ...rest } = form
@@ -495,6 +520,8 @@ watch(
             <div>
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.posts.form.slug') }}</label>
               <Input v-model="form.slug" :placeholder="t('admin.posts.form.slugPlaceholder')" />
+              <p v-if="slugGenerating" class="text-xs text-muted-foreground mt-1">{{ t('admin.posts.form.slugGenerating') }}</p>
+              <p v-else class="text-xs text-muted-foreground mt-1">{{ t('admin.posts.form.slugTip') }}</p>
               <p v-if="errors.slug" class="text-xs text-destructive mt-1">{{ errors.slug }}</p>
             </div>
 

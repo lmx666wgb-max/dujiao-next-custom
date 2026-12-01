@@ -6,7 +6,7 @@
         <p class="mt-1 text-sm text-muted-foreground">{{ t('notice.subtitle') }}</p>
       </div>
 
-      <div v-if="loading" class="atelier-card divide-y overflow-hidden rounded-[16px] bg-card">
+      <div v-if="loading && !hasLoaded" class="atelier-card divide-y overflow-hidden rounded-[16px] bg-card">
         <div v-for="i in 6" :key="i" class="flex items-center gap-4 px-5 py-4">
           <div class="h-10 w-10 shrink-0 rounded-[10px] theme-skeleton"></div>
           <div class="flex-1 space-y-2">
@@ -48,7 +48,7 @@
         <PaginationNav :current-page="currentPage" :total-pages="totalPages" @change-page="changePage" />
       </div>
 
-      <EmptyState v-else size="lg" :title="t('notice.empty')">
+      <EmptyState v-else size="lg" fill="page" :title="t('notice.empty')">
         <template #icon>
           <Bell class="h-14 w-14 text-muted-foreground opacity-65" :stroke-width="1.5" />
         </template>
@@ -68,7 +68,7 @@ import { usePostList } from '../../composables/usePostList'
 const { t } = useI18n()
 
 const {
-  loading, posts: notices, currentPage, totalPages,
+  loading, hasLoaded, posts: notices, currentPage, totalPages,
   getLocalizedText, formatDate, changePage,
 } = usePostList('notice', { title: () => t('nav.notice'), canonicalPath: '/notice' })
 </script>

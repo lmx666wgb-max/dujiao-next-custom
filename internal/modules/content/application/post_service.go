@@ -2,11 +2,13 @@ package application
 
 import (
 	"context"
+	"strings"
 
 	"github.com/dujiao-next/internal/constants"
 	"github.com/dujiao-next/internal/modules/content/contract"
 	"github.com/dujiao-next/internal/modules/content/domain"
 	"github.com/dujiao-next/internal/shared/jsonmap"
+	"github.com/dujiao-next/internal/shared/sluggen"
 )
 
 // CreatePostInput 描述文章创建和更新所需字段。
@@ -71,6 +73,16 @@ func (s *PostService) ListPublic(ctx context.Context, query PublicPostQuery) ([]
 	})
 }
 
+// GenerateUniqueSlug 为后台新增文章生成一个未占用的数字 slug。
+func (s *PostService) GenerateUniqueSlug(ctx context.Context) (string, error) {
+	if s == nil || s.posts == nil {
+		return "", sluggen.ErrExhausted
+	}
+	return sluggen.GenerateUnique(func(candidate string) (int64, error) {
+		return s.posts.CountBySlug(ctx, candidate, nil)
+	})
+}
+
 // GetPublicBySlug 获取公开文章详情。
 func (s *PostService) GetPublicBySlug(ctx context.Context, slug string) (*domain.Post, error) {
 	post, err := s.posts.GetBySlug(ctx, slug, true)
@@ -104,7 +116,16 @@ func (s *PostService) Create(ctx context.Context, input CreatePostInput) (*domai
 		return nil, err
 	}
 
-	count, err := s.posts.CountBySlug(ctx, input.Slug, nil)
+	slug := strings.TrimSpace(input.Slug)
+	if slug == "" {
+		var err error
+		slug, err = s.GenerateUniqueSlug(ctx)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	count, err := s.posts.CountBySlug(ctx, slug, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +138,7 @@ func (s *PostService) Create(ctx context.Context, input CreatePostInput) (*domai
 		isPublished = *input.IsPublished
 	}
 	post := domain.Post{
-		Slug:        input.Slug,
+		Slug:        slug,
 		Type:        input.Type,
 		TitleJSON:   jsonmap.JSON(input.TitleJSON),
 		SummaryJSON: jsonmap.JSON(input.SummaryJSON),
@@ -163,7 +184,12 @@ func (s *PostService) Update(ctx context.Context, id string, input CreatePostInp
 		return nil, err
 	}
 
-	count, err := s.posts.CountBySlug(ctx, input.Slug, &id)
+	slug := strings.TrimSpace(input.Slug)
+	if slug == "" {
+		slug = post.Slug
+	}
+
+	count, err := s.posts.CountBySlug(ctx, slug, &id)
 	if err != nil {
 		return nil, err
 	}
@@ -171,7 +197,7 @@ func (s *PostService) Update(ctx context.Context, id string, input CreatePostInp
 		return nil, contract.ErrSlugExists
 	}
 
-	post.Slug = input.Slug
+	post.Slug = slug
 	post.Type = input.Type
 	post.TitleJSON = jsonmap.JSON(input.TitleJSON)
 	post.SummaryJSON = jsonmap.JSON(input.SummaryJSON)

@@ -8,7 +8,7 @@ import (
 
 // CreatePostRequest 创建或更新文章的 HTTP 请求。
 type CreatePostRequest struct {
-	Slug        string                 `json:"slug" binding:"required"`
+	Slug        string                 `json:"slug"`
 	Type        string                 `json:"type" binding:"required"`
 	TitleJSON   map[string]interface{} `json:"title" binding:"required"`
 	SummaryJSON map[string]interface{} `json:"summary"`
@@ -36,7 +36,7 @@ func (request CreatePostRequest) toInput() contentapp.CreatePostInput {
 // CreatePostCategoryRequest 创建文章分类的 HTTP 请求。
 type CreatePostCategoryRequest struct {
 	NameJSON  jsonmap.JSON `json:"name" binding:"required"`
-	Slug      string       `json:"slug" binding:"required"`
+	Slug      string       `json:"slug"`
 	ParentID  *uint        `json:"parent_id"`
 	SortOrder int          `json:"sort_order"`
 	Icon      string       `json:"icon"`

@@ -15,7 +15,7 @@
       <StatCard :label="t('personalCenter.wallet.transactionsLabel')" :value="totalTransactions" :icon="ReceiptText" tone="info" mono />
       <StatCard
         :label="t('personalCenter.wallet.currentPageLabel')"
-        :value="t('orders.pageInfo', { page: currentPage, total: totalPages })"
+        :value="pageDisplay"
         :icon="Layers"
         tone="neutral"
       />
@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Wallet, Banknote, ReceiptText, Layers } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass, type PageAlert } from '../../utils/alerts'
@@ -32,13 +33,22 @@ import StatCard from '../shared/StatCard.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 
-defineProps<{
+const props = defineProps<{
   alert: PageAlert | null
   balanceDisplay: string
   totalTransactions: number
   currentPage: number
   totalPages: number
+  loading: boolean
 }>()
 
 const { t } = useI18n()
+
+const pageDisplay = computed(() => {
+  if (props.loading || props.totalTransactions <= 0) return '—'
+  return t('orders.pageInfo', {
+    page: props.currentPage,
+    total: Math.max(1, props.totalPages || 1),
+  })
+})
 </script>

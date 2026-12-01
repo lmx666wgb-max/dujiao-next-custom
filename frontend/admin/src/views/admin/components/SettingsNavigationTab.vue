@@ -59,6 +59,7 @@ const form = reactive({
     blog: true,
     notice: true,
     about: true,
+    home_news_mobile: true,
   },
   customItems: [] as CustomNavItem[],
 })
@@ -94,6 +95,7 @@ const fetchNavConfig = async () => {
         form.builtin.blog = b.blog !== false
         form.builtin.notice = b.notice !== false
         form.builtin.about = b.about !== false
+        form.builtin.home_news_mobile = b.home_news_mobile !== false
       }
       if (Array.isArray(d.custom_items)) {
         form.customItems = (d.custom_items as Array<Record<string, unknown>>).map((item) => ({
@@ -175,6 +177,23 @@ defineExpose({ save, submitting })
         <div class="flex items-center justify-between py-4">
           <Label class="text-sm font-medium">{{ t('admin.settings.navigation.builtin.about') }}</Label>
           <Switch v-model="form.builtin.about" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 首页模块 -->
+    <div class="rounded-xl border border-border bg-card">
+      <div class="border-b border-border bg-muted/40 px-6 py-4">
+        <h2 class="text-lg font-semibold">{{ t('admin.settings.navigation.homeModule.title') }}</h2>
+        <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.navigation.homeModule.subtitle') }}</p>
+      </div>
+      <div class="divide-y divide-border px-6">
+        <div class="flex items-center justify-between gap-4 py-4">
+          <div>
+            <Label class="text-sm font-medium">{{ t('admin.settings.navigation.homeModule.latestMobile') }}</Label>
+            <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.navigation.homeModule.latestMobileDesc') }}</p>
+          </div>
+          <Switch v-model="form.builtin.home_news_mobile" />
         </div>
       </div>
     </div>

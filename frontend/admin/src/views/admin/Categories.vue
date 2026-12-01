@@ -27,6 +27,8 @@ const categories = ref<AdminCategory[]>([])
 const currentLang = ref('zh-CN')
 const route = useRoute()
 const submitting = ref(false)
+const slugGenerating = ref(false)
+let slugRequestSeq = 0
 
 const languages = computed(() => [
   { code: 'zh-CN', name: t('admin.common.lang.zhCN') },
@@ -42,6 +44,27 @@ const form = reactive({
   icon: '',
   sort_order: 0,
 })
+
+const randomFiveDigitSlug = () => String(Math.floor(10000 + Math.random() * 90000))
+
+const fillAutoSlug = async () => {
+  const requestId = ++slugRequestSeq
+  const localCandidate = randomFiveDigitSlug()
+  slugGenerating.value = true
+  if (!form.slug) form.slug = localCandidate
+  try {
+    const res = await adminAPI.generateCategorySlug()
+    const generated = String(res?.data?.data?.slug || '').trim()
+    if (requestId !== slugRequestSeq) return
+    if (generated && (!form.slug || form.slug === localCandidate)) {
+      form.slug = generated
+    }
+  } catch {
+    // 接口失败时保留本地候选；保存仍由后端兜底生成/查重。
+  } finally {
+    if (requestId === slugRequestSeq) slugGenerating.value = false
+  }
+}
 
 const categoryMap = computed(() => createAdminCategoryMap(categories.value))
 const categoryHierarchyItems = computed(() => flattenAdminCategories(categories.value))
@@ -77,7 +100,6 @@ const getCategoryPath = (category: AdminCategory) => {
 }
 
 const { errors, validate, clearErrors } = useFormValidation({
-  slug: [rules.required('This field is required')],
   name: [rules.required('This field is required')],
 })
 
@@ -110,11 +132,14 @@ const openCreateModal = () => {
     sort_order: 0,
   })
   showModal.value = true
+  void fillAutoSlug()
 }
 
 const openEditModal = (category: AdminCategory) => {
   isEditing.value = true
   currentLang.value = 'zh-CN'
+  slugRequestSeq++
+  slugGenerating.value = false
 
   const defaultName = { 'zh-CN': '', 'zh-TW': '', 'en-US': '' }
   const name = { ...defaultName, ...(category.name || {}) }
@@ -136,7 +161,7 @@ const closeModal = () => {
 }
 
 const handleSubmit = async () => {
-  if (!validate({ slug: form.slug, name: form.name['zh-CN'] } as Record<string, unknown>)) return
+  if (!validate({ name: form.name['zh-CN'] } as Record<string, unknown>)) return
   submitting.value = true
   try {
     const payload = { ...form }
@@ -312,6 +337,8 @@ watch(
           <div>
             <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.categories.form.slug') }}</label>
             <Input v-model="form.slug" :placeholder="t('admin.categories.form.slugPlaceholder')" />
+            <p v-if="slugGenerating" class="text-xs text-muted-foreground mt-1">{{ t('admin.categories.form.slugGenerating') }}</p>
+            <p v-else class="text-xs text-muted-foreground mt-1">{{ t('admin.categories.form.slugTip') }}</p>
             <p v-if="errors.slug" class="text-xs text-destructive mt-1">{{ errors.slug }}</p>
           </div>
 

@@ -14,12 +14,14 @@ func RegisterPublicRoutes(public gin.IRoutes, handler *PublicHandler) {
 // 调用方必须传入已经挂载认证、RBAC 和后台安全中间件的 RouterGroup。
 func RegisterAdminRoutes(admin gin.IRoutes, handler *AdminHandler) {
 	admin.GET("/posts", handler.GetAdminPosts)
+	admin.GET("/posts/slug/generate", handler.GeneratePostSlug)
 	admin.POST("/posts", handler.CreatePost)
 	admin.PUT("/posts/:id", handler.UpdatePost)
 	admin.DELETE("/posts/:id", handler.DeletePost)
 	admin.GET("/posts/:id/products", handler.GetAdminPostProductIDs)
 
 	admin.GET("/post-categories", handler.GetPostCategories)
+	admin.GET("/post-categories/slug/generate", handler.GeneratePostCategorySlug)
 	admin.POST("/post-categories", handler.CreatePostCategory)
 	admin.PUT("/post-categories/:id", handler.UpdatePostCategory)
 	admin.DELETE("/post-categories/:id", handler.DeletePostCategory)

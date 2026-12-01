@@ -177,3 +177,34 @@ func TestCategoryServiceListSortOrderDescending(t *testing.T) {
 		t.Fatalf("expected high sort_order first, got %s then %s", rows[0].Slug, rows[1].Slug)
 	}
 }
+
+func TestCategoryServiceCreateGeneratesSlugWhenEmpty(t *testing.T) {
+	svc, _ := newCategoryServiceForTest(t)
+
+	category, err := svc.Create(categoryapp.UpsertInput{
+		Slug:     "",
+		NameJSON: map[string]interface{}{"zh-CN": "自动分类"},
+	})
+	if err != nil {
+		t.Fatalf("create category with empty slug failed: %v", err)
+	}
+	if len(category.Slug) != 5 {
+		t.Fatalf("generated slug = %q, want 5 digits", category.Slug)
+	}
+}
+
+func TestCategoryServiceUpdatePreservesSlugWhenEmpty(t *testing.T) {
+	svc, db := newCategoryServiceForTest(t)
+	category := createCategoryFixture(t, db, "keep-slug", 0)
+
+	updated, err := svc.Update(fmt.Sprintf("%d", category.ID), categoryapp.UpsertInput{
+		Slug:     "",
+		NameJSON: map[string]interface{}{"zh-CN": "保留 slug"},
+	})
+	if err != nil {
+		t.Fatalf("update category with empty slug failed: %v", err)
+	}
+	if updated.Slug != "keep-slug" {
+		t.Fatalf("updated slug = %q, want keep-slug", updated.Slug)
+	}
+}

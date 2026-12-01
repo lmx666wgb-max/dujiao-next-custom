@@ -23,12 +23,9 @@ func BuiltinRoleSeeds() []RoleSeed {
 				{Object: "/admin/dashboard/trends", Action: "GET"},
 				{Object: "/admin/dashboard/rankings", Action: "GET"},
 				{Object: "/admin/dashboard/inventory-alerts", Action: "GET"},
-				{Object: "/admin/compliance/status", Action: "GET"},
 				{Object: "/admin/authz/me", Action: "GET"},
 				{Object: "/admin/2fa/status", Action: "GET"},
-				{Object: "/admin/ads/render/:slotCode", Action: "GET"},
 				{Object: "/admin/password", Action: "PUT"},                       // 所有管理员均可修改自己密码
-				{Object: "/admin/ads/impression", Action: "POST"},                // 广告曝光埋点，所有管理员可触发
 				{Object: "/admin/2fa/setup", Action: "POST"},                     // 自助绑定 2FA
 				{Object: "/admin/2fa/enable", Action: "POST"},                    // 自助启用 2FA
 				{Object: "/admin/2fa/disable", Action: "POST"},                   // 自助关闭 2FA
@@ -46,9 +43,11 @@ func BuiltinRoleSeeds() []RoleSeed {
 				{Object: "/admin/products/:id/duplicate", Action: "POST"},
 				{Object: "/admin/products/:id/wholesale-prices", Action: "PATCH"},
 				{Object: "/admin/categories", Action: "*"},
+				{Object: "/admin/categories/slug/generate", Action: "GET"},
 				{Object: "/admin/categories/:id", Action: "*"},
 				{Object: "/admin/categories/:id/active", Action: "PATCH"},
 				{Object: "/admin/posts", Action: "*"},
+				{Object: "/admin/posts/slug/generate", Action: "GET"},
 				{Object: "/admin/posts/:id", Action: "*"},
 				{Object: "/admin/posts/:id/products", Action: "GET"},
 				{Object: "/admin/banners", Action: "*"},
@@ -97,6 +96,7 @@ func BuiltinRoleSeeds() []RoleSeed {
 				{Object: "/admin/member-user-prices/:id", Action: "DELETE"},
 				{Object: "/admin/users", Action: "GET"}, // 用户专属价页面要先搜索用户
 				{Object: "/admin/post-categories", Action: "GET"},
+				{Object: "/admin/post-categories/slug/generate", Action: "GET"},
 				{Object: "/admin/post-categories", Action: "POST"},
 				{Object: "/admin/post-categories/:id", Action: "PUT"},
 				{Object: "/admin/post-categories/:id", Action: "DELETE"},
@@ -290,8 +290,6 @@ func BuiltinRoleSeeds() []RoleSeed {
 				{Object: "/admin/telegram-bot/broadcasts", Action: "*"},
 				{Object: "/admin/telegram-bot/broadcasts/:id", Action: "GET"},
 				{Object: "/admin/telegram-bot/users", Action: "GET"},
-				// 合规声明
-				{Object: "/admin/compliance/acknowledge", Action: "POST"},
 				{Object: "/admin/resellers/profiles/:id/disable", Action: "POST"},
 				{Object: "/admin/resellers/profiles/:id/restore", Action: "POST"},
 				{Object: "/admin/resellers/domains/:id/disable", Action: "POST"},

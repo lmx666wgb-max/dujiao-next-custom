@@ -27,7 +27,7 @@
         </label>
       </div>
 
-      <div v-if="loading" class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+      <div v-if="loading && !hasLoaded" class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         <div v-for="i in 6" :key="i" class="theme-skeleton h-[280px] rounded-[16px]"></div>
       </div>
 
@@ -92,7 +92,7 @@
         <PaginationNav :current-page="currentPage" :total-pages="totalPages" @change-page="changePage" />
       </div>
 
-      <EmptyState v-else size="lg" :title="searchKeyword.trim() ? t('blog.noResults') : t('blog.empty')">
+      <EmptyState v-else size="lg" fill="page" :title="searchKeyword.trim() ? t('blog.noResults') : t('blog.empty')">
         <template #icon>
           <BookOpen class="h-14 w-14 text-muted-foreground opacity-65" :stroke-width="1.5" />
         </template>
@@ -112,7 +112,7 @@ import { usePostList } from '../../composables/usePostList'
 const { t } = useI18n()
 
 const {
-  loading, posts, currentPage, totalPages, searchKeyword,
+  loading, hasLoaded, posts, currentPage, totalPages, searchKeyword,
   getLocalizedText, formatDate, goToPost, changePage,
 } = usePostList('blog', { title: () => t('nav.blog'), canonicalPath: '/blog' })
 </script>

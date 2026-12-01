@@ -15,6 +15,7 @@ func RegisterAdminRoutes(admin gin.IRoutes, handler *AdminCategoryHandler) {
 		panic("category admin routes: required dependency is nil")
 	}
 	admin.GET("/categories", handler.GetAdminCategories)
+	admin.GET("/categories/slug/generate", handler.GenerateCategorySlug)
 	admin.POST("/categories", handler.CreateCategory)
 	admin.PUT("/categories/:id", handler.UpdateCategory)
 	admin.PATCH("/categories/:id/active", handler.PatchCategoryActive)

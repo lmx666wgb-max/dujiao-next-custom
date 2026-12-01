@@ -10,7 +10,6 @@ import (
 	"github.com/dujiao-next/internal/i18n"
 	"github.com/dujiao-next/internal/logger"
 	auditlogapp "github.com/dujiao-next/internal/modules/auditlog/application"
-	complianceapp "github.com/dujiao-next/internal/modules/compliance/application"
 	tokenapp "github.com/dujiao-next/internal/modules/identity/adminapitoken/application"
 	"github.com/dujiao-next/internal/platform/http/response"
 	"github.com/dujiao-next/internal/shared/jsonmap"
@@ -115,20 +114,17 @@ func AdminAPITokenRateLimit(client *redis.Client, cfg config.AdminAPIRateLimitCo
 	}
 }
 
-func AdminAPITokenAccess(compliance *complianceapp.Service) gin.HandlerFunc {
-	paymentGuard := PaymentComplianceRequired(compliance)
+// AdminAPITokenAccess 限制 API Token 只能访问其授权范围内的路由，
+// 财务类路由同样按 RouteAccess 的判定放行。
+func AdminAPITokenAccess() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if c.GetUint("admin_api_token_id") == 0 {
 			c.Next()
 			return
 		}
-		allowed, financial := tokenapp.RouteAccess(c.Request.Method, c.FullPath())
+		allowed, _ := tokenapp.RouteAccess(c.Request.Method, c.FullPath())
 		if !allowed {
 			response.ErrorWithHTTPStatus(c, http.StatusForbidden, response.CodeForbidden, i18n.T(i18n.ResolveLocale(c), "error.admin_api_token_access"))
-			return
-		}
-		if financial {
-			paymentGuard(c)
 			return
 		}
 		c.Next()

@@ -282,3 +282,33 @@ body.atelier-tokens :is([role='dialog'], [role='alertdialog']) > * {
 .dark .prism-step-badge {
   color: #a5b4fc;
 }
+
+/* 移动端页脚为悬浮卡片导航预留高度，避免版权/条款被遮住 */
+.atelier-footer {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* 移动端内容通常比桌面短：不让 main 和页面 min-h-screen 撑满剩余视口，
+   避免页脚被顶到屏幕底部形成大段空白；页面自身的 pb-16 也收短。 */
+@media (max-width: 1023px) {
+  .atelier-scope > main {
+    flex: 0 0 auto;
+    padding-bottom: 0.5rem;
+  }
+
+  .atelier-scope main > .min-h-screen {
+    min-height: 0;
+    padding-bottom: 0.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .atelier-footer {
+    padding-bottom: 0;
+  }
+
+  /* 桌面页脚改成卡片后，页面自身的底部留白交给页脚控制 */
+  .atelier-scope main > .min-h-screen {
+    padding-bottom: 0;
+  }
+}

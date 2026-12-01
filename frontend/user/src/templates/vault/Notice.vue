@@ -6,7 +6,7 @@
     </header>
 
     <!-- Loading -->
-    <div v-if="loading" class="mx-auto grid max-w-[880px] gap-3.5">
+    <div v-if="loading && !hasLoaded" class="mx-auto grid max-w-[880px] gap-3.5">
       <div v-for="i in 6" :key="i" class="h-[104px] rounded-lg border bg-card opacity-50"></div>
     </div>
 
@@ -65,7 +65,7 @@ import { usePostList } from '../../composables/usePostList'
 const { t } = useI18n()
 
 const {
-  loading, posts: notices, currentPage, totalPages,
+  loading, hasLoaded, posts: notices, currentPage, totalPages,
   getLocalizedText, formatDate, goToPost: goToNotice, changePage,
 } = usePostList('notice', { title: () => t('nav.notice'), canonicalPath: '/notice' })
 </script>

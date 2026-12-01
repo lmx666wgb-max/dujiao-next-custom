@@ -48,7 +48,7 @@
           </button>
           <template v-for="group in categoryGroups" :key="group.id">
             <button type="button" :class="railClass(activeGroup?.id === group.id)" :aria-pressed="activeGroup?.id === group.id" @click="pickCategory(group.id)">
-              <img v-if="group.icon" :src="getImageUrl(group.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded-full object-cover" />
+              <img v-if="group.icon" :src="getImageUrl(group.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 theme-logo-mark object-cover" />
               <span v-else-if="hasCategoryIcons" class="h-5 w-5 shrink-0"></span>
               <span class="truncate">{{ getLocalizedText(group.name) }}</span>
             </button>
@@ -71,7 +71,8 @@
       </aside>
 
       <div class="min-w-0 flex-1 pt-4 lg:pt-0">
-        <div v-if="loading" :class="isList ? 'theme-float rounded-[22px] bg-card p-2 md:p-3' : gridClass" aria-hidden="true">
+        <div ref="resultsRef" :style="resultsHeightStyle">
+        <div v-if="loading && !hasLoadedOnce" :class="isList ? 'theme-float rounded-[22px] bg-card p-2 md:p-3' : gridClass" aria-hidden="true">
           <template v-if="isList">
             <div v-for="i in 8" :key="i" class="flex items-center gap-3 px-2 py-2 md:px-3">
               <div class="h-12 w-12 shrink-0 rounded-xl theme-skeleton"></div>
@@ -97,7 +98,7 @@
           <template v-if="isList">
             <section v-for="group in groups" :key="group.categoryId ?? 'uncategorized'" class="theme-float mb-5 rounded-[22px] bg-card p-2 last:mb-0 md:p-3">
               <div class="flex items-center gap-3 px-2 pb-2 pt-1.5 md:px-3 md:pt-2">
-                <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-8 w-8 shrink-0 rounded-[10px] object-cover" />
+                <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-8 w-8 shrink-0 theme-logo-mark object-cover" />
                 <h2 class="min-w-0 truncate text-[17px] font-bold tracking-tight md:text-[19px]">{{ group.categoryName }}</h2>
                 <span class="shrink-0 rounded-full bg-secondary px-2 text-xs font-semibold leading-[22px] tabular-nums text-muted-foreground">{{ group.products.length }}</span>
                 <button
@@ -133,7 +134,7 @@
           <template v-else>
           <section v-for="group in groups" :key="group.categoryId ?? 'uncategorized'" class="mb-9 last:mb-0">
             <div class="mb-4 flex items-center gap-3">
-              <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-9 w-9 shrink-0 rounded-[11px] object-cover" />
+              <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-9 w-9 shrink-0 theme-logo-mark object-cover" />
               <h2 class="min-w-0 truncate text-[19px] font-bold tracking-tight md:text-[22px]">{{ group.categoryName }}</h2>
               <!-- 分页下一页里未必装得下整个分类，可点进去看全部 -->
               <button
@@ -172,6 +173,7 @@
         <EmptyState
           v-else
           size="lg"
+          fill="page"
           :icon="(searchQuery || selectedCategory) ? 'search' : 'package'"
           :title="(searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty')"
         >
@@ -181,6 +183,7 @@
             </Button>
           </template>
         </EmptyState>
+        </div>
       </div>
     </div>
 
@@ -194,7 +197,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, ChevronRight, LayoutGrid, Search, X } from 'lucide-vue-next'
@@ -202,6 +205,7 @@ import { getImageUrl } from '../utils/image'
 import { useLocalized } from '../composables/useProduct'
 import { useProductList } from '../composables/useProductList'
 import { useProductListGroups } from '../composables/useProductListGroups'
+import { useContentHeightLock } from '../composables/useContentHeightLock'
 import ProductCard, { rowColsClass } from './ProductCard.vue'
 import ProductQuickBuy from './ProductQuickBuy.vue'
 import PaginationNav from './PaginationNav.vue'
@@ -226,6 +230,15 @@ const emit = defineEmits<{
 const router = useRouter()
 const { t } = useI18n()
 const rootRef = ref<HTMLElement | null>(null)
+const resultsRef = ref<HTMLElement | null>(null)
+const {
+  lockedHeight: resultsLockedHeight,
+  hold: holdResultsHeight,
+  release: releaseResultsHeight,
+  style: resultsHeightStyle,
+} = useContentHeightLock(resultsRef)
+let hadResultsBeforeLoad = false
+const hasLoadedOnce = ref(false)
 const { getLocalizedText } = useLocalized()
 
 const {
@@ -251,6 +264,46 @@ const {
 })
 
 const groups = useProductListGroups(products, categoryMap)
+
+watch(loading, async (isLoading, wasLoading) => {
+  if (isLoading && !wasLoading) {
+    hadResultsBeforeLoad = groups.value.length > 0
+    if (hadResultsBeforeLoad) holdResultsHeight()
+    return
+  }
+  if (!isLoading && wasLoading) {
+    hasLoadedOnce.value = true
+    const becameEmpty = hadResultsBeforeLoad && groups.value.length === 0
+    hadResultsBeforeLoad = false
+    await nextTick()
+    if (becameEmpty) {
+      const locked = resultsLockedHeight.value
+      const actualHeight = (resultsRef.value?.firstElementChild as HTMLElement | null)?.getBoundingClientRect().height ?? 0
+      const finalMaxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - locked + actualHeight - window.innerHeight,
+      )
+      const resultsTop = Math.max(0, (resultsRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - 92)
+      const target = Math.min(resultsTop, finalMaxScroll)
+      if (window.scrollY <= target + 2) {
+        releaseResultsHeight()
+        return
+      }
+      const startedAt = performance.now()
+      const settle = () => {
+        if (Math.abs(window.scrollY - target) <= 2 || performance.now() - startedAt > 700) {
+          releaseResultsHeight()
+          return
+        }
+        requestAnimationFrame(settle)
+      }
+      window.scrollTo({ top: target, behavior: 'smooth' })
+      requestAnimationFrame(settle)
+      return
+    }
+    releaseResultsHeight()
+  }
+})
 
 // 大屏左侧有分类栏，网格比通栏时少一列
 const isList = computed(() => props.layout === 'list')

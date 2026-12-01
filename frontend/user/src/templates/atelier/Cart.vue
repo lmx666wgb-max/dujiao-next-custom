@@ -21,6 +21,7 @@
       <!-- 空购物车 -->
       <EmptyState
         v-if="cartItems.length === 0"
+        fill="page"
         icon="cart"
         :title="t('cart.empty')"
         :action-label="t('cart.emptyAction')"

@@ -1,6 +1,13 @@
 package version
 
-import "testing"
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
 
 func TestIsNewerVersion(t *testing.T) {
 	cases := []struct {
@@ -159,5 +166,167 @@ func TestCompareNumericIdentifiers(t *testing.T) {
 		if got := compareNumericIdentifiers(c.a, c.b); got != c.want {
 			t.Errorf("compareNumericIdentifiers(%q, %q) = %d, want %d", c.a, c.b, got, c.want)
 		}
+	}
+}
+
+// githubReleaseFixture 模拟 GitHub Releases API 的响应，字段与真实响应保持同名同义。
+const githubReleaseFixture = `{
+  "tag_name": "v1.0.1",
+  "name": "v1.0.1",
+  "html_url": "https://github.com/lmx666wgb-max/dujiao-next-custom/releases/tag/v1.0.1",
+  "body": "fix: 测试发行版",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-01T10:00:00Z",
+  "assets": [
+    {
+      "name": "dujiao-next_v1.0.1_Linux_x86_64.tar.gz",
+      "browser_download_url": "https://github.com/lmx666wgb-max/dujiao-next-custom/releases/download/v1.0.1/dujiao-next_v1.0.1_Linux_x86_64.tar.gz",
+      "size": 12345678
+    },
+    {
+      "name": "dujiao-next_1.0.1_checksums.txt",
+      "browser_download_url": "https://github.com/lmx666wgb-max/dujiao-next-custom/releases/download/v1.0.1/dujiao-next_1.0.1_checksums.txt",
+      "size": 512
+    }
+  ]
+}`
+
+// newFakeGitHubAPI 起一个假的 GitHub API，记录收到的请求路径与关键请求头。
+func newFakeGitHubAPI(t *testing.T, status int, body string) (*httptest.Server, *string, *http.Header) {
+	t.Helper()
+	var gotPath string
+	var gotHeader http.Header
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		gotHeader = r.Header.Clone()
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, body)
+	}))
+	t.Cleanup(server.Close)
+
+	original := githubAPIBaseURL
+	githubAPIBaseURL = server.URL
+	t.Cleanup(func() { githubAPIBaseURL = original })
+
+	return server, &gotPath, &gotHeader
+}
+
+// TestFetchLatestReleaseTargetsCustomRepository 自更新必须打到自己仓库，
+// 打错仓库的后果是：用户点更新装回来一份别人的二进制。
+func TestFetchLatestReleaseTargetsCustomRepository(t *testing.T) {
+	_, gotPath, gotHeader := newFakeGitHubAPI(t, http.StatusOK, githubReleaseFixture)
+
+	release, err := FetchLatestRelease(context.Background())
+	if err != nil {
+		t.Fatalf("FetchLatestRelease error: %v", err)
+	}
+
+	wantPath := "/repos/lmx666wgb-max/dujiao-next-custom/releases/latest"
+	if *gotPath != wantPath {
+		t.Errorf("request path = %q, want %q", *gotPath, wantPath)
+	}
+	if got := gotHeader.Get("Accept"); got != "application/vnd.github+json" {
+		t.Errorf("Accept header = %q", got)
+	}
+	if got := gotHeader.Get("X-GitHub-Api-Version"); got != "2022-11-28" {
+		t.Errorf("X-GitHub-Api-Version header = %q", got)
+	}
+
+	if release.TagName != "v1.0.1" {
+		t.Errorf("TagName = %q, want v1.0.1", release.TagName)
+	}
+	if len(release.Assets) != 2 {
+		t.Fatalf("assets = %d, want 2", len(release.Assets))
+	}
+	if name := release.Assets[0].Name; name != "dujiao-next_v1.0.1_Linux_x86_64.tar.gz" {
+		t.Errorf("first asset = %q", name)
+	}
+	if size := release.Assets[0].Size; size != 12345678 {
+		t.Errorf("first asset size = %d", size)
+	}
+}
+
+// TestCheckLatestReleaseReportsUpdateFromCustomRepository 端到端校验检测结果：
+// 当前 v1.0.0 + 远端 v1.0.1 时必须提示有更新，且来源链接指向自己的仓库。
+func TestCheckLatestReleaseReportsUpdateFromCustomRepository(t *testing.T) {
+	newFakeGitHubAPI(t, http.StatusOK, githubReleaseFixture)
+
+	originalVersion := Version
+	Version = "v1.0.0"
+	t.Cleanup(func() { Version = originalVersion })
+
+	result, err := CheckLatestRelease(context.Background())
+	if err != nil {
+		t.Fatalf("CheckLatestRelease error: %v", err)
+	}
+	if !result.HasUpdate {
+		t.Fatalf("HasUpdate = false, want true (latest %s, current %s)", result.LatestVersion, result.CurrentVersion)
+	}
+	if result.LatestVersion != "v1.0.1" || result.CurrentVersion != "v1.0.0" {
+		t.Errorf("versions = %s -> %s", result.CurrentVersion, result.LatestVersion)
+	}
+	if !strings.Contains(result.Source, "lmx666wgb-max/dujiao-next-custom") {
+		t.Errorf("Source = %q, want it to point at the custom repository", result.Source)
+	}
+}
+
+// TestCheckLatestReleaseSameVersionNoUpdate 版本相同时不能提示更新，避免用户点一次
+// 更新把正在跑的二进制换成一个内容相同但未经验证的包。
+func TestCheckLatestReleaseSameVersionNoUpdate(t *testing.T) {
+	newFakeGitHubAPI(t, http.StatusOK, githubReleaseFixture)
+
+	originalVersion := Version
+	Version = "v1.0.1"
+	t.Cleanup(func() { Version = originalVersion })
+
+	result, err := CheckLatestRelease(context.Background())
+	if err != nil {
+		t.Fatalf("CheckLatestRelease error: %v", err)
+	}
+	if result.HasUpdate {
+		t.Error("HasUpdate = true on identical version, want false")
+	}
+}
+
+// TestFetchLatestReleaseNotFoundMentionsCustomRepository 仓库还没有任何 release 时，
+// 错误信息必须能让人一眼看出查的是哪个仓库，方便排查是不是仓库配错了。
+func TestFetchLatestReleaseNotFoundMentionsCustomRepository(t *testing.T) {
+	newFakeGitHubAPI(t, http.StatusNotFound, `{"message":"Not Found"}`)
+
+	_, err := FetchLatestRelease(context.Background())
+	if err == nil {
+		t.Fatal("expected error on 404, got nil")
+	}
+	if !strings.Contains(err.Error(), "lmx666wgb-max/dujiao-next-custom") {
+		t.Errorf("error %q should mention the configured repository", err)
+	}
+}
+
+// TestFetchLatestReleaseRateLimited 匿名调用被限流时返回专用错误码，前端据此提示稍后再试。
+func TestFetchLatestReleaseRateLimited(t *testing.T) {
+	var gotPath string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		w.Header().Set("X-RateLimit-Remaining", "0")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = io.WriteString(w, `{"message":"API rate limit exceeded"}`)
+	}))
+	defer server.Close()
+
+	original := githubAPIBaseURL
+	githubAPIBaseURL = server.URL
+	t.Cleanup(func() { githubAPIBaseURL = original })
+
+	_, err := FetchLatestRelease(context.Background())
+	if err == nil {
+		t.Fatal("expected error on rate limit, got nil")
+	}
+	if !strings.Contains(err.Error(), "rate limit") {
+		t.Errorf("error = %v, want rate limit", err)
+	}
+	if gotPath == "" {
+		t.Error("request did not reach the fake API")
 	}
 }

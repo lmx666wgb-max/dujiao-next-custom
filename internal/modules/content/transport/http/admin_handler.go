@@ -16,6 +16,7 @@ import (
 // AdminPostUseCases 是后台 Content Handler 实际需要的文章能力。
 type AdminPostUseCases interface {
 	ListAdmin(ctx context.Context, query contentapp.AdminPostQuery) ([]contentdomain.Post, int64, error)
+	GenerateUniqueSlug(ctx context.Context) (string, error)
 	Create(ctx context.Context, input contentapp.CreatePostInput) (*contentdomain.Post, error)
 	Update(ctx context.Context, id string, input contentapp.CreatePostInput) (*contentdomain.Post, error)
 	Delete(ctx context.Context, id string) error
@@ -26,6 +27,7 @@ type AdminPostUseCases interface {
 type AdminPostCategoryUseCases interface {
 	ListAll(ctx context.Context, parentID *uint) ([]contentdomain.PostCategory, error)
 	ListTree(ctx context.Context) ([]contentdomain.PostCategory, error)
+	GenerateUniqueSlug(ctx context.Context) (string, error)
 	Create(ctx context.Context, input contentapp.CreatePostCategoryInput) (*contentdomain.PostCategory, error)
 	Update(ctx context.Context, id uint, input contentapp.CreatePostCategoryInput) (*contentdomain.PostCategory, error)
 	Delete(ctx context.Context, id uint) error
@@ -160,6 +162,26 @@ func (h *AdminHandler) DeletePost(c *gin.Context) {
 		return
 	}
 	response.Success(c, nil)
+}
+
+// GeneratePostSlug 为后台新增文章生成一个未占用的数字 slug。
+func (h *AdminHandler) GeneratePostSlug(c *gin.Context) {
+	slug, err := h.posts.GenerateUniqueSlug(c.Request.Context())
+	if err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.slug_generation_failed", err)
+		return
+	}
+	response.Success(c, gin.H{"slug": slug})
+}
+
+// GeneratePostCategorySlug 为后台新增文章分类生成一个未占用的数字 slug。
+func (h *AdminHandler) GeneratePostCategorySlug(c *gin.Context) {
+	slug, err := h.categories.GenerateUniqueSlug(c.Request.Context())
+	if err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.slug_generation_failed", err)
+		return
+	}
+	response.Success(c, gin.H{"slug": slug})
 }
 
 // GetPostCategories 获取后台文章分类列表或树。

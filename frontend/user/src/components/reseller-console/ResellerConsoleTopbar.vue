@@ -15,7 +15,7 @@
         </Button>
 
         <RouterLink to="/" class="group relative hidden shrink-0 sm:block" :title="brandSiteName">
-          <img v-if="brandLogo" :src="brandLogo" :alt="brandSiteName" class="h-7 max-w-[150px] object-contain" />
+          <img v-if="brandLogo" :src="brandLogo" :alt="brandSiteName" class="h-7 w-7 shrink-0 theme-logo-mark object-cover" />
           <span v-else class="text-base font-bold text-foreground">{{ brandSiteName }}</span>
         </RouterLink>
 
@@ -35,6 +35,7 @@
 
         <Button
           type="button"
+          data-theme-toggle
           variant="ghost"
           size="icon"
           :aria-label="t('resellerConsole.common.toggleTheme')"

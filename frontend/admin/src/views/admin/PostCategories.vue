@@ -26,6 +26,8 @@ const categories = ref<PostCategory[]>([])
 const currentLang = ref('zh-CN')
 const route = useRoute()
 const submitting = ref(false)
+const slugGenerating = ref(false)
+let slugRequestSeq = 0
 
 const languages = computed(() => [
   { code: 'zh-CN', name: t('admin.common.lang.zhCN') },
@@ -44,8 +46,28 @@ const form = reactive({
   sort_order: 0,
 })
 
+const randomFiveDigitSlug = () => String(Math.floor(10000 + Math.random() * 90000))
+
+const fillAutoSlug = async () => {
+  const requestId = ++slugRequestSeq
+  const localCandidate = randomFiveDigitSlug()
+  slugGenerating.value = true
+  if (!form.slug) form.slug = localCandidate
+  try {
+    const res = await adminAPI.generatePostCategorySlug()
+    const generated = String(res?.data?.data?.slug || '').trim()
+    if (requestId !== slugRequestSeq) return
+    if (generated && (!form.slug || form.slug === localCandidate)) {
+      form.slug = generated
+    }
+  } catch {
+    // 接口失败时保留本地候选；保存仍由后端兜底生成/查重。
+  } finally {
+    if (requestId === slugRequestSeq) slugGenerating.value = false
+  }
+}
+
 const { errors, validate, clearErrors } = useFormValidation({
-  slug: [rules.required('Slug is required')],
   name: [rules.required('Name is required')],
 })
 
@@ -91,10 +113,13 @@ const openCreate = () => {
   isEditing.value = false; currentLang.value = 'zh-CN'; clearErrors()
   Object.assign(form, { id: 0, parent_id: 0, name: defaultName(), slug: '', icon: '', sort_order: 0 })
   showModal.value = true
+  void fillAutoSlug()
 }
 
 const openEdit = (cat: PostCategory) => {
   isEditing.value = true; currentLang.value = 'zh-CN'
+  slugRequestSeq++
+  slugGenerating.value = false
   Object.assign(form, {
     id: cat.id, parent_id: cat.parent_id || 0,
     name: { ...defaultName(), ...(cat.name || {}) },
@@ -107,7 +132,7 @@ const openEdit = (cat: PostCategory) => {
 const closeModal = () => { showModal.value = false; clearErrors() }
 
 const submit = async () => {
-  if (!validate({ slug: form.slug, name: form.name['zh-CN'] } as Record<string,unknown>)) return
+  if (!validate({ name: form.name['zh-CN'] } as Record<string,unknown>)) return
   submitting.value = true
   try {
     const payload = { ...form }
@@ -225,6 +250,8 @@ watch(() => route.query.category_id, (v) => { if (v) openEditById(v) })
           <div>
             <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.categories.form.slug') }}</label>
             <Input v-model="form.slug" :placeholder="t('admin.categories.form.slugPlaceholder')" />
+            <p v-if="slugGenerating" class="text-xs text-muted-foreground mt-1">{{ t('admin.categories.form.slugGenerating') }}</p>
+            <p v-else class="text-xs text-muted-foreground mt-1">{{ t('admin.categories.form.slugTip') }}</p>
             <p v-if="errors.slug" class="text-xs text-destructive mt-1">{{ errors.slug }}</p>
           </div>
 

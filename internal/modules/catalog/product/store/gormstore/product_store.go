@@ -78,17 +78,24 @@ func (r *ProductStore) List(filter productcontract.ListFilter) ([]productdomain.
 	}
 	if search := strings.TrimSpace(filter.Search); search != "" {
 		like := "%" + search + "%"
-		condition, argCount := gormutil.BuildLocalizedLikeCondition(r.db, []string{"slug"}, []string{"title_json", "description_json"})
-		searchQuery := r.db.Where(condition, gormutil.RepeatLikeArgs(like, argCount)...)
+		var searchQuery *gorm.DB
+		if filter.SearchTitleOnly {
+			// 公开侧：仅按标题模糊匹配，避免描述重叠把无关副本商品带出来
+			cond, cnt := gormutil.BuildLocalizedLikeCondition(r.db, nil, []string{"title_json"})
+			searchQuery = r.db.Where(cond, gormutil.RepeatLikeArgs(like, cnt)...)
+		} else {
+			condition, argCount := gormutil.BuildLocalizedLikeCondition(r.db, []string{"slug"}, []string{"title_json", "description_json"})
+			searchQuery = r.db.Where(condition, gormutil.RepeatLikeArgs(like, argCount)...)
 
-		skuCondition, skuArgCount := gormutil.BuildLocalizedLikeCondition(r.db, []string{"ps.sku_code"}, nil)
-		searchQuery = searchQuery.Or(
-			"EXISTS (SELECT 1 FROM product_skus ps WHERE ps.product_id = products.id AND ps.deleted_at IS NULL AND ("+skuCondition+"))",
-			gormutil.RepeatLikeArgs(like, skuArgCount)...,
-		)
+			skuCondition, skuArgCount := gormutil.BuildLocalizedLikeCondition(r.db, []string{"ps.sku_code"}, nil)
+			searchQuery = searchQuery.Or(
+				"EXISTS (SELECT 1 FROM product_skus ps WHERE ps.product_id = products.id AND ps.deleted_at IS NULL AND ("+skuCondition+"))",
+				gormutil.RepeatLikeArgs(like, skuArgCount)...,
+			)
 
-		if numericID, err := strconv.ParseUint(search, 10, 64); err == nil && numericID > 0 {
-			searchQuery = searchQuery.Or("id = ?", uint(numericID))
+			if numericID, err := strconv.ParseUint(search, 10, 64); err == nil && numericID > 0 {
+				searchQuery = searchQuery.Or("id = ?", uint(numericID))
+			}
 		}
 		query = query.Where(searchQuery)
 	}

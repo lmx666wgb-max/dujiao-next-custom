@@ -68,13 +68,14 @@ func (s *Service) ListPublic(categoryID, search string, page, pageSize int) ([]p
 	}
 
 	filter := productcontract.ListFilter{
-		Page:         page,
-		PageSize:     pageSize,
-		CategoryID:   categoryID,
-		CategoryIDs:  categoryIDs,
-		Search:       search,
-		OnlyActive:   true,
-		WithCategory: true,
+		Page:            page,
+		PageSize:        pageSize,
+		CategoryID:      categoryID,
+		CategoryIDs:     categoryIDs,
+		Search:          search,
+		OnlyActive:      true,
+		WithCategory:    true,
+		SearchTitleOnly: true,
 	}
 	return s.products.List(filter)
 }
@@ -104,6 +105,7 @@ func (s *Service) ListPublicForTenant(tenant reseller.TenantContext, resellerRep
 		OnlyActive:        true,
 		WithCategory:      true,
 		ExcludeProductIDs: hiddenIDs,
+		SearchTitleOnly:   true,
 	}
 	return s.products.List(filter)
 }

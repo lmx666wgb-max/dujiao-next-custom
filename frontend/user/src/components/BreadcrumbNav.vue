@@ -6,8 +6,14 @@
     <!-- Desktop: full breadcrumb trail -->
     <ol class="hidden md:flex items-center space-x-2 flex-wrap">
       <li v-for="(item, idx) in items" :key="idx" class="flex items-center space-x-2">
+        <button
+          v-if="item.to && idx < items.length - 1 && idx === items.length - 2"
+          type="button"
+          class="text-muted-foreground transition-colors hover:text-foreground"
+          @click="handleParentClick(item)"
+        >{{ item.label }}</button>
         <router-link
-          v-if="item.to && idx < items.length - 1"
+          v-else-if="item.to && idx < items.length - 1"
           :to="item.to"
           class="text-muted-foreground transition-colors hover:text-foreground"
         >{{ item.label }}</router-link>
@@ -47,6 +53,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 import { ChevronLeft } from 'lucide-vue-next'
+import { BREADCRUMB_BACK_ROUTE_NAMES, goBackToPreviousList } from '../utils/listBack'
 
 interface BreadcrumbItem {
   label: string
@@ -70,9 +77,15 @@ const current = computed<BreadcrumbItem | null>(() =>
 
 const handleBack = () => {
   if (parent.value?.to) {
-    router.push(parent.value.to)
+    goBackToPreviousList(router, parent.value.to, BREADCRUMB_BACK_ROUTE_NAMES)
   } else {
     router.back()
   }
+}
+
+/** 点击「上一级」：若上一页是列表页，优先后退以恢复滚动位置 */
+const handleParentClick = (item: BreadcrumbItem) => {
+  if (!item.to) return
+  goBackToPreviousList(router, item.to, BREADCRUMB_BACK_ROUTE_NAMES)
 }
 </script>

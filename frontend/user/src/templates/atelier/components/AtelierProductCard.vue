@@ -3,8 +3,9 @@
   <article
     v-if="row"
     class="prism-row group relative cursor-pointer items-center gap-x-4 border-b px-4 py-3 transition-colors last:border-b-0 hover:bg-secondary/65 focus-visible:outline-2 focus-visible:outline-primary max-md:flex max-md:gap-3 md:px-5"
-    :class="[atelierRowColsClass, soldOut && 'opacity-55']"
+    :class="atelierRowColsClass"
     :style="{ '--h': hue }"
+    :data-list-anchor="product.slug"
     role="link"
     tabindex="0"
     @click="$emit('click', product.slug)"
@@ -13,7 +14,6 @@
     <div class="flex min-w-0 items-center gap-3 max-md:flex-1">
       <div
         class="atelier-stage relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[10px]"
-        :class="soldOut && 'grayscale'"
       >
         <img
           v-if="hasImage"
@@ -52,12 +52,15 @@
           <span class="inline-flex items-center gap-1">
             <span
               class="h-1.5 w-1.5 shrink-0 rounded-full"
-              :class="product.fulfillment_type === 'auto' ? 'bg-success' : 'bg-muted-foreground/50'"
+              :class="deliveryTone.dot"
               aria-hidden="true"
             ></span>
             {{ getFulfillmentTypeLabel(product.fulfillment_type) }}
           </span>
-          <span :class="stock.text">{{ getStockStatusLabel(product) }}</span>
+          <span class="stock-chip" :class="soldOut && 'stock-chip--out'">
+            <span class="stock-chip-dot" aria-hidden="true"></span>
+            <span>{{ getStockStatusLabel(product) }}</span>
+          </span>
         </p>
       </div>
     </div>
@@ -66,13 +69,11 @@
     <div class="max-md:hidden">
       <span
         class="inline-flex h-6 items-center gap-1.5 rounded-[6px] border px-2 text-[11.5px] font-semibold"
-        :class="product.fulfillment_type === 'auto'
-          ? 'border-success/30 bg-success-soft text-success'
-          : 'border-border bg-secondary text-muted-foreground'"
+        :class="deliveryTone.chip"
       >
         <span
           class="h-1.5 w-1.5 shrink-0 rounded-full"
-          :class="product.fulfillment_type === 'auto' ? 'bg-success' : 'bg-muted-foreground/60'"
+          :class="deliveryTone.dot"
           aria-hidden="true"
         ></span>
         <span class="truncate">{{ getFulfillmentTypeLabel(product.fulfillment_type) }}</span>
@@ -80,9 +81,11 @@
     </div>
 
     <!-- 库存状态 -->
-    <span class="flex min-w-0 items-center gap-1.5 font-mono text-xs max-md:hidden" :class="stock.text">
-      <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="stock.dot" aria-hidden="true"></span>
-      <span class="truncate">{{ getStockStatusLabel(product) }}</span>
+    <span class="flex min-w-0 items-center font-mono text-xs max-md:hidden">
+      <span class="stock-chip" :class="soldOut && 'stock-chip--out'">
+        <span class="stock-chip-dot" aria-hidden="true"></span>
+        <span class="truncate">{{ getStockStatusLabel(product) }}</span>
+      </span>
     </span>
 
     <!-- 价格 -->
@@ -101,17 +104,19 @@
       </span>
     </div>
 
-    <!-- 操作按钮 -->
+    <!-- 操作按钮：售罄为铃铛，有货为购物车；32px 视觉 + 44px 热区 -->
     <button
       type="button"
-      class="inline-flex h-8 shrink-0 items-center justify-center gap-1 justify-self-end rounded-[9px] border bg-secondary px-3 text-xs font-semibold text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground disabled:pointer-events-none disabled:opacity-40 max-md:w-8 max-md:px-0"
-      :aria-label="t('products.quickBuyAria')"
-      :disabled="soldOut"
-      @click.stop="$emit('quickBuy', product)"
+      class="stock-action inline-flex h-11 w-11 shrink-0 items-center justify-center justify-self-end rounded-full bg-transparent p-0 transition-opacity disabled:opacity-50"
+      :aria-label="soldOut ? (isSubscribed(product.id) ? t('arrivalReminder.disableAria') : t('arrivalReminder.enableAria')) : t('products.quickBuyAria')"
+      :disabled="isToggling(product.id)"
+      @click.stop="soldOut ? toggleArrival(product) : $emit('quickBuy', product)"
       @keydown.enter.stop
     >
-      <ShoppingCart v-if="!soldOut" class="h-3.5 w-3.5 md:hidden" />
-      <span class="max-md:hidden">{{ soldOut ? t('quickBuy.soldOut') : t('atelier.buyShort') }}</span>
+      <span class="stock-action-disc" :class="soldOut && 'stock-action-disc--out'">
+        <Bell v-if="soldOut" class="h-[15px] w-[15px]" aria-hidden="true" />
+        <ShoppingCart v-else class="h-[15px] w-[15px]" aria-hidden="true" />
+      </span>
     </button>
   </article>
 
@@ -119,8 +124,8 @@
   <article
     v-else
     class="prism-pcard prism-card group relative flex h-full cursor-pointer flex-col rounded-[16px] bg-card p-4.5 text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-    :class="soldOut && 'opacity-60'"
     :style="{ '--h': hue }"
+    :data-list-anchor="product.slug"
     role="link"
     tabindex="0"
     @click="$emit('click', product.slug)"
@@ -130,7 +135,6 @@
     <div class="flex items-start gap-3.5">
       <div
         class="atelier-stage relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-[12px]"
-        :class="soldOut && 'grayscale'"
       >
         <img
           v-if="hasImage"
@@ -183,23 +187,21 @@
     <div class="mb-4 mt-3 flex flex-wrap items-center gap-1.5">
       <span
         class="inline-flex h-[22px] items-center gap-1.5 rounded-[6px] border px-2 text-[11px] font-semibold"
-        :class="product.fulfillment_type === 'auto'
-          ? 'border-success/30 bg-success-soft text-success'
-          : 'border-border bg-secondary text-muted-foreground'"
+        :class="deliveryTone.chip"
       >
         <span
           class="h-1.5 w-1.5 shrink-0 rounded-full"
-          :class="product.fulfillment_type === 'auto' ? 'bg-success' : 'bg-muted-foreground/60'"
+          :class="deliveryTone.dot"
           aria-hidden="true"
         ></span>
         <span>{{ getFulfillmentTypeLabel(product.fulfillment_type) }}</span>
       </span>
 
       <span
-        class="inline-flex h-[22px] items-center gap-1 rounded-[6px] border bg-secondary/70 px-2 font-mono text-[11px] font-medium"
-        :class="stock.text"
+        class="stock-chip"
+        :class="soldOut && 'stock-chip--out'"
       >
-        <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="stock.dot" aria-hidden="true"></span>
+        <span class="stock-chip-dot" aria-hidden="true"></span>
         <span>{{ getStockStatusLabel(product) }}</span>
       </span>
 
@@ -233,14 +235,16 @@
 
       <button
         type="button"
-        class="prism-buy-btn inline-flex h-8 shrink-0 items-center gap-1 rounded-[9px] border bg-secondary px-3 text-xs font-semibold text-foreground transition-all disabled:pointer-events-none disabled:opacity-40"
-        :aria-label="t('products.quickBuyAria')"
-        :disabled="soldOut"
-        @click.stop="$emit('quickBuy', product)"
+        class="stock-action inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-transparent p-0 transition-opacity disabled:opacity-50"
+        :aria-label="soldOut ? (isSubscribed(product.id) ? t('arrivalReminder.disableAria') : t('arrivalReminder.enableAria')) : t('products.quickBuyAria')"
+        :disabled="isToggling(product.id)"
+        @click.stop="soldOut ? toggleArrival(product) : $emit('quickBuy', product)"
         @keydown.enter.stop
       >
-        <span>{{ soldOut ? t('quickBuy.soldOut') : t('productDetail.buyNow') }}</span>
-        <ArrowRight v-if="!soldOut" class="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        <span class="stock-action-disc" :class="soldOut && 'stock-action-disc--out'">
+          <Bell v-if="soldOut" class="h-[15px] w-[15px]" aria-hidden="true" />
+          <ShoppingCart v-else class="h-[15px] w-[15px]" aria-hidden="true" />
+        </span>
       </button>
     </div>
   </article>
@@ -252,11 +256,12 @@ export const atelierRowColsClass = 'md:grid md:grid-cols-[minmax(0,1.9fr)_7.25re
 </script>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowRight, ShoppingCart } from 'lucide-vue-next'
+import { Bell, ShoppingCart } from 'lucide-vue-next'
 import { getFirstImageUrl, getImageUrl, placeholderHue } from '../../../utils/image'
 import { useLocalized, useProductLabels } from '../../../composables/useProduct'
+import { useArrivalReminder } from '../../../composables/useArrivalReminder'
 import { splitPrice } from '../utils/price'
 
 const props = withDefaults(defineProps<{
@@ -277,6 +282,7 @@ defineEmits<{
 
 const { t } = useI18n()
 const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
+const { isSubscribed, isToggling, ensureStatus, toggle: toggleArrival } = useArrivalReminder()
 const {
   getFulfillmentTypeLabel,
   getStockStatusLabel,
@@ -327,7 +333,7 @@ const price = computed(() => {
   return {
     amount: p.price_amount,
     discounted: false,
-    class: soldOut.value ? 'text-muted-foreground' : 'text-foreground',
+    class: 'text-foreground',
     aria: t('products.priceAria', { price: formatPrice(p.price_amount, siteCurrency.value) }),
   }
 })
@@ -364,20 +370,13 @@ const deal = computed(() => {
   return null
 })
 
-const flag = computed(() => (soldOut.value
-  ? {
-      label: t('products.stockStatus.outOfStock'),
-      chipClass: 'border-border bg-secondary text-muted-foreground',
-    }
-  : deal.value))
+const flag = computed(() => deal.value)
 
-const stock = computed(() => ({
-  low_stock: { text: 'text-warning', dot: 'bg-warning' },
-  out_of_stock: { text: 'text-muted-foreground', dot: 'bg-muted-foreground/50' },
-} as Record<string, { text: string; dot: string }>)[props.product?.stock_status] ?? {
-  text: 'text-muted-foreground',
-  dot: 'bg-success',
-})
+/** 交付方式用中性芯片，只让圆点跟随库存语义色，避免和库存胶囊抢视觉 */
+const deliveryTone = computed(() => ({
+  chip: 'border-border bg-secondary text-muted-foreground',
+  dot: soldOut.value ? 'bg-[var(--stock-out-fg)]' : 'bg-[var(--stock-in-fg)]',
+}))
 
 const monogram = computed(() => Array.from(title.value.trim())[0] ?? '')
 const hue = computed(() => placeholderHue(props.product?.id))
@@ -412,6 +411,8 @@ const handleImageError = () => {
     imageErrored.value = true
   }
 }
+
+onMounted(() => ensureStatus(props.product?.id))
 </script>
 
 <style scoped>

@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { nextTick } from 'vue'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
@@ -6,6 +7,8 @@ import { captureAffiliateFromRoute } from '../utils/affiliate'
 import { templateView } from '../templates/registry'
 import { GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH } from '../utils/googleRedirect'
 import { waitForListScrollSignal } from '../utils/listScrollSignal'
+import { waitPageCommit } from '../composables/pageScrollCommit'
+import { captureListAnchor, readListAnchor, waitForListAnchor, waitForStableAnchor, alignToAnchor, LIST_ANCHOR_ROUTES } from '../utils/listAnchor'
 
 type RouteComponentLoader = () => Promise<unknown>
 
@@ -101,14 +104,68 @@ export const warmupCommonRoutes = () => {
     window.addEventListener('load', startWarmup, { once: true })
 }
 
+const suspendScrollAnchoring = () => {
+    const html = document.documentElement
+    const body = document.body
+    const htmlPrev = html.style.getPropertyValue('overflow-anchor')
+    const bodyPrev = body?.style.getPropertyValue('overflow-anchor') ?? ''
+    html.style.setProperty('overflow-anchor', 'none')
+    body?.style.setProperty('overflow-anchor', 'none')
+    return () => {
+        if (htmlPrev) html.style.setProperty('overflow-anchor', htmlPrev)
+        else html.style.removeProperty('overflow-anchor')
+        if (!body) return
+        if (bodyPrev) body.style.setProperty('overflow-anchor', bodyPrev)
+        else body.style.removeProperty('overflow-anchor')
+    }
+}
+
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     async scrollBehavior(to, from, savedPosition) {
+        const toComponent = to.matched[0]?.components?.default
+        const fromComponent = from.matched[0]?.components?.default
         const isListRoute = ['home', 'products', 'category-products'].includes(String(to.name))
         if (savedPosition) {
-            // 后退/前进到列表页时，等数据加载完再恢复位置，避免页面未撑开就截断
+            await waitPageCommit()
+            const anchor = readListAnchor()
+            if (anchor && anchor.path === to.path) {
+                // 恢复锚点期间关闭浏览器滚动锚定，否则图片/高度稳定过程中的
+                // 布局变化会让浏览器把滚动位置二次推到 774，再被我们拉回 700。
+                const restoreScrollAnchoring = suspendScrollAnchoring()
+                // 新页面刚插入时高度往往还没撑开，先锁住旧页面高度并把滚动放回原位，
+                // 避免浏览器在内容变短的一瞬间把页面夹到顶部，用户会看到「跳顶再回来」
+                const app = document.getElementById('app')
+                let locked = false
+                if (app && anchor.height > document.documentElement.scrollHeight) {
+                    app.style.minHeight = `${anchor.height}px`
+                    locked = true
+                }
+                if (anchor.top > 0) window.scrollTo(0, savedPosition.top)
+                const release = () => {
+                    if (locked && app) app.style.minHeight = ''
+                }
+                // 优先按离开时记录的「第一件商品」锚点恢复，位置更准
+                if (anchor.selector) {
+                    const el = await waitForListAnchor(anchor)
+                    if (el) {
+                        // 先释放临时高度，再按真实文档高度对齐，避免锁高时算出越界位置又回落
+                        release()
+                        await waitForStableAnchor(el)
+                        alignToAnchor(anchor, el)
+                        restoreScrollAnchoring()
+                        return false
+                    }
+                }
+                window.setTimeout(() => {
+                    release()
+                    restoreScrollAnchoring()
+                }, 120)
+            }
+            // 没有锚点时退回像素位置，等列表撑开后再应用
             if (isListRoute) {
                 await waitForListScrollSignal()
+                await nextTick()
             }
             return savedPosition
         }
@@ -116,6 +173,34 @@ const router = createRouter({
         if (isListRoute && to.path === from.path) {
             return false
         }
+        if (!from.name) {
+            // 首次进入没有旧页面可闪，直接定位
+            return to.hash ? { el: to.hash, top: 80 } : { top: 0 }
+        }
+        // 同一路由组件被复用（分类切换、个人中心 tab 等）时不会触发页面过渡
+        if (toComponent && toComponent === fromComponent) {
+            await nextTick()
+            // 分类/首页/商品列表之间切换：保持用户当前浏览位置，只换列表数据。
+            // 高度稳定与空态落点由列表组件自己的 useContentHeightLock 负责，
+            // 这里不再用固定 650ms 的全局撑高，避免数据回来释放时二次夹滚动。
+            if (isListRoute) {
+                return false
+            }
+            // 个人中心 tab：滚到内容面板顶部，而不是整页最顶（保留头像卡上下文）
+            if (String(to.name).startsWith('personal-center')) {
+                await waitPageCommit()
+                await nextTick()
+                const panel = document.querySelector<HTMLElement>('.pc-panels')
+                if (panel) return { el: panel, top: 12 }
+                return { top: 0 }
+            }
+            // 其余同组件页面（如分销控制台、条款/隐私互切）等新页面挂载后再回顶部
+            await waitPageCommit()
+            await nextTick()
+            return to.hash ? { el: to.hash, top: 80 } : { top: 0 }
+        }
+        // 等新页面插入 DOM（Transition before-enter）后再滚动，避免旧页面被滚到顶部
+        await waitPageCommit()
         if (to.hash) {
             return { el: to.hash, top: 80 }
         }
@@ -126,6 +211,7 @@ const router = createRouter({
             path: '/',
             name: 'home',
             component: templateView('Home', homeViewLoader),
+            meta: { silentSwitch: true },
         },
         {
             path: '/products',
@@ -136,6 +222,7 @@ const router = createRouter({
                     ? templateView('Home', homeViewLoader)()
                     : templateView('Products', productsViewLoader)()
             },
+            meta: { silentSwitch: true },
         },
         {
             path: '/categories/:slug',
@@ -146,6 +233,7 @@ const router = createRouter({
                     ? templateView('Home', homeViewLoader)()
                     : templateView('Products', productsViewLoader)()
             },
+            meta: { silentSwitch: true },
         },
         {
             path: '/products/:slug',
@@ -337,7 +425,11 @@ const router = createRouter({
 })
 
 // Navigation Guard
-router.beforeEach(async (to, _from, next) => {
+router.beforeEach(async (to, from, next) => {
+    // 离开列表页前记住用户正在看的商品，返回时按锚点恢复
+    if (from.name && to.path !== from.path && LIST_ANCHOR_ROUTES.has(String(from.name))) {
+        captureListAnchor(from.path)
+    }
     const userAuthStore = useUserAuthStore()
     const appStore = useAppStore()
     void captureAffiliateFromRoute(to)
@@ -382,5 +474,10 @@ router.afterEach(() => {
         void router.push('/')
     })
 })
+
+// 滚动完全交给 scrollBehavior / 锚点恢复，避免浏览器原生恢复抢跑后再被纠正
+if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+    window.history.scrollRestoration = 'manual'
+}
 
 export default router

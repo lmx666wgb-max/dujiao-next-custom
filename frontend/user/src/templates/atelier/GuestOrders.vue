@@ -40,6 +40,7 @@
 
       <EmptyState
         v-if="orders.length === 0 && !loading"
+        fill="page"
         icon="order"
         :description="emptyMessage"
       />

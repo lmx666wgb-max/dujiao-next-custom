@@ -2,17 +2,13 @@
   <div>
     <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
       <!-- 顶部命令搜索中枢（彻底取消左侧边栏，无虚构数据，全部绑定真实站点配置与分类/搜索接口） -->
-      <section class="mx-auto max-w-[780px] text-center" :class="compactHero ? 'pb-5 pt-2 sm:pb-7' : 'pb-9 pt-4 md:pt-8'">
+      <section class="mx-auto max-w-[780px] text-center" :class="compactHero ? 'pb-5 pt-2 sm:pb-7' : 'pb-4 pt-4 sm:pb-9 md:pt-8'">
         <h1
           v-if="compactHero"
           class="font-bold tracking-[-0.035em] text-foreground text-2xl sm:text-3xl"
         >
           {{ heroHeadline }}
         </h1>
-
-        <p v-if="heroSubline" class="mx-auto mt-2.5 max-w-[54ch] text-sm text-muted-foreground sm:text-[15px]">
-          {{ heroSubline }}
-        </p>
 
         <!-- 命令面板风格大搜索输入框 -->
         <div class="prism-search-hub mx-auto mt-4 flex max-w-[640px] items-center gap-2.5 rounded-[16px] px-3.5 py-1.5 sm:mt-6">
@@ -35,102 +31,102 @@
           >
             <X class="h-4 w-4" />
           </button>
-          <button
-            type="button"
-            class="hidden h-7 shrink-0 items-center rounded-[7px] border bg-secondary px-2 font-mono text-[10.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
-            @click="onSearch"
-          >
-            ENTER
-          </button>
         </div>
 
-        <!-- 真实一级分类快捷胶囊带 -->
-        <nav
-          v-if="categoryGroups.length > 0"
-          class="mt-4 flex flex-wrap items-center justify-center gap-2"
-          :aria-label="t('products.categoryLabel')"
-        >
-          <button
-            type="button"
-            class="inline-flex h-8.5 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-primary"
-            :class="selectedCategory === null
-              ? 'border-primary bg-primary text-primary-foreground shadow-xs'
-              : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'"
-            :aria-pressed="selectedCategory === null"
-            @click="selectCategory(null)"
-          >
-            <LayoutGrid class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{{ t('products.allCategories') }}</span>
-          </button>
-
-          <button
-            v-for="group in categoryGroups"
-            :key="group.id"
-            type="button"
-            class="inline-flex h-8.5 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-primary"
-            :class="activeGroup?.id === group.id
-              ? 'border-primary bg-primary text-primary-foreground shadow-xs'
-              : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'"
-            :aria-pressed="activeGroup?.id === group.id"
-            @click="selectCategory(group.id)"
-          >
-            <img
-              v-if="group.icon"
-              :src="getImageUrl(group.icon)"
-              alt=""
-              loading="lazy"
-              class="h-4 w-4 shrink-0 rounded-full object-cover"
-            />
-            <span class="max-w-[10rem] truncate">{{ getLocalizedText(group.name) }}</span>
-          </button>
-        </nav>
-
-        <!-- 若当前选中的一级分类包含真实二级子分类，在下方展开一行精准筛选条 -->
-        <div
-          v-if="activeGroup && activeGroup.children.length > 0"
-          class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5"
-        >
-          <button
-            type="button"
-            class="inline-flex h-7 max-w-[14rem] items-center rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors"
-            :class="selectedCategory === activeGroup.id
-              ? 'border-primary/50 bg-primary/10 text-primary'
-              : 'bg-card/70 text-muted-foreground hover:text-foreground'"
-            @click="selectCategory(activeGroup.id)"
-          >
-            <span class="truncate">{{ getLocalizedText(activeGroup.name) }}</span>
-          </button>
-          <button
-            v-for="child in activeGroup.children"
-            :key="child.id"
-            type="button"
-            class="inline-flex h-7 max-w-[14rem] items-center rounded-lg border px-2.5 text-[11.5px] font-medium transition-colors"
-            :class="selectedCategory === child.id
-              ? 'border-primary/50 bg-primary/10 font-semibold text-primary'
-              : 'bg-card/70 text-muted-foreground hover:border-hairline-strong hover:text-foreground'"
-            :aria-pressed="selectedCategory === child.id"
-            @click="selectCategory(child.id)"
-          >
-            <span class="truncate">{{ getLocalizedText(child.name) }}</span>
-          </button>
-        </div>
       </section>
 
       <!-- 插槽：首页在此插入 12 列不对称 Bento 精选展位（真实 Banner + 真实公告/文章） -->
       <slot name="showcase" />
 
+      <!-- 真实一级分类快捷胶囊带：仅将位置移动到公告下方，胶囊样式与原版完全一致 -->
+      <nav
+        v-if="categoryGroups.length > 0"
+        class="mt-4 flex flex-wrap items-center justify-center gap-2"
+        :aria-label="t('products.categoryLabel')"
+      >
+        <button
+          type="button"
+          class="inline-flex h-8.5 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-primary"
+          :class="selectedCategory === null
+            ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+            : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'"
+          :aria-pressed="selectedCategory === null"
+          @click="selectCategory(null)"
+        >
+          <LayoutGrid class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{{ t('products.allCategories') }}</span>
+        </button>
+
+        <button
+          v-for="group in categoryGroups"
+          :key="group.id"
+          type="button"
+          class="inline-flex h-8.5 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-primary"
+          :class="activeGroup?.id === group.id
+            ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+            : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'"
+          :aria-pressed="activeGroup?.id === group.id"
+          @click="selectCategory(group.id)"
+        >
+          <img
+            v-if="group.icon"
+            :src="getImageUrl(group.icon)"
+            alt=""
+            loading="lazy"
+            class="h-4 w-4 shrink-0 theme-logo-mark object-cover"
+          />
+          <span class="max-w-[10rem] truncate">{{ getLocalizedText(group.name) }}</span>
+        </button>
+      </nav>
+
+      <!-- 若当前选中的一级分类包含真实二级子分类，在下方展开一行精准筛选条 -->
+      <div
+        v-if="activeGroup && activeGroup.children.length > 0"
+        class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5"
+      >
+        <button
+          type="button"
+          class="inline-flex h-7 max-w-[14rem] items-center rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors"
+          :class="selectedCategory === activeGroup.id
+            ? 'border-primary/50 bg-primary/10 text-primary'
+            : 'bg-card/70 text-muted-foreground hover:text-foreground'"
+          @click="selectCategory(activeGroup.id)"
+        >
+          <span class="truncate">{{ getLocalizedText(activeGroup.name) }}</span>
+        </button>
+        <button
+          v-for="child in activeGroup.children"
+          :key="child.id"
+          type="button"
+          class="inline-flex h-7 max-w-[14rem] items-center rounded-lg border px-2.5 text-[11.5px] font-medium transition-colors"
+          :class="selectedCategory === child.id
+            ? 'border-primary/50 bg-primary/10 font-semibold text-primary'
+            : 'bg-card/70 text-muted-foreground hover:border-hairline-strong hover:text-foreground'"
+          :aria-pressed="selectedCategory === child.id"
+          @click="selectCategory(child.id)"
+        >
+          <span class="truncate">{{ getLocalizedText(child.name) }}</span>
+        </button>
+      </div>
+
       <!-- 实时商品货架顶栏：分类标题 + 接口总数 + 精密卡片/规格横表视图切换 -->
-      <div ref="shelfRef" class="mb-4 mt-5 flex flex-wrap items-center justify-between gap-3 sm:mt-8">
+      <div ref="shelfRef" class="mb-4 mt-3 scroll-mt-24 flex flex-wrap items-center justify-between gap-3 sm:mt-8">
         <div class="flex min-w-0 items-baseline gap-2.5">
           <h2 class="truncate text-lg font-bold tracking-[-0.02em] text-foreground">
             {{ selectedName || t('atelier.catalogHeading') }}
           </h2>
-          <span v-if="!loading && displayTotal > 0" class="font-mono text-xs text-muted-foreground">
+          <span
+            v-if="!loading && (displayTotal > 0 || selectedCategory || searchQuery)"
+            class="font-mono text-xs text-muted-foreground"
+          >
             {{ displayTotal }}
           </span>
         </div>
 
-        <div class="inline-flex items-center rounded-[10px] border bg-card p-0.5 shadow-xs">
+        <div
+          v-if="loading || groups.length > 0"
+          class="inline-flex items-center rounded-[10px] border bg-card p-0.5 shadow-xs"
+        >
           <button
             type="button"
             class="inline-flex h-7.5 items-center gap-1.5 rounded-[8px] px-2.5 text-xs font-semibold transition-colors"
@@ -154,9 +150,11 @@
         </div>
       </div>
 
-      <!-- 骨架屏 -->
+      <!-- 结果区：加载/空态切换时锁住上一屏高度，避免浏览器把滚动位置夹上去 -->
+      <div ref="resultsRef" :style="resultsHeightStyle">
+      <!-- 骨架屏：仅首次加载显示；之后切分类（包括空分类互切）保留当前结果区，避免空态→骨架→空态闪动 -->
       <div
-        v-if="loading"
+        v-if="loading && !hasLoadedOnce"
         :class="isTableView ? 'prism-card overflow-hidden rounded-[16px] bg-card' : gridClass"
         aria-hidden="true"
       >
@@ -189,7 +187,7 @@
         <section
           v-for="group in groups"
           :key="group.categoryId ?? 'uncategorized'"
-          :class="isTableView ? 'mb-8 last:mb-0' : 'mb-9 last:mb-0'"
+          :class="[isTableView ? 'mb-8 last:mb-0' : 'mb-9 last:mb-0', loading ? 'pointer-events-none' : '']"
         >
           <div
             v-if="groups.length > 1 || !selectedCategory"
@@ -202,11 +200,11 @@
                 :src="getImageUrl(group.categoryIcon)"
                 alt=""
                 loading="lazy"
-                class="h-6 w-6 shrink-0 rounded-[7px] border object-cover"
+                class="h-6 w-6 shrink-0 theme-logo-mark object-cover"
               />
               <span
                 v-else
-                class="atelier-stage grid h-6 w-6 shrink-0 place-items-center rounded-[7px] text-xs font-bold text-[hsl(var(--h)_48%_var(--at-glyph-l))]"
+                class="atelier-stage grid h-6 w-6 shrink-0 place-items-center theme-logo-mark text-xs font-bold text-[hsl(var(--h)_48%_var(--at-glyph-l))]"
                 :style="{ '--h': placeholderHue(group.categoryId ?? group.categoryName) }"
               >
                 {{ Array.from(group.categoryName)[0] }}
@@ -220,7 +218,7 @@
               v-if="group.categoryId && selectedCategory !== group.categoryId"
               type="button"
               class="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary"
-              @click="selectCategory(group.categoryId)"
+              @click="selectCategoryFromGroup(group.categoryId)"
             >
               <span>{{ t('home.featured.viewAll') }}</span>
               <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
@@ -277,6 +275,7 @@
       <EmptyState
         v-else
         size="lg"
+        fill="page"
         :icon="(searchQuery || selectedCategory) ? 'search' : 'package'"
         :title="(searchQuery || selectedCategory) ? t('products.emptyFiltered') : t('products.empty')"
       >
@@ -286,6 +285,7 @@
           </Button>
         </template>
       </EmptyState>
+      </div>
     </div>
 
     <ProductQuickBuy
@@ -306,6 +306,7 @@ import { getImageUrl, placeholderHue } from '../../../utils/image'
 import { useLocalized } from '../../../composables/useProduct'
 import { useProductList } from '../../../composables/useProductList'
 import { useProductListGroups } from '../../../composables/useProductListGroups'
+import { useContentHeightLock } from '../../../composables/useContentHeightLock'
 import { useFooterConfig } from '../../../composables/useFooterConfig'
 import AtelierProductCard, { atelierRowColsClass } from './AtelierProductCard.vue'
 import ProductQuickBuy from '../../../components/ProductQuickBuy.vue'
@@ -320,14 +321,11 @@ const props = withDefaults(defineProps<{
   compactHero?: boolean
   /** 可选自定义主标题（默认读取站点品牌名或商品页标题） */
   heading?: string
-  /** 可选自定义副标题（默认读取站点真实简介） */
-  subtitle?: string
 }>(), {
   homeRouteName: 'home',
   layout: 'grid',
   compactHero: false,
   heading: '',
-  subtitle: '',
 })
 
 const emit = defineEmits<{
@@ -336,8 +334,18 @@ const emit = defineEmits<{
 
 const router = useRouter()
 const { t } = useI18n()
-const { brandSiteName, brandDescription } = useFooterConfig()
+const { brandSiteName } = useFooterConfig()
 const shelfRef = ref<HTMLElement | null>(null)
+const resultsRef = ref<HTMLElement | null>(null)
+const {
+  lockedHeight: resultsLockedHeight,
+  hold: holdResultsHeight,
+  release: releaseResultsHeight,
+  style: resultsHeightStyle,
+} = useContentHeightLock(resultsRef)
+let hadResultsBeforeLoad = false
+/** 首次加载完成后不再用骨架屏替换结果区，空分类之间切换保留空态本身 */
+const hasLoadedOnce = ref(false)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 const { getLocalizedText } = useLocalized()
 
@@ -366,6 +374,54 @@ const {
 const groups = useProductListGroups(products, categoryMap)
 const displayTotal = computed(() => total.value || products.value.length)
 
+/**
+ * 加载期间撑住上一屏结果高度；加载完成后：
+ * - 有结果：正常释放，列表位置不变
+ * - 空结果：先平滑落到结果区标题，再延迟释放高度，避免浏览器把页面夹到半空
+ */
+watch(loading, async (isLoading, wasLoading) => {
+  if (isLoading && !wasLoading) {
+    hadResultsBeforeLoad = groups.value.length > 0
+    if (hadResultsBeforeLoad) holdResultsHeight()
+    return
+  }
+  if (!isLoading && wasLoading) {
+    hasLoadedOnce.value = true
+    const becameEmpty = hadResultsBeforeLoad && groups.value.length === 0
+    hadResultsBeforeLoad = false
+    await nextTick()
+    if (becameEmpty) {
+      // 先算出空态真实高度下的最大可滚动值，把视口平滑移到「结果区标题」，
+      // 到达后再释放高度锁，避免释放瞬间浏览器二次夹取（空态先落地，再收高度）。
+      const locked = resultsLockedHeight.value
+      const actualHeight = (resultsRef.value?.firstElementChild as HTMLElement | null)?.getBoundingClientRect().height ?? 0
+      const finalMaxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - locked + actualHeight - window.innerHeight,
+      )
+      const shelfTop = Math.max(0, (shelfRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - 96)
+      const target = Math.min(shelfTop, finalMaxScroll)
+      // 已经在结果区上方或正好在目标位置时，不主动向下滚，只收掉临时高度
+      if (window.scrollY <= target + 2) {
+        releaseResultsHeight()
+        return
+      }
+      const startedAt = performance.now()
+      const settle = () => {
+        if (Math.abs(window.scrollY - target) <= 2 || performance.now() - startedAt > 700) {
+          releaseResultsHeight()
+          return
+        }
+        requestAnimationFrame(settle)
+      }
+      window.scrollTo({ top: target, behavior: 'smooth' })
+      requestAnimationFrame(settle)
+      return
+    }
+    releaseResultsHeight()
+  }
+})
+
 // 初始视图跟随后台配置的 template_mode，同时允许用户自由切换精密卡片 / 规格横表
 const viewMode = ref<'grid' | 'list'>(props.layout)
 watch(() => props.layout, (val) => {
@@ -378,11 +434,6 @@ const gridClass = 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3'
 const heroHeadline = computed(() => {
   if (props.heading) return props.heading
   return props.compactHero ? t('nav.products') : brandSiteName.value
-})
-
-const heroSubline = computed(() => {
-  if (props.subtitle) return props.subtitle
-  return brandDescription.value || t('atelier.heroSubtitle')
 })
 
 const activeGroup = computed(() => {
@@ -406,6 +457,15 @@ const openQuickBuy = (product: any) => {
 
 const goToProduct = (slug: string) => {
   router.push(`/products/${slug}`)
+}
+
+// 点某个分类区块的「查看全部商品」：切到该分类并落到商品列表标题，而不是页面最顶
+const selectCategoryFromGroup = (categoryId: number) => {
+  selectCategory(categoryId)
+  // 分类页现在是静切换（不重挂），路由滚动处理完后直接落到列表标题
+  window.setTimeout(() => {
+    shelfRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, 160)
 }
 
 const focusSearchInput = () => {

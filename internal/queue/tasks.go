@@ -42,6 +42,8 @@ const (
 	TaskBotNotify = constants.TaskBotNotify
 	// TaskTelegramBroadcast Telegram 群发任务
 	TaskTelegramBroadcast = constants.TaskTelegramBroadcast
+	// TaskArrivalReminderCheck 商品补货到货提醒巡检任务
+	TaskArrivalReminderCheck = constants.TaskArrivalReminderCheck
 )
 
 // WalletRechargeRefundEmailPayload 钱包充值退款邮件载荷，退款流水用于定位本次退款金额与备注。
@@ -279,4 +281,9 @@ func NewTelegramBroadcastTask(payload TelegramBroadcastPayload) (*asynq.Task, er
 		return nil, err
 	}
 	return asynq.NewTask(TaskTelegramBroadcast, body), nil
+}
+
+// NewArrivalReminderCheckTask 创建商品补货到货提醒巡检任务。
+func NewArrivalReminderCheckTask() *asynq.Task {
+	return asynq.NewTask(TaskArrivalReminderCheck, nil)
 }

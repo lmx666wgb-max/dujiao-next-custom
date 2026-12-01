@@ -17,6 +17,8 @@ type ListFilter struct {
 	CategoryIDs        []uint
 	ExcludeProductIDs  []uint
 	Search             string
+	// SearchTitleOnly 为 true 时，公开侧搜索只按商品标题模糊匹配，不检索描述/SKU/slug/ID。
+	SearchTitleOnly    bool
 	FulfillmentType    string
 	StockStatus        string
 	HasWholesalePrices *bool

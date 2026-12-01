@@ -2,10 +2,12 @@ package application
 
 import (
 	"context"
+	"strings"
 
 	"github.com/dujiao-next/internal/modules/content/contract"
 	"github.com/dujiao-next/internal/modules/content/domain"
 	"github.com/dujiao-next/internal/shared/jsonmap"
+	"github.com/dujiao-next/internal/shared/sluggen"
 )
 
 // CreatePostCategoryInput 描述文章分类创建和更新所需字段。
@@ -25,6 +27,16 @@ type PostCategoryService struct {
 // NewPostCategoryService 创建文章分类用例服务。
 func NewPostCategoryService(store contract.PostCategoryStore) *PostCategoryService {
 	return &PostCategoryService{store: store}
+}
+
+// GenerateUniqueSlug 为后台新增文章分类生成一个未占用的数字 slug。
+func (s *PostCategoryService) GenerateUniqueSlug(ctx context.Context) (string, error) {
+	if s == nil || s.store == nil {
+		return "", sluggen.ErrExhausted
+	}
+	return sluggen.GenerateUnique(func(candidate string) (int64, error) {
+		return s.store.CountBySlug(ctx, candidate, nil)
+	})
 }
 
 // ListAll 获取所有文章分类。
@@ -56,7 +68,16 @@ func (s *PostCategoryService) Create(ctx context.Context, input CreatePostCatego
 		return nil, err
 	}
 
-	count, err := s.store.CountBySlug(ctx, input.Slug, nil)
+	slug := strings.TrimSpace(input.Slug)
+	if slug == "" {
+		var err error
+		slug, err = s.GenerateUniqueSlug(ctx)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	count, err := s.store.CountBySlug(ctx, slug, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +87,7 @@ func (s *PostCategoryService) Create(ctx context.Context, input CreatePostCatego
 
 	category := &domain.PostCategory{
 		NameJSON:  input.NameJSON,
-		Slug:      input.Slug,
+		Slug:      slug,
 		ParentID:  parentID,
 		SortOrder: input.SortOrder,
 		Icon:      input.Icon,
@@ -90,7 +111,12 @@ func (s *PostCategoryService) Update(ctx context.Context, id uint, input CreateP
 		return nil, err
 	}
 
-	count, err := s.store.CountBySlug(ctx, input.Slug, &id)
+	slug := strings.TrimSpace(input.Slug)
+	if slug == "" {
+		slug = category.Slug
+	}
+
+	count, err := s.store.CountBySlug(ctx, slug, &id)
 	if err != nil {
 		return nil, err
 	}
@@ -101,9 +127,7 @@ func (s *PostCategoryService) Update(ctx context.Context, id uint, input CreateP
 	if input.NameJSON != nil {
 		category.NameJSON = input.NameJSON
 	}
-	if input.Slug != "" {
-		category.Slug = input.Slug
-	}
+	category.Slug = slug
 	category.ParentID = parentID
 	category.SortOrder = input.SortOrder
 	category.Icon = input.Icon

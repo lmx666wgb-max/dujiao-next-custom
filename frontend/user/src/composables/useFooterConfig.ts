@@ -54,15 +54,6 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
     return raw ? getImageUrl(raw) : ''
   })
 
-  const brandDescription = computed(() => {
-    const desc = config.value?.brand?.site_description
-    if (desc && typeof desc === 'object') {
-      const val = (desc as Record<string, string>)[appStore.locale] || (desc as Record<string, string>)['zh-CN'] || ''
-      return typeof val === 'string' ? val.trim() : ''
-    }
-    return ''
-  })
-
   const contact = computed(() => config.value?.contact as FooterContact | undefined)
 
   const hasContact = computed(() => Boolean(
@@ -105,7 +96,6 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
     brandSiteName,
     brandInitial,
     brandLogo,
-    brandDescription,
     contact,
     hasContact,
     quickLinks,

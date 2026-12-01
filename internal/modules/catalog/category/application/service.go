@@ -3,10 +3,12 @@ package categoryapp
 import (
 	"errors"
 	"strconv"
+	"strings"
 
 	categorycontract "github.com/dujiao-next/internal/modules/catalog/category/contract"
 	categorydomain "github.com/dujiao-next/internal/modules/catalog/category/domain"
 	"github.com/dujiao-next/internal/shared/jsonmap"
+	"github.com/dujiao-next/internal/shared/sluggen"
 )
 
 var (
@@ -42,6 +44,16 @@ func (service *Service) ListActive() ([]categorydomain.Category, error) {
 	return service.repository.ListActive()
 }
 
+// GenerateUniqueSlug 为后台新增分类生成一个未占用的数字 slug。
+func (service *Service) GenerateUniqueSlug() (string, error) {
+	if service == nil || service.repository == nil {
+		return "", sluggen.ErrExhausted
+	}
+	return sluggen.GenerateUnique(func(candidate string) (int64, error) {
+		return service.repository.CountBySlug(candidate, nil)
+	})
+}
+
 func (service *Service) SetActive(id string, active bool) (*categorydomain.Category, error) {
 	category, err := service.repository.GetByID(id)
 	if err != nil {
@@ -64,7 +76,15 @@ func (service *Service) Create(input UpsertInput) (*categorydomain.Category, err
 	if err := service.validateParent(nil, input.ParentID); err != nil {
 		return nil, err
 	}
-	count, err := service.repository.CountBySlug(input.Slug, nil)
+	slug := strings.TrimSpace(input.Slug)
+	if slug == "" {
+		var err error
+		slug, err = service.GenerateUniqueSlug()
+		if err != nil {
+			return nil, err
+		}
+	}
+	count, err := service.repository.CountBySlug(slug, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +93,7 @@ func (service *Service) Create(input UpsertInput) (*categorydomain.Category, err
 	}
 	category := categorydomain.Category{
 		ParentID:  input.ParentID,
-		Slug:      input.Slug,
+		Slug:      slug,
 		NameJSON:  jsonmap.JSON(input.NameJSON),
 		Icon:      input.Icon,
 		SortOrder: input.SortOrder,
@@ -96,7 +116,11 @@ func (service *Service) Update(id string, input UpsertInput) (*categorydomain.Ca
 	if err := service.validateParent(category, input.ParentID); err != nil {
 		return nil, err
 	}
-	count, err := service.repository.CountBySlug(input.Slug, &id)
+	slug := strings.TrimSpace(input.Slug)
+	if slug == "" {
+		slug = category.Slug
+	}
+	count, err := service.repository.CountBySlug(slug, &id)
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +128,7 @@ func (service *Service) Update(id string, input UpsertInput) (*categorydomain.Ca
 		return nil, ErrSlugExists
 	}
 	category.ParentID = input.ParentID
-	category.Slug = input.Slug
+	category.Slug = slug
 	category.NameJSON = jsonmap.JSON(input.NameJSON)
 	category.Icon = input.Icon
 	category.SortOrder = input.SortOrder

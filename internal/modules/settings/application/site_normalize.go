@@ -164,11 +164,10 @@ func validateSiteSetting(value jsonmap.JSON) error {
 func normalizeSiteBrand(raw interface{}) map[string]interface{} {
 	// site_logo 用于前台导航栏、页脚等页面品牌展示，与浏览器 favicon 的 site_icon 保持独立。
 	result := map[string]interface{}{
-		"site_name":        "",
-		"site_url":         "",
-		"site_icon":        "",
-		"site_logo":        "",
-		"site_description": normalizeSiteLocalizedField(nil),
+		"site_name": "",
+		"site_url":  "",
+		"site_icon": "",
+		"site_logo": "",
 	}
 	brandMap, ok := raw.(map[string]interface{})
 	if !ok {
@@ -179,7 +178,6 @@ func normalizeSiteBrand(raw interface{}) map[string]interface{} {
 	result["site_icon"] = normalizeSettingText(brandMap["site_icon"])
 	// 未配置 Logo 时保留空字符串，让前台继续使用各主题原有的 fallback 行为。
 	result["site_logo"] = normalizeSettingText(brandMap["site_logo"])
-	result["site_description"] = normalizeSiteLocalizedField(brandMap["site_description"])
 	return result
 }
 
@@ -345,14 +343,15 @@ func normalizeStorefrontTemplate(raw interface{}) string {
 }
 
 func normalizeNavConfig(value map[string]interface{}) jsonmap.JSON {
-	// builtin: blog / notice / about 开关，默认 true
+	// builtin: blog / notice / about 开关，默认 true；home_news_mobile 控制手机端首页「最新动态」卡片
 	builtin := map[string]interface{}{
-		"blog":   true,
-		"notice": true,
-		"about":  true,
+		"blog":             true,
+		"notice":           true,
+		"about":            true,
+		"home_news_mobile": true,
 	}
 	if builtinRaw, ok := value["builtin"].(map[string]interface{}); ok {
-		for _, key := range []string{"blog", "notice", "about"} {
+		for _, key := range []string{"blog", "notice", "about", "home_news_mobile"} {
 			if raw, exists := builtinRaw[key]; exists {
 				builtin[key] = settingsvalue.ParseBool(raw)
 			}

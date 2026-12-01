@@ -82,6 +82,18 @@ func (c *Consumer) handleResellerConfirmLedger(_ context.Context, _ *asynq.Task)
 	return nil
 }
 
+// handleArrivalReminderCheck 巡检到货提醒订阅，商品恢复有库存后发送一次邮件。
+func (c *Consumer) handleArrivalReminderCheck(ctx context.Context, _ *asynq.Task) error {
+	if c == nil || c.ArrivalReminderService == nil {
+		return nil
+	}
+	if err := c.ArrivalReminderService.Process(ctx); err != nil {
+		logger.Warnw("worker_arrival_reminder_check_failed", "error", err)
+		return err
+	}
+	return nil
+}
+
 // handleReconciliationRun 处理对账任务执行。
 func (c *Consumer) handleReconciliationRun(ctx context.Context, task *asynq.Task) error {
 	if c == nil || task == nil || c.ReconciliationService == nil {

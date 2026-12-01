@@ -7,6 +7,7 @@ import (
 
 	affiliatedomain "github.com/dujiao-next/internal/modules/affiliate/domain"
 	apicredentialdomain "github.com/dujiao-next/internal/modules/apicredential/domain"
+	arrivalreminderdomain "github.com/dujiao-next/internal/modules/arrivalreminder/domain"
 	auditlogdomain "github.com/dujiao-next/internal/modules/auditlog/domain"
 	cardsecretdomain "github.com/dujiao-next/internal/modules/cardsecret/domain"
 	cartdomain "github.com/dujiao-next/internal/modules/cart/domain"
@@ -60,6 +61,7 @@ func AutoMigrate() error {
 		&auditlogdomain.UserLoginLog{},
 		&auditlogdomain.AuthzAuditLog{},
 		&notificationdomain.NotificationLog{},
+		&arrivalreminderdomain.Reminder{},
 		&auditlogdomain.AdminLoginLog{},
 		&emailverificationdomain.Code{},
 		&orderdomain.Order{},

@@ -7,7 +7,7 @@
     >
       <template #showcase>
         <!-- 12 列不对称 Bento 展位：仅当后台真实配置了 Banner 或存在最新公告/文章时展示，零虚构数据 -->
-        <section v-if="showHeroSection || showNewsPanel" class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <section v-if="showHeroSection || showNewsPanel" class="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-4">
           <!-- 左 7 列（或无动态时通栏 12 列）：真实 Banner 轮播主推卡 -->
           <div
             v-if="showHeroSection"
@@ -17,7 +17,7 @@
             <div v-if="bannerLoading" class="h-full min-h-[224px] flex-1 rounded-[16px] theme-skeleton"></div>
             <div
               v-else
-              class="prism-bento-banner prism-card relative isolate flex h-full min-h-[224px] flex-1 flex-col justify-between overflow-hidden rounded-[16px] p-6 sm:p-7"
+              class="prism-bento-banner prism-card relative isolate flex h-full min-h-[164px] flex-1 flex-col justify-between overflow-hidden rounded-[16px] p-[18px] sm:min-h-[224px] sm:p-7"
               :class="heroImage ? 'text-white' : 'bg-card text-foreground'"
               @touchstart="onBannerTouchStart"
               @touchend="onBannerTouchEnd"
@@ -55,24 +55,24 @@
               </div>
 
               <!-- 主体：真实 Banner 标题 / 副标 / 跳转按钮 + 进度指示器 -->
-              <div class="mt-6">
-                <h2 class="line-clamp-2 max-w-[20em] text-xl font-bold leading-snug tracking-[-0.025em] sm:text-2xl">
+              <div class="mt-2.5 sm:mt-6">
+                <h2 class="line-clamp-2 max-w-[20em] text-[17px] font-bold leading-snug tracking-[-0.025em] sm:text-2xl">
                   {{ heroTitle }}
                 </h2>
                 <p
                   v-if="heroSubtitle"
-                  class="mt-1.5 line-clamp-2 max-w-[48ch] text-[13.5px]"
+                  class="mt-0.5 line-clamp-2 max-w-[48ch] text-[13.5px] sm:mt-1.5"
                   :class="heroImage ? 'text-white/80' : 'text-muted-foreground'"
                 >
                   {{ heroSubtitle }}
                 </p>
 
-                <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
+                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-4 sm:mt-5">
                   <button
                     type="button"
-                    class="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-4 text-xs font-semibold transition-all hover:opacity-90"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-[10px] px-4 text-xs font-semibold transition-all hover:opacity-90 sm:h-9"
                     :class="heroImage
-                      ? 'bg-white text-slate-950'
+                      ? 'bg-[#ffffff] text-[#0f172a]'
                       : 'bg-primary text-primary-foreground shadow-xs'"
                     @click="goToHeroLink"
                   >
@@ -94,14 +94,14 @@
                         class="block h-[4px] overflow-hidden rounded-full transition-all"
                         :class="[
                           index === currentBannerIndex ? 'w-7' : 'w-3',
-                          heroImage ? 'bg-white/35' : 'bg-border',
+                          heroImage ? 'bg-[#ffffff]/35' : 'bg-border',
                         ]"
                       >
                         <span
                           v-if="index === currentBannerIndex"
                           :key="currentBannerIndex"
                           class="at-hero-progress block h-full rounded-full"
-                          :class="heroImage ? 'bg-white' : 'bg-primary'"
+                          :class="heroImage ? 'bg-[#ffffff]' : 'bg-primary'"
                         ></span>
                       </span>
                     </button>
@@ -114,15 +114,15 @@
           <!-- 右 5 列（或无 Banner 时通栏 12 列）：真实公告/文章动态流 -->
           <aside
             v-if="showNewsPanel"
-            class="prism-card flex flex-col justify-between rounded-[16px] bg-card p-5"
-            :class="showHeroSection ? 'lg:col-span-5' : 'lg:col-span-12'"
+            class="prism-card flex flex-col justify-between rounded-[16px] bg-card p-[18px] pb-2.5 sm:p-5"
+            :class="[
+              showHeroSection ? 'lg:col-span-5' : 'lg:col-span-12',
+              homeNewsMobileEnabled ? '' : 'hidden lg:flex',
+            ]"
           >
-            <div class="flex items-center justify-between gap-2 border-b pb-3">
+            <div class="flex items-center justify-between gap-2 border-b pb-2.5 sm:pb-3">
               <div class="flex items-center gap-2">
                 <h2 class="text-sm font-bold tracking-[-0.015em] text-foreground">{{ t('home.latest.title') }}</h2>
-                <span class="hidden rounded border bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground sm:inline">
-                  {{ t('atelier.changelogTag') }}
-                </span>
               </div>
               <div class="flex items-center gap-2.5 text-xs font-medium text-muted-foreground">
                 <RouterLink v-if="blogEnabled" to="/blog" class="inline-flex items-center gap-0.5 transition-colors hover:text-primary">
@@ -136,14 +136,15 @@
               </div>
             </div>
 
-            <ol
-              class="mt-1 flex-1"
-              :class="showHeroSection ? 'divide-y' : 'grid grid-cols-1 gap-x-6 divide-y sm:grid-cols-2 sm:divide-y-0'"
-            >
-              <li v-for="post in posts" :key="post.id">
+            <ol class="mt-1 flex-1 divide-y">
+              <li
+                v-for="(post, index) in posts"
+                :key="post.id"
+                :class="index >= mobileVisiblePosts && !postsExpanded ? 'hidden sm:block' : ''"
+              >
                 <RouterLink
                   :to="`/blog/${post.slug}`"
-                  class="group flex items-center gap-2.5 py-2.5 text-[13px] text-foreground/90 transition-colors hover:text-primary"
+                  class="group flex items-center gap-2.5 py-2 text-[13px] text-foreground/90 transition-colors hover:text-primary sm:py-2.5"
                 >
                   <span class="shrink-0 rounded-[5px] border bg-secondary px-1.5 py-0.5 text-[10.5px] font-semibold text-muted-foreground">
                     {{ postTypeLabel(post) }}
@@ -151,6 +152,21 @@
                   <span class="min-w-0 flex-1 truncate font-medium">{{ getLocalizedText(post.title) }}</span>
                   <time class="shrink-0 font-mono text-[11px] text-muted-foreground">{{ formatShortDate(post.published_at) }}</time>
                 </RouterLink>
+              </li>
+              <li v-if="hiddenPostCount > 0" class="sm:hidden">
+                <button
+                  type="button"
+                  class="flex w-full items-center justify-center gap-1 pt-2.5 pb-1 text-xs font-semibold text-primary transition-colors hover:text-primary/80"
+                  :aria-expanded="postsExpanded"
+                  @click="postsExpanded = !postsExpanded"
+                >
+                  <span>{{ postsExpanded ? t('home.latest.collapse') : t('home.latest.viewAll', { n: posts.length }) }}</span>
+                  <ChevronDown
+                    class="h-3 w-3 transition-transform duration-200"
+                    :class="postsExpanded ? 'rotate-180' : ''"
+                    aria-hidden="true"
+                  />
+                </button>
               </li>
             </ol>
           </aside>
@@ -171,7 +187,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowRight, ChevronRight } from 'lucide-vue-next'
+import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { postAPI } from '../../api'
 import { useLocalized } from '../../composables/useProduct'
 import { useBannerCarousel } from '../../composables/useBannerCarousel'
@@ -188,7 +204,7 @@ const { getLocalizedText } = useLocalized()
 const appStore = useAppStore()
 const route = useRoute()
 
-const { isListMode, blogEnabled, noticeEnabled } = useNavConfig()
+const { isListMode, blogEnabled, noticeEnabled, homeNewsMobileEnabled } = useNavConfig()
 const { brandSiteName } = useFooterConfig()
 const latestSectionVisible = computed(() => blogEnabled.value || noticeEnabled.value)
 
@@ -216,6 +232,12 @@ const {
 } = useBannerCarousel()
 
 const showNewsPanel = computed(() => latestSectionVisible.value && posts.value.length > 0)
+
+// 手机端只露出最新 2 条，其余折叠；桌面端始终展示全部
+const mobileVisiblePosts = 2
+const postsExpanded = ref(false)
+const hiddenPostCount = computed(() => Math.max(0, posts.value.length - mobileVisiblePosts))
+
 const postTypeLabel = (post: { type?: string }) => (post.type === 'notice' ? t('nav.notice') : t('nav.blog'))
 
 const seoCategoryName = ref('')

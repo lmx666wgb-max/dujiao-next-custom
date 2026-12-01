@@ -230,10 +230,10 @@
         </div>
 
         <div class="mt-8">
-          <router-link :to="backToListTo" class="theme-pill-link gap-1 pl-2.5 pr-3.5">
+          <button type="button" class="theme-pill-link gap-1 pl-2.5 pr-3.5" @click="goBackToList">
             <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
             {{ t('productDetail.backToProducts') }}
-          </router-link>
+          </button>
         </div>
 
         <!-- Mobile Fixed Purchase Bar -->
@@ -260,6 +260,7 @@
       <EmptyState
         v-else
         size="lg"
+        fill="page"
         icon="alert"
         :title="t('productDetail.notFound')"
       >
@@ -268,8 +269,8 @@
             <RotateCw />
             {{ t('errorBoundary.retry') }}
           </Button>
-          <Button variant="secondary" as-child class="rounded-full h-10">
-            <router-link :to="backToListTo">{{ t('productDetail.backToProducts') }}</router-link>
+          <Button variant="secondary" class="rounded-full h-10" @click="goBackToList">
+            {{ t('productDetail.backToProducts') }}
           </Button>
         </template>
       </EmptyState>
@@ -334,7 +335,7 @@ const {
   quantityEffectiveLimit, quantityEffectiveMin, handleQuantityInput,
   requiresLogin, requiresSKUSelection, canPurchase, cannotPurchaseReason,
   categoryName, images,
-  backToListTo,
+  goBackToList,
   addToCart, buyNow, goLogin, loadProduct,
   canShareAffiliateLink, copyAffiliateLink, affiliateRateHint,
   mobileBarShowMemberPrice, mobileBarMemberPriceDisplay,
