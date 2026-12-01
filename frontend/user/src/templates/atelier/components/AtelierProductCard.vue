@@ -3,7 +3,7 @@
   <article
     v-if="row"
     class="prism-row group relative cursor-pointer items-center gap-x-4 border-b px-4 py-3 transition-colors last:border-b-0 hover:bg-secondary/65 focus-visible:outline-2 focus-visible:outline-primary max-md:flex max-md:gap-3 md:px-5"
-    :class="atelierRowColsClass"
+    :class="[atelierRowColsClass, soldOut && 'is-sold-out']"
     :style="{ '--h': hue }"
     :data-list-anchor="product.slug"
     role="link"
@@ -89,7 +89,7 @@
     </span>
 
     <!-- 价格 -->
-    <div class="flex shrink-0 flex-col items-end tabular-nums">
+    <div class="soldout-price flex shrink-0 flex-col items-end tabular-nums">
       <span
         v-if="price.discounted"
         class="theme-price-original text-[11px] leading-tight"
@@ -124,6 +124,7 @@
   <article
     v-else
     class="prism-pcard prism-card group relative flex h-full cursor-pointer flex-col rounded-[16px] bg-card p-4.5 text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    :class="soldOut && 'is-sold-out'"
     :style="{ '--h': hue }"
     :data-list-anchor="product.slug"
     role="link"
@@ -216,7 +217,7 @@
 
     <!-- 底部：精密分隔线 + 等宽分级价格 + 快捷选购按钮 -->
     <div class="mt-auto flex items-end justify-between gap-2 border-t pt-3.5">
-      <div class="flex min-w-0 flex-col tabular-nums">
+      <div class="soldout-price flex min-w-0 flex-col tabular-nums">
         <span
           v-if="price.discounted"
           class="theme-price-original truncate text-[11px] leading-tight"

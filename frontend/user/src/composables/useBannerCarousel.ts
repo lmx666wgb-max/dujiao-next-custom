@@ -5,6 +5,8 @@ import { bannerAPI } from '../api'
 import { getImageUrl } from '../utils/image'
 import { useLocalized } from './useProduct'
 
+export const HERO_AUTOPLAY_INTERVAL = 5000
+
 export function useBannerCarousel() {
   const router = useRouter()
   const { t } = useI18n()
@@ -58,7 +60,7 @@ export function useBannerCarousel() {
     if (banners.value.length <= 1) return
     heroAutoPlayTimer = setInterval(() => {
       nextHeroBanner()
-    }, 5000)
+    }, HERO_AUTOPLAY_INTERVAL)
   }
 
   const handleNextHeroBanner = () => {

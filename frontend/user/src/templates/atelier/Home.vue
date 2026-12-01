@@ -80,30 +80,31 @@
                     <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
 
-                  <div v-if="bannerCount > 1" class="flex items-center gap-1.5">
-                    <button
-                      v-for="(_, index) in banners"
-                      :key="`prism-dot-${index}`"
-                      type="button"
-                      class="group/dot py-2"
-                      :aria-label="t('common.switchBanner', { n: index + 1 })"
-                      :aria-current="index === currentBannerIndex"
-                      @click="selectHeroBanner(index)"
+                  <div
+                    v-if="bannerCount > 1"
+                    class="atelier-banner-pager"
+                    :class="heroImage ? 'is-overlay' : 'is-plain'"
+                  >
+                    <div
+                      class="atelier-banner-progress"
+                      aria-hidden="true"
+                      :style="{ '--at-banner-autoplay-duration': `${HERO_AUTOPLAY_INTERVAL}ms` }"
                     >
                       <span
-                        class="block h-[4px] overflow-hidden rounded-full transition-all"
-                        :class="[
-                          index === currentBannerIndex ? 'w-7' : 'w-3',
-                          heroImage ? 'bg-[#ffffff]/35' : 'bg-border',
-                        ]"
-                      >
-                        <span
-                          v-if="index === currentBannerIndex"
-                          :key="currentBannerIndex"
-                          class="at-hero-progress block h-full rounded-full"
-                          :class="heroImage ? 'bg-[#ffffff]' : 'bg-primary'"
-                        ></span>
-                      </span>
+                        :key="`banner-progress-${currentBannerIndex}`"
+                        class="atelier-banner-progress-thumb"
+                      ></span>
+                    </div>
+                    <span class="atelier-banner-pager-divider" aria-hidden="true"></span>
+                    <button
+                      type="button"
+                      class="atelier-banner-next"
+                      :class="heroImage ? 'is-overlay' : 'is-plain'"
+                      :aria-label="t('common.nextBanner')"
+                      :title="t('common.nextBanner')"
+                      @click.stop="handleNextHeroBanner"
+                    >
+                      <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -190,7 +191,7 @@ import { useI18n } from 'vue-i18n'
 import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { postAPI } from '../../api'
 import { useLocalized } from '../../composables/useProduct'
-import { useBannerCarousel } from '../../composables/useBannerCarousel'
+import { HERO_AUTOPLAY_INTERVAL, useBannerCarousel } from '../../composables/useBannerCarousel'
 import { useNavConfig } from '../../composables/useNavConfig'
 import { useFooterConfig } from '../../composables/useFooterConfig'
 import { usePageSeo } from '../../composables/usePageSeo'
@@ -214,7 +215,6 @@ const activeAnnouncement = ref<HomeAnnouncement | null>(null)
 const announcementVisible = ref(false)
 
 const {
-  banners,
   bannerLoading,
   currentBannerIndex,
   bannerCount,
@@ -224,8 +224,8 @@ const {
   heroSubtitle,
   heroPrimaryButtonText,
   loadBanners,
-  selectHeroBanner,
   goToHeroLink,
+  handleNextHeroBanner,
   onBannerTouchStart,
   onBannerTouchEnd,
   stopHeroAutoPlay,
@@ -298,6 +298,168 @@ onUnmounted(() => {
   background: linear-gradient(15deg, rgba(8, 9, 13, 0.84) 0%, rgba(8, 9, 13, 0.42) 55%, rgba(8, 9, 13, 0.16) 100%);
 }
 
+/* 右下角集成式轮播控制：一根自动填满的进度条 + 单一“下一张”箭头 */
+.atelier-banner-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.atelier-banner-progress {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.atelier-banner-progress-thumb {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.16);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: atelier-banner-progress-fill var(--at-banner-autoplay-duration, 5000ms) linear forwards;
+  will-change: transform;
+}
+
+@keyframes atelier-banner-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.atelier-banner-pager-divider {
+  display: none;
+  width: 1px;
+  height: 14px;
+  margin: 0 1px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.atelier-banner-next {
+  display: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.78);
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.atelier-banner-next:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.23);
+  transform: translateX(2px);
+}
+
+.atelier-banner-next:active {
+  transform: translateX(2px) scale(0.95);
+}
+
+.atelier-banner-next:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.82);
+  outline-offset: 3px;
+}
+
+.atelier-banner-pager.is-plain .atelier-banner-progress {
+  background: var(--ui-border);
+}
+
+.atelier-banner-pager.is-plain .atelier-banner-progress-thumb {
+  background: var(--ui-accent);
+  box-shadow: none;
+}
+
+.atelier-banner-pager.is-plain .atelier-banner-pager-divider {
+  background: var(--ui-border);
+}
+
+.atelier-banner-pager.is-plain .atelier-banner-next {
+  border-color: var(--ui-border);
+  background: var(--ui-bg-soft);
+  color: var(--ui-text-primary);
+}
+
+.atelier-banner-pager.is-plain .atelier-banner-next:hover {
+  background: var(--ui-bg-muted);
+}
+
+.atelier-banner-pager.is-plain .atelier-banner-next:focus-visible {
+  outline-color: var(--ui-accent);
+}
+
+@media (min-width: 640px) {
+  .atelier-banner-pager {
+    height: 38px;
+    gap: 8px;
+    padding: 0 5px 0 11px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(8, 9, 13, 0.27);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.16);
+  }
+
+  .atelier-banner-pager:hover {
+    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(8, 9, 13, 0.4);
+  }
+
+  .atelier-banner-pager.is-plain {
+    border-color: var(--ui-border);
+    background: color-mix(in srgb, var(--ui-bg-elevated) 76%, transparent);
+  }
+
+  .atelier-banner-pager.is-plain:hover {
+    border-color: var(--ui-border-strong);
+    background: var(--ui-bg-elevated);
+  }
+
+  .atelier-banner-pager-divider {
+    display: block;
+  }
+
+  .atelier-banner-next {
+    display: grid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier-banner-pager,
+  .atelier-banner-progress-thumb,
+  .atelier-banner-next {
+    transition: none;
+  }
+
+  .atelier-banner-progress-thumb {
+    animation: none;
+    opacity: 0.55;
+    transform: scaleX(1);
+  }
+}
+
 .at-banner-fade-enter-active,
 .at-banner-fade-leave-active {
   transition: opacity 280ms ease;
@@ -305,22 +467,5 @@ onUnmounted(() => {
 .at-banner-fade-enter-from,
 .at-banner-fade-leave-to {
   opacity: 0;
-}
-
-.at-hero-progress {
-  transform-origin: left;
-  animation: at-hero-progress 5s linear both;
-}
-
-@keyframes at-hero-progress {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .at-hero-progress {
-    animation: none;
-  }
 }
 </style>

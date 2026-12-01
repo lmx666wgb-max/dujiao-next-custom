@@ -3,7 +3,7 @@
   <article
     v-if="row"
     class="prow group relative cursor-pointer items-center gap-x-4 rounded-2xl bg-secondary/60 p-2 md:pr-3 focus-visible:outline-2 focus-visible:outline-primary max-md:flex max-md:gap-3 md:px-3"
-    :class="rowColsClass"
+    :class="[rowColsClass, soldOut && 'is-sold-out']"
     :style="{ '--h': hue }"
     role="link"
     tabindex="0"
@@ -47,7 +47,7 @@
 
     <span class="max-md:hidden">
       <span
-        class="inline-flex h-6 items-center gap-1 rounded-full bg-card px-2.5 text-xs font-medium text-foreground"
+        class="soldout-muted-text inline-flex h-6 items-center gap-1 rounded-full bg-card px-2.5 text-xs font-medium text-foreground"
       >
         <Zap v-if="product.fulfillment_type === 'auto'" class="h-3 w-3 shrink-0 fill-current text-info" aria-hidden="true" />
         <Clock v-else class="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
@@ -62,7 +62,7 @@
       </span>
     </span>
 
-    <div class="flex shrink-0 flex-col items-end tabular-nums">
+    <div class="soldout-price flex shrink-0 flex-col items-end tabular-nums">
       <span v-if="price.discounted" class="theme-price-original text-[11px] leading-tight"
         :aria-label="t('products.originalPriceAria', { price: formatPrice(product.price_amount, siteCurrency) })">
         {{ formatPrice(product.price_amount, siteCurrency) }}
@@ -92,7 +92,7 @@
   <article
     v-else
     class="pcard theme-float group relative flex h-full cursor-pointer flex-col rounded-[22px] bg-card p-1.5 text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-    :class="[lead && 'col-span-2 max-md:flex-row md:row-span-2 md:p-2']"
+    :class="[lead && 'col-span-2 max-md:flex-row md:row-span-2 md:p-2', soldOut && 'is-sold-out']"
     :style="{ '--h': hue }"
     role="link"
     tabindex="0"
@@ -151,7 +151,7 @@
       </div>
 
       <div class="mt-auto flex items-end justify-between gap-2 pt-3">
-        <div class="flex min-w-0 flex-col tabular-nums">
+        <div class="soldout-price flex min-w-0 flex-col tabular-nums">
           <span v-if="price.discounted" class="theme-price-original truncate text-[11px] leading-tight"
             :aria-label="t('products.originalPriceAria', { price: formatPrice(product.price_amount, siteCurrency) })">
             {{ formatPrice(product.price_amount, siteCurrency) }}

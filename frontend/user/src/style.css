@@ -882,6 +882,27 @@ body:not(.vault-tokens):not(.atelier-tokens) :is([role='dialog'], [role='alertdi
   background: color-mix(in srgb, var(--stock-out-fg) 16%, transparent);
 }
 
+/* 售罄商品：只灰化商品图和文字；红色铃铛、售罄胶囊、红点保持原色 */
+.is-sold-out img {
+  filter: grayscale(1) brightness(0.82) contrast(0.95);
+}
+.is-sold-out h3,
+.is-sold-out p,
+.is-sold-out .soldout-muted-text {
+  color: var(--ui-text-muted) !important;
+}
+.is-sold-out .soldout-price,
+.is-sold-out .soldout-price span,
+.is-sold-out .soldout-price b {
+  color: var(--ui-text-muted) !important;
+}
+.is-sold-out .soldout-price .theme-price-promotion {
+  color: var(--ui-price-promotion) !important;
+}
+.is-sold-out .atelier-stage span {
+  color: var(--ui-text-muted) !important;
+}
+
 /* Toast：胶囊形、无描边；普通提示用墨色，成功 / 失败保留语义色 */
 body:not(.vault-tokens):not(.atelier-tokens) .toast-item {
   border-width: 0;
