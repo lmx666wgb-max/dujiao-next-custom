@@ -1,281 +1,235 @@
-# Dujiao-Next
+# 独角数卡定制版
 
-Dujiao-Next is a digital goods e-commerce platform. This repository contains the complete
-application: the Go backend, the customer storefront, and the admin panel.
+本项目基于开源项目 **Dujiao-Next v1.6.1** 二次开发，保留数字商品、卡密销售和后台管理能力，主要面向自建服务器部署。当前自定义版本为 `custom-v1.6.1-2`。
 
-## ❤️ Brand Partners (Sponsors)
+- 上游项目：<https://github.com/dujiao-next/dujiao-next>
+- 本仓库：`lmx666wgb-max/dujiao-next-custom`
+- 当前分支：`custom`
 
-<table>
-<tr>
-<td width="180"><a href="https://niub.me"><img src="assets/partners/niub.png" alt="openmodel" width="150"></a></td>
-<td> <a href="https://niub.me">NIUB — 数字服务，一站直达(DujiaoNext自营旗舰店)</a> 正在寻找更便捷的 AI 服务、社交账号或数字礼品卡？NIUB（niub.me）专注提供多种虚拟商品与数字服务，让不同类型的数字需求都能在一个站点完成选购。
-我们重视清晰的商品信息、明确的交付方式和负责任的售后支持。每件商品的账号类型、适用地区、有效期限、使用条件与售后范围，均以对应商品页面说明为准。
-访问 NIUB，探索更多数字服务与虚拟商品。</td>
-</tr>
+## 本版本主要改动
 
+- **到货提醒**：商品售罄时显示铃铛入口，登录用户点击即可订阅补货提醒；不弹二次确认页，直接显示单行提示。
+- **补货邮件**：商品恢复库存后，后台巡检任务通过邮件服务向订阅账号发送一次邮件，成功后标记为已通知，避免重复发送。
+- **售罄与有货视觉**：统一为低饱和红色售罄态和低饱和绿色有货态，使用胶囊标签、32px 入口和 44px 点击热区，商品图不再灰化。
+- **商品详情购买栏**：移动端购买栏改为悬浮卡片，修复价格截断、页脚遮挡、暗色顶部白边和回顶按钮贴底问题。
+- **主题与导航**：新增棱镜光圈主题切换动效，修复公告按钮切换闪烁，统一品牌标志圆角，优化移动端底部导航和安全区间距。
+- **移动端体验**：新增购物车飞入、角标落地动画、列表返回定位、滚动恢复，以及订单和钱包分页的统一加载态与空态。
+- **商品与店铺能力**：支持商品复制、商品/分类/文章的链接别名自动生成、后台顶栏按钮和店铺配置。
+- **后台整理**：移除未使用的合规确认和广告代理模块及其路由、权限和依赖，版本检查与一键升级指向本仓库。
 
+更完整的版本记录见 [版本更新](docs/版本更新.md)。
 
-</table>
+## 项目底座
 
-## Tech Stack
+- 后端：Go 1.26.5、Gin、GORM
+- 数据库：SQLite（默认）或 PostgreSQL
+- 队列与缓存：Redis、asynq（邮件巡检任务需要 Redis）
+- 前端：Vue 3、Vite、TypeScript、Tailwind CSS
+- 后台界面：shadcn-vue、reka-ui
+- 部署：单二进制、内嵌前后端资源，默认端口 `8080`
 
-| Layer | Stack |
-| --- | --- |
-| Backend | Go 1.26 · Gin · GORM · SQLite / PostgreSQL |
-| Auth | JWT (separate admin / user realms) · Casbin RBAC · TOTP 2FA |
-| Async | asynq on Redis (optional — the server runs without it) |
-| Config | Viper (`config.yml`) |
-| Frontend | Vue 3 · Vite · TypeScript · Tailwind CSS v4 · pnpm 10 |
-| Admin UI | shadcn-vue / reka-ui |
+项目结构保持上游的模块化单体设计，业务代码在 `internal/modules/`，前端在 `frontend/user/` 和 `frontend/admin/`，构建入口为 `cmd/server/`。
 
-## Repository Layout
+## 部署要求
 
-```
-.
-├── cmd/server/               # entry point; also hosts the `admin` operator subcommands
-├── internal/
-│   ├── app/                  # composition root
-│   │   ├── container/        # dependency-injection container
-│   │   ├── httpserver/       # Gin router, route groups, middleware
-│   │   └── jobs/             # asynq worker service and consumers
-│   ├── bootstrap/            # per-module wiring (adapters.go + wiring.go)
-│   ├── modules/              # 35 business modules — one vertical slice per domain
-│   ├── workflows/            # use cases that span several modules
-│   ├── platform/             # framework-facing infrastructure
-│   │   ├── database/gormdb/  # connection, auto-migration
-│   │   └── http/             # response envelope, Gin helpers
-│   ├── shared/               # dependency-free primitives (money, jsonmap, serial …)
-│   ├── authz/                # Casbin RBAC: policy model, built-in role seeds
-│   ├── web/                  # SPA embedding and mounting (build-tag gated)
-│   ├── architecture/         # architecture guard tests — no production code
-│   ├── cache/ config/ constants/ crypto/ i18n/ logger/ queue/ version/
-│   └── admincmd/ htmltext/ persistence/ telegramidentity/ testkit/ upstream/
-├── frontend/
-│   ├── admin/                # admin panel SPA        (dev :5174)
-│   └── user/                 # customer storefront SPA (dev :5173)
-├── config.yml.example
-├── Dockerfile                # single full-stack image
-└── .goreleaser.yaml
-```
+- Linux 服务器（Ubuntu 22.04+ 或 Debian 12+ 均可）
+- Docker 24+ 和 Docker Compose v2
+- 至少 1 核 CPU、1GB 内存
+- 已解析到服务器的域名（可选，建议配合 Nginx 和 HTTPS）
+- 一个可用的 Redis 实例（到货提醒邮件巡检需要）
 
-Runtime directories created on first start: `db/` (SQLite), `uploads/`, `logs/`.
+## Docker 部署
 
-## Architecture
+以下命令默认在项目根目录执行。
 
-A modular monolith. Each domain under `internal/modules/<name>/` is a vertical slice with its
-own layers:
-
-| Layer | Holds | May import |
-| --- | --- | --- |
-| `domain/` | entities, value objects, business invariants | nothing from the other layers |
-| `application/` | use cases, port interfaces | `domain`, `contract` |
-| `infrastructure/` | GORM stores, gateways, queue adapters | `domain`, `application` ports |
-| `transport/` | HTTP handlers, presenters | `application` contracts |
-| `contract/` | port interfaces the application layer depends on, and the module's public surface for other modules | — |
-
-**These rules are enforced by tests, not convention.** `internal/architecture/` parses every
-import in the tree and fails the build on violations. The main ones:
-
-- `domain` must not reach into `application`, `infrastructure`, or `transport`
-- `application` must not import Gin or asynq — no transport libraries in use cases
-- only a module's `infrastructure/gormstore` adapter may import GORM
-- `transport` depends on application contracts, never on concrete stores
-- `internal/shared` stays free of modules, GORM, Gin, and asynq
-- `internal/platform` must not depend on business modules
-
-Run them with the rest of the suite: `go test ./internal/architecture/...`
-
-Modules never import each other's internals — they talk through `contract/`, and the wiring
-lives in `internal/bootstrap/<module>/`.
-
-### RBAC
-
-Every `/api/v1/admin/...` route passes through Casbin. The permission catalog is generated
-from the live route table, but the **built-in roles are hand-maintained** in
-`internal/authz/bootstrap.go`. Adding an admin route without adding it to a role seed leaves
-that route reachable only by the super admin. `internal/app/httpserver/rbac_coverage_test.go`
-checks that every registered route is covered.
-
-## Build Tags
-
-| Tag | Effect |
-| --- | --- |
-| *(none)* | API only. No SPAs mounted — the default for local development. |
-| `fullstack` | Embeds `internal/web/dist/{admin,user}` into the binary via `go:embed`. |
-| `release` | Production behavior for outbound URL building. |
-
-`go:embed all:dist/admin all:dist/user` requires **both** directories to exist, so a
-`fullstack` build fails outright if the frontends were not built first. A plain `go build`
-does not compile `embed_fullstack.go` — after touching `internal/web/`, verify with
-`go build -tags release,fullstack ./cmd/server`.
-
-## Run Modes
+### 1. 获取代码
 
 ```bash
-./dujiao-next                 # all    — HTTP server + background worker (default)
-./dujiao-next -mode api       # HTTP server only
-./dujiao-next -mode worker    # background worker only
+git clone -b custom ssh://git@ssh.github.com:443/lmx666wgb-max/dujiao-next-custom.git
+cd dujiao-next-custom
 ```
 
-Operator subcommands ship in the same binary, so a container needs no extra tooling:
+如果服务器使用只读部署密钥，请先把公钥添加到仓库的部署密钥，不要复用本地写权限密钥。
+
+### 2. 准备配置
 
 ```bash
-./dujiao-next admin list-admins
-./dujiao-next admin reset-password
-./dujiao-next admin reset-2fa
-```
-
-## Frontend Notes
-
-Two independent SPAs, both built with Vite and embedded at release time.
-
-**Mount points.** The storefront is served at `/`; the admin panel at `web.admin_path`
-(default `/admin`). `/api`, `/uploads`, and `/health` are reserved prefixes — an unmatched
-path under them returns 404 instead of falling through to the SPA shell. Adding a new
-top-level backend prefix means updating `reservedPaths` in `internal/web/handler.go`.
-
-**The admin base path is resolved at runtime, not at build time.** Since `web.admin_path` is
-configurable, `pnpm run build:fullstack` only injects a `<base href="__DJ_ADMIN_BASE__/">`
-placeholder, which the server rewrites on startup. Consequences for admin code:
-
-- native `<a href>` and `window.location` navigation must go through `adminUrl()` in
-  `src/utils/adminBase.ts`
-- `<router-link :to>` and `router.push()` must **not** — vue-router already carries the base,
-  and prefixing again yields `/admin/admin/...`
-
-**Storefront templates.** The customer frontend ships more than one look, selected by the
-`storefront_template` site setting (`classic`, `vault`). Template pages live in
-`src/templates/<name>/` and fall back to `src/views/` when a page has no template-specific
-version; see `src/templates/registry.ts`. Append `?template=vault` to preview one locally.
-
-**i18n.** Both frontends and all API responses are localized — Simplified Chinese, Traditional
-Chinese, and English. Do not hard-code user-facing strings on either side.
-
-## Quick Start (Deploy)
-
-### Official one-click installer (Ubuntu / Debian)
-
-On a fresh Ubuntu 22.04+ or Debian 12+ server, download and run the official
-interactive installer:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/dujiao-next/dujiao-next/main/scripts/dujiao-next-manager.sh \
-  -o /tmp/dujiao-next-manager.sh
-sudo bash /tmp/dujiao-next-manager.sh install
-```
-
-The installer deploys the release binary with systemd, an isolated local Redis,
-Nginx, SQLite, and a Let's Encrypt certificate. After installation, reopen the
-management menu with:
-
-```bash
-sudo dujiao-next-manager
-```
-
-Common automation-friendly commands are also available:
-
-```bash
-sudo dujiao-next-manager status
-sudo dujiao-next-manager logs app
-sudo dujiao-next-manager restart
-sudo dujiao-next-manager configure-domain
-sudo dujiao-next-manager configure-admin-path
-sudo dujiao-next-manager renew-cert
-sudo dujiao-next-manager admin-reset-password
-sudo dujiao-next-manager admin-reset-2fa
-sudo dujiao-next-manager uninstall
-```
-
-The first release supports a single non-wildcard domain on Ubuntu/Debian only.
-It does not adopt an existing manual installation. If SMTP is skipped, configure
-it in the admin panel before enabling email-verification registration. Application
-data lives in `/opt/dujiao-next`; installer state is stored in
-`/etc/dujiao-next/install-state.json`. TLS failures leave only the ACME challenge
-endpoint enabled, and `install` can be rerun after DNS or firewall repair. Safe
-uninstall creates and verifies a `0600` recovery archive under
-`/var/backups/dujiao-next` before deleting managed data.
-
-### Manual binary installation
-
-Download the latest `dujiao-next_*.tar.gz` from [Releases](https://github.com/dujiao-next/dujiao-next/releases):
-
-```bash
-tar -xzf dujiao-next_*.tar.gz
 cp config.yml.example config.yml
-# edit config.yml: set jwt.secret, user_jwt.secret, and web.admin_path
-./dujiao-next
+mkdir -p data/db data/uploads data/logs data/redis
 ```
 
-Full instructions: https://dujiao-next.com/deploy/
+至少修改以下配置：
 
-Or with Docker:
+```yaml
+app:
+  secret_key: "替换为随机长字符串"
+
+jwt:
+  secret: "替换为随机长字符串"
+
+user_jwt:
+  secret: "替换为另一个随机长字符串"
+
+server:
+  port: 8080
+
+database:
+  driver: sqlite
+  dsn: ./db/dujiao.db
+
+redis:
+  enabled: true
+  host: redis
+  port: 6379
+
+queue:
+  enabled: true
+  host: redis
+  port: 6379
+
+web:
+  admin_path: "/admin"
+```
+
+如果需要补货邮件，再配置：
+
+```yaml
+email:
+  enabled: true
+  host: "smtp.example.com"
+  port: 465
+  username: "你的邮箱账号"
+  password: "你的邮箱授权码"
+  from: "你的发件地址"
+  from_name: "站点名称"
+  use_tls: false
+  use_ssl: true
+```
+
+`config.yml` 包含密钥和邮箱密码，不要提交到 Git，也不要发给他人。
+
+### 3. 构建镜像
 
 ```bash
-docker run -d -p 8080:8080 -v $PWD/config.yml:/app/config.yml:ro dujiaonext/dujiao-next:latest
+docker build -t dujiao-next:local .
 ```
 
-## Quick Start (Develop)
+### 4. 启动 Redis 和应用
 
-Run the backend and the two frontends separately for hot reload:
+先创建独立网络：
 
 ```bash
-go mod tidy && go run ./cmd/server   # :8080 — API only, no SPAs mounted
-
-cd frontend/user  && pnpm install && pnpm run dev   # :5173
-cd frontend/admin && pnpm install && pnpm run dev   # :5174
+docker network create dujiao-next
 ```
 
-Both dev servers proxy `/api`, `/uploads`, `/sitemap.xml`, and `/robots.txt` to
-`localhost:8080`. In production everything is same-origin, so these proxies are a
-development-only concern.
-
-> Use `pnpm` via corepack. `pnpm --dir X` does not read the `packageManager` field of the
-> target directory and will pick the wrong version — `cd` into the package first.
-
-## Building the Full-Stack Binary
+启动 Redis：
 
 ```bash
-goreleaser build --snapshot --single-target --clean
+docker run -d \
+  --name dujiao-next-redis \
+  --network dujiao-next \
+  --network-alias redis \
+  --restart unless-stopped \
+  -v "$PWD/data/redis:/data" \
+  redis:7-alpine \
+  redis-server --appendonly yes
 ```
 
-This builds both frontends, embeds them, and compiles with `-tags fullstack` — the same path
-CI uses for releases. The manual equivalent:
+启动应用：
 
 ```bash
-(cd frontend/admin && pnpm run build:fullstack)   # injects the <base> placeholder
-(cd frontend/user  && pnpm run build)
-rm -rf internal/web/dist && mkdir -p internal/web/dist
-cp -r frontend/admin/dist internal/web/dist/admin
-cp -r frontend/user/dist  internal/web/dist/user
-go build -tags release,fullstack -o dujiao-next ./cmd/server
+docker run -d \
+  --name dujiao-next \
+  --network dujiao-next \
+  --restart unless-stopped \
+  -p 8080:8080 \
+  -v "$PWD/config.yml:/app/config.yml:ro" \
+  -v "$PWD/data/db:/app/db" \
+  -v "$PWD/data/uploads:/app/uploads" \
+  -v "$PWD/data/logs:/app/logs" \
+  dujiao-next:local
 ```
 
-Note that admin uses `build:fullstack`, not `build`. Plain `build` produces a bundle pinned to
-`/`, which silently breaks a custom `web.admin_path`.
-
-## Testing
+### 5. 检查服务
 
 ```bash
-go test ./...                              # full suite
-go test ./internal/architecture/...        # dependency and layering guards
-go test ./internal/modules/order/...       # one module
-
-cd frontend/user  && pnpm run build        # includes vue-tsc type checking
-cd frontend/admin && pnpm run build
+docker logs -f dujiao-next
+curl http://127.0.0.1:8080/health
 ```
 
-Health check endpoint: `GET /health`
+浏览器访问：
 
-## Notes on Data Access
+- 前台：`http://服务器IP:8080/`
+- 后台：`http://服务器IP:8080/admin/`
 
-SQLite runs with `MaxOpenConns=1`. A store opens a transaction through
-`WithinTransaction(func(tx contract.Transaction) error)`, and every query inside the closure
-must go through that `tx` handle or a store bound to it via `WithTx(tx)`. Reaching for the
-global DB handle instead asks for a second connection that will never be granted, deadlocking
-the process — including indirectly, by calling a service that queries on its own. Read any
-settings you need *before* opening the transaction, and keep outbound HTTP calls (payment
-gateways and the like) outside it.
+后台默认管理员账号和密码由 `config.yml` 的 `bootstrap` 配置决定，首次登录后请立即修改密码。
 
-## Online Documentation
+### 6. 配置反向代理
 
-- https://dujiao-next.com
+生产环境建议用 Nginx 或 Caddy 反向代理到 `127.0.0.1:8080`，并配置 HTTPS。不要把数据库、Redis 或 `config.yml` 暴露到公网。
+
+## 升级与备份
+
+升级前先备份数据库和上传文件：
+
+```bash
+cp -a data/db "data/db-backup-$(date +%Y%m%d-%H%M)"
+cp -a data/uploads "data/uploads-backup-$(date +%Y%m%d-%H%M)"
+```
+
+拉取新代码并重新构建：
+
+```bash
+git pull --ff-only
+docker build -t dujiao-next:local .
+docker rm -f dujiao-next
+# 按上面的 docker run 命令重新启动
+```
+
+数据库升级会在应用启动时自动执行迁移。升级前仍建议保留一份数据库副本。
+
+## 本地开发
+
+后端只启动接口：
+
+```bash
+go run ./cmd/server
+```
+
+前台热更新：
+
+```bash
+cd frontend/user
+corepack enable
+pnpm install
+pnpm run dev
+```
+
+后台热更新：
+
+```bash
+cd frontend/admin
+corepack enable
+pnpm install
+pnpm run dev
+```
+
+前端开发服务器会把 `/api`、`/uploads`、`/sitemap.xml` 和 `/robots.txt` 代理到 `localhost:8080`。
+
+## 常见问题
+
+**页面能打开但接口报错**
+
+先检查访问域名是否在当前站点的允许主机列表中。局域网访问时，`config.yml` 的 `reseller.main_hosts` 需要包含实际访问 IP。
+
+**到货提醒订阅成功但收不到邮件**
+
+检查 `email.enabled` 是否为 `true`、邮件服务器地址和授权码是否正确，并确认 Redis 和后台巡检任务正常运行。邮件只发送一次，发送成功后不会重复发送。
+
+**后台路径不是 `/admin`**
+
+修改 `web.admin_path` 后需要重启应用；后台前端使用运行时路径，不需要重新构建。
+
+## 许可证
+
+本项目基于上游 Dujiao-Next 二次开发，遵循上游的 GPL-3.0 许可证。对外分发修改后的源码时，请同时遵守 GPL-3.0 的相应要求。
