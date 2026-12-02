@@ -428,7 +428,7 @@ const props = withDefaults(defineProps<{
   heading?: string
 }>(), {
   homeRouteName: 'home',
-  layout: 'grid',
+  layout: 'list',
   compactHero: false,
   heading: '',
 })
