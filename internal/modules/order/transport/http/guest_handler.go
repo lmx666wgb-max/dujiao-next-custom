@@ -37,48 +37,16 @@ func NewGuestHandler(orders GuestOrderQuery, payments PaymentChannelPolicy, refu
 	return &GuestHandler{orders: orders, payments: payments, refunds: refunds, gate: gate}
 }
 
-// requireGuestQuery 校验游客查单总开关与入口密码 token。
+// requireGuestQuery 校验游客查单总开关。
 func (h *GuestHandler) requireGuestQuery(c *gin.Context) bool {
 	if h.gate == nil {
 		return true
 	}
-	err := h.gate.Check(tenantFromRequest(c), c.GetHeader("X-Guest-Query-Token"))
-	switch {
-	case err == nil:
-		return true
-	case errors.Is(err, guestquery.ErrDisabled):
+	if err := h.gate.Check(); err != nil {
 		ginutil.RespondError(c, response.CodeForbidden, "error.guest_query_disabled", nil)
-	default:
-		ginutil.RespondError(c, response.CodeForbidden, "error.guest_query_locked", nil)
+		return false
 	}
-	return false
-}
-
-// UnlockGuestQuery 校验站点级查询密码并签发短期 token。
-func (h *GuestHandler) UnlockGuestQuery(c *gin.Context) {
-	var req struct {
-		Password string `json:"password"`
-	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		ginutil.RespondBindError(c, err)
-		return
-	}
-	if h.gate == nil {
-		ginutil.RespondError(c, response.CodeForbidden, "error.guest_query_disabled", nil)
-		return
-	}
-	token, expiresAt, err := h.gate.Unlock(tenantFromRequest(c), strings.TrimSpace(req.Password))
-	switch {
-	case err == nil:
-		response.Success(c, gin.H{
-			"token":      token,
-			"expires_at": expiresAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
-		})
-	case errors.Is(err, guestquery.ErrPasswordInvalid):
-		ginutil.RespondError(c, response.CodeForbidden, "error.guest_query_password_invalid", nil)
-	default:
-		ginutil.RespondError(c, response.CodeForbidden, "error.guest_query_disabled", nil)
-	}
+	return true
 }
 
 // ListGuestOrders 获取游客订单列表

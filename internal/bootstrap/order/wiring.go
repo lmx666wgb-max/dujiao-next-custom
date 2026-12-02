@@ -39,7 +39,7 @@ func New(c *container.Container) Handlers {
 			orderGuestQueryAdapter{orders: c.OrderService},
 			orderUserPaymentChannelAdapter{payments: c.PaymentService},
 			orderUserRefundRecordAdapter{records: c.OrderStore},
-			guestquery.NewGate(c.SettingService, c.Config.App.SecretKey),
+			guestquery.NewGate(c.SettingService),
 		),
 		Preview: ordertransport.NewPreviewHandler(
 			orderPreviewAdapter{orders: c.OrderService},

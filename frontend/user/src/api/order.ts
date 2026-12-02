@@ -1,6 +1,5 @@
 import { userApi } from './client'
 import type { CreatePaymentPayload } from './types'
-import { loadGuestQueryToken } from '../utils/guestQueryAuth'
 
 type GuestAuthInput = {
     email?: string
@@ -23,12 +22,10 @@ function encodeGuestAuthorization(email: string, orderPassword: string): string 
 
 function splitGuestAuth(input: GuestAuthInput = {}) {
     const { email = '', order_password = '', ...payload } = input
-    const queryToken = loadGuestQueryToken()
     return {
         payload,
         headers: {
             Authorization: encodeGuestAuthorization(String(email), String(order_password)),
-            ...(queryToken ? { 'X-Guest-Query-Token': queryToken } : {}),
         },
     }
 }
@@ -60,7 +57,6 @@ export const guestOrderAPI = {
     preview: (data: any) => userApi.post('/guest/orders/preview', data),
     create: (data: any) => userApi.post('/guest/orders', data),
     createAndPay: (data: any) => userApi.post('/guest/orders/create-and-pay', data),
-    unlock: (password: string) => userApi.post('/guest/orders/unlock', { password }),
     list: (params: GuestAuthInput) => {
         const request = withGuestAuth(params)
         return userApi.get('/guest/orders', { ...request.options, params: request.payload })

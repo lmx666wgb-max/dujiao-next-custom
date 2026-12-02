@@ -12,21 +12,6 @@
       <p class="mt-1 text-sm text-muted-foreground">{{ t('guestOrders.disabledTip') }}</p>
     </div>
 
-    <div v-else-if="queryState === 'locked'" class="rounded-xl border bg-card p-[22px]">
-      <div class="mx-auto max-w-md py-6 text-center">
-        <Lock class="mx-auto h-10 w-10 text-muted-foreground/60" />
-        <h2 class="mt-3 text-lg font-bold">{{ t('guestOrders.lockedTitle') }}</h2>
-        <p class="mt-1 text-sm text-muted-foreground">{{ t('guestOrders.queryPasswordTip') }}</p>
-        <div class="mt-5 flex gap-2">
-          <Input v-model="queryPassword" type="password" class="h-11" :placeholder="t('guestOrders.queryPasswordPlaceholder')" @keyup.enter="unlockQuery" />
-          <Button type="button" class="h-11 shrink-0 rounded-full px-6" :disabled="unlocking" @click="unlockQuery">
-            {{ unlocking ? t('guestOrders.unlocking') : t('guestOrders.unlock') }}
-          </Button>
-        </div>
-        <div v-if="queryPasswordError" class="mt-3.5 rounded-sm bg-destructive/10 px-3 py-2.5 text-left text-[13px] font-semibold text-destructive">{{ queryPasswordError }}</div>
-      </div>
-    </div>
-
     <template v-else-if="queryState === 'ready'">
     <!-- 查询表单 -->
     <div class="mb-5 rounded-xl border bg-card p-[22px]">
@@ -101,8 +86,8 @@ const { t } = useI18n()
 
 const {
   savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
-  hasSavedAuth, queryState, queryPassword, unlocking, queryPasswordError,
-  clearSaved, handleSearch, unlockQuery, emptyMessage, changePage,
+  hasSavedAuth, queryState,
+  clearSaved, handleSearch, emptyMessage, changePage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()
 </script>

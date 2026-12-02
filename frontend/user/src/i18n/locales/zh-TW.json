@@ -1856,13 +1856,8 @@
     "subtitle": "輸入信箱與訂單密碼查看歷史訂單",
     "emailPlaceholder": "信箱",
     "passwordPlaceholder": "訂單密碼",
-    "queryPasswordPlaceholder": "查詢密碼",
-    "queryPasswordTip": "本站點開啟了查詢密碼，請先輸入查詢密碼",
-    "unlock": "解鎖查詢",
-    "unlocking": "解鎖中...",
     "disabledTitle": "遊客查詢已關閉",
     "disabledTip": "如需查詢訂單，請登入帳號中心或聯繫站點客服。",
-    "lockedTitle": "需要查詢密碼",
     "recentLimitTip": "僅顯示最近 3 筆訂單",
     "orderNoPlaceholder": "訂單號（可選）",
     "savedHint": "已保存信箱：{email}",
@@ -1880,9 +1875,7 @@
     "errors": {
       "missing": "請輸入信箱與訂單密碼",
       "notFound": "未找到匹配訂單，請檢查輸入資訊",
-      "searchFailed": "查詢失敗，請檢查資訊",
-      "queryPasswordRequired": "請輸入查詢密碼",
-      "queryPasswordInvalid": "查詢密碼錯誤"
+      "searchFailed": "查詢失敗，請檢查資訊"
     }
   },
   "guestOrderDetail": {

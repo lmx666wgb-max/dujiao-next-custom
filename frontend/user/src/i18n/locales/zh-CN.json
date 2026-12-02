@@ -1788,13 +1788,8 @@
     "subtitle": "输入邮箱与订单密码查看历史订单",
     "emailPlaceholder": "邮箱",
     "passwordPlaceholder": "订单密码",
-    "queryPasswordPlaceholder": "查询密码",
-    "queryPasswordTip": "该站点开启了查询密码，请先输入查询密码",
-    "unlock": "解锁查询",
-    "unlocking": "解锁中...",
     "disabledTitle": "游客查询已关闭",
     "disabledTip": "如需查询订单，请登录账号中心或联系站点客服。",
-    "lockedTitle": "需要查询密码",
     "recentLimitTip": "仅显示最近 3 笔订单",
     "orderNoPlaceholder": "订单号（可选）",
     "savedHint": "已保存邮箱：{email}",
@@ -1812,9 +1807,7 @@
     "errors": {
       "missing": "请输入邮箱与订单密码",
       "notFound": "未找到匹配订单，请检查输入信息",
-      "searchFailed": "查询失败，请检查信息",
-      "queryPasswordRequired": "请输入查询密码",
-      "queryPasswordInvalid": "查询密码错误"
+      "searchFailed": "查询失败，请检查信息"
     }
   },
   "guestOrderDetail": {

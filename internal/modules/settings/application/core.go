@@ -2,16 +2,12 @@ package settingsapp
 
 import (
 	"errors"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/dujiao-next/internal/config"
 	"github.com/dujiao-next/internal/constants"
 	settingscontract "github.com/dujiao-next/internal/modules/settings/contract"
 	settingsstorefront "github.com/dujiao-next/internal/modules/settings/schema/storefront"
 	"github.com/dujiao-next/internal/shared/jsonmap"
-
-	"golang.org/x/crypto/bcrypt"
 )
 
 // Service 是站点设置的核心用例入口：读写、Registry 归一化与声明式副作用。
@@ -96,16 +92,13 @@ func (s *Service) UpdateWithEffects(key string, value map[string]interface{}) (U
 }
 
 var (
-	ErrGuestOrderQueryInvalid         = errors.New("guest order query setting invalid")
 	ErrGuestOrderQueryVersionConflict = errors.New("guest order query config version conflict")
 )
 
 // GuestOrderQueryPatch 是后台更新游客查单配置的局部补丁。
 type GuestOrderQueryPatch struct {
-	Enabled         *bool  `json:"enabled"`
-	PasswordAction  string `json:"password_action"`
-	Password        string `json:"password"`
-	ExpectedVersion *int   `json:"expected_version"`
+	Enabled         *bool `json:"enabled"`
+	ExpectedVersion *int  `json:"expected_version"`
 }
 
 // GetGuestOrderQuerySetting 读取游客查单设置；不存在时返回新站默认值。
@@ -140,7 +133,6 @@ func (s *Service) EnsureGuestOrderQuerySetting(existingSite bool) error {
 }
 
 // PatchGuestOrderQuerySetting 校验并保存游客查单配置。
-// 关闭时保留密码；开关或密码实际变化时版本号递增，旧解锁 token 立即失效。
 func (s *Service) PatchGuestOrderQuerySetting(patch GuestOrderQueryPatch) (settingsstorefront.GuestOrderQuerySetting, error) {
 	current, err := s.GetGuestOrderQuerySetting()
 	if err != nil {
@@ -157,29 +149,6 @@ func (s *Service) PatchGuestOrderQuerySetting(patch GuestOrderQueryPatch) (setti
 		changed = true
 	}
 
-	action := strings.ToLower(strings.TrimSpace(patch.PasswordAction))
-	switch action {
-	case "", "keep":
-	case "set":
-		password := strings.TrimSpace(patch.Password)
-		if err := validateGuestQueryPassword(password); err != nil {
-			return settingsstorefront.GuestOrderQuerySetting{}, err
-		}
-		hash, hashErr := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-		if hashErr != nil {
-			return settingsstorefront.GuestOrderQuerySetting{}, hashErr
-		}
-		next.PasswordHash = string(hash)
-		changed = true
-	case "clear":
-		if next.PasswordHash != "" {
-			next.PasswordHash = ""
-			changed = true
-		}
-	default:
-		return settingsstorefront.GuestOrderQuerySetting{}, ErrGuestOrderQueryInvalid
-	}
-
 	if changed {
 		next.ConfigVersion = current.ConfigVersion + 1
 		if next.ConfigVersion < 1 {
@@ -193,20 +162,7 @@ func (s *Service) PatchGuestOrderQuerySetting(patch GuestOrderQueryPatch) (setti
 	return next, nil
 }
 
-func validateGuestQueryPassword(password string) error {
-	if password == "" {
-		return ErrGuestOrderQueryInvalid
-	}
-	if utf8.RuneCountInString(password) < 6 || utf8.RuneCountInString(password) > 64 {
-		return ErrGuestOrderQueryInvalid
-	}
-	if len([]byte(password)) > 72 {
-		return ErrGuestOrderQueryInvalid
-	}
-	return nil
-}
-
-// GetGuestOrderQueryPublicSetting 返回公开配置，不包含密码摘要。
+// GetGuestOrderQueryPublicSetting 返回公开配置。
 func (s *Service) GetGuestOrderQueryPublicSetting() (map[string]interface{}, error) {
 	setting, err := s.GetGuestOrderQuerySetting()
 	if err != nil {

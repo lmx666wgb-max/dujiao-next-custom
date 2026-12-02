@@ -52,8 +52,6 @@ func (h *GuestOrderQueryHandler) UpdateGuestOrderQuery(c *gin.Context) {
 		switch {
 		case errors.Is(err, settingsapp.ErrGuestOrderQueryVersionConflict):
 			ginutil.RespondErrorWithMsg(c, response.CodeBadRequest, "config version conflict", nil)
-		case errors.Is(err, settingsapp.ErrGuestOrderQueryInvalid):
-			ginutil.RespondErrorWithMsg(c, response.CodeBadRequest, "guest query password invalid", nil)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.settings_save_failed", err)
 		}
@@ -65,10 +63,8 @@ func (h *GuestOrderQueryHandler) UpdateGuestOrderQuery(c *gin.Context) {
 
 func guestOrderQueryAdminView(setting settingsstorefront.GuestOrderQuerySetting) gin.H {
 	return gin.H{
-		"enabled":           setting.Enabled,
-		"password_set":      setting.PasswordHash != "",
-		"password_required": setting.PasswordHash != "",
-		"config_version":    setting.ConfigVersion,
-		"max_orders":        settingsstorefront.GuestOrderQueryMaxOrders,
+		"enabled":        setting.Enabled,
+		"config_version": setting.ConfigVersion,
+		"max_orders":     settingsstorefront.GuestOrderQueryMaxOrders,
 	}
 }

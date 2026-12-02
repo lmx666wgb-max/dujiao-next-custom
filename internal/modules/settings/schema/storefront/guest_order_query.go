@@ -10,16 +10,14 @@ const GuestOrderQueryMaxOrders = 3
 
 // GuestOrderQuerySetting 描述游客订单查询入口的站点级开关。
 type GuestOrderQuerySetting struct {
-	Enabled       bool   `json:"enabled"`
-	PasswordHash  string `json:"password_hash"`
-	ConfigVersion int    `json:"config_version"`
+	Enabled       bool `json:"enabled"`
+	ConfigVersion int  `json:"config_version"`
 }
 
-// DefaultGuestOrderQuerySetting 返回新安装站点的默认值：关闭、无密码。
+// DefaultGuestOrderQuerySetting 返回新安装站点的默认值：关闭。
 func DefaultGuestOrderQuerySetting() GuestOrderQuerySetting {
 	return GuestOrderQuerySetting{
 		Enabled:       false,
-		PasswordHash:  "",
 		ConfigVersion: 1,
 	}
 }
@@ -39,9 +37,6 @@ func DecodeGuestOrderQuerySetting(raw jsonmap.JSON, fallback GuestOrderQuerySett
 		return result
 	}
 	result.Enabled = settingsvalue.ReadBool(raw, "enabled", result.Enabled)
-	if hash, ok := raw["password_hash"].(string); ok {
-		result.PasswordHash = hash
-	}
 	if version, err := settingsvalue.ParseInt(raw["config_version"]); err == nil {
 		result.ConfigVersion = version
 	}
@@ -53,18 +48,16 @@ func EncodeGuestOrderQuerySetting(setting GuestOrderQuerySetting) jsonmap.JSON {
 	normalized := NormalizeGuestOrderQuerySetting(setting)
 	return jsonmap.JSON{
 		"enabled":        normalized.Enabled,
-		"password_hash":  normalized.PasswordHash,
 		"config_version": normalized.ConfigVersion,
 	}
 }
 
-// GuestOrderQueryPublicSetting 是公开配置出口，绝不包含密码摘要。
+// GuestOrderQueryPublicSetting 是公开配置出口。
 func GuestOrderQueryPublicSetting(setting GuestOrderQuerySetting) map[string]interface{} {
 	normalized := NormalizeGuestOrderQuerySetting(setting)
 	return map[string]interface{}{
-		"enabled":           normalized.Enabled,
-		"password_required": normalized.PasswordHash != "",
-		"config_version":    normalized.ConfigVersion,
-		"max_orders":        GuestOrderQueryMaxOrders,
+		"enabled":        normalized.Enabled,
+		"config_version": normalized.ConfigVersion,
+		"max_orders":     GuestOrderQueryMaxOrders,
 	}
 }

@@ -6,10 +6,9 @@ import { debounceAsync } from '../utils/debounce'
 import { amountToCents } from '../utils/money'
 import { formatCurrency } from '../utils/currency'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
-import { clearGuestQueryToken, loadGuestQueryToken, saveGuestQueryToken } from '../utils/guestQueryAuth'
 import { useAppStore } from '../stores/app'
 
-type GuestQueryState = 'loading' | 'disabled' | 'locked' | 'ready'
+type GuestQueryState = 'loading' | 'disabled' | 'ready'
 
 /**
  * 游客订单查询/列表逻辑（classic + vault 共用）。
@@ -26,9 +25,6 @@ export function useGuestOrders() {
   const error = ref('')
   const orders = ref<any[]>([])
   const queryState = ref<GuestQueryState>('loading')
-  const queryPassword = ref('')
-  const unlocking = ref(false)
-  const queryPasswordError = ref('')
   const pagination = ref({
     page: 1,
     page_size: 3,
@@ -40,7 +36,6 @@ export function useGuestOrders() {
     const config = appStore.config?.guest_order_query as Record<string, any> | undefined
     return {
       enabled: config?.enabled !== false,
-      password_required: config?.password_required === true,
       max_orders: Number(config?.max_orders || 3),
     }
   })
@@ -63,15 +58,7 @@ export function useGuestOrders() {
   }
 
   const syncQueryState = () => {
-    if (!guestQueryConfig.value.enabled) {
-      queryState.value = 'disabled'
-      return
-    }
-    if (guestQueryConfig.value.password_required && !loadGuestQueryToken()) {
-      queryState.value = 'locked'
-      return
-    }
-    queryState.value = 'ready'
+    queryState.value = guestQueryConfig.value.enabled ? 'ready' : 'disabled'
   }
 
   const refreshQueryState = async () => {
@@ -101,7 +88,7 @@ export function useGuestOrders() {
 
   const handleSearch = async () => {
     error.value = ''
-    if (queryState.value === 'disabled' || queryState.value === 'locked') return
+    if (queryState.value !== 'ready') return
     if (!email.value || !orderPassword.value) {
       error.value = t('guestOrders.errors.missing')
       return
@@ -110,34 +97,8 @@ export function useGuestOrders() {
     await debouncedLoadOrders(1)
   }
 
-  const unlockQuery = async () => {
-    queryPasswordError.value = ''
-    if (!queryPassword.value.trim()) {
-      queryPasswordError.value = t('guestOrders.errors.queryPasswordRequired')
-      return
-    }
-    unlocking.value = true
-    try {
-      const response = await guestOrderAPI.unlock(queryPassword.value.trim())
-      const token = String(response.data?.data?.token || '')
-      saveGuestQueryToken(token)
-      queryPassword.value = ''
-      syncQueryState()
-      if (hasSavedAuth.value) {
-        await loadOrders(1)
-      }
-    } catch (err: any) {
-      if (err?.status === 403) {
-        await refreshQueryState()
-      }
-      queryPasswordError.value = err?.message || t('guestOrders.errors.queryPasswordInvalid')
-    } finally {
-      unlocking.value = false
-    }
-  }
-
   const loadOrders = async (_page: number) => {
-    if (queryState.value === 'disabled' || queryState.value === 'locked') return
+    if (queryState.value !== 'ready') return
     loading.value = true
     try {
       const response = await guestOrderAPI.list({
@@ -159,7 +120,6 @@ export function useGuestOrders() {
     } catch (err: any) {
       if (err?.status === 403) {
         orders.value = []
-        clearGuestQueryToken()
         await refreshQueryState()
         error.value = ''
       } else {
@@ -255,13 +215,8 @@ export function useGuestOrders() {
     pagination,
     hasSavedAuth,
     queryState,
-    queryPassword,
-    unlocking,
-    queryPasswordError,
-    guestQueryConfig,
     clearSaved,
     handleSearch,
-    unlockQuery,
     emptyMessage,
     changePage,
     statusLabel,
