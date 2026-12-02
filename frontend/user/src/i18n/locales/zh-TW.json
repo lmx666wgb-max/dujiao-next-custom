@@ -1856,8 +1856,6 @@
     "subtitle": "輸入信箱與訂單密碼查看歷史訂單",
     "emailPlaceholder": "信箱",
     "passwordPlaceholder": "訂單密碼",
-    "disabledTitle": "遊客查詢已關閉",
-    "disabledTip": "如需查詢訂單，請登入帳號中心或聯繫站點客服。",
     "recentLimitTip": "僅顯示最近 3 筆訂單",
     "orderNoPlaceholder": "訂單號（可選）",
     "savedHint": "已保存信箱：{email}",

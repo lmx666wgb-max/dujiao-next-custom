@@ -9,13 +9,6 @@
         <p class="text-muted-foreground text-sm">{{ t('guestOrders.subtitle') }}</p>
       </div>
 
-      <div v-if="queryState === 'disabled'" class="theme-float rounded-[22px] bg-card p-8 text-center">
-        <Lock class="mx-auto h-10 w-10 text-muted-foreground/60" />
-        <h2 class="mt-3 text-lg font-semibold">{{ t('guestOrders.disabledTitle') }}</h2>
-        <p class="mt-1 text-sm text-muted-foreground">{{ t('guestOrders.disabledTip') }}</p>
-      </div>
-
-      <template v-else-if="queryState === 'ready'">
       <div class="theme-float rounded-[22px] bg-card p-5 md:p-6 mb-8">
         <div v-if="hasSavedAuth"
           class="mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs text-muted-foreground rounded-2xl bg-secondary/60 px-4 py-3">
@@ -91,13 +84,12 @@
         :loading="loading"
         @change-page="changePage"
       />
-      </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ClipboardList, Search, Eye, CreditCard, Lock } from 'lucide-vue-next'
+import { ClipboardList, Search, Eye, CreditCard } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -111,7 +103,7 @@ const { t } = useI18n()
 
 const {
   savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
-  hasSavedAuth, queryState,
+  hasSavedAuth,
   clearSaved, handleSearch, emptyMessage, changePage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()

@@ -98,10 +98,6 @@ export const useNavConfig = () => {
     const appStore = useAppStore()
 
     const navConfig = computed(() => appStore.config?.nav_config as NavConfigRaw | undefined)
-    const guestQueryEnabled = computed(() => {
-        const config = appStore.config?.guest_order_query as Record<string, unknown> | undefined
-        return config?.enabled !== false
-    })
 
     /** 列表模式下首页即商品列表，/products 与首页同页，导航里不再单独列一项 */
     const isListMode = computed(() => appStore.config?.template_mode === 'list')
@@ -159,11 +155,6 @@ export const useNavConfig = () => {
         const rawConfig = (appStore.config as Record<string, unknown> | undefined)?.top_action_config as TopActionConfigRaw | undefined
         const items = rawConfig?.items
         if (items === undefined) {
-            if (!guestQueryEnabled.value) {
-                return [
-                    { key: 'default-login', path: '/auth/login', label: t('navbar.login'), icon: Link2, type: 'route', target: '_self' },
-                ]
-            }
             return [
                 { key: 'default-orders', path: '/guest/orders', label: t('navbar.guestOrders'), icon: Link2, type: 'route', target: '_self' },
                 { key: 'default-login', path: '/auth/login', label: t('navbar.login'), icon: Link2, type: 'route', target: '_self' },

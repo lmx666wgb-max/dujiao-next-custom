@@ -8,8 +8,6 @@ import { formatCurrency } from '../utils/currency'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
 import { useAppStore } from '../stores/app'
 
-type GuestQueryState = 'loading' | 'disabled' | 'ready'
-
 /**
  * 游客订单查询/列表逻辑（classic + vault 共用）。
  */
@@ -24,20 +22,11 @@ export function useGuestOrders() {
   const loading = ref(false)
   const error = ref('')
   const orders = ref<any[]>([])
-  const queryState = ref<GuestQueryState>('loading')
   const pagination = ref({
     page: 1,
     page_size: 3,
     total: 0,
     total_page: 1,
-  })
-
-  const guestQueryConfig = computed(() => {
-    const config = appStore.config?.guest_order_query as Record<string, any> | undefined
-    return {
-      enabled: config?.enabled !== false,
-      max_orders: Number(config?.max_orders || 3),
-    }
   })
 
   const loadSavedAuth = () => {
@@ -55,19 +44,6 @@ export function useGuestOrders() {
     }
     saveGuestOrderAuth(payload)
     savedAuth.value = payload
-  }
-
-  const syncQueryState = () => {
-    queryState.value = guestQueryConfig.value.enabled ? 'ready' : 'disabled'
-  }
-
-  const refreshQueryState = async () => {
-    try {
-      await appStore.loadConfig(true)
-    } catch {
-      // 配置读取失败时沿用当前缓存判断。
-    }
-    syncQueryState()
   }
 
   const clearSaved = () => {
@@ -88,7 +64,6 @@ export function useGuestOrders() {
 
   const handleSearch = async () => {
     error.value = ''
-    if (queryState.value !== 'ready') return
     if (!email.value || !orderPassword.value) {
       error.value = t('guestOrders.errors.missing')
       return
@@ -98,7 +73,6 @@ export function useGuestOrders() {
   }
 
   const loadOrders = async (_page: number) => {
-    if (queryState.value !== 'ready') return
     loading.value = true
     try {
       const response = await guestOrderAPI.list({
@@ -118,13 +92,8 @@ export function useGuestOrders() {
         error.value = t('guestOrders.errors.notFound')
       }
     } catch (err: any) {
-      if (err?.status === 403) {
-        orders.value = []
-        await refreshQueryState()
-        error.value = ''
-      } else {
-        error.value = err.message || t('guestOrders.errors.searchFailed')
-      }
+      orders.value = []
+      error.value = err.message || t('guestOrders.errors.searchFailed')
     } finally {
       loading.value = false
     }
@@ -187,15 +156,9 @@ export function useGuestOrders() {
     return date.toLocaleString()
   }
 
-  onMounted(async () => {
+  onMounted(() => {
     loadSavedAuth()
-    try {
-      await appStore.loadConfig()
-    } catch {
-      // 配置读取失败时保持旧行为，让查询请求自行返回错误。
-    }
-    syncQueryState()
-    if (queryState.value === 'ready' && hasSavedAuth.value) {
+    if (hasSavedAuth.value) {
       debouncedLoadOrders(1)
     }
   })
@@ -214,7 +177,6 @@ export function useGuestOrders() {
     orders,
     pagination,
     hasSavedAuth,
-    queryState,
     clearSaved,
     handleSearch,
     emptyMessage,

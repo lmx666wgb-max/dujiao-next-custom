@@ -1788,8 +1788,6 @@
     "subtitle": "输入邮箱与订单密码查看历史订单",
     "emailPlaceholder": "邮箱",
     "passwordPlaceholder": "订单密码",
-    "disabledTitle": "游客查询已关闭",
-    "disabledTip": "如需查询订单，请登录账号中心或联系站点客服。",
     "recentLimitTip": "仅显示最近 3 笔订单",
     "orderNoPlaceholder": "订单号（可选）",
     "savedHint": "已保存邮箱：{email}",

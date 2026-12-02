@@ -106,7 +106,7 @@
         <!-- 右：快捷检索触发器 + 游客查单 + 主题/语言 + 购物车 + 账户入口 -->
         <div class="flex shrink-0 items-center gap-1.5">
           <RouterLink
-            v-if="guestQueryEnabled && !userAuthStore.isAuthenticated && !topActionsVisible"
+            v-if="!userAuthStore.isAuthenticated && !topActionsVisible"
             to="/guest/orders"
             class="hidden h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:inline-flex"
           >
@@ -318,7 +318,7 @@
             </template>
 
             <RouterLink
-              v-if="guestQueryEnabled && !userAuthStore.isAuthenticated"
+              v-if="!userAuthStore.isAuthenticated"
               to="/guest/orders"
               class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               @click="showMobileMenu = false"
@@ -401,7 +401,7 @@
                   {{ t(item.label) }}
                 </RouterLink>
               </li>
-              <li v-if="guestQueryEnabled && !userAuthStore.isAuthenticated">
+              <li v-if="!userAuthStore.isAuthenticated">
                 <RouterLink
                   to="/guest/orders"
                   class="inline-flex h-[26px] items-center rounded-full bg-secondary px-2.5 text-[11.5px] font-semibold transition-colors hover:text-foreground lg:h-[30px] lg:px-3.5 lg:text-[12.5px]"
@@ -538,10 +538,6 @@ const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const appStore = useAppStore()
-const guestQueryEnabled = computed(() => {
-  const config = appStore.config?.guest_order_query as Record<string, unknown> | undefined
-  return config?.enabled !== false
-})
 const cartStore = useCartStore()
 const userAuthStore = useUserAuthStore()
 const { theme, toggleTheme } = useTheme()

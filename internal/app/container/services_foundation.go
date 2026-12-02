@@ -45,16 +45,6 @@ func (c *Container) initPolicyAndSettingServices() {
 	}
 
 	c.SettingService = settingsapp.NewService(c.SettingRepo, c.Config.Order)
-	existingSite := false
-	var orderCount int64
-	if countErr := gormdb.DB.Table("orders").Where("deleted_at IS NULL").Count(&orderCount).Error; countErr == nil {
-		existingSite = orderCount > 0
-	} else {
-		logger.Warnw("provider_count_orders_for_guest_query_failed", "error", countErr)
-	}
-	if err := c.SettingService.EnsureGuestOrderQuerySetting(existingSite); err != nil {
-		logger.Warnw("provider_bootstrap_guest_query_setting_failed", "error", err)
-	}
 	c.EmailBrandResolver = mailbrandwiring.New(c.SettingService, c.ResellerStore)
 	c.ResellerDomainResolver = reseller.NewDomainResolver(c.ResellerStore, c.Config.Reseller)
 	c.ResellerPricingResolver = orderapp.NewResellerPricingResolver(c.ResellerStore)

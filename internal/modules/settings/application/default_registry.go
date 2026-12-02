@@ -89,12 +89,4 @@ var defaultSettingRegistry = MustNewRegistry(
 		Key:       constants.SettingKeyPaymentConfig,
 		Normalize: NormalizePaymentFeeConfig,
 	},
-	Definition{
-		Key: constants.SettingKeyGuestOrderQueryConfig,
-		Normalize: func(value jsonmap.JSON) jsonmap.JSON {
-			setting := settingsstorefront.DecodeGuestOrderQuerySetting(value, settingsstorefront.DefaultGuestOrderQuerySetting())
-			return settingsstorefront.EncodeGuestOrderQuerySetting(setting)
-		},
-		Effects: []Effect{EffectInvalidatePublicConfigCache},
-	},
 )

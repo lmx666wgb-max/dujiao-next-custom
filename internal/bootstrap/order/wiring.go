@@ -2,7 +2,6 @@ package orderwiring
 
 import (
 	"github.com/dujiao-next/internal/app/container"
-	"github.com/dujiao-next/internal/modules/order/guestquery"
 	ordertransport "github.com/dujiao-next/internal/modules/order/transport/http"
 )
 
@@ -39,7 +38,6 @@ func New(c *container.Container) Handlers {
 			orderGuestQueryAdapter{orders: c.OrderService},
 			orderUserPaymentChannelAdapter{payments: c.PaymentService},
 			orderUserRefundRecordAdapter{records: c.OrderStore},
-			guestquery.NewGate(c.SettingService),
 		),
 		Preview: ordertransport.NewPreviewHandler(
 			orderPreviewAdapter{orders: c.OrderService},

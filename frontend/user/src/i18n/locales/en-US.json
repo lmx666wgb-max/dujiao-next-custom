@@ -1855,8 +1855,6 @@
     "subtitle": "Enter email and order password to view orders",
     "emailPlaceholder": "Email",
     "passwordPlaceholder": "Order password",
-    "disabledTitle": "Guest lookup is disabled",
-    "disabledTip": "Sign in to your account center or contact support to view orders.",
     "recentLimitTip": "Only the latest 3 orders are shown",
     "orderNoPlaceholder": "Order No (optional)",
     "savedHint": "Saved email: {email}",

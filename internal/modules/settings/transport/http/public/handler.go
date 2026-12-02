@@ -37,7 +37,6 @@ type Settings interface {
 	GetRegistrationInviteOnly() (bool, error)
 	GetRegistrationEmailDomainPolicy() (enabled bool, allowedDomains []string, err error)
 	GetByKey(key string) (interface{}, error)
-	GetGuestOrderQueryPublicSetting() (map[string]interface{}, error)
 	GetActiveHomeAnnouncement() (jsonmap.JSON, bool)
 }
 
@@ -215,13 +214,6 @@ func (h *Handler) GetConfig(c *gin.Context) {
 	}
 	data["email_domain_allowlist_enabled"] = enabled
 	data["allowed_email_domains"] = allowedDomains
-
-	guestOrderQuery, guestQueryErr := h.settings.GetGuestOrderQueryPublicSetting()
-	if guestQueryErr != nil {
-		ginutil.RespondError(c, response.CodeInternal, "error.config_fetch_failed", guestQueryErr)
-		return
-	}
-	data["guest_order_query"] = guestOrderQuery
 
 	navConfigVal, _ := h.settings.GetByKey(constants.SettingKeyNavConfig)
 	if navConfigVal != nil {

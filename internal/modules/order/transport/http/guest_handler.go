@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
-	"github.com/dujiao-next/internal/modules/order/guestquery"
 
 	orderpresenter "github.com/dujiao-next/internal/modules/order/transport/presenter"
 	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
@@ -27,33 +26,17 @@ type GuestHandler struct {
 	orders   GuestOrderQuery
 	payments PaymentChannelPolicy
 	refunds  RefundRecordDirectory
-	gate     *guestquery.Gate
 }
 
-func NewGuestHandler(orders GuestOrderQuery, payments PaymentChannelPolicy, refunds RefundRecordDirectory, gate *guestquery.Gate) *GuestHandler {
+func NewGuestHandler(orders GuestOrderQuery, payments PaymentChannelPolicy, refunds RefundRecordDirectory) *GuestHandler {
 	if orders == nil {
 		panic("order guest handler: orders is nil")
 	}
-	return &GuestHandler{orders: orders, payments: payments, refunds: refunds, gate: gate}
-}
-
-// requireGuestQuery 校验游客查单总开关。
-func (h *GuestHandler) requireGuestQuery(c *gin.Context) bool {
-	if h.gate == nil {
-		return true
-	}
-	if err := h.gate.Check(); err != nil {
-		ginutil.RespondError(c, response.CodeForbidden, "error.guest_query_disabled", nil)
-		return false
-	}
-	return true
+	return &GuestHandler{orders: orders, payments: payments, refunds: refunds}
 }
 
 // ListGuestOrders 获取游客订单列表
 func (h *GuestHandler) ListGuestOrders(c *gin.Context) {
-	if !h.requireGuestQuery(c) {
-		return
-	}
 	email, password, ok := ginutil.GetGuestCredentials(c)
 	orderNo := strings.TrimSpace(c.Query("order_no"))
 	if !ok || email == "" {
@@ -105,9 +88,6 @@ func (h *GuestHandler) ListGuestOrders(c *gin.Context) {
 
 // GetGuestOrderByOrderNo 按订单号获取游客订单详情
 func (h *GuestHandler) GetGuestOrderByOrderNo(c *gin.Context) {
-	if !h.requireGuestQuery(c) {
-		return
-	}
 	email, password, ok := ginutil.GetGuestCredentials(c)
 	if !ok || email == "" {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
@@ -140,9 +120,6 @@ func (h *GuestHandler) GetGuestOrderByOrderNo(c *gin.Context) {
 // DownloadGuestFulfillment 下载订单交付内容（游客）
 // 支持父订单或子订单的 order_no
 func (h *GuestHandler) DownloadGuestFulfillment(c *gin.Context) {
-	if !h.requireGuestQuery(c) {
-		return
-	}
 	email, password, ok := ginutil.GetGuestCredentials(c)
 	if !ok || email == "" || password == "" {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)

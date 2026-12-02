@@ -44,8 +44,3 @@ func RegisterAdminTelegramBotRoutes(admin gin.IRoutes, handler *TelegramBotHandl
 	admin.PUT("/settings/telegram-bot", handler.UpdateTelegramBotConfig)
 	admin.GET("/settings/telegram-bot/runtime-status", handler.GetTelegramBotRuntimeStatus)
 }
-
-func RegisterAdminGuestOrderQueryRoutes(admin gin.IRoutes, handler *GuestOrderQueryHandler) {
-	admin.GET("/settings/guest-order-query", handler.GetGuestOrderQuery)
-	admin.PUT("/settings/guest-order-query", handler.UpdateGuestOrderQuery)
-}
