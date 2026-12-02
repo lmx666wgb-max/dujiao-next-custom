@@ -2,7 +2,7 @@
   <div>
     <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <!-- 顶部搜索与 Banner/最新动态：保持原版全宽，不受下方分类栏挤压 -->
-      <section class="mx-auto max-w-[780px] text-center" :class="compactHero ? 'pb-5 pt-2 sm:pb-7' : 'pb-4 pt-4 sm:pb-7 sm:pt-0'">
+      <section class="mx-auto max-w-[780px] text-center" :class="compactHero ? 'pb-5 pt-2 sm:pb-7' : 'pb-[18px] pt-0 sm:pb-7 sm:pt-0'">
         <h1
           v-if="compactHero"
           class="at-h1 text-foreground"
