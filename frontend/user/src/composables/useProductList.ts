@@ -11,6 +11,8 @@ export interface UseProductListOptions {
   /** 翻页后滚动到的纵向位置，默认回到页面顶部 */
   getScrollTop?: () => number
   categoryRouteName?: string
+  /** 无限滚动模式：滚动到底部时追加下一页，不把页码写入 URL */
+  infinite?: boolean
 }
 
 export function useProductList(options: UseProductListOptions = {}) {
@@ -19,12 +21,14 @@ export function useProductList(options: UseProductListOptions = {}) {
     homeRouteName = 'home',
     getScrollTop = () => 0,
     categoryRouteName = 'category-products',
+    infinite = false,
   } = options
 
   const router = useRouter()
   const route = useRoute()
 
   const loading = ref(true)
+  const loadingMore = ref(false)
   const products = ref<any[]>([])
   const categories = ref<PublicCategory[]>([])
   const selectedCategory = ref<number | null>(null)
@@ -33,6 +37,7 @@ export function useProductList(options: UseProductListOptions = {}) {
   const pageSize = ref(defaultPageSize)
   const totalPages = ref(0)
   const total = ref(0)
+  const hasMore = computed(() => infinite && totalPages.value > 0 && currentPage.value < totalPages.value)
   const expandedParentIds = ref<number[]>([])
 
   const categoryGroups = computed(() => buildCategoryGroups(categories.value))
@@ -96,7 +101,7 @@ export function useProductList(options: UseProductListOptions = {}) {
    */
   const buildQuery = (): Record<string, string> => {
     const query: Record<string, string> = { ...route.query as Record<string, string> }
-    if (currentPage.value > 1) {
+    if (!infinite && currentPage.value > 1) {
       query.page = String(currentPage.value)
     } else {
       delete query.page
@@ -123,9 +128,13 @@ export function useProductList(options: UseProductListOptions = {}) {
     return true
   }
 
-  const loadProducts = async () => {
-    loading.value = true
-    resetListScrollSignal()
+  const loadProducts = async (append = false) => {
+    if (append) {
+      loadingMore.value = true
+    } else {
+      loading.value = true
+      resetListScrollSignal()
+    }
     const page = currentPage.value
     const keyword = searchQuery.value.trim()
     appliedPage = page
@@ -142,7 +151,13 @@ export function useProductList(options: UseProductListOptions = {}) {
         params.search = keyword
       }
       const response = await productAPI.list(params)
-      products.value = response.data.data || []
+      const nextProducts = response.data.data || []
+      if (append) {
+        const seen = new Set(products.value.map((product) => product.id))
+        products.value = [...products.value, ...nextProducts.filter((product: any) => !seen.has(product.id))]
+      } else {
+        products.value = nextProducts
+      }
       if (response.data.pagination) {
         totalPages.value = response.data.pagination.total_page || 0
         total.value = Number(response.data.pagination.total ?? 0)
@@ -158,9 +173,14 @@ export function useProductList(options: UseProductListOptions = {}) {
       }
     } catch (error) {
       console.error('Failed to load products:', error)
+      if (append) currentPage.value = Math.max(1, page - 1)
     } finally {
-      loading.value = false
-      resolveListScrollSignal()
+      if (append) {
+        loadingMore.value = false
+      } else {
+        loading.value = false
+        resolveListScrollSignal()
+      }
     }
   }
 
@@ -176,10 +196,18 @@ export function useProductList(options: UseProductListOptions = {}) {
   const debouncedLoadProducts = debounceAsync(loadProducts, 300)
 
   const changePage = (page: number) => {
+    if (infinite) return
     if (page < 1 || page > totalPages.value) return
     currentPage.value = page
     // URL 更新后由 watch(route.query.page) 触发加载，避免双重请求
     syncQuery()
+  }
+
+  const loadMore = () => {
+    if (!infinite || loading.value || loadingMore.value) return
+    if (totalPages.value <= 0 || currentPage.value >= totalPages.value) return
+    currentPage.value += 1
+    void loadProducts(true)
   }
 
   const clearSearch = () => {
@@ -277,7 +305,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     () => [route.query.page, route.query.q] as const,
     () => {
       if (initializing) return
-      const page = readPageFromQuery()
+      const page = infinite ? 1 : readPageFromQuery()
       const keyword = readKeywordFromQuery()
       if (page === appliedPage && keyword === appliedKeyword) return
       const keywordChanged = keyword !== appliedKeyword
@@ -305,7 +333,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     if (keyword) {
       searchQuery.value = keyword
     }
-    currentPage.value = readPageFromQuery()
+    currentPage.value = infinite ? 1 : readPageFromQuery()
     await loadProducts()
     initializing = false
   }
@@ -316,6 +344,7 @@ export function useProductList(options: UseProductListOptions = {}) {
 
   return {
     loading,
+    loadingMore,
     products,
     categories,
     selectedCategory,
@@ -324,6 +353,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     pageSize,
     totalPages,
     total,
+    hasMore,
     expandedParentIds,
     categoryGroups,
     categoryMap,
@@ -334,6 +364,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     loadProducts,
     loadCategories,
     changePage,
+    loadMore,
     clearSearch,
     onSearch,
     syncSelectedCategoryFromRoute,

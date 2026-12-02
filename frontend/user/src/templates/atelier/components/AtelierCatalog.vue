@@ -364,14 +364,14 @@
           </div>
         </section>
 
-        <PaginationNav
-          :current-page="currentPage"
-          :total-pages="totalPages"
-          :loading="loading"
-          compact
-          :scroll-top="false"
-          @change-page="changePage"
-        />
+        <div
+          v-if="hasMore"
+          ref="loadMoreRef"
+          class="flex h-12 items-center justify-center"
+          role="status"
+        >
+          <span v-if="loadingMore" class="text-xs text-muted-foreground">{{ t('common.loading') }}</span>
+        </div>
       </template>
 
       <AtelierEmptyState
@@ -416,7 +416,6 @@ import { useFooterConfig } from '../../../composables/useFooterConfig'
 import AtelierProductCard, { atelierRowColsClass } from './AtelierProductCard.vue'
 import AtelierMobileCategoryDock from './AtelierMobileCategoryDock.vue'
 import ProductQuickBuy from '../../../components/ProductQuickBuy.vue'
-import PaginationNav from '../../../components/PaginationNav.vue'
 import AtelierEmptyState from './AtelierEmptyState.vue'
 import { Button } from '@/components/ui/button'
 
@@ -482,28 +481,43 @@ const { getLocalizedText } = useLocalized()
 
 const {
   loading,
+  loadingMore,
   products,
   selectedCategory,
   searchQuery,
-  currentPage,
-  totalPages,
   total,
   categoryGroups,
   categoryMap,
+  hasMore,
   selectCategory,
-  changePage,
+  loadMore,
   clearSearch,
   onSearch,
   initialize,
   cleanup,
 } = useProductList({
   pageSize: 24,
+  infinite: true,
   homeRouteName: props.homeRouteName,
   getScrollTop: () => Math.max(0, (shelfRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - (92 + (subnavOpen.value && window.matchMedia('(min-width: 1280px)').matches ? 98 : 0) + mobileDockOffset)),
 })
 
 const groups = useProductListGroups(products, categoryMap)
 const displayTotal = computed(() => total.value || products.value.length)
+const loadMoreRef = ref<HTMLElement | null>(null)
+let loadMoreObserver: IntersectionObserver | null = null
+
+/** 商品列表改为连续滚动：底部哨兵进入预加载区时自动追加下一页。 */
+watch(hasMore, async (more) => {
+  await nextTick()
+  loadMoreObserver?.disconnect()
+  loadMoreObserver = null
+  if (!more || !loadMoreRef.value || typeof IntersectionObserver === 'undefined') return
+  loadMoreObserver = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) loadMore()
+  }, { rootMargin: '600px 0px' })
+  loadMoreObserver.observe(loadMoreRef.value)
+})
 
 /**
  * 加载期间撑住上一屏结果高度；加载完成后：
@@ -759,6 +773,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   cleanup()
+  loadMoreObserver?.disconnect()
+  loadMoreObserver = null
   window.removeEventListener('atelier:focus-search', focusSearchInput)
   window.removeEventListener('resize', measureSubnavLayout)
   window.removeEventListener('resize', syncRailStickyTop)
