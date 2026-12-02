@@ -321,22 +321,24 @@ func normalizeSiteLanguages(raw interface{}) []string {
 	return result
 }
 
-// normalizeSiteTemplateMode 归一化站点模板模式，允许 "card" 或 "list"，默认 "card"。
+// normalizeSiteTemplateMode 归一化站点模板模式，允许 "card"、"list" 或 "catalog"，默认 "card"。
 func normalizeSiteTemplateMode(raw interface{}) string {
 	mode := normalizeSettingText(raw)
-	if mode == "list" {
-		return "list"
+	if mode == "list" || mode == "catalog" {
+		return mode
 	}
 	return "card"
 }
 
-// normalizeStorefrontTemplate 归一化店面模板，允许 "classic"、"vault" 或 "atelier"，默认 "classic"。
+// normalizeStorefrontTemplate 归一化店面模板，允许 "classic"、"vault"、"atelier" 或 "prism"，默认 "classic"。
 func normalizeStorefrontTemplate(raw interface{}) string {
 	switch normalizeSettingText(raw) {
 	case constants.StorefrontTemplateVault:
 		return constants.StorefrontTemplateVault
 	case constants.StorefrontTemplateAtelier:
 		return constants.StorefrontTemplateAtelier
+	case constants.StorefrontTemplatePrism:
+		return constants.StorefrontTemplatePrism
 	default:
 		return constants.StorefrontTemplateDefault
 	}

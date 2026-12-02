@@ -223,9 +223,18 @@ const form = reactive({
   },
   scripts: [] as SiteScriptItem[],
   footer_links: [] as FooterLinkItem[],
-  storefront_template: 'classic' as 'classic' | 'vault' | 'atelier',
-  template_mode: 'card' as 'card' | 'list',
+  storefront_template: 'classic' as 'classic' | 'vault' | 'atelier' | 'prism',
+  template_mode: 'card' as 'card' | 'list' | 'catalog',
 })
+
+const handleStorefrontTemplateChange = (value: unknown) => {
+  const next = String(value ?? '')
+  if (next === 'prism') {
+    form.template_mode = 'catalog'
+  } else if (form.template_mode === 'catalog') {
+    form.template_mode = 'card'
+  }
+}
 
 const smtpData = reactive({
   enabled: false,
@@ -459,12 +468,14 @@ const fetchSettings = async () => {
       form.footer_links.splice(0, form.footer_links.length, ...footerLinks)
 
       const rawTemplateMode = String(data.template_mode || 'card').trim()
-      form.template_mode = rawTemplateMode === 'list' ? 'list' : 'card'
+      form.template_mode = rawTemplateMode === 'list' || rawTemplateMode === 'catalog' ? rawTemplateMode : 'card'
 
       const rawStorefrontTemplate = String(data.storefront_template || 'classic').trim()
-      form.storefront_template = rawStorefrontTemplate === 'vault' || rawStorefrontTemplate === 'atelier'
+      form.storefront_template = rawStorefrontTemplate === 'vault' || rawStorefrontTemplate === 'atelier' || rawStorefrontTemplate === 'prism'
         ? rawStorefrontTemplate
         : 'classic'
+      // Prism 只使用目录布局；旧配置 prism + card/list 在后台展示时归一为 catalog
+      if (form.storefront_template === 'prism') form.template_mode = 'catalog'
     }
 
     if (orderRes.data && orderRes.data.data) {
@@ -1176,7 +1187,7 @@ onMounted(() => {
           </div>
         </div>
         <div class="px-6 py-6">
-          <RadioGroup v-model="form.storefront_template" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <RadioGroup v-model="form.storefront_template" class="grid grid-cols-1 sm:grid-cols-4 gap-4" @update:model-value="handleStorefrontTemplateChange">
             <!-- Classic -->
             <Label
               class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
@@ -1254,6 +1265,31 @@ onMounted(() => {
                 </svg>
               </div>
             </Label>
+
+            <!-- Prism -->
+            <Label
+              class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
+              :class="form.storefront_template === 'prism'
+                ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
+                : 'border-border hover:border-muted-foreground/30'"
+            >
+              <RadioGroupItem value="prism" class="sr-only" />
+              <div class="flex h-16 w-16 items-center justify-center rounded-xl" :class="form.storefront_template === 'prism' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
+                <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 3.5h12l3 5.5-9 11.5L3 9l3-5.5z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9h18M8.5 3.5 7 9l5 11.5L17 9l-1.5-5.5" />
+                </svg>
+              </div>
+              <div class="text-center">
+                <div class="font-semibold" :class="form.storefront_template === 'prism' ? 'text-primary' : ''">{{ t('admin.settings.template.prismMode') }}</div>
+                <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.template.prismModeDesc') }}</div>
+              </div>
+              <div v-if="form.storefront_template === 'prism'" class="absolute right-3 top-3">
+                <svg class="h-5 w-5 text-primary" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                </svg>
+              </div>
+            </Label>
           </RadioGroup>
         </div>
       </div>
@@ -1267,15 +1303,18 @@ onMounted(() => {
           </div>
         </div>
         <div class="px-6 py-6 space-y-6">
-          <RadioGroup v-model="form.template_mode" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <RadioGroup v-model="form.template_mode" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <!-- Card Mode -->
             <Label
               class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
-              :class="form.template_mode === 'card'
-                ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                : 'border-border hover:border-muted-foreground/30'"
+              :class="[
+                form.template_mode === 'card'
+                  ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
+                  : 'border-border hover:border-muted-foreground/30',
+                form.storefront_template === 'prism' ? 'cursor-not-allowed opacity-50' : '',
+              ]"
             >
-              <RadioGroupItem value="card" class="sr-only" />
+              <RadioGroupItem value="card" class="sr-only" :disabled="form.storefront_template === 'prism'" />
               <div class="flex h-16 w-16 items-center justify-center rounded-xl" :class="form.template_mode === 'card' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
                 <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                   <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -1298,11 +1337,14 @@ onMounted(() => {
             <!-- List Mode -->
             <Label
               class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
-              :class="form.template_mode === 'list'
-                ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                : 'border-border hover:border-muted-foreground/30'"
+              :class="[
+                form.template_mode === 'list'
+                  ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
+                  : 'border-border hover:border-muted-foreground/30',
+                form.storefront_template === 'prism' ? 'cursor-not-allowed opacity-50' : '',
+              ]"
             >
-              <RadioGroupItem value="list" class="sr-only" />
+              <RadioGroupItem value="list" class="sr-only" :disabled="form.storefront_template === 'prism'" />
               <div class="flex h-16 w-16 items-center justify-center rounded-xl" :class="form.template_mode === 'list' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
                 <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                   <path stroke-linecap="round" d="M3 6h18M3 12h18M3 18h18" />
@@ -1316,6 +1358,36 @@ onMounted(() => {
                 <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.template.listModeDesc') }}</div>
               </div>
               <div v-if="form.template_mode === 'list'" class="absolute right-3 top-3">
+                <svg class="h-5 w-5 text-primary" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                </svg>
+              </div>
+            </Label>
+
+            <!-- Catalog Mode (Prism only) -->
+            <Label
+              class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
+              :class="[
+                form.template_mode === 'catalog'
+                  ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
+                  : 'border-border hover:border-muted-foreground/30',
+                form.storefront_template !== 'prism' ? 'cursor-not-allowed opacity-50' : '',
+              ]"
+            >
+              <RadioGroupItem value="catalog" class="sr-only" :disabled="form.storefront_template !== 'prism'" />
+              <div class="flex h-16 w-16 items-center justify-center rounded-xl" :class="form.template_mode === 'catalog' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
+                <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                  <rect x="3" y="4" width="6" height="16" rx="1.5" />
+                  <rect x="11" y="4" width="10" height="7" rx="1.5" />
+                  <rect x="11" y="13" width="4.5" height="7" rx="1.5" />
+                  <rect x="17.5" y="13" width="3.5" height="7" rx="1.25" />
+                </svg>
+              </div>
+              <div class="text-center">
+                <div class="font-semibold" :class="form.template_mode === 'catalog' ? 'text-primary' : ''">{{ t('admin.settings.template.catalogMode') }}</div>
+                <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.template.catalogModeDesc') }}</div>
+              </div>
+              <div v-if="form.template_mode === 'catalog'" class="absolute right-3 top-3">
                 <svg class="h-5 w-5 text-primary" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
                 </svg>

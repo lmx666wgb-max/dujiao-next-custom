@@ -13,12 +13,23 @@
         </ErrorBoundary>
       </VaultLayout>
 
+      <!-- prism 模板：目录优先的 Prism 外壳 -->
+      <PrismLayout v-else-if="activeTemplate === 'prism' && !isResellerConsole">
+        <ErrorBoundary>
+          <RouterView v-slot="{ Component }">
+            <Transition name="page-fade" mode="out-in" @before-enter="handlePageBeforeEnter">
+              <component :is="Component" :key="catalogPageKey" />
+            </Transition>
+          </RouterView>
+        </ErrorBoundary>
+      </PrismLayout>
+
       <!-- atelier 模板：Prism 精密科技外壳（悬浮导航 + 点阵画布 + 靛蓝令牌） -->
       <AtelierLayout v-else-if="activeTemplate === 'atelier' && !isResellerConsole">
         <ErrorBoundary>
           <RouterView v-slot="{ Component }">
             <Transition name="page-fade" mode="out-in" @before-enter="handlePageBeforeEnter">
-              <component :is="Component" :key="atelierPageKey" />
+              <component :is="Component" :key="catalogPageKey" />
             </Transition>
           </RouterView>
         </ErrorBoundary>
@@ -66,6 +77,7 @@ import { resolvePageCommit } from './composables/pageScrollCommit'
 // 独立模板外壳按需加载，classic 用户不会拉取其 chunk/样式
 const VaultLayout = defineAsyncComponent(() => import('./templates/vault/layout/VaultLayout.vue'))
 const AtelierLayout = defineAsyncComponent(() => import('./templates/atelier/layout/AtelierLayout.vue'))
+const PrismLayout = defineAsyncComponent(() => import('./templates/prism/layout/PrismLayout.vue'))
 
 // config 由 router.beforeEach 统一加载，无需在此重复调用
 const appStore = useAppStore()
@@ -74,8 +86,10 @@ const isResellerConsole = computed(() => route.meta.resellerConsole === true)
 // getActiveTemplate 读取 appStore.config（响应式），config 加载后会重新计算
 const activeTemplate = computed(() => getActiveTemplate())
 // 列表族（首页/全部商品/分类）共用同一模板组件：切分类时复用实例静切换，不跑页面淡入淡出
-const atelierPageKey = computed(() =>
-  activeTemplate.value === 'atelier' && route.meta.silentSwitch === true ? 'atelier-catalog' : route.path,
+const catalogPageKey = computed(() =>
+  (activeTemplate.value === 'atelier' || activeTemplate.value === 'prism') && route.meta.silentSwitch === true
+    ? `${activeTemplate.value}-catalog`
+    : route.path,
 )
 
 // 模板来自异步的站点配置。已有线索（预览覆盖 / 上次访问记住的模板）时立即渲染外壳；

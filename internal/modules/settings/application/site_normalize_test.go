@@ -759,11 +759,34 @@ func TestNormalizeStorefrontTemplate(t *testing.T) {
 		{raw: "  vault  ", want: constants.StorefrontTemplateVault},
 		{raw: "atelier", want: constants.StorefrontTemplateAtelier},
 		{raw: "  atelier  ", want: constants.StorefrontTemplateAtelier},
+		{raw: "prism", want: constants.StorefrontTemplatePrism},
+		{raw: "  prism  ", want: constants.StorefrontTemplatePrism},
 		{raw: "unknown", want: constants.StorefrontTemplateClassic},
 	}
 	for _, tc := range cases {
 		if got := normalizeStorefrontTemplate(tc.raw); got != tc.want {
 			t.Fatalf("normalizeStorefrontTemplate(%v) = %q, want %q", tc.raw, got, tc.want)
+		}
+	}
+}
+
+func TestNormalizeSiteTemplateMode(t *testing.T) {
+	cases := []struct {
+		raw  interface{}
+		want string
+	}{
+		{raw: nil, want: "card"},
+		{raw: "", want: "card"},
+		{raw: "card", want: "card"},
+		{raw: "list", want: "list"},
+		{raw: "  list  ", want: "list"},
+		{raw: "catalog", want: "catalog"},
+		{raw: "  catalog  ", want: "catalog"},
+		{raw: "unknown", want: "card"},
+	}
+	for _, tc := range cases {
+		if got := normalizeSiteTemplateMode(tc.raw); got != tc.want {
+			t.Fatalf("normalizeSiteTemplateMode(%v) = %q, want %q", tc.raw, got, tc.want)
 		}
 	}
 }
