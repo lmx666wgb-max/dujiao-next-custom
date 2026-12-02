@@ -251,23 +251,29 @@ func (s *OrderService) CreateGuestOrder(input CreateGuestOrderInput) (*orderdoma
 		return nil, err
 	}
 	password := strings.TrimSpace(input.OrderPassword)
-	if err := validateGuestPassword(password); err != nil {
-		return nil, err
+	passwordRequired := s.guestPasswordRequired()
+	if passwordRequired {
+		if err := validateGuestPassword(password); err != nil {
+			return nil, err
+		}
+	} else {
+		password = ""
 	}
 	locale := strings.TrimSpace(input.Locale)
 	return s.createOrder(orderCreateParams{
-		UserID:              0,
-		GuestEmail:          email,
-		GuestPassword:       password,
-		GuestLocale:         locale,
-		Tenant:              input.Tenant,
-		Items:               input.Items,
-		CouponCode:          input.CouponCode,
-		AffiliateCode:       input.AffiliateCode,
-		AffiliateVisitorKey: input.AffiliateVisitorKey,
-		ClientIP:            input.ClientIP,
-		IsGuest:             true,
-		ManualFormData:      input.ManualFormData,
+		UserID:                0,
+		GuestEmail:            email,
+		GuestPassword:         password,
+		GuestPasswordRequired: passwordRequired,
+		GuestLocale:           locale,
+		Tenant:                input.Tenant,
+		Items:                 input.Items,
+		CouponCode:            input.CouponCode,
+		AffiliateCode:         input.AffiliateCode,
+		AffiliateVisitorKey:   input.AffiliateVisitorKey,
+		ClientIP:              input.ClientIP,
+		IsGuest:               true,
+		ManualFormData:        input.ManualFormData,
 	})
 }
 
@@ -275,6 +281,7 @@ type orderCreateParams struct {
 	UserID                   uint
 	GuestEmail               string
 	GuestPassword            string
+	GuestPasswordRequired    bool
 	GuestLocale              string
 	Tenant                   resellercontract.TenantContext
 	Items                    []CreateOrderItem
@@ -362,19 +369,33 @@ func (s *OrderService) PreviewOrder(input CreateOrderInput) (*OrderPreview, erro
 
 // PreviewGuestOrder 游客订单金额预览
 func (s *OrderService) PreviewGuestOrder(input CreateGuestOrderInput) (*OrderPreview, error) {
+	email, err := normalizeGuestEmail(input.Email)
+	if err != nil {
+		return nil, err
+	}
+	password := strings.TrimSpace(input.OrderPassword)
+	passwordRequired := s.guestPasswordRequired()
+	if passwordRequired {
+		if err := validateGuestPassword(password); err != nil {
+			return nil, err
+		}
+	} else {
+		password = ""
+	}
 	params := orderCreateParams{
-		GuestEmail:          input.Email,
-		GuestPassword:       input.OrderPassword,
-		GuestLocale:         input.Locale,
-		Tenant:              input.Tenant,
-		Items:               input.Items,
-		CouponCode:          input.CouponCode,
-		AffiliateCode:       input.AffiliateCode,
-		AffiliateVisitorKey: input.AffiliateVisitorKey,
-		ClientIP:            input.ClientIP,
-		IsGuest:             true,
-		ManualFormData:      input.ManualFormData,
-		SkipManualFormCheck: true,
+		GuestEmail:            email,
+		GuestPassword:         password,
+		GuestPasswordRequired: passwordRequired,
+		GuestLocale:           input.Locale,
+		Tenant:                input.Tenant,
+		Items:                 input.Items,
+		CouponCode:            input.CouponCode,
+		AffiliateCode:         input.AffiliateCode,
+		AffiliateVisitorKey:   input.AffiliateVisitorKey,
+		ClientIP:              input.ClientIP,
+		IsGuest:               true,
+		ManualFormData:        input.ManualFormData,
+		SkipManualFormCheck:   true,
 	}
 	if err := s.checkOrderRisk(&params, false); err != nil {
 		return nil, err
@@ -493,8 +514,10 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 		return nil, ErrGuestEmailRequired
 	}
 	if input.IsGuest {
-		if err := validateGuestPassword(input.GuestPassword); err != nil {
-			return nil, err
+		if input.GuestPasswordRequired {
+			if err := validateGuestPassword(input.GuestPassword); err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -797,6 +820,11 @@ func generateOrderNo() string {
 
 // guestPasswordMinLength 游客订单密码最小长度
 const guestPasswordMinLength = 6
+
+// guestPasswordRequired 返回后台游客订单密码开关；读取失败时按默认关闭处理。
+func (s *OrderService) guestPasswordRequired() bool {
+	return s != nil && s.settingService != nil && s.settingService.GetGuestOrderPasswordRequired()
+}
 
 func validateGuestPassword(password string) error {
 	password = strings.TrimSpace(password)

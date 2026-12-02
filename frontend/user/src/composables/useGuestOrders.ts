@@ -19,6 +19,7 @@ export function useGuestOrders() {
   const email = ref('')
   const orderPassword = ref('')
   const orderNo = ref('')
+  const guestPasswordRequired = computed(() => Boolean(appStore.config?.guest_order_password_required))
   const loading = ref(false)
   const error = ref('')
   const orders = ref<any[]>([])
@@ -35,7 +36,7 @@ export function useGuestOrders() {
     orderPassword.value = savedAuth.value.order_password
   }
 
-  const hasSavedAuth = computed(() => Boolean(savedAuth.value.email || savedAuth.value.order_password))
+  const hasSavedAuth = computed(() => Boolean(savedAuth.value.email && (!guestPasswordRequired.value || savedAuth.value.order_password)))
 
   const persistAuth = () => {
     const payload = {
@@ -64,8 +65,8 @@ export function useGuestOrders() {
 
   const handleSearch = async () => {
     error.value = ''
-    if (!email.value || !orderPassword.value) {
-      error.value = t('guestOrders.errors.missing')
+    if (!email.value.trim() || (guestPasswordRequired.value && !orderPassword.value.trim())) {
+      error.value = guestPasswordRequired.value ? t('guestOrders.errors.missing') : t('guestOrders.errors.missingEmail')
       return
     }
     persistAuth()
@@ -177,6 +178,7 @@ export function useGuestOrders() {
     orders,
     pagination,
     hasSavedAuth,
+    guestPasswordRequired,
     clearSaved,
     handleSearch,
     emptyMessage,

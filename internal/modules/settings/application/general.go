@@ -395,6 +395,35 @@ func (s *Service) GetWalletOnlyPayment() bool {
 	return settingsvalue.ParseBool(raw)
 }
 
+// GetGuestOrderPasswordRequired 获取游客订单是否必须填写订单密码。
+// 默认关闭：关闭后游客仅凭邮箱即可下单、查单和支付。
+func (s *Service) GetGuestOrderPasswordRequired() bool {
+	if s == nil {
+		return false
+	}
+	value, err := s.GetByKey(constants.SettingKeyGuestOrderPasswordConfig)
+	if err != nil || value == nil {
+		return false
+	}
+	raw, ok := value[constants.SettingFieldGuestOrderPasswordEnabled]
+	if !ok {
+		return false
+	}
+	return settingsvalue.ParseBool(raw)
+}
+
+// NormalizeGuestOrderPasswordConfig 归一化游客订单密码开关，未知字段不落库。
+func NormalizeGuestOrderPasswordConfig(value jsonmap.JSON) jsonmap.JSON {
+	enabled := false
+	if value != nil {
+		enabled = settingsvalue.ParseBool(value[constants.SettingFieldGuestOrderPasswordEnabled])
+	}
+	return jsonmap.JSON{
+		constants.SettingFieldGuestOrderPasswordEnabled: enabled,
+		"config_version": 1,
+	}
+}
+
 // GetPaymentFeeConfig 获取支付手续费与旧订单兼容配置。
 func (s *Service) GetPaymentFeeConfig() PaymentFeeConfig {
 	fallback := DefaultPaymentFeeConfig()

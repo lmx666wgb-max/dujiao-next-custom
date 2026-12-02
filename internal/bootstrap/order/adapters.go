@@ -224,7 +224,11 @@ type orderGuestQueryAdapter struct {
 }
 
 func (a orderGuestQueryAdapter) ListOrdersByGuestForTenant(tenant reseller.TenantContext, email, password string, page, pageSize int) ([]orderdomain.Order, int64, error) {
-	return a.orders.ListOrdersByGuestForTenant(tenant, email, password, page, pageSize)
+	orders, total, err := a.orders.ListOrdersByGuestForTenant(tenant, email, password, page, pageSize)
+	if err != nil {
+		return nil, 0, mapOrderTransportError(err)
+	}
+	return orders, total, nil
 }
 
 func (a orderGuestQueryAdapter) GetOrderByGuestOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error) {

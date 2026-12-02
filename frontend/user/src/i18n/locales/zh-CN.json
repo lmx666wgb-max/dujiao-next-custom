@@ -1297,6 +1297,7 @@
     "errors": {
       "emptyCart": "购物车为空",
       "missingGuest": "请输入邮箱与订单密码",
+      "missingGuestEmail": "请输入下单邮箱",
       "guestPasswordTooShort": "订单密码至少 6 位",
       "loginOrGuest": "请先登录或使用游客购买",
       "submitFailed": "提交失败，请稍后重试",
@@ -1401,6 +1402,7 @@
     "orderCanceled": "订单已取消，无法继续支付",
     "guestAuthTitle": "补录游客凭据",
     "guestAuthHint": "请输入下单时的邮箱与订单密码",
+    "guestAuthHintEmailOnly": "请输入下单时的邮箱",
     "guestAuthSubmit": "保存并继续",
     "guestAuthRequired": "请填写邮箱与订单密码",
     "guestAuthInvalid": "信息不匹配，请重新输入",
@@ -1786,6 +1788,7 @@
   "guestOrders": {
     "title": "游客订单查询",
     "subtitle": "输入邮箱与订单密码查看历史订单",
+    "subtitleEmailOnly": "输入下单邮箱查看最近 3 笔订单，完整历史请登录同邮箱账号",
     "emailPlaceholder": "邮箱",
     "passwordPlaceholder": "订单密码",
     "recentLimitTip": "仅显示最近 3 笔订单",
@@ -1793,6 +1796,7 @@
     "savedHint": "已保存邮箱：{email}",
     "clearSaved": "清除已保存信息",
     "tip": "请输入下单时的邮箱与订单密码",
+    "tipEmailOnly": "当前仅需邮箱即可查询最近 3 笔订单；完整历史请登录同邮箱账号查看",
     "search": "查询订单",
     "searching": "查询中...",
     "empty": "暂无订单记录",
@@ -1804,6 +1808,7 @@
     "pageInfo": "第 {page} / {total} 页",
     "errors": {
       "missing": "请输入邮箱与订单密码",
+      "missingEmail": "请输入下单邮箱",
       "notFound": "未找到匹配订单，请检查输入信息",
       "searchFailed": "查询失败，请检查信息"
     }
@@ -1815,7 +1820,9 @@
     "notFound": "订单不存在或信息不匹配",
     "authTitle": "补录订单凭据",
     "authHint": "请填写下单时的邮箱与订单密码",
+    "authHintEmailOnly": "请填写下单时的邮箱即可继续",
     "authRequired": "请填写邮箱与订单密码",
+    "authRequiredEmail": "请填写下单邮箱",
     "authInvalid": "信息不匹配，请重新输入",
     "authSubmit": "保存并查询",
     "authClear": "清除已保存信息"

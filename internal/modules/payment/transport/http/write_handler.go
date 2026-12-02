@@ -43,6 +43,7 @@ type CreatePaymentInput struct {
 	OrderID       uint
 	ChannelID     uint
 	UseBalance    bool
+	PayerUserID   uint
 	ClientIP      string
 	Context       context.Context
 	RequestScheme string
@@ -87,14 +88,15 @@ type CreateGuestPaymentRequest struct {
 type WriteHandler struct {
 	guestOrders GuestOrderLookup
 	userOrders  UserOrderLookup
+	users       UserLookup
 	payments    PaymentWriter
 }
 
-func NewWriteHandler(guestOrders GuestOrderLookup, userOrders UserOrderLookup, payments PaymentWriter) *WriteHandler {
+func NewWriteHandler(guestOrders GuestOrderLookup, userOrders UserOrderLookup, users UserLookup, payments PaymentWriter) *WriteHandler {
 	if guestOrders == nil || userOrders == nil || payments == nil {
 		panic("payment write handler: required dependency is nil")
 	}
-	return &WriteHandler{guestOrders: guestOrders, userOrders: userOrders, payments: payments}
+	return &WriteHandler{guestOrders: guestOrders, userOrders: userOrders, users: users, payments: payments}
 }
 
 // CreatePayment 创建支付单
@@ -110,7 +112,7 @@ func (h *WriteHandler) CreatePayment(c *gin.Context) {
 		return
 	}
 
-	order, err := h.userOrders.GetOrderByUserOrderNoForTenant(tenantFromRequest(c), req.OrderNo, uid)
+	order, err := h.userOrders.GetOrderByUserOrderNoForTenantWithEmail(tenantFromRequest(c), req.OrderNo, uid, verifiedUserEmail(h.users, uid))
 	if err != nil {
 		if errors.Is(err, ErrOrderNotFound) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.order_not_found", nil)
@@ -124,6 +126,7 @@ func (h *WriteHandler) CreatePayment(c *gin.Context) {
 		OrderID:       order.ID,
 		ChannelID:     req.ChannelID,
 		UseBalance:    req.UseBalance,
+		PayerUserID:   uid,
 		ClientIP:      c.ClientIP(),
 		Context:       c.Request.Context(),
 		RequestScheme: ginutil.RequestScheme(c),
@@ -162,7 +165,7 @@ func (h *WriteHandler) CapturePayment(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeInternal, "error.payment_fetch_failed", err)
 		return
 	}
-	if _, err := h.userOrders.GetOrderByUserForTenant(tenantFromRequest(c), payment.OrderID, uid); err != nil {
+	if _, err := h.userOrders.GetOrderByUserForTenantWithEmail(tenantFromRequest(c), payment.OrderID, uid, verifiedUserEmail(h.users, uid)); err != nil {
 		if errors.Is(err, ErrOrderNotFound) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.order_not_found", nil)
 			return
@@ -196,14 +199,14 @@ func (h *WriteHandler) CreateGuestPayment(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
 		return
 	}
-	if password == "" {
-		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
-		return
-	}
 	guestOrder, err := h.guestOrders.GetOrderByGuestOrderNoForTenant(tenantFromRequest(c), req.OrderNo, email, password)
 	if err != nil {
 		if errors.Is(err, ErrGuestOrderNotFound) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
+			return
+		}
+		if errors.Is(err, ErrGuestPasswordRequired) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
 			return
 		}
 		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
@@ -242,10 +245,6 @@ func (h *WriteHandler) CaptureGuestPayment(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
 		return
 	}
-	if password == "" {
-		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
-		return
-	}
 
 	payment, err := h.payments.GetPayment(paymentID)
 	if err != nil {
@@ -259,6 +258,10 @@ func (h *WriteHandler) CaptureGuestPayment(c *gin.Context) {
 	if _, err := h.guestOrders.GetOrderByGuestForTenant(tenantFromRequest(c), payment.OrderID, email, password); err != nil {
 		if errors.Is(err, ErrGuestOrderNotFound) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
+			return
+		}
+		if errors.Is(err, ErrGuestPasswordRequired) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
 			return
 		}
 		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)

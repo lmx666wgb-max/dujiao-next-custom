@@ -1365,6 +1365,7 @@
     "errors": {
       "emptyCart": "購物車為空",
       "missingGuest": "請輸入信箱與訂單密碼",
+      "missingGuestEmail": "請輸入下單信箱",
       "guestPasswordTooShort": "訂單密碼至少 6 位",
       "loginOrGuest": "請先登入或使用遊客購買",
       "submitFailed": "提交失敗，請稍後重試",
@@ -1469,6 +1470,7 @@
     "orderCanceled": "訂單已取消，無法繼續支付",
     "guestAuthTitle": "補錄遊客憑據",
     "guestAuthHint": "請輸入下單時的信箱與訂單密碼",
+    "guestAuthHintEmailOnly": "請輸入下單時的信箱",
     "guestAuthSubmit": "保存並繼續",
     "guestAuthRequired": "請填寫信箱與訂單密碼",
     "guestAuthInvalid": "資訊不匹配，請重新輸入",
@@ -1854,6 +1856,7 @@
   "guestOrders": {
     "title": "遊客訂單查詢",
     "subtitle": "輸入信箱與訂單密碼查看歷史訂單",
+    "subtitleEmailOnly": "輸入下單信箱查看最近 3 筆訂單，完整歷史請登入同信箱帳號",
     "emailPlaceholder": "信箱",
     "passwordPlaceholder": "訂單密碼",
     "recentLimitTip": "僅顯示最近 3 筆訂單",
@@ -1861,6 +1864,7 @@
     "savedHint": "已保存信箱：{email}",
     "clearSaved": "清除已保存資訊",
     "tip": "請輸入下單時的信箱與訂單密碼",
+    "tipEmailOnly": "目前僅需信箱即可查詢最近 3 筆訂單；完整歷史請登入同信箱帳號查看",
     "search": "查詢訂單",
     "searching": "查詢中...",
     "empty": "暫無訂單紀錄",
@@ -1872,6 +1876,7 @@
     "pageInfo": "第 {page} / {total} 頁",
     "errors": {
       "missing": "請輸入信箱與訂單密碼",
+      "missingEmail": "請輸入下單信箱",
       "notFound": "未找到匹配訂單，請檢查輸入資訊",
       "searchFailed": "查詢失敗，請檢查資訊"
     }
@@ -1883,7 +1888,9 @@
     "notFound": "訂單不存在或資訊不匹配",
     "authTitle": "補錄訂單憑據",
     "authHint": "請填寫下單時的信箱與訂單密碼",
+    "authHintEmailOnly": "請填寫下單時的信箱即可繼續",
     "authRequired": "請填寫信箱與訂單密碼",
+    "authRequiredEmail": "請填寫下單信箱",
     "authInvalid": "資訊不匹配，請重新輸入",
     "authSubmit": "保存並查詢",
     "authClear": "清除已保存資訊"

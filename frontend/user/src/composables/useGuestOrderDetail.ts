@@ -6,6 +6,7 @@ import { debounceAsync } from '../utils/debounce'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
 import { resolveGuestOrderDetailViewState } from '../utils/guestOrderDetailState'
 import { useOrderDisplayHelpers } from './useOrderDisplayHelpers'
+import { useAppStore } from '../stores/app'
 
 /**
  * 游客订单详情逻辑（classic + vault 共用）。
@@ -14,6 +15,7 @@ export function useGuestOrderDetail() {
   const route = useRoute()
   const router = useRouter()
   const { t } = useI18n()
+  const appStore = useAppStore()
 
   const loading = ref(true)
   const order = ref<any>(null)
@@ -50,7 +52,8 @@ export function useGuestOrderDetail() {
     auth.value = loadGuestOrderAuth()
   }
 
-  const hasAuth = computed(() => Boolean(auth.value.email && auth.value.order_password))
+  const guestPasswordRequired = computed(() => Boolean(appStore.config?.guest_order_password_required))
+  const hasAuth = computed(() => Boolean(auth.value.email && (!guestPasswordRequired.value || auth.value.order_password)))
   const showAuthForm = computed(() => !hasAuth.value || authError.value !== '')
   const viewState = computed(() => resolveGuestOrderDetailViewState({
     loading: loading.value,
@@ -63,7 +66,7 @@ export function useGuestOrderDetail() {
     try {
       if (!hasAuth.value) {
         order.value = null
-        authError.value = t('guestOrderDetail.authRequired')
+        authError.value = guestPasswordRequired.value ? t('guestOrderDetail.authRequired') : t('guestOrderDetail.authRequiredEmail')
         return
       }
       const response = await guestOrderAPI.detail(String(route.params.order_no || '').trim(), {
@@ -92,7 +95,7 @@ export function useGuestOrderDetail() {
   const handleAuthSubmit = async () => {
     authError.value = ''
     if (!hasAuth.value) {
-      authError.value = t('guestOrderDetail.authRequired')
+      authError.value = guestPasswordRequired.value ? t('guestOrderDetail.authRequired') : t('guestOrderDetail.authRequiredEmail')
       return
     }
     persistAuth()
@@ -104,7 +107,7 @@ export function useGuestOrderDetail() {
     clearGuestOrderAuth()
     auth.value = { email: '', order_password: '' }
     order.value = null
-    authError.value = t('guestOrderDetail.authRequired')
+    authError.value = guestPasswordRequired.value ? t('guestOrderDetail.authRequired') : t('guestOrderDetail.authRequiredEmail')
   }
 
   onMounted(() => {
@@ -126,6 +129,7 @@ export function useGuestOrderDetail() {
     authError,
     auth,
     showAuthForm,
+    guestPasswordRequired,
     viewState,
     handleAuthSubmit,
     clearAuth,

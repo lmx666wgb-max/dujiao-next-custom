@@ -497,6 +497,10 @@ const (
 	SettingFieldCustomerFeeEnabled         = "customer_fee_enabled"
 	SettingFieldReuseLegacyOrderFeePayment = "reuse_legacy_order_fee_payment"
 
+	SettingKeyGuestOrderPasswordConfig     = "guest_order_password_config"
+	SettingFieldGuestOrderPasswordEnabled  = "enabled"
+	SettingFieldGuestOrderPasswordRequired = "guest_order_password_required"
+
 	SettingKeyRegistrationConfig            = "registration_config"
 	SettingFieldRegistrationEnabled         = "registration_enabled"
 	SettingFieldEmailVerificationEnabled    = "email_verification_enabled"

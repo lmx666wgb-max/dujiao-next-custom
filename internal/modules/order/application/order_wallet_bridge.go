@@ -22,6 +22,18 @@ func ApplyWalletBalance(
 	order *orderdomain.Order,
 	useBalance bool,
 ) (decimal.Decimal, error) {
+	return ApplyWalletBalanceForPayer(wallets, tx, order, useBalance, 0)
+}
+
+// ApplyWalletBalanceForPayer 与 ApplyWalletBalance 相同，但允许登录用户为
+// 尚未归属的游客订单付款：钱包账户使用 payerUserID，订单本身暂不改归属。
+func ApplyWalletBalanceForPayer(
+	wallets *walletapp.Service,
+	tx ordercontract.Transaction,
+	order *orderdomain.Order,
+	useBalance bool,
+	payerUserID uint,
+) (decimal.Decimal, error) {
 	if tx == nil {
 		return decimal.Zero, ErrOrderUpdateFailed
 	}
@@ -32,9 +44,13 @@ func ApplyWalletBalance(
 		return decimal.Zero, walletcontract.ErrAccountNotFound
 	}
 
+	walletUserID := order.UserID
+	if walletUserID == 0 && payerUserID > 0 {
+		walletUserID = payerUserID
+	}
 	amount, err := wallets.ApplyOrderBalance(tx.Wallets(), walletcontract.OrderBalanceInput{
 		OrderID:          order.ID,
-		UserID:           order.UserID,
+		UserID:           walletUserID,
 		TotalAmount:      order.TotalAmount,
 		WalletPaidAmount: order.WalletPaidAmount,
 		Currency:         order.Currency,

@@ -2,12 +2,14 @@ package paymenthttp
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	paymentpresenter "github.com/dujiao-next/internal/modules/payment/transport/presenter"
 
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 
+	userdomain "github.com/dujiao-next/internal/modules/identity/user/domain"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
@@ -20,9 +22,15 @@ import (
 )
 
 var (
-	ErrOrderNotFound      = errors.New("order not found")
-	ErrGuestOrderNotFound = errors.New("guest order not found")
+	ErrOrderNotFound         = errors.New("order not found")
+	ErrGuestOrderNotFound    = errors.New("guest order not found")
+	ErrGuestPasswordRequired = errors.New("guest password required")
 )
+
+// UserLookup 用户资料查询端口，用于判断邮箱是否已验证。
+type UserLookup interface {
+	GetByID(uint) (*userdomain.User, error)
+}
 
 // GuestOrderLookup 游客订单查询端口。
 type GuestOrderLookup interface {
@@ -34,6 +42,8 @@ type GuestOrderLookup interface {
 type UserOrderLookup interface {
 	GetOrderByUserOrderNoForTenant(tenant reseller.TenantContext, orderNo string, userID uint) (*orderdomain.Order, error)
 	GetOrderByUserForTenant(tenant reseller.TenantContext, orderID, userID uint) (*orderdomain.Order, error)
+	GetOrderByUserOrderNoForTenantWithEmail(tenant reseller.TenantContext, orderNo string, userID uint, email string) (*orderdomain.Order, error)
+	GetOrderByUserForTenantWithEmail(tenant reseller.TenantContext, orderID, userID uint, email string) (*orderdomain.Order, error)
 }
 
 // PendingPaymentLookup 待支付记录查询端口。
@@ -55,14 +65,26 @@ type LatestPaymentQuery struct {
 type LatestHandler struct {
 	guestOrders GuestOrderLookup
 	userOrders  UserOrderLookup
+	users       UserLookup
 	payments    PendingPaymentLookup
 }
 
-func NewLatestHandler(guestOrders GuestOrderLookup, userOrders UserOrderLookup, payments PendingPaymentLookup) *LatestHandler {
+func NewLatestHandler(guestOrders GuestOrderLookup, userOrders UserOrderLookup, users UserLookup, payments PendingPaymentLookup) *LatestHandler {
 	if guestOrders == nil || userOrders == nil || payments == nil {
 		panic("payment latest handler: required dependency is nil")
 	}
-	return &LatestHandler{guestOrders: guestOrders, userOrders: userOrders, payments: payments}
+	return &LatestHandler{guestOrders: guestOrders, userOrders: userOrders, users: users, payments: payments}
+}
+
+func verifiedUserEmail(users UserLookup, userID uint) string {
+	if users == nil || userID == 0 {
+		return ""
+	}
+	user, err := users.GetByID(userID)
+	if err != nil || user == nil || user.EmailVerifiedAt == nil {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSpace(user.Email))
 }
 
 func tenantFromRequest(c *gin.Context) reseller.TenantContext {
@@ -81,15 +103,15 @@ func (h *LatestHandler) GetGuestLatestPayment(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
 		return
 	}
-	if password == "" {
-		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
-		return
-	}
 
 	order, err := h.guestOrders.GetOrderByGuestOrderNoForTenant(tenantFromRequest(c), query.OrderNo, email, password)
 	if err != nil {
 		if errors.Is(err, ErrGuestOrderNotFound) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
+			return
+		}
+		if errors.Is(err, ErrGuestPasswordRequired) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
 			return
 		}
 		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
@@ -111,7 +133,7 @@ func (h *LatestHandler) GetLatestPayment(c *gin.Context) {
 		return
 	}
 
-	order, err := h.userOrders.GetOrderByUserOrderNoForTenant(tenantFromRequest(c), query.OrderNo, uid)
+	order, err := h.userOrders.GetOrderByUserOrderNoForTenantWithEmail(tenantFromRequest(c), query.OrderNo, uid, verifiedUserEmail(h.users, uid))
 	if err != nil {
 		if errors.Is(err, ErrOrderNotFound) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.order_not_found", nil)

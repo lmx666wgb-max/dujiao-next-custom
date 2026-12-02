@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { guestOrderAPI, paymentAPI, userOrderAPI, walletAPI } from '../api'
 import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
+import { useUserAuthStore } from '../stores/userAuth'
 import { orderStatusLabel } from '../utils/status'
 import { fulfillmentTypeLabel } from '../utils/fulfillment'
 import { debounceAsync } from '../utils/debounce'
@@ -35,6 +36,7 @@ export function usePayment() {
   const router = useRouter()
   const appStore = useAppStore()
   const telegramMiniAppStore = useTelegramMiniAppStore()
+  const userAuthStore = useUserAuthStore()
   const { t } = useI18n()
 
   const loading = ref(true)
@@ -100,11 +102,6 @@ export function usePayment() {
     return ''
   }
 
-  const readRouteQueryFlag = (key: string): boolean => {
-    const value = readRouteQueryValue(key).toLowerCase()
-    return value === '1' || value === 'true' || value === 'yes'
-  }
-
   const paymentReturnMarkers = ['epay_return', 'alipay_return', 'wechat_return', 'epusdt_return', 'bepusdt_return', 'tokenpay_return', 'okpay_return', 'pp_return', 'stripe_return']
   const rechargeBizType = computed(() => readRouteQueryValue('biz_type').toLowerCase())
   const rechargeNoQuery = computed(() => {
@@ -115,7 +112,9 @@ export function usePayment() {
     return ''
   })
   const isRechargeReturn = computed(() => rechargeBizType.value === 'recharge' || /^WR/i.test(rechargeNoQuery.value))
-  const isGuest = computed(() => readRouteQueryFlag('guest'))
+  // 支付页只有两种身份：已登录账号走用户支付接口，未登录走游客支付接口。
+  // 不再依赖 URL 的 guest=1，避免同邮箱游客订单从账号中心进入时仍弹游客表单。
+  const isGuest = computed(() => !userAuthStore.isAuthenticated)
   const orderNoQuery = computed(() => {
     const orderNo = readRouteQueryValue('order_no')
     if (orderNo !== '') return orderNo
@@ -125,7 +124,8 @@ export function usePayment() {
     return order.value?.order_no || orderNoQuery.value || ''
   })
   const backLink = computed(() => (isGuest.value ? '/guest/orders' : '/me/orders'))
-  const hasGuestAuth = computed(() => Boolean(guestAuth.value.email && guestAuth.value.order_password))
+  const guestPasswordRequired = computed(() => Boolean(appStore.config?.guest_order_password_required))
+  const hasGuestAuth = computed(() => Boolean(guestAuth.value.email && (!guestPasswordRequired.value || guestAuth.value.order_password)))
   const showGuestAuthForm = computed(() => isGuest.value && (!hasGuestAuth.value || guestAuthError.value))
   const walletOnlyPayment = computed(() => !!appStore.config?.wallet_only_payment)
   const showBalanceOption = computed(() => !isGuest.value)
@@ -1368,6 +1368,7 @@ export function usePayment() {
     // routing / flags
     backLink,
     showGuestAuthForm,
+    guestPasswordRequired,
     walletOnlyPayment,
     showBalanceOption,
     configReady,

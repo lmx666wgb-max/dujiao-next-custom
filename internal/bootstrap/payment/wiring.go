@@ -22,17 +22,20 @@ type Handlers struct {
 func New(c *container.Container) Handlers {
 	guestOrders := guestOrderLookupAdapter{orders: c.OrderService}
 	userOrders := userOrderLookupAdapter{orders: c.OrderService}
+	users := userLookupAdapter{users: c.UserStore}
 	alerter := exceptionAlerterAdapter{notifications: c.NotificationService}
 
 	return Handlers{
 		Latest: paymenttransport.NewLatestHandler(
 			guestOrders,
 			userOrders,
+			users,
 			pendingLookupAdapter{payments: c.PaymentStore},
 		),
 		Write: paymenttransport.NewWriteHandler(
 			guestOrders,
 			userOrders,
+			users,
 			writerAdapter{payments: c.PaymentService},
 		),
 		Admin: paymenttransport.NewAdminHandler(

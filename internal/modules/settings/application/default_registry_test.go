@@ -14,6 +14,7 @@ func TestDefaultSettingRegistryCoversLegacyNormalizedKeys(t *testing.T) {
 		constants.SettingKeyCallbackRoutesConfig,
 		constants.SettingKeyDashboardConfig,
 		constants.SettingKeyGoogleAuthConfig,
+		constants.SettingKeyGuestOrderPasswordConfig,
 		constants.SettingKeyHomeAnnouncement,
 		constants.SettingKeyNavConfig,
 		constants.SettingKeyNotificationCenterConfig,

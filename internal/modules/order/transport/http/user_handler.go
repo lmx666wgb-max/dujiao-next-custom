@@ -259,7 +259,7 @@ func (h *UserHandler) GetOrderPaymentChannels(c *gin.Context) {
 	orderNo := strings.TrimSpace(req.OrderNo)
 	switch {
 	case orderNo != "":
-		order, orderErr := h.orders.GetOrderByUserOrderNoForTenant(tenantFromRequest(c), orderNo, uid)
+		order, orderErr := h.orders.GetOrderByUserOrderNoForTenantWithEmail(tenantFromRequest(c), orderNo, uid, h.verifiedUserEmail(uid))
 		if orderErr != nil {
 			if errors.Is(orderErr, ErrOrderNotFound) {
 				ginutil.RespondError(c, response.CodeNotFound, "error.order_not_found", nil)

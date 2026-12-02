@@ -316,6 +316,48 @@ func (r *Store) GetByOrderNoAndGuest(orderNo, email, password string) (*orderdom
 	return &order, nil
 }
 
+// GetByIDAndGuestCredential 获取游客订单详情，支持关闭订单密码后仅按邮箱查询。
+func (r *Store) GetByIDAndGuestCredential(id uint, cred ordercontract.GuestCredential) (*orderdomain.Order, error) {
+	var order orderdomain.Order
+	query := r.withChildren(r.db)
+	query = r.applyGuestCredential(query, cred)
+	if err := query.Where("id = ? AND parent_id IS NULL", id).First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &order, nil
+}
+
+// GetByOrderNoAndGuestCredential 获取游客订单详情（按订单号）。
+func (r *Store) GetByOrderNoAndGuestCredential(orderNo string, cred ordercontract.GuestCredential) (*orderdomain.Order, error) {
+	var order orderdomain.Order
+	query := r.withChildren(r.db)
+	query = r.applyGuestCredential(query, cred)
+	if err := query.Where("order_no = ? AND parent_id IS NULL", orderNo).First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &order, nil
+}
+
+// GetAnyByOrderNoAndGuestCredential 按订单号查找游客订单（不限父/子）。
+func (r *Store) GetAnyByOrderNoAndGuestCredential(orderNo string, cred ordercontract.GuestCredential) (*orderdomain.Order, error) {
+	var order orderdomain.Order
+	query := r.withChildren(r.db)
+	query = r.applyGuestCredential(query, cred)
+	if err := query.Where("order_no = ?", orderNo).First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &order, nil
+}
+
 func applyTenantScope(query *gorm.DB, scope ordercontract.TenantScope) *gorm.DB {
 	if scope.ResellerID == nil {
 		return query.Where("orders.reseller_id IS NULL")
@@ -335,6 +377,17 @@ func applyUserIdentity(query *gorm.DB, userID uint, email string) *gorm.DB {
 		userID,
 		email,
 	)
+}
+
+// applyGuestCredential 按游客凭据过滤订单。
+// 关闭订单密码时只按邮箱匹配，历史有密码订单也会进入最近 3 笔结果集。
+func (r *Store) applyGuestCredential(query *gorm.DB, cred ordercontract.GuestCredential) *gorm.DB {
+	email := strings.ToLower(strings.TrimSpace(cred.Email))
+	query = query.Where("user_id = 0 AND LOWER(guest_email) = ?", email)
+	if cred.RequirePassword {
+		query = query.Where("guest_password = ?", r.hashGuestCredential(email, cred.Password))
+	}
+	return query
 }
 
 // GetByOrderNoAndUserOrGuestScoped 按订单号获取用户订单，或同邮箱未归属游客订单。
@@ -372,6 +425,21 @@ func (r *Store) GetByIDAndUserScoped(id uint, userID uint, scope ordercontract.T
 	var order orderdomain.Order
 	query := r.withChildren(r.db)
 	query = applyTenantScope(query.Where("id = ? AND user_id = ? AND parent_id IS NULL", id, userID), scope)
+	if err := query.First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &order, nil
+}
+
+// GetByIDAndUserOrGuestScoped 获取用户订单，或同邮箱未归属游客订单，并强制限定当前前台租户范围。
+func (r *Store) GetByIDAndUserOrGuestScoped(id uint, userID uint, email string, scope ordercontract.TenantScope) (*orderdomain.Order, error) {
+	var order orderdomain.Order
+	query := r.withChildren(r.db)
+	query = applyUserIdentity(query, userID, email)
+	query = applyTenantScope(query.Where("id = ? AND parent_id IS NULL", id), scope)
 	if err := query.First(&order).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
@@ -442,6 +510,51 @@ func (r *Store) GetAnyByOrderNoAndGuestScoped(orderNo, email, password string, s
 	var order orderdomain.Order
 	query := r.withChildren(r.db)
 	query = applyTenantScope(query.Where("order_no = ? AND user_id = 0 AND guest_email = ? AND guest_password = ?", orderNo, email, r.hashGuestCredential(email, password)), scope)
+	if err := query.First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &order, nil
+}
+
+// GetByIDAndGuestCredentialScoped 获取游客订单详情，并强制限定当前前台租户范围。
+func (r *Store) GetByIDAndGuestCredentialScoped(id uint, cred ordercontract.GuestCredential, scope ordercontract.TenantScope) (*orderdomain.Order, error) {
+	var order orderdomain.Order
+	query := r.withChildren(r.db)
+	query = r.applyGuestCredential(query, cred)
+	query = applyTenantScope(query.Where("id = ? AND parent_id IS NULL", id), scope)
+	if err := query.First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &order, nil
+}
+
+// GetByOrderNoAndGuestCredentialScoped 获取游客订单详情（按订单号），并强制限定当前前台租户范围。
+func (r *Store) GetByOrderNoAndGuestCredentialScoped(orderNo string, cred ordercontract.GuestCredential, scope ordercontract.TenantScope) (*orderdomain.Order, error) {
+	var order orderdomain.Order
+	query := r.withChildren(r.db)
+	query = r.applyGuestCredential(query, cred)
+	query = applyTenantScope(query.Where("order_no = ? AND parent_id IS NULL", orderNo), scope)
+	if err := query.First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &order, nil
+}
+
+// GetAnyByOrderNoAndGuestCredentialScoped 按订单号查找游客订单（不限父/子），并强制限定当前前台租户范围。
+func (r *Store) GetAnyByOrderNoAndGuestCredentialScoped(orderNo string, cred ordercontract.GuestCredential, scope ordercontract.TenantScope) (*orderdomain.Order, error) {
+	var order orderdomain.Order
+	query := r.withChildren(r.db)
+	query = r.applyGuestCredential(query, cred)
+	query = applyTenantScope(query.Where("order_no = ?", orderNo), scope)
 	if err := query.First(&order).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil
@@ -697,6 +810,49 @@ func (r *Store) ListByGuestScoped(email, password string, page, pageSize int, sc
 	base := r.db.Model(&orderdomain.Order{}).Where("orders.deleted_at IS NULL AND user_id = 0 AND guest_email = ? AND guest_password = ? AND parent_id IS NULL", email, r.hashGuestCredential(email, password))
 	base = applyTenantScope(base, scope)
 
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	var orders []orderdomain.Order
+	query := r.withChildren(base.Session(&gorm.Session{}))
+	if err := query.
+		Order("created_at desc, id desc").
+		Limit(pageSize).
+		Offset((page - 1) * pageSize).
+		Find(&orders).Error; err != nil {
+		return nil, 0, err
+	}
+	return orders, total, nil
+}
+
+// ListByGuestCredential 获取游客订单列表，支持关闭订单密码后仅按邮箱查询。
+func (r *Store) ListByGuestCredential(cred ordercontract.GuestCredential, page, pageSize int) ([]orderdomain.Order, int64, error) {
+	base := r.applyGuestCredential(r.db.Model(&orderdomain.Order{}), cred)
+	base = base.Where("orders.deleted_at IS NULL AND parent_id IS NULL")
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	var orders []orderdomain.Order
+	query := r.withChildren(base.Session(&gorm.Session{}))
+	if err := query.
+		Order("created_at desc, id desc").
+		Limit(pageSize).
+		Offset((page - 1) * pageSize).
+		Find(&orders).Error; err != nil {
+		return nil, 0, err
+	}
+	return orders, total, nil
+}
+
+// ListByGuestCredentialScoped 获取游客订单列表，并强制限定当前前台租户范围。
+func (r *Store) ListByGuestCredentialScoped(cred ordercontract.GuestCredential, page, pageSize int, scope ordercontract.TenantScope) ([]orderdomain.Order, int64, error) {
+	base := r.applyGuestCredential(r.db.Model(&orderdomain.Order{}), cred)
+	base = base.Where("orders.deleted_at IS NULL AND parent_id IS NULL")
+	base = applyTenantScope(base, scope)
 	var total int64
 	if err := base.Count(&total).Error; err != nil {
 		return nil, 0, err

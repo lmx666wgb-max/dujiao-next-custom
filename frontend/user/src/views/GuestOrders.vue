@@ -6,7 +6,7 @@
           <ClipboardList class="w-8 h-8 opacity-70" />
           {{ t('guestOrders.title') }}
         </h1>
-        <p class="text-muted-foreground text-sm">{{ t('guestOrders.subtitle') }}</p>
+        <p class="text-muted-foreground text-sm">{{ guestPasswordRequired ? t('guestOrders.subtitle') : t('guestOrders.subtitleEmailOnly') }}</p>
       </div>
 
       <div class="theme-float rounded-[22px] bg-card p-5 md:p-6 mb-8">
@@ -17,16 +17,16 @@
             {{ t('guestOrders.clearSaved') }}
           </Button>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 gap-4" :class="guestPasswordRequired ? 'md:grid-cols-4' : 'md:grid-cols-3'">
           <Input v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" />
-          <Input v-model="orderPassword" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
+          <Input v-if="guestPasswordRequired" v-model="orderPassword" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
           <Input v-model="orderNo" type="text" class="h-11" :placeholder="t('guestOrders.orderNoPlaceholder')" />
           <Button @click="handleSearch" :disabled="loading" class="h-11 px-6 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
             <Search class="h-4 w-4" />
             {{ loading ? t('guestOrders.searching') : t('guestOrders.search') }}
           </Button>
         </div>
-        <p class="text-xs text-muted-foreground mt-3">{{ t('guestOrders.tip') }}</p>
+        <p class="text-xs text-muted-foreground mt-3">{{ guestPasswordRequired ? t('guestOrders.tip') : t('guestOrders.tipEmailOnly') }}</p>
         <Alert v-if="error" variant="destructive" class="mt-4">
           <AlertDescription>{{ error }}</AlertDescription>
         </Alert>
@@ -104,6 +104,7 @@ const { t } = useI18n()
 const {
   savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
   hasSavedAuth,
+  guestPasswordRequired,
   clearSaved, handleSearch, emptyMessage, changePage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()

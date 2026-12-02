@@ -13,6 +13,7 @@ const (
 )
 
 // GetGuestCredentials 从 Authorization: Guest <base64url(email\\npassword)> 读取游客订单凭证。
+// 密码是否必填由后台游客订单密码开关决定，这里只负责解码和长度约束。
 // 凭证不再接受 URL 查询参数，避免进入代理访问日志、浏览器历史和 Referer。
 func GetGuestCredentials(c *gin.Context) (string, string, bool) {
 	if c == nil {
@@ -34,7 +35,7 @@ func GetGuestCredentials(c *gin.Context) (string, string, bool) {
 	}
 	email := strings.TrimSpace(parts[0])
 	password := strings.TrimSpace(parts[1])
-	if email == "" || password == "" || len(email) > 320 || len(password) > 256 {
+	if email == "" || len(email) > 320 || len(password) > 256 {
 		return "", "", false
 	}
 	return email, password, true

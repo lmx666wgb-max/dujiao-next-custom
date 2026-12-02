@@ -33,8 +33,10 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 		return nil, ErrGuestEmailRequired
 	}
 	if input.IsGuest {
-		if err := validateGuestPassword(input.GuestPassword); err != nil {
-			return nil, err
+		if input.GuestPasswordRequired {
+			if err := validateGuestPassword(input.GuestPassword); err != nil {
+				return nil, err
+			}
 		}
 	}
 	resellerOrder := isResellerOrderContext(input.Tenant)

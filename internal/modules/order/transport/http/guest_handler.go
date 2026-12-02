@@ -35,16 +35,25 @@ func NewGuestHandler(orders GuestOrderQuery, payments PaymentChannelPolicy, refu
 	return &GuestHandler{orders: orders, payments: payments, refunds: refunds}
 }
 
+func respondGuestOrderLookupError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, ErrGuestEmailRequired):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
+	case errors.Is(err, ErrGuestPasswordRequired):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
+	case errors.Is(err, ErrGuestOrderNotFound):
+		ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
+	default:
+		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
+	}
+}
+
 // ListGuestOrders 获取游客订单列表
 func (h *GuestHandler) ListGuestOrders(c *gin.Context) {
 	email, password, ok := ginutil.GetGuestCredentials(c)
 	orderNo := strings.TrimSpace(c.Query("order_no"))
 	if !ok || email == "" {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
-		return
-	}
-	if password == "" {
-		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
 		return
 	}
 
@@ -61,7 +70,7 @@ func (h *GuestHandler) ListGuestOrders(c *gin.Context) {
 				response.SuccessWithPage(c, []orderdomain.Order{}, pagination)
 				return
 			}
-			ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
+			respondGuestOrderLookupError(c, err)
 			return
 		}
 		pagination := response.Pagination{
@@ -79,7 +88,7 @@ func (h *GuestHandler) ListGuestOrders(c *gin.Context) {
 
 	orders, total, err := h.orders.ListOrdersByGuestForTenant(tenantFromRequest(c), email, password, page, pageSize)
 	if err != nil {
-		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
+		respondGuestOrderLookupError(c, err)
 		return
 	}
 	pagination := response.BuildPagination(page, pageSize, total)
@@ -93,10 +102,6 @@ func (h *GuestHandler) GetGuestOrderByOrderNo(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
 		return
 	}
-	if password == "" {
-		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_password_required", nil)
-		return
-	}
 	orderNo := strings.TrimSpace(c.Param("order_no"))
 	if orderNo == "" {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.order_item_invalid", nil)
@@ -108,7 +113,7 @@ func (h *GuestHandler) GetGuestOrderByOrderNo(c *gin.Context) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
 			return
 		}
-		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
+		respondGuestOrderLookupError(c, err)
 		return
 	}
 	orderDetail := orderpresenter.NewOrderDetailTruncated(order)
@@ -121,7 +126,7 @@ func (h *GuestHandler) GetGuestOrderByOrderNo(c *gin.Context) {
 // 支持父订单或子订单的 order_no
 func (h *GuestHandler) DownloadGuestFulfillment(c *gin.Context) {
 	email, password, ok := ginutil.GetGuestCredentials(c)
-	if !ok || email == "" || password == "" {
+	if !ok || email == "" {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.guest_email_required", nil)
 		return
 	}
@@ -136,7 +141,7 @@ func (h *GuestHandler) DownloadGuestFulfillment(c *gin.Context) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.guest_order_not_found", nil)
 			return
 		}
-		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
+		respondGuestOrderLookupError(c, err)
 		return
 	}
 	if order == nil {

@@ -15,10 +15,10 @@
       <!-- 游客鉴权表单 -->
       <section v-if="viewState === 'auth'" class="atelier-card mx-auto max-w-xl rounded-[16px] bg-card p-6">
         <h2 class="text-lg font-bold">{{ t('guestOrderDetail.authTitle') }}</h2>
-        <p class="mt-1 text-xs text-muted-foreground">{{ t('guestOrderDetail.authHint') }}</p>
+        <p class="mt-1 text-xs text-muted-foreground">{{ guestPasswordRequired ? t('guestOrderDetail.authHint') : t('guestOrderDetail.authHintEmailOnly') }}</p>
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input v-model="auth.email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleAuthSubmit" />
-          <Input v-model="auth.order_password" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleAuthSubmit" />
+          <Input v-if="guestPasswordRequired" v-model="auth.order_password" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleAuthSubmit" />
         </div>
         <Alert v-if="authError" variant="destructive" class="mt-4">
           <AlertDescription>{{ authError }}</AlertDescription>
@@ -128,7 +128,7 @@ const { t } = useI18n()
 usePageSeo({ title: () => t('guestOrderDetail.title'), noindex: () => true })
 
 const {
-  order, authError, auth, viewState, handleAuthSubmit, clearAuth,
+  order, authError, auth, viewState, guestPasswordRequired, handleAuthSubmit, clearAuth,
   fulfillmentDownloading, handleDownloadFulfillment,
   statusLabel, statusVariant, fulfillmentTypeLabelText, fulfillmentStatusLabelText,
   formatDate, getLocalizedText, formatMoney, formatDiscountMoney, hasDiscountAmount,

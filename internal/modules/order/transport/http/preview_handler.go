@@ -96,7 +96,7 @@ type CreateOrderRequest struct {
 // CreateGuestOrderRequest 游客订单预览请求体。
 type CreateGuestOrderRequest struct {
 	Email               string                            `json:"email" binding:"required"`
-	OrderPassword       string                            `json:"order_password" binding:"required"`
+	OrderPassword       string                            `json:"order_password"`
 	Items               []OrderItemRequest                `json:"items" binding:"required"`
 	CouponCode          string                            `json:"coupon_code"`
 	AffiliateCode       string                            `json:"affiliate_code"`

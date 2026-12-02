@@ -3259,6 +3259,8 @@ const messages = {
           maxRefundDays: '订单最大可退款时间（天）',
           maxRefundDaysPlaceholder: '输入最大可退款天数（0 表示不限制）',
           maxRefundDaysTip: '超过该时间后，订单详情不再显示退款卡片；设置为 0 则不限制',
+          guestOrderPasswordRequired: '游客订单密码',
+          guestOrderPasswordRequiredDesc: '默认关闭。关闭时游客下单、查单和支付仅填写邮箱；开启时必须填写邮箱和订单密码。游客最多查询最近 3 笔订单。',
         },
         seo: {
           title: 'SEO 配置',
@@ -8017,6 +8019,8 @@ const messages = {
           maxRefundDays: '訂單最大可退款時間（天）',
           maxRefundDaysPlaceholder: '輸入最大可退款天數（0 表示不限制）',
           maxRefundDaysTip: '超過該時間後，訂單詳情將不再顯示退款卡片；設為 0 則不限制',
+          guestOrderPasswordRequired: '遊客訂單密碼',
+          guestOrderPasswordRequiredDesc: '預設關閉。關閉時遊客下單、查單與支付僅需填寫信箱；開啟時必須填寫信箱與訂單密碼。遊客最多查詢最近 3 筆訂單。',
         },
         seo: {
           title: 'SEO 配置',
@@ -12775,6 +12779,8 @@ const messages = {
           maxRefundDays: 'Maximum Refundable Time (Days)',
           maxRefundDaysPlaceholder: 'Enter max refundable days (0 means unlimited)',
           maxRefundDaysTip: 'Refund card will be hidden after this period; set to 0 for unlimited',
+          guestOrderPasswordRequired: 'Guest order password',
+          guestOrderPasswordRequiredDesc: 'Off by default. When off, guests only need email to order, look up, and pay. When on, email and order password are required. Guests can see at most the latest 3 orders.',
         },
         seo: {
           title: 'SEO Settings',

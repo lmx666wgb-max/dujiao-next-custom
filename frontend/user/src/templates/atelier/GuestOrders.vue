@@ -3,7 +3,7 @@
     <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <div class="mb-7 border-b pb-5">
         <h1 class="at-h1">{{ t('guestOrders.title') }}</h1>
-        <p class="mt-1 text-sm text-muted-foreground">{{ t('guestOrders.subtitle') }}</p>
+        <p class="mt-1 text-sm text-muted-foreground">{{ guestPasswordRequired ? t('guestOrders.subtitle') : t('guestOrders.subtitleEmailOnly') }}</p>
       </div>
 
       <!-- 查询表单卡 -->
@@ -18,9 +18,9 @@
           </Button>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
+        <div class="grid grid-cols-1 gap-3" :class="guestPasswordRequired ? 'md:grid-cols-4' : 'md:grid-cols-3'">
           <Input v-model="email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleSearch" />
-          <Input v-model="orderPassword" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleSearch" />
+          <Input v-if="guestPasswordRequired" v-model="orderPassword" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleSearch" />
           <Input v-model="orderNo" type="text" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.orderNoPlaceholder')" @keydown.enter="handleSearch" />
           <Button
             :disabled="loading"
@@ -32,7 +32,7 @@
           </Button>
         </div>
 
-        <p class="mt-3 text-xs text-muted-foreground">{{ t('guestOrders.tip') }}</p>
+        <p class="mt-3 text-xs text-muted-foreground">{{ guestPasswordRequired ? t('guestOrders.tip') : t('guestOrders.tipEmailOnly') }}</p>
         <Alert v-if="error" variant="destructive" class="mt-4">
           <AlertDescription>{{ error }}</AlertDescription>
         </Alert>
@@ -127,6 +127,7 @@ usePageSeo({ title: () => t('guestOrders.title'), noindex: () => true })
 const {
   savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
   hasSavedAuth,
+  guestPasswordRequired,
   clearSaved, handleSearch, emptyMessage, changePage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()

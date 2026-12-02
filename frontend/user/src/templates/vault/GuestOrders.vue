@@ -3,7 +3,7 @@
     <div class="my-6">
       <span class="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.04em] text-primary"><ClipboardList class="h-4 w-4" /> {{ t('guestOrders.title') }}</span>
       <h1 class="mb-1.5 mt-3 text-[32px] font-extrabold">{{ t('guestOrders.title') }}</h1>
-      <p class="text-muted-foreground">{{ t('guestOrders.subtitle') }}</p>
+      <p class="text-muted-foreground">{{ guestPasswordRequired ? t('guestOrders.subtitle') : t('guestOrders.subtitleEmailOnly') }}</p>
     </div>
 
     <div class="mb-5 rounded-xl border bg-card p-[22px]">
@@ -11,15 +11,15 @@
         <span>{{ t('guestOrders.savedHint', { email: savedAuth.email || '-' }) }}</span>
         <button type="button" class="text-[12.5px] text-muted-foreground transition-colors hover:text-primary" @click="clearSaved">{{ t('guestOrders.clearSaved') }}</button>
       </div>
-      <div class="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
+      <div class="grid gap-3 grid-cols-1 sm:grid-cols-2" :class="guestPasswordRequired ? 'lg:grid-cols-[1fr_1fr_1fr_auto]' : 'lg:grid-cols-[1fr_1fr_auto]'">
         <Input v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" />
-        <Input v-model="orderPassword" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
+        <Input v-if="guestPasswordRequired" v-model="orderPassword" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
         <Input v-model="orderNo" type="text" class="h-11" :placeholder="t('guestOrders.orderNoPlaceholder')" />
         <Button type="button" class="h-11 rounded-full" :disabled="loading" @click="handleSearch">
           <Search /> {{ loading ? t('guestOrders.searching') : t('guestOrders.search') }}
         </Button>
       </div>
-      <p class="mt-3 text-[13px] text-muted-foreground">{{ t('guestOrders.tip') }}</p>
+      <p class="mt-3 text-[13px] text-muted-foreground">{{ guestPasswordRequired ? t('guestOrders.tip') : t('guestOrders.tipEmailOnly') }}</p>
       <div v-if="error" class="mt-3.5 rounded-sm bg-destructive/10 px-3 py-2.5 text-[13px] font-semibold text-destructive">{{ error }}</div>
     </div>
 
@@ -78,6 +78,7 @@ const { t } = useI18n()
 const {
   savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
   hasSavedAuth,
+  guestPasswordRequired,
   clearSaved, handleSearch, emptyMessage, changePage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()

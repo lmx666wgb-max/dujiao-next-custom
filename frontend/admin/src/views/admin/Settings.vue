@@ -57,6 +57,7 @@ const registrationForm = reactive({
   allowed_email_domains_text: '',
 })
 const orderPaymentExpireMinutes = ref(15)
+const guestOrderPasswordRequired = ref(false)
 type FooterLinkItem = {
   name: string
   url: string
@@ -375,9 +376,10 @@ const notifyErrorIfNeeded = (err: unknown, fallback: string) => {
 const fetchSettings = async () => {
   loading.value = true
   try {
-    const [siteRes, orderRes, smtpRes, captchaRes, telegramRes, googleRes, dashboardRes, registrationRes, orderEmailTmplRes] = await Promise.all([
+    const [siteRes, orderRes, guestOrderPasswordRes, smtpRes, captchaRes, telegramRes, googleRes, dashboardRes, registrationRes, orderEmailTmplRes] = await Promise.all([
       adminAPI.getSettings({ key: 'site_config' }),
       adminAPI.getSettings({ key: 'order_config' }),
+      adminAPI.getSettings({ key: 'guest_order_password_config' }),
       adminAPI.getSMTPSettings(),
       adminAPI.getCaptchaSettings(),
       adminAPI.getTelegramAuthSettings(),
@@ -472,6 +474,13 @@ const fetchSettings = async () => {
     } else {
       form.order_max_refund_days = 30
       orderPaymentExpireMinutes.value = 15
+    }
+
+    if (guestOrderPasswordRes.data && guestOrderPasswordRes.data.data) {
+      const guestData = guestOrderPasswordRes.data.data as Record<string, unknown>
+      guestOrderPasswordRequired.value = guestData.enabled === true
+    } else {
+      guestOrderPasswordRequired.value = false
     }
 
     if (smtpRes.data && smtpRes.data.data) {
@@ -661,6 +670,16 @@ const saveOrderSettings = async () => {
   })
 }
 
+const saveGuestOrderPasswordSettings = async () => {
+  await adminAPI.updateSettings({
+    key: 'guest_order_password_config',
+    value: {
+      enabled: guestOrderPasswordRequired.value === true,
+      config_version: 1,
+    },
+  })
+}
+
 const addAboutServiceItem = () => {
   if (form.about.services.items.length >= 12) {
     notifyError(t('admin.settings.about.maxServicesHint'))
@@ -806,6 +825,7 @@ const saveSettings = async () => {
     } else {
       await saveRegistrationSettings()
       await saveOrderSettings()
+      await saveGuestOrderPasswordSettings()
       await saveSiteSettings()
     }
     notifySuccess(t('admin.settings.alerts.saveSuccess'))
@@ -930,6 +950,13 @@ onMounted(() => {
               :placeholder="t('admin.settings.order.maxRefundDaysPlaceholder')"
             />
             <p class="text-xs text-muted-foreground">{{ t('admin.settings.order.maxRefundDaysTip') }}</p>
+          </div>
+        </div>
+        <div class="flex flex-col gap-3 border-t border-border px-6 py-4 sm:flex-row sm:items-center">
+          <Switch id="guest-order-password-required" v-model="guestOrderPasswordRequired" />
+          <div>
+            <Label for="guest-order-password-required" class="text-sm font-medium">{{ t('admin.settings.order.guestOrderPasswordRequired') }}</Label>
+            <p class="text-xs text-muted-foreground">{{ t('admin.settings.order.guestOrderPasswordRequiredDesc') }}</p>
           </div>
         </div>
       </div>

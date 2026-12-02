@@ -17,6 +17,14 @@ import (
 	walletcontract "github.com/dujiao-next/internal/modules/wallet/contract"
 )
 
+// GuestCredential 描述游客查询凭据。
+// RequirePassword=false 时只按邮箱匹配，用于后台关闭订单密码后的开放查询。
+type GuestCredential struct {
+	Email           string
+	Password        string
+	RequirePassword bool
+}
+
 // Store 是订单应用层所需的完整持久化端口。
 // 事务通过 WithinTransaction 暴露模块端口，不向应用层泄漏 ORM 连接。
 type Store interface {
@@ -30,7 +38,11 @@ type Store interface {
 	GetByIDAndGuest(id uint, email, password string) (*orderdomain.Order, error)
 	GetByOrderNoAndGuest(orderNo, email, password string) (*orderdomain.Order, error)
 	GetAnyByOrderNoAndGuest(orderNo, email, password string) (*orderdomain.Order, error)
+	GetByIDAndGuestCredential(id uint, cred GuestCredential) (*orderdomain.Order, error)
+	GetByOrderNoAndGuestCredential(orderNo string, cred GuestCredential) (*orderdomain.Order, error)
+	GetAnyByOrderNoAndGuestCredential(orderNo string, cred GuestCredential) (*orderdomain.Order, error)
 	GetByIDAndUserScoped(id uint, userID uint, scope TenantScope) (*orderdomain.Order, error)
+	GetByIDAndUserOrGuestScoped(id uint, userID uint, email string, scope TenantScope) (*orderdomain.Order, error)
 	GetByOrderNoAndUserScoped(orderNo string, userID uint, scope TenantScope) (*orderdomain.Order, error)
 	GetAnyByOrderNoAndUserScoped(orderNo string, userID uint, scope TenantScope) (*orderdomain.Order, error)
 	GetByOrderNoAndUserOrGuestScoped(orderNo string, userID uint, email string, scope TenantScope) (*orderdomain.Order, error)
@@ -38,6 +50,9 @@ type Store interface {
 	GetByIDAndGuestScoped(id uint, email, password string, scope TenantScope) (*orderdomain.Order, error)
 	GetByOrderNoAndGuestScoped(orderNo, email, password string, scope TenantScope) (*orderdomain.Order, error)
 	GetAnyByOrderNoAndGuestScoped(orderNo, email, password string, scope TenantScope) (*orderdomain.Order, error)
+	GetByIDAndGuestCredentialScoped(id uint, cred GuestCredential, scope TenantScope) (*orderdomain.Order, error)
+	GetByOrderNoAndGuestCredentialScoped(orderNo string, cred GuestCredential, scope TenantScope) (*orderdomain.Order, error)
+	GetAnyByOrderNoAndGuestCredentialScoped(orderNo string, cred GuestCredential, scope TenantScope) (*orderdomain.Order, error)
 	ListChildren(parentID uint) ([]orderdomain.Order, error)
 	ListByUser(filter ListFilter) ([]orderdomain.Order, int64, error)
 	StatsByUser(filter ListFilter) (map[string]int64, error)
@@ -45,6 +60,8 @@ type Store interface {
 	StatsByUserScoped(filter ListFilter, scope TenantScope) (map[string]int64, error)
 	ListByGuest(email, password string, page, pageSize int) ([]orderdomain.Order, int64, error)
 	ListByGuestScoped(email, password string, page, pageSize int, scope TenantScope) ([]orderdomain.Order, int64, error)
+	ListByGuestCredential(cred GuestCredential, page, pageSize int) ([]orderdomain.Order, int64, error)
+	ListByGuestCredentialScoped(cred GuestCredential, page, pageSize int, scope TenantScope) ([]orderdomain.Order, int64, error)
 	ListAdmin(filter ListFilter) ([]orderdomain.Order, int64, error)
 	UpdateStatus(id uint, status string, updates map[string]interface{}) error
 	CountOrderItemsByProduct(productID uint) (int64, error)

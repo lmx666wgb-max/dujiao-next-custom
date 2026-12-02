@@ -322,7 +322,7 @@
                       {{ t('orders.viewDetails') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
                     </RouterLink>
                     <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="rounded-[9px] bg-primary text-primary-foreground hover:bg-primary/90">
-                      <RouterLink :to="`/pay?order_no=${order.order_no}${order.guest_email ? '&guest=1' : ''}`">{{ t('orders.payNow') }}</RouterLink>
+                      <RouterLink :to="`/pay?order_no=${order.order_no}`">{{ t('orders.payNow') }}</RouterLink>
                     </Button>
                   </div>
                 </div>

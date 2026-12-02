@@ -1364,6 +1364,7 @@
     "errors": {
       "emptyCart": "Your cart is empty",
       "missingGuest": "Please enter email and order password",
+      "missingGuestEmail": "Please enter the checkout email",
       "guestPasswordTooShort": "Order password must be at least 6 characters",
       "loginOrGuest": "Please login or use guest checkout",
       "submitFailed": "Submit failed, please try again",
@@ -1468,6 +1469,7 @@
     "orderCanceled": "Order canceled, payment is unavailable",
     "guestAuthTitle": "Enter guest credentials",
     "guestAuthHint": "Use the email and order password from checkout",
+    "guestAuthHintEmailOnly": "Use the email from checkout",
     "guestAuthSubmit": "Save and continue",
     "guestAuthRequired": "Please enter email and order password",
     "guestAuthInvalid": "Credentials mismatch, please try again",
@@ -1853,6 +1855,7 @@
   "guestOrders": {
     "title": "Guest Order Lookup",
     "subtitle": "Enter email and order password to view orders",
+    "subtitleEmailOnly": "Enter the checkout email to view the latest 3 orders. Sign in with the same email for full history.",
     "emailPlaceholder": "Email",
     "passwordPlaceholder": "Order password",
     "recentLimitTip": "Only the latest 3 orders are shown",
@@ -1860,6 +1863,7 @@
     "savedHint": "Saved email: {email}",
     "clearSaved": "Clear saved info",
     "tip": "Use the email and order password from checkout",
+    "tipEmailOnly": "Only the email is required to view the latest 3 orders. Sign in with the same email for full history.",
     "search": "Search orders",
     "searching": "Searching...",
     "empty": "No order records",
@@ -1871,6 +1875,7 @@
     "pageInfo": "Page {page} / {total}",
     "errors": {
       "missing": "Please enter email and order password",
+      "missingEmail": "Please enter the checkout email",
       "notFound": "No matching order found, please verify inputs",
       "searchFailed": "Search failed, please check info"
     }
@@ -1882,7 +1887,9 @@
     "notFound": "Order not found or info mismatch",
     "authTitle": "Enter order credentials",
     "authHint": "Use the email and order password from checkout",
+    "authHintEmailOnly": "Use the email from checkout to continue",
     "authRequired": "Please enter email and order password",
+    "authRequiredEmail": "Please enter the checkout email",
     "authInvalid": "Credentials mismatch, please try again",
     "authSubmit": "Save and search",
     "authClear": "Clear saved info"

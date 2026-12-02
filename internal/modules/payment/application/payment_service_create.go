@@ -26,6 +26,7 @@ type CreatePaymentInput struct {
 	OrderID          uint
 	ChannelID        uint
 	UseBalance       bool
+	PayerUserID      uint
 	ClientIP         string
 	Context          context.Context
 	ReturnBizType    string
@@ -156,10 +157,29 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 			}
 		}
 
+		if input.PayerUserID > 0 && lockedOrder.UserID > 0 && lockedOrder.UserID != input.PayerUserID {
+			return orderapp.ErrOrderNotFound
+		}
+
+		walletDeducted := decimal.Zero
 		if s.walletSvc != nil {
 			if input.UseBalance {
-				if _, err := orderapp.ApplyWalletBalance(s.walletSvc, tx, &lockedOrder, true); err != nil {
+				deducted, err := orderapp.ApplyWalletBalanceForPayer(s.walletSvc, tx, &lockedOrder, true, input.PayerUserID)
+				if err != nil {
 					return err
+				}
+				walletDeducted = deducted
+				// 只有实际扣到余额才把游客订单归集到付款账号。
+				// 这样 0 余额或纯在线支付不会改变订单归属，游客仍可凭邮箱查单。
+				if lockedOrder.UserID == 0 && input.PayerUserID > 0 && walletDeducted.GreaterThan(decimal.Zero) {
+					if err := tx.Orders().UpdateFields(lockedOrder.ID, map[string]interface{}{
+						"user_id":    input.PayerUserID,
+						"updated_at": now,
+					}); err != nil {
+						return orderapp.ErrOrderUpdateFailed
+					}
+					lockedOrder.UserID = input.PayerUserID
+					lockedOrder.UpdatedAt = now
 				}
 			} else if lockedOrder.WalletPaidAmount.Decimal.GreaterThan(decimal.Zero) {
 				if _, err := orderapp.ReleaseWalletBalance(s.walletSvc, tx, &lockedOrder, constants.WalletTxnTypeOrderRefund, "用户改为在线支付，退回余额"); err != nil {

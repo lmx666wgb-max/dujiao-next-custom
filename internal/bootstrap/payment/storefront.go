@@ -13,6 +13,8 @@ import (
 	orderapp "github.com/dujiao-next/internal/modules/order/application"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 
+	usercontract "github.com/dujiao-next/internal/modules/identity/user/contract"
+	userdomain "github.com/dujiao-next/internal/modules/identity/user/domain"
 	paymenttransport "github.com/dujiao-next/internal/modules/payment/transport/http"
 	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
 	walletcontract "github.com/dujiao-next/internal/modules/wallet/contract"
@@ -32,6 +34,17 @@ func (a guestOrderLookupAdapter) GetOrderByGuestForTenant(tenant reseller.Tenant
 	return order, mapTransportError(err)
 }
 
+type userLookupAdapter struct {
+	users usercontract.Store
+}
+
+func (a userLookupAdapter) GetByID(id uint) (*userdomain.User, error) {
+	if a.users == nil {
+		return nil, nil
+	}
+	return a.users.GetByID(id)
+}
+
 type userOrderLookupAdapter struct {
 	orders *orderapp.OrderService
 }
@@ -43,6 +56,16 @@ func (a userOrderLookupAdapter) GetOrderByUserOrderNoForTenant(tenant reseller.T
 
 func (a userOrderLookupAdapter) GetOrderByUserForTenant(tenant reseller.TenantContext, orderID, userID uint) (*orderdomain.Order, error) {
 	order, err := a.orders.GetOrderByUserForTenant(tenant, orderID, userID)
+	return order, mapTransportError(err)
+}
+
+func (a userOrderLookupAdapter) GetOrderByUserOrderNoForTenantWithEmail(tenant reseller.TenantContext, orderNo string, userID uint, email string) (*orderdomain.Order, error) {
+	order, err := a.orders.GetOrderByUserOrderNoForTenantWithEmail(tenant, orderNo, userID, email)
+	return order, mapTransportError(err)
+}
+
+func (a userOrderLookupAdapter) GetOrderByUserForTenantWithEmail(tenant reseller.TenantContext, orderID, userID uint, email string) (*orderdomain.Order, error) {
+	order, err := a.orders.GetOrderByUserForTenantWithEmail(tenant, orderID, userID, email)
 	return order, mapTransportError(err)
 }
 
@@ -63,6 +86,7 @@ func (a writerAdapter) CreatePayment(input paymenttransport.CreatePaymentInput) 
 		OrderID:       input.OrderID,
 		ChannelID:     input.ChannelID,
 		UseBalance:    input.UseBalance,
+		PayerUserID:   input.PayerUserID,
 		ClientIP:      input.ClientIP,
 		Context:       input.Context,
 		RequestScheme: input.RequestScheme,
@@ -105,6 +129,7 @@ func mapTransportError(err error) error {
 	}{
 		{orderapp.ErrOrderNotFound, paymenttransport.ErrOrderNotFound},
 		{orderapp.ErrGuestOrderNotFound, paymenttransport.ErrGuestOrderNotFound},
+		{orderapp.ErrGuestPasswordRequired, paymenttransport.ErrGuestPasswordRequired},
 		{orderapp.ErrOrderStatusInvalid, paymenttransport.ErrOrderStatusInvalid},
 		{paymentapp.ErrPaymentInvalid, paymenttransport.ErrPaymentInvalid},
 		{paymentapp.ErrPaymentNotFound, paymenttransport.ErrPaymentNotFound},

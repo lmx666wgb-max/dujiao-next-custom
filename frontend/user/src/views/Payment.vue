@@ -39,12 +39,12 @@
       <div v-else-if="showGuestAuthForm"
         class="theme-float rounded-[22px] bg-card p-5 md:p-6">
         <h2 class="mb-2 text-[17px] font-bold">{{ t('payment.guestAuthTitle') }}</h2>
-        <p class="text-xs text-muted-foreground mb-4">{{ t('payment.guestAuthHint') }}</p>
+        <p class="text-xs text-muted-foreground mb-4">{{ guestPasswordRequired ? t('payment.guestAuthHint') : t('payment.guestAuthHintEmailOnly') }}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input v-model="guestAuth.email" type="email"
             class="h-11"
             :placeholder="t('guestOrders.emailPlaceholder')" />
-          <Input v-model="guestAuth.order_password" type="password"
+          <Input v-if="guestPasswordRequired" v-model="guestAuth.order_password" type="password"
             class="h-11"
             :placeholder="t('guestOrders.passwordPlaceholder')" />
         </div>
@@ -510,7 +510,7 @@ const { t } = useI18n()
 const {
   loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied,
   openedPayWindow, cachedPayment, guestAuth, guestAuthError, walletLoading, useBalance,
-  backLink, showGuestAuthForm, walletOnlyPayment, showBalanceOption, configReady, channels,
+  backLink, showGuestAuthForm, guestPasswordRequired, walletOnlyPayment, showBalanceOption, configReady, channels,
   selectedChannel, selectedChannelName, cachedChannelName, resultChannelName, interactionLabel,
   paymentResultTitle, paymentGuideTitle, paymentGuideTip, showPayLink, showTelegramPayHint, payLinkOpenedTip,
   cryptoWalletAddress, cryptoPaymentDetails, hasCryptoPaymentDetails, qrUsingPayLinkFallback, showQRCode, qrImageUrl,
