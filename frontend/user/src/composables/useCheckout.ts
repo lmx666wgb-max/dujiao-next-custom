@@ -9,6 +9,7 @@ import { guestOrderAPI, userOrderAPI, walletAPI, type CaptchaPayload } from '../
 import { debounceAsync } from '../utils/debounce'
 import { type PageAlert } from '../utils/alerts'
 import { amountToCents, basisPointsToPercent, centsToAmount, parseInteger, rateToBasisPoints } from '../utils/money'
+import { formatCurrencyParts } from '../utils/currency'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
 import { refreshCartStockSnapshots, cartItemPurchaseLimit as itemPurchaseLimit, cartItemPurchaseMin as itemPurchaseMin } from '../utils/cartStock'
 import { getImageUrl } from '../utils/image'
@@ -262,7 +263,11 @@ export function useCheckout() {
   const previewWholesale = computed(() => preview.value?.wholesale_discount_amount ?? '0')
   const previewMemberDiscount = computed(() => preview.value?.member_discount_amount ?? '0')
   const previewTotal = computed(() => preview.value?.total_amount ?? totalAmount.value)
-  const checkoutItemCurrency = computed(() => previewCurrency.value)
+  const previewTotalParts = computed(() => formatCurrencyParts(previewTotal.value, previewCurrency.value, appStore.locale))
+  const checkoutItemCurrencyParts = computed(() => {
+    const parts = formatCurrencyParts('0', previewCurrency.value, appStore.locale)
+    return { prefix: parts.prefix, suffix: parts.suffix }
+  })
 
   const previewItemsByKey = computed(() => {
     const map = new Map<string, any>()
@@ -1150,7 +1155,7 @@ export function useCheckout() {
     itemSkuDisplay,
     itemStockExceeded,
     itemStockHint,
-    checkoutItemCurrency,
+    checkoutItemCurrencyParts,
     checkoutItemPriceParts,
     checkoutItemOriginalPriceParts,
     checkoutItemHasPriceDiscount,
@@ -1185,6 +1190,7 @@ export function useCheckout() {
     previewWholesale,
     previewMemberDiscount,
     previewTotal,
+    previewTotalParts,
     previewLoading,
     couponRefreshing,
     previewStatusText,

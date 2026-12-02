@@ -68,8 +68,8 @@
         {{ formatPrice(product.price_amount, siteCurrency) }}
       </span>
       <span class="flex items-baseline gap-1 whitespace-nowrap" :class="price.class" :aria-label="price.aria">
-        <b class="text-[19px] font-bold leading-tight tracking-tight">{{ formatPrice(price.amount, '') }}</b>
-        <span v-if="siteCurrency" class="text-[11px] font-semibold text-muted-foreground">{{ siteCurrency }}</span>
+        <b class="text-[19px] font-bold leading-tight tracking-tight"><span v-if="price.parts.prefix" class="mr-0.5 text-[13px]">{{ price.parts.prefix }}</span>{{ price.parts.amount }}</b>
+        <span v-if="price.parts.suffix" class="ml-0.5 text-[11px] font-semibold text-muted-foreground">{{ price.parts.suffix.trim() }}</span>
       </span>
     </div>
 
@@ -157,8 +157,8 @@
             {{ formatPrice(product.price_amount, siteCurrency) }}
           </span>
           <span class="flex items-baseline gap-1 whitespace-nowrap" :class="price.class" :aria-label="price.aria">
-            <b class="text-[19px] font-bold leading-tight tracking-tight" :class="lead && 'md:text-[28px]'">{{ formatPrice(price.amount, '') }}</b>
-            <span v-if="siteCurrency" class="text-[11px] font-semibold text-muted-foreground" :class="lead && 'md:text-[13px]'">{{ siteCurrency }}</span>
+            <b class="text-[19px] font-bold leading-tight tracking-tight" :class="lead && 'md:text-[28px]'"><span v-if="price.parts.prefix" class="mr-0.5 text-[13px]">{{ price.parts.prefix }}</span>{{ price.parts.amount }}</b>
+            <span v-if="price.parts.suffix" class="ml-0.5 text-[11px] font-semibold text-muted-foreground" :class="lead && 'md:text-[13px]'">{{ price.parts.suffix.trim() }}</span>
           </span>
         </div>
         <button
@@ -211,7 +211,7 @@ defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
+const { getLocalizedText, siteCurrency, formatPrice, formatPriceParts } = useLocalized()
 const { isSubscribed, isToggling, ensureStatus, toggle: toggleArrival } = useArrivalReminder()
 const { getFulfillmentTypeLabel, getStockStatusLabel, isSoldOut, hasPromotionPrice, getPromotionPriceAmount, hasPromotionRules, hasWholesalePrices, getCardExclusivePrice } = useProductLabels()
 const exclusivePrice = computed(() => getCardExclusivePrice(props.product))
@@ -222,14 +222,21 @@ const description = computed(() => getLocalizedText(props.product.description))
 
 const price = computed(() => {
   const p = props.product
+  const withParts = (amount: any, discounted: boolean, className: string, aria?: string) => ({
+    amount,
+    parts: formatPriceParts(amount, siteCurrency.value),
+    discounted,
+    class: className,
+    aria,
+  })
   if (exclusivePrice.value !== null) {
-    return { amount: exclusivePrice.value, discounted: true, class: 'text-amber-600 dark:text-amber-300', aria: undefined }
+    return withParts(exclusivePrice.value, true, 'text-amber-600 dark:text-amber-300')
   }
   if (hasPromotionPrice(p)) {
     const amount = getPromotionPriceAmount(p)
-    return { amount, discounted: true, class: 'theme-price-promotion', aria: t('products.promotionPriceAria', { price: formatPrice(amount, siteCurrency.value) }) }
+    return withParts(amount, true, 'theme-price-promotion', t('products.promotionPriceAria', { price: formatPrice(amount, siteCurrency.value) }))
   }
-  return { amount: p.price_amount, discounted: false, class: 'text-foreground', aria: t('products.priceAria', { price: formatPrice(p.price_amount, siteCurrency.value) }) }
+  return withParts(p.price_amount, false, 'text-foreground', t('products.priceAria', { price: formatPrice(p.price_amount, siteCurrency.value) }))
 })
 
 // 封面左上角只放一个最重要的优惠标记

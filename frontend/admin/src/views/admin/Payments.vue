@@ -18,7 +18,7 @@ import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefr
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { paymentExceptionLabel, paymentStatusClass, paymentStatusLabel } from '@/utils/status'
 import { copyText } from '@/utils/clipboard'
-import { formatDate, toRFC3339 } from '@/utils/format'
+import { formatDate, formatMoney, toRFC3339 } from '@/utils/format'
 import { adminUrl } from '@/utils/adminBase'
 
 const loading = ref(true)
@@ -306,12 +306,6 @@ const formatFeeRate = (channel: AdminPayment | { fee_rate: number | string; fixe
   return display
 }
 
-const formatMoney = (value: string | number | null | undefined, currency?: string) => {
-  if (value === undefined || value === null || value === '') return '-'
-  const displayCurrency = currency ? ` ${currency}` : ''
-  return `${value}${displayCurrency}`
-}
-
 const formatPayload = (payload: unknown) => {
   if (!payload) return '-'
   try {
@@ -511,7 +505,7 @@ watch(
                 {{ statusLabel(payment.status) }}
               </span>
             </TableCell>
-            <TableCell class="px-6 py-4 font-mono text-foreground">{{ payment.amount }} {{ payment.currency }}</TableCell>
+            <TableCell class="px-6 py-4 font-mono text-foreground">{{ formatMoney(payment.amount, payment.currency) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatFeeRate(payment) }}</TableCell>
             <TableCell class="px-6 py-4 font-mono text-foreground">{{ formatMoney(payment.fee_amount, payment.currency) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(payment.created_at) }}</TableCell>
@@ -622,7 +616,7 @@ watch(
               <Card class="rounded-lg border-border bg-background shadow-none">
                 <CardContent class="p-4">
                   <div class="text-xs text-muted-foreground mb-2">{{ t('admin.payments.detailAmount') }}</div>
-                  <div class="text-foreground font-mono text-sm">{{ detailPayment.amount }} {{ detailPayment.currency }}</div>
+                  <div class="text-foreground font-mono text-sm">{{ formatMoney(detailPayment.amount, detailPayment.currency) }}</div>
                 </CardContent>
               </Card>
               <Card class="rounded-lg border-border bg-background shadow-none">

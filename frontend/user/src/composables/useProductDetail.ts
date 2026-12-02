@@ -36,7 +36,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
   const userAuthStore = useUserAuthStore()
   const userProfileStore = useUserProfileStore()
 
-  const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
+  const { getLocalizedText, siteCurrency, formatPrice, formatPriceParts } = useLocalized()
   const siteName = computed(() => String(appStore.config?.brand?.site_name || '').trim())
   const {
     getPurchaseTypeLabel, getFulfillmentTypeLabel, getStockBadgeVariant, getStockStatusLabel,
@@ -718,7 +718,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
 
   return {
     // 国际化/格式化（模板需要）
-    getLocalizedText, siteCurrency, formatPrice,
+    getLocalizedText, siteCurrency, formatPrice, formatPriceParts,
     getPurchaseTypeLabel, getFulfillmentTypeLabel, getStockBadgeVariant, getStockStatusLabel,
     hasPromotionPrice, getPromotionPriceAmount, getPromotionSaveAmount,
     hasSkuPromotionPrice, getSkuPromotionPriceAmount, getSkuPromotionSaveAmount,

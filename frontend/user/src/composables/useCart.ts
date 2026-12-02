@@ -22,7 +22,7 @@ export function useCart() {
   const appStore = useAppStore()
   const { t } = useI18n()
 
-  const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
+  const { getLocalizedText, siteCurrency, formatPrice, formatPriceParts } = useLocalized()
   const totalCurrency = computed(() => siteCurrency.value || 'CNY')
 
   const cartItems = computed(() => cartStore.items)
@@ -38,6 +38,8 @@ export function useCart() {
     }, 0)
     return centsToAmount(totalCents)
   })
+
+  const totalPriceParts = computed(() => formatPriceParts(totalAmount.value, totalCurrency.value))
 
   const removeWithUndo = (item: CartItem) => {
     const removedItem = { ...item }
@@ -194,6 +196,7 @@ export function useCart() {
     getLocalizedText,
     formatPrice,
     totalCurrency,
+    totalPriceParts,
     // state
     cartItems,
     totalItems,

@@ -67,8 +67,8 @@
                     class="whitespace-nowrap text-[16px] font-bold leading-none tracking-[-0.02em]"
                     :class="checkoutItemHasPriceDiscount(item) ? 'text-danger' : 'text-foreground'"
                   >
-                    {{ checkoutItemPriceParts(item).integer }}<span class="text-xs opacity-75">{{ checkoutItemPriceParts(item).decimal }}</span>
-                    <span class="ml-1 text-[12px] font-semibold text-muted-foreground">{{ checkoutItemCurrency }}</span>
+                    <span v-if="checkoutItemCurrencyParts.prefix" class="mr-1 text-[12px] font-semibold opacity-75">{{ checkoutItemCurrencyParts.prefix }}</span>{{ checkoutItemPriceParts(item).integer }}<span class="text-xs opacity-75">{{ checkoutItemPriceParts(item).decimal }}</span>
+                    <span v-if="checkoutItemCurrencyParts.suffix" class="ml-1 text-[12px] font-semibold text-muted-foreground">{{ checkoutItemCurrencyParts.suffix.trim() }}</span>
                   </p>
                   <p v-if="checkoutItemHasPriceDiscount(item)" class="mt-1 whitespace-nowrap text-[12px] text-muted-foreground">
                     <span class="line-through">{{ checkoutItemOriginalPriceParts(item).integer }}{{ checkoutItemOriginalPriceParts(item).decimal }}</span>
@@ -193,7 +193,7 @@
               >
                 <span v-if="previewTotalParts.prefix" class="mr-1 text-[17px] font-semibold text-muted-foreground">{{ previewTotalParts.prefix }}</span>
                 <b class="text-[30px] font-bold leading-none tracking-[-0.03em] text-foreground">{{ previewTotalParts.amount }}</b>
-                <span v-if="previewTotalParts.suffix" class="ml-1.5 text-xs font-semibold text-muted-foreground">{{ previewTotalParts.suffix }}</span>
+                <span v-if="previewTotalParts.suffix" class="ml-1.5 text-xs font-semibold text-muted-foreground">{{ previewTotalParts.suffix.trim() }}</span>
               </span>
             </div>
             <p v-if="previewLoading || couponRefreshing" class="mt-1.5 text-right text-xs text-muted-foreground">
@@ -354,7 +354,7 @@ const {
   userAuthStore, getLocalizedText, formatPrice, getImageUrl,
   isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
   itemStockExceeded, itemStockHint,
-  checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
+  checkoutItemCurrencyParts, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
   manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,
   couponCode, isResellerTenant,
   checkoutMode, guestEmail, guestPassword, guestEmailValid,

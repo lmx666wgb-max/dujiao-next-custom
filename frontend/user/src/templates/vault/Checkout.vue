@@ -46,10 +46,10 @@
               </div>
               <div class="flex-none text-right">
                 <span class="inline-flex items-baseline font-bold" :class="checkoutItemHasPriceDiscount(item) ? 'text-primary' : 'text-foreground'">
-                  <b class="text-[19px]">{{ checkoutItemPriceParts(item).integer }}</b><small class="text-xs font-bold">{{ checkoutItemPriceParts(item).decimal }}</small><em class="ml-0.5 text-[11px] font-bold not-italic">{{ checkoutItemCurrency }}</em>
+                  <b v-if="checkoutItemCurrencyParts.prefix" class="mr-0.5 text-xs font-bold">{{ checkoutItemCurrencyParts.prefix }}</b><b class="text-[19px]">{{ checkoutItemPriceParts(item).integer }}</b><small class="text-xs font-bold">{{ checkoutItemPriceParts(item).decimal }}</small><em v-if="checkoutItemCurrencyParts.suffix" class="ml-0.5 text-[11px] font-bold not-italic">{{ checkoutItemCurrencyParts.suffix.trim() }}</em>
                 </span>
                 <span v-if="checkoutItemHasPriceDiscount(item)" class="mt-0.5 block text-[11px] text-muted-foreground line-through">
-                  {{ checkoutItemOriginalPriceParts(item).integer }}{{ checkoutItemOriginalPriceParts(item).decimal }} {{ checkoutItemCurrency }}
+                  {{ checkoutItemCurrencyParts.prefix }}{{ checkoutItemOriginalPriceParts(item).integer }}{{ checkoutItemOriginalPriceParts(item).decimal }}{{ checkoutItemCurrencyParts.suffix }}
                 </span>
               </div>
             </div>
@@ -215,7 +215,7 @@ const {
   userAuthStore, getLocalizedText, formatPrice, getImageUrl,
   isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
   itemStockExceeded, itemStockHint,
-  checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
+  checkoutItemCurrencyParts, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
   manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,
   couponCode, isResellerTenant,
   checkoutMode, guestEmail, guestPassword, guestEmailValid,

@@ -1,7 +1,7 @@
 import { amountToCents, centsToAmount } from './money'
 
 export interface CurrencyParts {
-  /** 前置符号，例如 ¥ / $；英文站通常为空 */
+  /** 前置符号，例如 ¥（半角 U+00A5）/ $；英文站通常为空 */
   prefix: string
   /** 纯金额，例如 1.11 */
   amount: string
@@ -12,6 +12,7 @@ export interface CurrencyParts {
 }
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
+  // 统一使用半角 ¥（U+00A5），不要改成全角 ￥。
   CNY: '¥',
   USD: '$',
   EUR: '€',
@@ -27,7 +28,8 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 
 const normalizeCurrency = (currency?: string | null) => {
   const code = String(currency || '').trim().toUpperCase()
-  return /^[A-Z]{3}$/.test(code) ? code : ''
+  // 除 ISO 三位代码外，也兼容 USDT 等常见四位币种代码。
+  return /^[A-Z]{3,8}$/.test(code) ? code : ''
 }
 
 const normalizeLocale = (locale?: string | null) => String(locale || 'zh-CN').trim().toLowerCase()
@@ -40,7 +42,7 @@ const formatAmount = (amount: unknown): string => {
 
 /**
  * 统一价格展示：
- * - 中文：¥1.11 / $1.11
+ * - 中文：¥1.11 / $1.11（CNY 使用半角 ¥，U+00A5）
  * - 英文及其他：1.11 CNY / 1.11 USD
  *
  * 只负责展示，不参与任何金额计算或汇率换算。

@@ -14,12 +14,6 @@ export const formatDate = (raw?: string) => {
   return date.toLocaleString()
 }
 
-export const formatMoney = (amount?: string | number, currency?: string) => {
-  if (amount === null || amount === undefined || amount === '') return '-'
-  if (!currency) return String(amount)
-  return `${amount} ${currency}`
-}
-
 export const hasPositiveAmount = (amount?: string | number) => {
   if (amount === null || amount === undefined || amount === '') return false
   const value = Number(amount)
@@ -29,6 +23,18 @@ export const hasPositiveAmount = (amount?: string | number) => {
 const resolveI18nLocale = () => {
   const globalLocale = (i18n.global.locale as any)?.value || i18n.global.locale || ''
   return String(globalLocale || '').trim()
+}
+
+export const formatMoney = (amount?: string | number, currency?: string) => {
+  if (amount === null || amount === undefined || amount === '') return '-'
+  const rawCode = String(currency || '').trim()
+  if (!rawCode) return String(amount)
+  const code = rawCode.toUpperCase()
+  if (code === 'CNY') {
+    const isChinese = resolveI18nLocale().toLowerCase().startsWith('zh')
+    return isChinese ? `¥${amount}` : `${amount} CNY`
+  }
+  return `${amount} ${rawCode}`
 }
 
 const buildLocaleCandidates = () => {

@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores/app'
 import { amountToCents, centsToAmount } from '../utils/money'
-import { formatCurrency } from '../utils/currency'
+import { formatCurrency, formatCurrencyParts } from '../utils/currency'
 import { resolveCardDisplayPrice, resolveMemberPriceAmount } from '../utils/productPricing'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useUserProfileStore } from '../stores/userProfile'
@@ -32,7 +32,20 @@ export function useLocalized() {
     return formatCurrency(displayAmount, cur, appStore.locale)
   }
 
-  return { getLocalizedText, siteCurrency, formatPrice }
+  const formatPriceParts = (amount: any, currency?: any) => {
+    const cur = currency ?? siteCurrency.value
+    if (amount === null || amount === undefined || amount === '') {
+      return { prefix: '', amount: '-', suffix: '', text: '-' }
+    }
+    const cents = amountToCents(amount)
+    const displayAmount = cents === null ? String(amount) : centsToAmount(cents)
+    if (cur === null || cur === undefined || cur === '') {
+      return { prefix: '', amount: displayAmount, suffix: '', text: displayAmount }
+    }
+    return formatCurrencyParts(displayAmount, cur, appStore.locale)
+  }
+
+  return { getLocalizedText, siteCurrency, formatPrice, formatPriceParts }
 }
 
 export function useProductLabels() {

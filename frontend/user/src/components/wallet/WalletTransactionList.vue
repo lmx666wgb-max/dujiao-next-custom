@@ -71,7 +71,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
-defineProps<{
+const props = defineProps<{
   loading: boolean
   transactions: Array<{
     id: number
@@ -83,6 +83,7 @@ defineProps<{
     balance_after: string
     remark: string
   }>
+  currency?: string
   currentPage: number
   totalPages: number
 }>()
@@ -97,7 +98,7 @@ const appStore = useAppStore()
 
 const formatMoney = (amount?: string, currency?: string) => {
   if (amount === null || amount === undefined || amount === '') return '-'
-  return formatCurrency(amount, currency, appStore.locale)
+  return formatCurrency(amount, currency || props.currency, appStore.locale)
 }
 
 const formatDate = (raw?: string) => {

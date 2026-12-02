@@ -53,7 +53,7 @@
                     class="whitespace-nowrap text-[17px] font-bold leading-tight tracking-tight tabular-nums"
                     :class="checkoutItemHasPriceDiscount(item) && 'text-rose-600 dark:text-rose-300'"
                   >
-                    {{ checkoutItemPriceParts(item).integer }}{{ checkoutItemPriceParts(item).decimal }}<span class="ml-1 text-xs font-medium text-muted-foreground">{{ checkoutItemCurrency }}</span>
+                    <span v-if="checkoutItemCurrencyParts.prefix" class="mr-0.5 text-xs font-medium text-muted-foreground">{{ checkoutItemCurrencyParts.prefix }}</span>{{ checkoutItemPriceParts(item).integer }}{{ checkoutItemPriceParts(item).decimal }}<span v-if="checkoutItemCurrencyParts.suffix" class="ml-1 text-xs font-medium text-muted-foreground">{{ checkoutItemCurrencyParts.suffix.trim() }}</span>
                   </p>
                   <p v-if="checkoutItemHasPriceDiscount(item)" class="whitespace-nowrap text-xs text-muted-foreground">
                     <span class="line-through">{{ checkoutItemOriginalPriceParts(item).integer }}{{ checkoutItemOriginalPriceParts(item).decimal }}</span>
@@ -168,7 +168,7 @@
           <div class="mt-4 flex items-baseline justify-between border-t pt-4">
             <span class="text-sm text-muted-foreground">{{ t('checkout.previewTotal') }}</span>
             <span class="text-[32px] font-bold leading-none tracking-tight tabular-nums" :class="(previewLoading || couponRefreshing) && 'opacity-40'">
-              {{ formatPrice(previewTotal, '') }}<span class="ml-1.5 text-sm font-medium text-muted-foreground">{{ previewCurrency }}</span>
+              <span v-if="previewTotalParts.prefix" class="mr-1 text-lg font-semibold">{{ previewTotalParts.prefix }}</span>{{ previewTotalParts.amount }}<span v-if="previewTotalParts.suffix" class="ml-1.5 text-sm font-medium text-muted-foreground">{{ previewTotalParts.suffix.trim() }}</span>
             </span>
           </div>
           <p v-if="previewLoading || couponRefreshing" class="mt-2 text-right text-xs text-muted-foreground">{{ previewStatusText }}</p>
@@ -282,13 +282,13 @@ const {
   userAuthStore, getLocalizedText, formatPrice, getImageUrl,
   isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
   itemStockExceeded, itemStockHint,
-  checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
+  checkoutItemCurrencyParts, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
   manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,
   couponCode, isResellerTenant,
   checkoutMode, guestEmail, guestPassword, guestEmailValid,
   guestCaptchaEnabled, captchaProvider, guestCaptchaPayload, guestTurnstileToken, guestTurnstileSiteKey,
   guestImageCaptchaRef, guestTurnstileRef, handleGuestCaptchaConfigStale,
-  previewCurrency, previewOriginal, previewCoupon, previewPromotion, previewWholesale, previewMemberDiscount, previewTotal,
+  previewCurrency, previewOriginal, previewCoupon, previewPromotion, previewWholesale, previewMemberDiscount, previewTotalParts,
   previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert,
   showBalanceOption, walletLoading, walletBalance, useBalance, walletOnlyPayment,
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents,

@@ -135,7 +135,7 @@ import {
   RESELLER_LEDGER_STATUS_PENDING_CONFIRM,
   RESELLER_LEDGER_STATUS_WITHDRAWN,
 } from '../../constants/reseller'
-import { formatResellerConsoleDate, resellerAmountSign } from '../../utils/resellerConsole'
+import { formatResellerConsoleAmount, formatResellerConsoleDate, resellerAmountSign } from '../../utils/resellerConsole'
 import { getResellerLedgerTypeKey } from '../../utils/resellerFinance'
 
 const { t } = useI18n()
@@ -193,7 +193,7 @@ const amountDisplay = (item: ResellerLedgerData) => {
   const dir = ledgerDirection(item)
   const abs = Math.abs(Number(item.amount) || 0)
   const prefix = dir === 'income' ? '+' : dir === 'expense' ? '−' : ''
-  return `${prefix}${abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${item.currency}`
+  return `${prefix}${formatResellerConsoleAmount(abs, item.currency)}`
 }
 
 const amountClass = (item: ResellerLedgerData) => {

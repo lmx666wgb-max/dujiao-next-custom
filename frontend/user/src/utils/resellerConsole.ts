@@ -92,20 +92,45 @@ export const formatResellerConsoleDate = (raw?: string | null) => {
   return date.toLocaleString()
 }
 
-export const formatResellerConsoleAmount = (amount?: string | number | null, currency?: string | null) => {
+const resolveResellerLocale = (locale?: string | null) => {
+  if (locale) return locale
+  if (typeof localStorage !== 'undefined') {
+    const savedLocale = String(localStorage.getItem('locale') || '').trim()
+    if (savedLocale) return savedLocale
+  }
+  if (typeof document !== 'undefined') {
+    const htmlLang = String(document.documentElement?.lang || '').trim()
+    if (htmlLang) return htmlLang
+  }
+  return 'zh-CN'
+}
+
+const formatResellerCny = (display: string, locale: string) =>
+  locale.toLowerCase().startsWith('zh') ? `¥${display}` : `${display} CNY`
+
+export const formatResellerConsoleAmount = (
+  amount?: string | number | null,
+  currency?: string | null,
+  locale?: string | null,
+) => {
   if (amount === undefined || amount === null || amount === '') return '-'
   const num = typeof amount === 'number' ? amount : Number(amount)
-  let value: string
-  if (Number.isFinite(num)) {
-    const decimals = (String(amount).split('.')[1] || '').length
-    value = num.toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: Math.max(2, Math.min(decimals, 8)),
-    })
-  } else {
-    value = String(amount)
+  if (!Number.isFinite(num)) {
+    return currency ? `${String(amount)} ${currency}` : String(amount)
   }
-  return currency ? `${value} ${currency}` : value
+
+  const decimals = (String(amount).split('.')[1] || '').length
+  const display = Math.abs(num).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: Math.max(2, Math.min(decimals, 8)),
+  })
+  const sign = num < 0 ? '-' : ''
+  const code = String(currency || '').trim().toUpperCase()
+  if (!code) return `${sign}${display}`
+  if (code === 'CNY') {
+    return `${sign}${formatResellerCny(display, resolveResellerLocale(locale))}`
+  }
+  return `${sign}${display} ${currency}`
 }
 
 export const resellerAmountSign = (amount?: string | number | null): 'positive' | 'negative' | 'zero' => {

@@ -13,7 +13,7 @@ import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/compon
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { confirmAction } from '@/utils/confirm'
 import { notifyError, notifySuccess } from '@/utils/notify'
-import { getLocalizedText } from '@/utils/format'
+import { formatMoney, getLocalizedText } from '@/utils/format'
 import { buildAdminCategoryPath, createAdminCategoryChildCountMap, createAdminCategoryMap, flattenAdminCategories, isAdminProductCategorySelectable } from '@/utils/category'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
@@ -394,12 +394,14 @@ const toggleImportExpand = (id: number) => {
 }
 
 const getSkuPriceRange = (product: UpstreamProduct) => {
-  if (!product.skus || product.skus.length === 0) return product.price_amount || '-'
+  if (!product.skus || product.skus.length === 0) return formatMoney(product.price_amount, product.currency)
   const prices = product.skus.map((s) => parseFloat(String(s.price_amount))).filter((p: number) => !isNaN(p) && p > 0)
-  if (prices.length === 0) return product.price_amount || '-'
+  if (prices.length === 0) return formatMoney(product.price_amount, product.currency)
   const min = Math.min(...prices)
   const max = Math.max(...prices)
-  return min === max ? `${min}` : `${min} ~ ${max}`
+  return min === max
+    ? formatMoney(min, product.currency)
+    : `${formatMoney(min, product.currency)} ~ ${formatMoney(max, product.currency)}`
 }
 
 const isSkuAvailable = (status: string) =>
@@ -1114,7 +1116,7 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
                           </span>
                         </div>
                         <div class="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                          <span>{{ getSkuPriceRange(product) }}<span v-if="product.currency" class="ml-0.5">{{ product.currency }}</span></span>
+                          <span>{{ getSkuPriceRange(product) }}</span>
                           <span>SKU: {{ product.skus?.length || 0 }}</span>
                           <span :class="getSkuStockClass(product)">{{ getSkuStockSummary(product) }}</span>
                         </div>
@@ -1168,7 +1170,7 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
                         </span>
                       </div>
                       <div class="mt-1 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                        <span>{{ t('productMappings.import.colPrice') }}: <span class="font-mono text-foreground">{{ getSkuPriceRange(product) }}</span><span v-if="product.currency" class="ml-0.5">{{ product.currency }}</span></span>
+                        <span>{{ t('productMappings.import.colPrice') }}: <span class="font-mono text-foreground">{{ getSkuPriceRange(product) }}</span></span>
                         <span>SKU: <span class="text-foreground">{{ product.skus?.length || 0 }}</span></span>
                         <span :class="getSkuStockClass(product)">{{ getSkuStockSummary(product) }}</span>
                       </div>
@@ -1191,7 +1193,7 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
                             <span v-if="sku.sku_code" class="mr-2 break-all font-mono text-muted-foreground">{{ sku.sku_code }}</span>
                             <span>{{ formatSpecValues(sku.spec_values) }}</span>
                           </div>
-                          <div class="py-1.5 text-right font-mono text-foreground">{{ sku.price_amount }}<span v-if="product.currency" class="text-muted-foreground ml-0.5">{{ product.currency }}</span></div>
+                          <div class="py-1.5 text-right font-mono text-foreground">{{ formatMoney(sku.price_amount, product.currency) }}</div>
                           <div class="py-1.5 text-center">
                             <span class="inline-flex rounded-full px-1.5 py-0.5 text-[10px]" :class="isSkuAvailable(sku.stock_status) ? 'text-emerald-700 bg-emerald-50' : 'text-red-600 bg-red-50'">
                               {{ isSkuAvailable(sku.stock_status) ? t('productMappings.import.inStock') : t('productMappings.import.outOfStock') }}

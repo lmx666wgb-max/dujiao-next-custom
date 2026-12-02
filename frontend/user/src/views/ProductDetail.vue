@@ -70,7 +70,7 @@
             <div class="mt-6" :class="price.tone">
               <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span class="text-[40px] font-bold leading-none tracking-tight tabular-nums" :class="!price.tone && 'text-foreground'">
-                  {{ formatPrice(price.final, '') }}<span class="ml-1.5 text-sm font-medium text-muted-foreground">{{ siteCurrency }}</span>
+                  <span v-if="price.parts.prefix" class="mr-1 text-xl font-semibold">{{ price.parts.prefix }}</span>{{ price.parts.amount }}<span v-if="price.parts.suffix" class="ml-1.5 text-sm font-medium text-muted-foreground">{{ price.parts.suffix.trim() }}</span>
                 </span>
                 <span v-if="price.original" class="theme-price-original">{{ formatPrice(price.original, siteCurrency) }}</span>
                 <Badge v-if="(selectedSku && hasSkuPromotionPrice(selectedSku)) || (!selectedSku && hasPromotionPrice(product))" variant="danger">
@@ -318,7 +318,7 @@ const setupMobileBarObserver = () => {
 
 // 全部业务逻辑由 useProductDetail 提供（与 vault 模板共用，保证功能一致）
 const {
-  getLocalizedText, siteCurrency, formatPrice,
+  getLocalizedText, siteCurrency, formatPrice, formatPriceParts,
   getPurchaseTypeLabel, getFulfillmentTypeLabel, getStockBadgeVariant, getStockStatusLabel,
   hasPromotionPrice, getPromotionPriceAmount, getPromotionSaveAmount,
   hasSkuPromotionPrice, getSkuPromotionSaveAmount,
@@ -380,6 +380,7 @@ const price = computed(() => {
   return {
     final: resolved.final,
     original: resolved.original,
+    parts: formatPriceParts(resolved.final, siteCurrency.value),
     tone: resolved.kind ? TONE[resolved.kind] : '',
     note: resolved.kind ? (tag ? `${tag} · ${saved}` : saved) : '',
   }

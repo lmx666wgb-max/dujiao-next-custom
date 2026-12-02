@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { copyText } from '@/utils/clipboard'
-import { formatDate, getLocalizedText } from '@/utils/format'
+import { formatDate, formatMoney, getLocalizedText } from '@/utils/format'
 import { formatSkuDisplayLabel } from '@/utils/sku'
 import { adminUrl } from '@/utils/adminBase'
 
@@ -191,7 +191,7 @@ watch(
             <Card class="rounded-lg border-border bg-background shadow-none">
               <CardContent class="p-4">
                 <div class="mb-2 text-xs text-muted-foreground">{{ t('admin.orderRefunds.detailAmount') }}</div>
-                <div class="text-foreground font-mono">{{ detailRefund.amount }} {{ detailRefund.currency }}</div>
+                <div class="text-foreground font-mono">{{ formatMoney(detailRefund.amount, detailRefund.currency) }}</div>
               </CardContent>
             </Card>
             <Card class="rounded-lg border-border bg-background shadow-none">
@@ -213,7 +213,7 @@ watch(
                 <div v-else class="text-sm text-muted-foreground">{{ t('admin.orderRefunds.paymentFeeNotRefunded') }}</div>
                 <div class="text-sm text-foreground">
                   {{ t('admin.orderRefunds.detailPaymentFeeRefundedAmount') }}：
-                  <span class="font-mono">{{ detailRefund.payment_fee_refunded_amount }} {{ detailRefund.currency }}</span>
+                  <span class="font-mono">{{ formatMoney(detailRefund.payment_fee_refunded_amount, detailRefund.currency) }}</span>
                 </div>
                 <Button
                   v-if="detailRefund.type === 'manual'"

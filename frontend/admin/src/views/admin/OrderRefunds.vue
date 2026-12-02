@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
-import { formatDate, getLocalizedText, toRFC3339 } from '@/utils/format'
+import { formatDate, formatMoney, getLocalizedText, toRFC3339 } from '@/utils/format'
 import { formatSkuDisplayLabel } from '@/utils/sku'
 import { adminUrl } from '@/utils/adminBase'
 
@@ -271,11 +271,11 @@ watch(
               {{ refundTypeLabel(item) }}
             </TableCell>
             <TableCell class="px-6 py-4 font-mono text-foreground">
-              {{ item.amount }} {{ item.currency }}
+              {{ formatMoney(item.amount, item.currency) }}
             </TableCell>
             <TableCell class="px-6 py-4 text-xs text-foreground">
               <span v-if="item.payment_fee_refunded" class="font-mono text-emerald-700">
-                {{ item.payment_fee_refunded_amount }} {{ item.currency }}
+                {{ formatMoney(item.payment_fee_refunded_amount, item.currency) }}
               </span>
               <span v-else class="text-muted-foreground">{{ t('admin.orderRefunds.paymentFeeNotRefunded') }}</span>
             </TableCell>

@@ -93,6 +93,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { giftCardAPI, type CaptchaPayload, type GiftCardRedeemResult } from '../../api'
 import { useAppStore } from '../../stores/app'
+import { formatCurrency } from '../../utils/currency'
 import { pageAlertVariant, pageAlertToneClass, type PageAlert } from '../../utils/alerts'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
@@ -130,14 +131,14 @@ const redeemedAmountText = computed(() => {
   const rawAmount = String(lastRedeem.value?.wallet_delta || lastRedeem.value?.gift_card?.amount || '').trim()
   const currency = String(lastRedeem.value?.gift_card?.currency || appStore.config?.currency || 'CNY').trim()
   if (!rawAmount) return '-'
-  return `${rawAmount} ${currency}`
+  return formatCurrency(rawAmount, currency, appStore.locale)
 })
 
 const currentBalanceText = computed(() => {
   const balance = String(lastRedeem.value?.wallet?.balance || '').trim()
   const currency = String(lastRedeem.value?.gift_card?.currency || appStore.config?.currency || 'CNY').trim()
   if (!balance) return '-'
-  return `${balance} ${currency}`
+  return formatCurrency(balance, currency, appStore.locale)
 })
 
 const getCaptchaPayload = (): CaptchaPayload | undefined => {

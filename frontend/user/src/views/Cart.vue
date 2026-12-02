@@ -115,7 +115,7 @@
           <div class="mt-4 flex items-baseline justify-between border-t pt-4">
             <span class="text-sm text-muted-foreground">{{ t('cart.totalLabel') }}</span>
             <span class="text-[32px] font-bold leading-none tracking-tight tabular-nums">
-              {{ formatPrice(totalAmount, '') }}<span class="ml-1.5 text-sm font-medium text-muted-foreground">{{ totalCurrency }}</span>
+              <span v-if="totalPriceParts.prefix" class="mr-1 text-lg font-semibold">{{ totalPriceParts.prefix }}</span>{{ totalPriceParts.amount }}<span v-if="totalPriceParts.suffix" class="ml-1.5 text-sm font-medium text-muted-foreground">{{ totalPriceParts.suffix.trim() }}</span>
             </span>
           </div>
 
@@ -146,8 +146,8 @@ import { useCart } from '../composables/useCart'
 const { t } = useI18n()
 
 const {
-  getLocalizedText, formatPrice, totalCurrency,
-  cartItems, totalItems, totalAmount,
+  getLocalizedText, formatPrice, totalCurrency, totalPriceParts,
+  cartItems, totalItems,
   cartItemKey, cartItemImage, itemSkuDisplay, itemSubtotal, itemStockHint, quantityWarning,
   itemPurchaseMin, itemMaxQuantity,
   removeWithUndo, updateQty, handleQtyChange,

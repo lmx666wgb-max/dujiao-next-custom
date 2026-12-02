@@ -28,6 +28,7 @@
     <WalletTransactionList
       :loading="loading"
       :transactions="transactions"
+      :currency="selectedChannelCurrency"
       :current-page="pagination.page"
       :total-pages="pagination.total_page"
       @refresh="refreshCurrentPage"
