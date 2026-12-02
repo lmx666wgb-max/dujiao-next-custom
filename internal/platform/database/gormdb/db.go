@@ -18,7 +18,9 @@ import (
 var DB *gorm.DB
 
 // sqliteReadConns 是 SQLite 只读连接池大小。WAL 下读不阻塞写，写连接数仍由 pool.MaxOpenConns（默认 1）控制。
-const sqliteReadConns = 8
+// 保持在 1：多个连接同时新建 WAL/SHM 时，在 Docker Desktop 的 Windows bind mount 上会触发
+// "unable to open database file (14)"，单连接可稳定重建。
+const sqliteReadConns = 1
 
 // DBPoolConfig 数据库连接池配置
 type DBPoolConfig struct {
