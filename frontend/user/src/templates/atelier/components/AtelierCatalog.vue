@@ -127,46 +127,17 @@
         </aside>
 
         <div class="atelier-catalog-content min-w-0">
-      <!-- 真实一级分类快捷胶囊带：仅将位置移动到公告下方，胶囊样式与原版完全一致 -->
-      <nav
+      <!-- 手机端分类码头：一级/二级双行横滑 + 吸顶 + 全部分类面板 -->
+      <AtelierMobileCategoryDock
         v-if="categoryGroups.length > 0"
-        class="mt-4 flex flex-wrap items-center justify-center gap-2 xl:hidden"
-        :aria-label="t('products.categoryLabel')"
-      >
-        <button
-          type="button"
-          class="inline-flex h-8.5 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-primary"
-          :class="selectedCategory === null
-            ? 'border-primary bg-primary text-primary-foreground shadow-xs'
-            : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'"
-          :aria-pressed="selectedCategory === null"
-          @click="selectCategory(null)"
-        >
-          <LayoutGrid class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{{ t('products.allCategories') }}</span>
-        </button>
-
-        <button
-          v-for="group in categoryGroups"
-          :key="group.id"
-          type="button"
-          class="inline-flex h-8.5 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all focus-visible:outline-2 focus-visible:outline-primary"
-          :class="activeGroup?.id === group.id
-            ? 'border-primary bg-primary text-primary-foreground shadow-xs'
-            : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'"
-          :aria-pressed="activeGroup?.id === group.id"
-          @click="selectCategory(group.id)"
-        >
-          <img
-            v-if="group.icon"
-            :src="getImageUrl(group.icon)"
-            alt=""
-            loading="lazy"
-            class="h-4 w-4 shrink-0 theme-logo-mark object-cover"
-          />
-          <span class="max-w-[10rem] truncate">{{ getLocalizedText(group.name) }}</span>
-        </button>
-      </nav>
+        :groups="categoryGroups"
+        :selected-id="selectedCategory"
+        :counts="categoryCounts"
+        :counts-ready="categoryCountsReady"
+        :child-counts="childCategoryCounts"
+        @select="selectCategory"
+        @request-child-counts="loadChildCategoryCounts"
+      />
 
       <!-- 二级分类带：仅当前一级分类真实存在子类时出现，进入/退出做高度与位移过渡 -->
       <Transition
@@ -235,36 +206,6 @@
           </div>
         </div>
       </Transition>
-
-      <!-- 手机/平板保留原二级筛选条；桌面端由 H2 接管，移动端暂不改版 -->
-      <div
-        v-if="activeGroup && activeGroup.children.length > 0"
-        class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 xl:hidden"
-      >
-        <button
-          type="button"
-          class="inline-flex h-7 max-w-[14rem] items-center rounded-lg border px-2.5 text-[12px] font-semibold transition-colors"
-          :class="selectedCategory === activeGroup.id
-            ? 'border-primary/50 bg-primary/10 text-primary'
-            : 'bg-card/70 text-muted-foreground hover:text-foreground'"
-          @click="selectCategory(activeGroup.id)"
-        >
-          <span class="truncate">{{ getLocalizedText(activeGroup.name) }}</span>
-        </button>
-        <button
-          v-for="child in activeGroup.children"
-          :key="child.id"
-          type="button"
-          class="inline-flex h-7 max-w-[14rem] items-center rounded-lg border px-2.5 text-[12px] font-medium transition-colors"
-          :class="selectedCategory === child.id
-            ? 'border-primary/50 bg-primary/10 font-semibold text-primary'
-            : 'bg-card/70 text-muted-foreground hover:border-hairline-strong hover:text-foreground'"
-          :aria-pressed="selectedCategory === child.id"
-          @click="selectCategory(child.id)"
-        >
-          <span class="truncate">{{ getLocalizedText(child.name) }}</span>
-        </button>
-      </div>
 
       <!-- 实时商品货架顶栏：分类标题 + 接口总数 + 精密卡片/规格横表视图切换 -->
       <div
@@ -473,6 +414,7 @@ import { useProductListGroups } from '../../../composables/useProductListGroups'
 import { useContentHeightLock } from '../../../composables/useContentHeightLock'
 import { useFooterConfig } from '../../../composables/useFooterConfig'
 import AtelierProductCard, { atelierRowColsClass } from './AtelierProductCard.vue'
+import AtelierMobileCategoryDock from './AtelierMobileCategoryDock.vue'
 import ProductQuickBuy from '../../../components/ProductQuickBuy.vue'
 import PaginationNav from '../../../components/PaginationNav.vue'
 import AtelierEmptyState from './AtelierEmptyState.vue'
@@ -504,6 +446,8 @@ const resultsRef = ref<HTMLElement | null>(null)
 const subnavStripRef = ref<HTMLElement | null>(null)
 const subnavCardRef = ref<HTMLElement | null>(null)
 const categoryRailRef = ref<HTMLElement | null>(null)
+/** 手机端分类码头占用的滚动避让高度（72 顶距 + 52/86 卡高 + 12 间距） */
+let mobileDockOffset = 0
 /** 左栏顶部跟随二级带：二级带尚未吸顶时，一级卡片不允许超过它 */
 let railTopFrame = 0
 const syncRailStickyTop = () => {
@@ -555,7 +499,7 @@ const {
 } = useProductList({
   pageSize: 24,
   homeRouteName: props.homeRouteName,
-  getScrollTop: () => Math.max(0, (shelfRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - (92 + (subnavOpen.value && window.matchMedia('(min-width: 1280px)').matches ? 98 : 0))),
+  getScrollTop: () => Math.max(0, (shelfRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - (92 + (subnavOpen.value && window.matchMedia('(min-width: 1280px)').matches ? 98 : 0) + mobileDockOffset)),
 })
 
 const groups = useProductListGroups(products, categoryMap)
@@ -648,6 +592,13 @@ const filteredCategoryGroups = computed(() => {
 })
 
 const showSubnav = computed(() => Boolean(activeGroup.value && activeGroup.value.children.length > 0))
+/** 分类切换后的落点要避开手机端吸顶码头：72 顶距 + 卡高 + 12 间距 */
+const syncMobileDockOffset = () => {
+  mobileDockOffset = window.matchMedia('(min-width: 1280px)').matches
+    ? 0
+    : 72 + (showSubnav.value ? 86 : 52) + 12
+}
+watch(showSubnav, syncMobileDockOffset, { immediate: true })
 /** 只按真实宽度判断：芯片总宽超过二级带可用宽度才折成第二行 */
 const subnavMultiline = ref(false)
 const measureSubnavLayout = async () => {
@@ -696,13 +647,17 @@ watch(
 /** 左侧分类栏与二级带的真实数量；接口不可用时只是不显示数字，不影响筛选。 */
 const allProductsTotal = ref(0)
 const categoryCounts = ref<Record<number, number>>({})
+const categoryCountsReady = ref(false)
+const childCategoryCounts = ref<Record<number, number>>({})
 const categoryCount = (id: number) => categoryCounts.value[id] ?? 0
 let categoryCountRequest = 0
+let childCountRequest = 0
 const readProductTotal = (response: any) => Number(response?.data?.pagination?.total ?? 0)
 const loadCategoryCounts = async () => {
   const groups = categoryGroups.value
   if (!groups.length) return
   const request = ++categoryCountRequest
+  categoryCountsReady.value = false
   try {
     const [allResponse, ...groupResponses] = await Promise.all([
       productAPI.list({ page: 1, page_size: 1 }),
@@ -715,18 +670,46 @@ const loadCategoryCounts = async () => {
       nextCounts[group.id] = readProductTotal(groupResponses[index])
     })
     categoryCounts.value = nextCounts
+    categoryCountsReady.value = true
   } catch (error) {
     if (request === categoryCountRequest) console.warn('Failed to load category counts:', error)
+  }
+}
+/** 二级分类数量按需加载：打开对应一级或分类面板时才请求，避免首屏 17 个并发请求 */
+const loadChildCategoryCounts = async (groupId: number) => {
+  const group = categoryGroups.value.find((item) => item.id === groupId)
+  if (!group?.children.length) return
+  const missing = group.children.filter((child) => childCategoryCounts.value[child.id] === undefined)
+  if (!missing.length) return
+  const request = ++childCountRequest
+  try {
+    const responses = await Promise.all(
+      missing.map((child) => productAPI.list({ page: 1, page_size: 1, category_id: child.id })),
+    )
+    if (request !== childCountRequest) return
+    const nextCounts = { ...childCategoryCounts.value }
+    missing.forEach((child, index) => {
+      nextCounts[child.id] = readProductTotal(responses[index])
+    })
+    childCategoryCounts.value = nextCounts
+  } catch (error) {
+    if (request === childCountRequest) console.warn('Failed to load child category counts:', error)
   }
 }
 watch(categoryGroups, (groups) => {
   if (!groups.length) {
     categoryCountRequest += 1
+    childCountRequest += 1
     categoryCounts.value = {}
+    childCategoryCounts.value = {}
     allProductsTotal.value = 0
+    categoryCountsReady.value = false
     return
   }
   void loadCategoryCounts()
+}, { immediate: true })
+watch(() => activeGroup.value?.id, (id) => {
+  if (id) void loadChildCategoryCounts(id)
 }, { immediate: true })
 
 
@@ -760,6 +743,7 @@ onMounted(() => {
   window.addEventListener('atelier:focus-search', focusSearchInput)
   window.addEventListener('resize', measureSubnavLayout)
   window.addEventListener('resize', syncRailStickyTop)
+  window.addEventListener('resize', syncMobileDockOffset)
   window.addEventListener('scroll', syncRailStickyTop, { passive: true })
   void nextTick(() => syncRailStickyTop())
   void document.fonts?.ready.then(() => {
@@ -778,6 +762,7 @@ onUnmounted(() => {
   window.removeEventListener('atelier:focus-search', focusSearchInput)
   window.removeEventListener('resize', measureSubnavLayout)
   window.removeEventListener('resize', syncRailStickyTop)
+  window.removeEventListener('resize', syncMobileDockOffset)
   window.removeEventListener('scroll', syncRailStickyTop)
   if (railTopFrame) cancelAnimationFrame(railTopFrame)
 })

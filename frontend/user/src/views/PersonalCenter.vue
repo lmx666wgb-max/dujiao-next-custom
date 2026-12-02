@@ -282,7 +282,7 @@
                       </Badge>
                       <router-link :to="`/orders/${order.order_no}`" class="theme-pill-link">{{ t('orders.viewDetails') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></router-link>
                       <Button v-if="order.status === 'pending_payment'" as-child size="sm">
-                        <router-link :to="`/pay?order_no=${order.order_no}`">{{ t('orders.payNow') }}</router-link>
+                        <router-link :to="`/pay?order_no=${order.order_no}${order.guest_email ? '&guest=1' : ''}`">{{ t('orders.payNow') }}</router-link>
                       </Button>
                     </div>
                   </div>

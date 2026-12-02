@@ -50,7 +50,7 @@
           </router-link>
         </Button>
 
-        <Button v-if="!userAuthStore.isAuthenticated" as-child variant="ghost" size="sm"
+        <Button v-if="guestQueryEnabled && !userAuthStore.isAuthenticated" as-child variant="ghost" size="sm"
           class="hidden lg:inline-flex gap-1.5 text-muted-foreground whitespace-nowrap">
           <router-link to="/guest/orders">
             <ClipboardList class="w-4 h-4 shrink-0 opacity-70" />
@@ -166,7 +166,7 @@
           </template>
 
           <!-- Guest orders (not in bottom nav) -->
-          <Button v-if="!userAuthStore.isAuthenticated" as-child variant="ghost"
+          <Button v-if="guestQueryEnabled && !userAuthStore.isAuthenticated" as-child variant="ghost"
             class="w-full justify-start gap-3 h-auto py-3 rounded-xl text-sm text-muted-foreground [&_svg]:size-5">
             <router-link to="/guest/orders" @click="showMobileMenu = false" active-class="!bg-secondary !text-foreground">
               <ClipboardList class="shrink-0 opacity-60" />
@@ -225,6 +225,10 @@ const cartStore = useCartStore()
 const userAuthStore = useUserAuthStore()
 const { theme, toggleTheme } = useTheme()
 const { primaryNavItems, secondaryNavItems } = useNavConfig()
+const guestQueryEnabled = computed(() => {
+  const config = appStore.config?.guest_order_query as Record<string, unknown> | undefined
+  return config?.enabled !== false
+})
 
 const showMobileMenu = ref(false)
 const langOpen = ref(false)

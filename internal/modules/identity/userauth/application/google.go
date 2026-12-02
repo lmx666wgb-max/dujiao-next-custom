@@ -585,6 +585,7 @@ func (s *Service) completeExternalLogin(user *userdomain.User, source string) (*
 		return nil, err
 	}
 	_ = cache.SetUserAuthState(context.Background(), cache.BuildUserAuthState(user))
+	s.ensureDefaultAffiliateProfile(user.ID)
 	return &UserLoginResult{
 		User:      user,
 		Token:     token,

@@ -7,6 +7,17 @@ import (
 	"github.com/dujiao-next/internal/shared/money"
 )
 
+// WithdrawRelatedOrder 是提现审核时需要展示的关联订单退款信息。
+// 不属于持久化字段，由后台列表按需填充。
+type WithdrawRelatedOrder struct {
+	OrderID             uint         `json:"order_id"`
+	OrderNo             string       `json:"order_no"`
+	OrderStatus         string       `json:"order_status"`
+	RefundedAmount      money.Amount `json:"refunded_amount"`
+	CommissionAmount    money.Amount `json:"commission_amount"`
+	PendingRefundAmount money.Amount `json:"pending_refund_amount"`
+}
+
 // WithdrawRequest 推广返利提现申请
 type WithdrawRequest struct {
 	ID                 uint         `gorm:"primarykey" json:"id"`                                // 主键
@@ -24,6 +35,11 @@ type WithdrawRequest struct {
 
 	AffiliateProfile Profile            `gorm:"foreignKey:AffiliateProfileID" json:"affiliate_profile,omitempty"` // 推广用户
 	Processor        *admindomain.Admin `gorm:"foreignKey:ProcessedBy" json:"processor,omitempty"`                // 审核管理员
+
+	// 后台审核辅助字段，不持久化。
+	HasRefundedOrders        bool                   `gorm:"-" json:"has_refunded_orders"`
+	RefundedCommissionAmount money.Amount           `gorm:"-" json:"refunded_commission_amount"`
+	RelatedOrders            []WithdrawRelatedOrder `gorm:"-" json:"related_orders,omitempty"`
 }
 
 // TableName 指定表名

@@ -784,6 +784,7 @@ export interface AdminAffiliateCommission {
   base_amount?: number
   rate_percent?: number
   commission_amount?: number
+  pending_refund_amount?: number | string
   status: string
   confirmed_at?: string
   confirm_at?: string
@@ -813,6 +814,35 @@ export interface AdminAffiliateWithdraw {
   affiliate_code?: string
   user_email?: string
   affiliate_profile?: { id: number; user_id: number; code: string; user_email?: string; user_display_name?: string; user?: { id: number; email: string; display_name?: string } }
+  has_refunded_orders?: boolean
+  refunded_commission_amount?: number | string
+  related_orders?: AdminAffiliateWithdrawOrder[]
+}
+
+export interface AdminAffiliateWithdrawOrder {
+  order_id: number
+  order_no: string
+  order_status: string
+  refunded_amount: number | string
+  commission_amount: number | string
+  pending_refund_amount: number | string
+}
+
+export interface AdminAffiliateOverview {
+  total_profiles: number
+  active_profiles: number
+  total_commission: number | string
+  pending_commission: number | string
+  available_commission: number | string
+  withdrawn_commission: number | string
+  pending_withdraw_amount: number | string
+  pending_withdraw_count: number
+  paid_withdraw_amount: number | string
+  pending_refund_amount: number | string
+  pending_refund_count: number
+  click_count: number
+  valid_order_count: number
+  conversion_rate: number
 }
 
 export interface AdminResellerUser {

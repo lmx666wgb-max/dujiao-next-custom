@@ -3,11 +3,13 @@ package application
 import (
 	"math"
 	"strings"
+	"time"
 
 	affiliatecontract "github.com/dujiao-next/internal/modules/affiliate/contract"
 	affiliatedomain "github.com/dujiao-next/internal/modules/affiliate/domain"
 
 	"github.com/dujiao-next/internal/constants"
+	"github.com/dujiao-next/internal/logger"
 	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/shopspring/decimal"
@@ -17,9 +19,21 @@ import (
 func (s *Service) GetUserDashboard(userID uint) (Dashboard, error) {
 	dashboard := Dashboard{
 		Opened:              false,
+		Enabled:             true,
 		PendingCommission:   money.FromDecimal(decimal.Zero),
 		AvailableCommission: money.FromDecimal(decimal.Zero),
 		WithdrawnCommission: money.FromDecimal(decimal.Zero),
+		MinWithdrawAmount:   0,
+		WithdrawChannels:    []string{},
+	}
+	if s.settings != nil {
+		setting, err := s.settings.GetAffiliateSetting()
+		if err != nil {
+			return dashboard, err
+		}
+		dashboard.Enabled = setting.Enabled
+		dashboard.MinWithdrawAmount = setting.MinWithdrawAmount
+		dashboard.WithdrawChannels = append([]string{}, setting.WithdrawChannels...)
 	}
 	if userID == 0 || s.repo == nil {
 		return dashboard, nil
@@ -27,6 +41,17 @@ func (s *Service) GetUserDashboard(userID uint) (Dashboard, error) {
 	profile, err := s.repo.GetProfileByUserID(userID)
 	if err != nil {
 		return dashboard, err
+	}
+	if profile == nil && dashboard.Enabled && s.settings != nil {
+		// 登录钩子可能因部署前会话、临时故障或旧账号未执行；打开推广中心时补一次默认开通。
+		if openErr := s.EnsureDefaultProfile(userID); openErr != nil {
+			logger.Warnw("affiliate_default_profile_open_failed", "user_id", userID, "error", openErr)
+		} else {
+			profile, err = s.repo.GetProfileByUserID(userID)
+			if err != nil {
+				return dashboard, err
+			}
+		}
 	}
 	if profile == nil {
 		return dashboard, nil
@@ -196,21 +221,114 @@ func (s *Service) ListAdminCommissions(filter AdminCommissionListFilter) ([]affi
 		OrderNo:            strings.TrimSpace(filter.OrderNo),
 		Status:             strings.TrimSpace(filter.Status),
 		Keyword:            strings.TrimSpace(filter.Keyword),
+		CreatedFrom:        filter.CreatedFrom,
+		CreatedTo:          filter.CreatedTo,
 	})
 }
 
-// ListAdminWithdraws 后台查询提现申请
+// GetAdminOverview 获取后台推广概览。
+func (s *Service) GetAdminOverview(from, to *time.Time) (AdminOverview, error) {
+	overview := AdminOverview{
+		TotalCommission:       money.FromDecimal(decimal.Zero),
+		PendingCommission:     money.FromDecimal(decimal.Zero),
+		AvailableCommission:   money.FromDecimal(decimal.Zero),
+		WithdrawnCommission:   money.FromDecimal(decimal.Zero),
+		PendingWithdrawAmount: money.FromDecimal(decimal.Zero),
+		PaidWithdrawAmount:    money.FromDecimal(decimal.Zero),
+		PendingRefundAmount:   money.FromDecimal(decimal.Zero),
+	}
+	if s.repo == nil {
+		return overview, nil
+	}
+	snapshot, err := s.repo.GetAdminOverview(from, to)
+	if err != nil {
+		return overview, err
+	}
+	overview.TotalProfiles = snapshot.TotalProfiles
+	overview.ActiveProfiles = snapshot.ActiveProfiles
+	overview.TotalCommission = money.FromDecimal(snapshot.TotalCommission)
+	overview.PendingCommission = money.FromDecimal(snapshot.PendingCommission)
+	overview.AvailableCommission = money.FromDecimal(snapshot.AvailableCommission)
+	overview.WithdrawnCommission = money.FromDecimal(snapshot.WithdrawnCommission)
+	overview.PendingWithdrawAmount = money.FromDecimal(snapshot.PendingWithdrawAmount)
+	overview.PendingWithdrawCount = snapshot.PendingWithdrawCount
+	overview.PaidWithdrawAmount = money.FromDecimal(snapshot.PaidWithdrawAmount)
+	overview.PendingRefundAmount = money.FromDecimal(snapshot.PendingRefundAmount)
+	overview.PendingRefundCount = snapshot.PendingRefundCount
+	overview.ClickCount = snapshot.ClickCount
+	overview.ValidOrderCount = snapshot.ValidOrderCount
+	overview.ConversionRate = calcAffiliateConversion(snapshot.ValidOrderCount, snapshot.ClickCount)
+	return overview, nil
+}
+
+// ListAdminWithdraws 后台查询提现申请，并补充关联订单退款信息。
 func (s *Service) ListAdminWithdraws(filter AdminWithdrawListFilter) ([]affiliatedomain.WithdrawRequest, int64, error) {
 	if s.repo == nil {
 		return []affiliatedomain.WithdrawRequest{}, 0, nil
 	}
-	return s.repo.ListWithdraws(affiliatecontract.WithdrawListFilter{
+	rows, total, err := s.repo.ListWithdraws(affiliatecontract.WithdrawListFilter{
 		Page:               filter.Page,
 		PageSize:           filter.PageSize,
 		AffiliateProfileID: filter.AffiliateProfileID,
 		Status:             strings.TrimSpace(filter.Status),
 		Keyword:            strings.TrimSpace(filter.Keyword),
+		CreatedFrom:        filter.CreatedFrom,
+		CreatedTo:          filter.CreatedTo,
 	})
+	if err != nil {
+		return nil, 0, err
+	}
+	s.enrichWithdrawRefunds(rows)
+	return rows, total, nil
+}
+
+// enrichWithdrawRefunds 给后台提现列表补充关联订单退款标记和待冲销金额。
+func (s *Service) enrichWithdrawRefunds(rows []affiliatedomain.WithdrawRequest) {
+	if len(rows) == 0 || s.repo == nil {
+		return
+	}
+	for i := range rows {
+		row := &rows[i]
+		commissions, err := s.repo.ListCommissionsByWithdrawID(row.ID)
+		if err != nil || len(commissions) == 0 {
+			continue
+		}
+		orderIndex := make(map[uint]int)
+		for j := range commissions {
+			commission := commissions[j]
+			row.RefundedCommissionAmount = money.FromDecimal(
+				row.RefundedCommissionAmount.Decimal.Add(commission.PendingRefundAmount.Decimal).Round(2),
+			)
+			if s.orderRepo == nil {
+				continue
+			}
+			order, err := s.orderRepo.GetByID(commission.OrderID)
+			if err != nil || order == nil {
+				continue
+			}
+			refundedAmount := order.RefundedAmount.Decimal.Round(2)
+			if refundedAmount.LessThanOrEqual(decimal.Zero) && order.Status != constants.OrderStatusRefunded {
+				continue
+			}
+			row.HasRefundedOrders = true
+			idx, exists := orderIndex[order.ID]
+			if !exists {
+				row.RelatedOrders = append(row.RelatedOrders, affiliatedomain.WithdrawRelatedOrder{
+					OrderID:             order.ID,
+					OrderNo:             order.OrderNo,
+					OrderStatus:         order.Status,
+					RefundedAmount:      order.RefundedAmount,
+					CommissionAmount:    commission.CommissionAmount,
+					PendingRefundAmount: commission.PendingRefundAmount,
+				})
+				orderIndex[order.ID] = len(row.RelatedOrders) - 1
+				continue
+			}
+			item := &row.RelatedOrders[idx]
+			item.CommissionAmount = money.FromDecimal(item.CommissionAmount.Decimal.Add(commission.CommissionAmount.Decimal).Round(2))
+			item.PendingRefundAmount = money.FromDecimal(item.PendingRefundAmount.Decimal.Add(commission.PendingRefundAmount.Decimal).Round(2))
+		}
+	}
 }
 
 func (s *Service) buildProfileStats(profileID uint) (Stats, error) {

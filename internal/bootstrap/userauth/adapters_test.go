@@ -28,6 +28,50 @@ type noopVerifySender struct{}
 
 func (noopVerifySender) SendVerifyCode(_, _, _, _ string, _ mailbrand.Brand) error { return nil }
 
+type recordingAffiliateOpener struct {
+	userIDs []uint
+}
+
+func (o *recordingAffiliateOpener) EnsureDefaultProfile(userID uint) error {
+	o.userIDs = append(o.userIDs, userID)
+	return nil
+}
+
+func TestRegisterAndLoginInvokeDefaultAffiliateOpen(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(fmt.Sprintf("file:userauth_affiliate_%d?mode=memory&cache=shared", time.Now().UnixNano())), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite failed: %v", err)
+	}
+	if err := db.AutoMigrate(&userdomain.User{}, &externalidentitydomain.Identity{}, &emailverificationdomain.Code{}, &settingsstore.SettingRecord{}); err != nil {
+		t.Fatalf("auto migrate failed: %v", err)
+	}
+	cfg := &config.Config{
+		App:     config.AppConfig{SecretKey: "test-app-secret-affiliate"},
+		UserJWT: config.JWTConfig{SecretKey: "user-jwt-affiliate-secret", ExpireHours: 24},
+	}
+	settings := settingsapp.NewService(settingsstore.New(db))
+	auth := userauthapp.NewService(cfg, userstore.New(db), externalidentitystore.New(db), emailverificationstore.New(db), settings, noopVerifySender{}, nil)
+	auth.SetAuthUnitOfWork(userauthgormstore.New(db))
+	opener := &recordingAffiliateOpener{}
+	auth.SetAffiliateAutoOpener(opener)
+
+	registered, _, _, err := auth.Register("affiliate-auto@example.com", "Secret123", "", "", true, false)
+	if err != nil {
+		t.Fatalf("register failed: %v", err)
+	}
+	if len(opener.userIDs) != 1 || opener.userIDs[0] != registered.ID {
+		t.Fatalf("register opener calls = %v, want [%d]", opener.userIDs, registered.ID)
+	}
+
+	result, err := auth.LoginStep1("affiliate-auto@example.com", "Secret123", false)
+	if err != nil || result == nil {
+		t.Fatalf("login failed: %v", err)
+	}
+	if len(opener.userIDs) != 2 || opener.userIDs[1] != registered.ID {
+		t.Fatalf("login opener calls = %v, want register+login for user %d", opener.userIDs, registered.ID)
+	}
+}
+
 // 在分销站注册/登录拿到的凭证必须带上该站点标识，否则中间件会把分销站用户全部拒之门外。
 func TestLoginAdapterBindsTokenToRequestReseller(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open(fmt.Sprintf("file:userauth_wiring_%d?mode=memory&cache=shared", time.Now().UnixNano())), &gorm.Config{})

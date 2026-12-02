@@ -22,11 +22,12 @@ import (
 
 // UserOrderListFilter 用户订单列表过滤。
 type UserOrderListFilter struct {
-	Page     int
-	PageSize int
-	UserID   uint
-	Status   string
-	OrderNo  string
+	Page      int
+	PageSize  int
+	UserID    uint
+	UserEmail string
+	Status    string
+	OrderNo   string
 }
 
 // UserOrderQuery 用户订单查询与取消端口。
@@ -34,7 +35,9 @@ type UserOrderQuery interface {
 	ListOrdersByUserForTenant(tenant reseller.TenantContext, filter UserOrderListFilter) ([]orderdomain.Order, int64, error)
 	StatsOrdersByUserForTenant(tenant reseller.TenantContext, filter UserOrderListFilter) (map[string]int64, error)
 	GetOrderByUserOrderNoForTenant(tenant reseller.TenantContext, orderNo string, userID uint) (*orderdomain.Order, error)
+	GetOrderByUserOrderNoForTenantWithEmail(tenant reseller.TenantContext, orderNo string, userID uint, email string) (*orderdomain.Order, error)
 	GetAnyOrderByUserOrderNoForTenant(tenant reseller.TenantContext, orderNo string, userID uint) (*orderdomain.Order, error)
+	GetAnyOrderByUserOrderNoForTenantWithEmail(tenant reseller.TenantContext, orderNo string, userID uint, email string) (*orderdomain.Order, error)
 	CancelOrder(orderID uint, userID uint) (*orderdomain.Order, error)
 }
 
@@ -87,6 +90,18 @@ func tenantFromRequest(c *gin.Context) reseller.TenantContext {
 	return reseller.TenantOrMain(c.Request.Context())
 }
 
+// verifiedUserEmail 返回当前用户已验证邮箱；未验证时为空，避免归集他人游客订单。
+func (h *UserHandler) verifiedUserEmail(uid uint) string {
+	if h.users == nil || uid == 0 {
+		return ""
+	}
+	user, err := h.users.GetByID(uid)
+	if err != nil || user == nil || user.EmailVerifiedAt == nil {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSpace(user.Email))
+}
+
 // ListOrders 获取订单列表
 func (h *UserHandler) ListOrders(c *gin.Context) {
 	uid, ok := ginutil.GetUserID(c)
@@ -99,11 +114,12 @@ func (h *UserHandler) ListOrders(c *gin.Context) {
 	orderNo := strings.TrimSpace(c.Query("order_no"))
 
 	orders, total, err := h.orders.ListOrdersByUserForTenant(tenantFromRequest(c), UserOrderListFilter{
-		Page:     page,
-		PageSize: pageSize,
-		UserID:   uid,
-		Status:   status,
-		OrderNo:  orderNo,
+		Page:      page,
+		PageSize:  pageSize,
+		UserID:    uid,
+		UserEmail: h.verifiedUserEmail(uid),
+		Status:    status,
+		OrderNo:   orderNo,
 	})
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
@@ -123,8 +139,9 @@ func (h *UserHandler) OrderStats(c *gin.Context) {
 
 	orderNo := strings.TrimSpace(c.Query("order_no"))
 	stats, err := h.orders.StatsOrdersByUserForTenant(tenantFromRequest(c), UserOrderListFilter{
-		UserID:  uid,
-		OrderNo: orderNo,
+		UserID:    uid,
+		UserEmail: h.verifiedUserEmail(uid),
+		OrderNo:   orderNo,
 	})
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
@@ -154,7 +171,7 @@ func (h *UserHandler) GetOrderByOrderNo(c *gin.Context) {
 		return
 	}
 
-	order, err := h.orders.GetOrderByUserOrderNoForTenant(tenantFromRequest(c), orderNo, uid)
+	order, err := h.orders.GetOrderByUserOrderNoForTenantWithEmail(tenantFromRequest(c), orderNo, uid, h.verifiedUserEmail(uid))
 	if err != nil {
 		if errors.Is(err, ErrOrderNotFound) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.order_not_found", nil)
@@ -181,7 +198,7 @@ func (h *UserHandler) DownloadFulfillment(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.order_item_invalid", nil)
 		return
 	}
-	order, err := h.orders.GetAnyOrderByUserOrderNoForTenant(tenantFromRequest(c), orderNo, uid)
+	order, err := h.orders.GetAnyOrderByUserOrderNoForTenantWithEmail(tenantFromRequest(c), orderNo, uid, h.verifiedUserEmail(uid))
 	if err != nil {
 		if errors.Is(err, ErrOrderNotFound) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.order_not_found", nil)

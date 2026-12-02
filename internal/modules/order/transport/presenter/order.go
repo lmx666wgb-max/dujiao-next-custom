@@ -16,6 +16,7 @@ import (
 type OrderSummary struct {
 	OrderNo                 string          `json:"order_no"`
 	Status                  string          `json:"status"`
+	GuestEmail              string          `json:"guest_email,omitempty"`
 	Currency                string          `json:"currency"`
 	DiscountAmount          money.Amount    `json:"discount_amount"`
 	MemberDiscountAmount    money.Amount    `json:"member_discount_amount"`
@@ -32,6 +33,7 @@ func NewOrderSummary(o *orderdomain.Order) OrderSummary {
 	s := OrderSummary{
 		OrderNo:                 o.OrderNo,
 		Status:                  o.Status,
+		GuestEmail:              o.GuestEmail,
 		Currency:                o.Currency,
 		DiscountAmount:          o.DiscountAmount,
 		MemberDiscountAmount:    o.MemberDiscountAmount,

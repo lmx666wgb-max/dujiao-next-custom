@@ -323,6 +323,50 @@ func applyTenantScope(query *gorm.DB, scope ordercontract.TenantScope) *gorm.DB 
 	return query.Where("orders.reseller_id = ?", *scope.ResellerID)
 }
 
+// applyUserIdentity 在用户订单基础上并入同邮箱、未归属的游客订单。
+// 调用方必须先确认用户邮箱已验证；空邮箱保持仅按 user_id 查询。
+func applyUserIdentity(query *gorm.DB, userID uint, email string) *gorm.DB {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" {
+		return query.Where("user_id = ?", userID)
+	}
+	return query.Where(
+		"(user_id = ? OR (user_id = 0 AND LOWER(guest_email) = ?))",
+		userID,
+		email,
+	)
+}
+
+// GetByOrderNoAndUserOrGuestScoped 按订单号获取用户订单，或同邮箱未归属游客订单。
+func (r *Store) GetByOrderNoAndUserOrGuestScoped(orderNo string, userID uint, email string, scope ordercontract.TenantScope) (*orderdomain.Order, error) {
+	var order orderdomain.Order
+	query := r.withChildren(r.db)
+	query = applyUserIdentity(query, userID, email)
+	query = applyTenantScope(query.Where("order_no = ? AND parent_id IS NULL", orderNo), scope)
+	if err := query.First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &order, nil
+}
+
+// GetAnyByOrderNoAndUserOrGuestScoped 按订单号获取用户/同邮箱游客订单，不限父/子。
+func (r *Store) GetAnyByOrderNoAndUserOrGuestScoped(orderNo string, userID uint, email string, scope ordercontract.TenantScope) (*orderdomain.Order, error) {
+	var order orderdomain.Order
+	query := r.withChildren(r.db)
+	query = applyUserIdentity(query, userID, email)
+	query = applyTenantScope(query.Where("order_no = ?", orderNo), scope)
+	if err := query.First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &order, nil
+}
+
 // GetByIDAndUserScoped 获取用户订单详情，并强制限定当前前台租户范围。
 func (r *Store) GetByIDAndUserScoped(id uint, userID uint, scope ordercontract.TenantScope) (*orderdomain.Order, error) {
 	var order orderdomain.Order
@@ -576,7 +620,8 @@ func (r *Store) StatsByUser(filter ordercontract.ListFilter) (map[string]int64, 
 // ListByUserScoped 获取用户订单列表，并强制限定当前前台租户范围。
 func (r *Store) ListByUserScoped(filter ordercontract.ListFilter, scope ordercontract.TenantScope) ([]orderdomain.Order, int64, error) {
 	var orders []orderdomain.Order
-	query := r.db.Model(&orderdomain.Order{}).Where("orders.deleted_at IS NULL AND user_id = ? AND parent_id IS NULL", filter.UserID)
+	query := r.db.Model(&orderdomain.Order{}).Where("orders.deleted_at IS NULL AND parent_id IS NULL")
+	query = applyUserIdentity(query, filter.UserID, filter.UserEmail)
 	query = applyTenantScope(query, scope)
 
 	if filter.Status != "" {
@@ -601,7 +646,8 @@ func (r *Store) ListByUserScoped(filter ordercontract.ListFilter, scope ordercon
 
 // StatsByUserScoped 按状态聚合用户订单数量，并强制限定当前前台租户范围。
 func (r *Store) StatsByUserScoped(filter ordercontract.ListFilter, scope ordercontract.TenantScope) (map[string]int64, error) {
-	query := r.db.Model(&orderdomain.Order{}).Where("orders.deleted_at IS NULL AND user_id = ? AND parent_id IS NULL", filter.UserID)
+	query := r.db.Model(&orderdomain.Order{}).Where("orders.deleted_at IS NULL AND parent_id IS NULL")
+	query = applyUserIdentity(query, filter.UserID, filter.UserEmail)
 	query = applyTenantScope(query, scope)
 	if filter.OrderNo != "" {
 		query = query.Where("order_no LIKE ?", "%"+filter.OrderNo+"%")
@@ -637,7 +683,7 @@ func (r *Store) ListByGuest(email, password string, page, pageSize int) ([]order
 	query := r.withChildren(r.db)
 	if err := query.
 		Where("user_id = 0 AND guest_email = ? AND guest_password = ? AND parent_id IS NULL", email, credentialHash).
-		Order("id desc").
+		Order("created_at desc, id desc").
 		Limit(pageSize).
 		Offset((page - 1) * pageSize).
 		Find(&orders).Error; err != nil {
@@ -659,7 +705,7 @@ func (r *Store) ListByGuestScoped(email, password string, page, pageSize int, sc
 	var orders []orderdomain.Order
 	query := r.withChildren(base.Session(&gorm.Session{}))
 	if err := query.
-		Order("id desc").
+		Order("created_at desc, id desc").
 		Limit(pageSize).
 		Offset((page - 1) * pageSize).
 		Find(&orders).Error; err != nil {

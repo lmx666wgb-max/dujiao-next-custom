@@ -18,7 +18,7 @@ import (
 
 // Service 是前台推广返利端口。
 type Service interface {
-	TrackClick(input affiliateapp.TrackClickInput) error
+	TrackClick(input affiliateapp.TrackClickInput) (bool, error)
 	OpenAffiliate(userID uint) (*affiliatedomain.Profile, error)
 	GetUserDashboard(userID uint) (affiliateapp.Dashboard, error)
 	GetProductRates(userID, productID uint) (affiliateapp.ProductRates, error)
@@ -60,18 +60,19 @@ func (h *Handler) TrackAffiliateClick(c *gin.Context) {
 		return
 	}
 
-	if err := h.svc.TrackClick(affiliateapp.TrackClickInput{
+	valid, err := h.svc.TrackClick(affiliateapp.TrackClickInput{
 		AffiliateCode: req.AffiliateCode,
 		VisitorKey:    req.VisitorKey,
 		LandingPath:   req.LandingPath,
 		Referrer:      req.Referrer,
 		ClientIP:      c.ClientIP(),
 		UserAgent:     c.GetHeader("User-Agent"),
-	}); err != nil {
+	})
+	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.save_failed", err)
 		return
 	}
-	response.Success(c, gin.H{"ok": true})
+	response.Success(c, gin.H{"ok": true, "valid": valid})
 }
 
 // OpenAffiliate 开通推广返利

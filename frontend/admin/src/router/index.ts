@@ -208,6 +208,12 @@ const routes = [
         component: () => import('@/views/admin/Security.vue'),
       },
       {
+        path: 'affiliates/overview',
+        name: 'affiliates-overview',
+        component: () => import('@/views/admin/AffiliateOverview.vue'),
+        meta: { permission: 'GET:/admin/affiliates/overview' },
+      },
+      {
         path: 'affiliates/settings',
         name: 'affiliates-settings',
         component: () => import('@/views/admin/AffiliateSettings.vue'),

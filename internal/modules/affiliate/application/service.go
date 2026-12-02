@@ -3,6 +3,7 @@ package application
 import (
 	"time"
 
+	"github.com/dujiao-next/internal/logger"
 	affiliatecontract "github.com/dujiao-next/internal/modules/affiliate/contract"
 	usercontract "github.com/dujiao-next/internal/modules/identity/user/contract"
 )
@@ -12,7 +13,15 @@ const (
 	affiliateSplitTypePrefix   = "sp"
 	affiliateAttributionWindow = 30 * 24 * time.Hour
 	affiliateClickDedupeWindow = 10 * time.Minute
+	affiliateClickRateWindow   = 10 * time.Minute
+	affiliateIPClickLimit      = 30
+	affiliateVisitorClickLimit = 20
 )
+
+// Notifier 是推广返利关键事件的通知端口，便于容器注入通知中心。
+type Notifier interface {
+	Notify(eventType, bizType string, bizID uint, data map[string]interface{}) error
+}
 
 // Service 推广返利业务服务
 type Service struct {
@@ -22,6 +31,7 @@ type Service struct {
 	productRepo affiliatecontract.ProductReader
 	skuRepo     affiliatecontract.SKUReader
 	settings    affiliatecontract.SettingsReader
+	notifier    Notifier
 }
 
 // NewService 创建推广返利服务
@@ -40,5 +50,21 @@ func NewService(
 		productRepo: productRepo,
 		skuRepo:     skuRepo,
 		settings:    settings,
+	}
+}
+
+// SetNotifier 注入通知端口；未注入时关键事件静默跳过。
+func (s *Service) SetNotifier(notifier Notifier) {
+	if s != nil {
+		s.notifier = notifier
+	}
+}
+
+func (s *Service) notify(eventType, bizType string, bizID uint, data map[string]interface{}) {
+	if s == nil || s.notifier == nil {
+		return
+	}
+	if err := s.notifier.Notify(eventType, bizType, bizID, data); err != nil {
+		logger.Warnw("affiliate_notify_failed", "event_type", eventType, "biz_id", bizID, "error", err)
 	}
 }

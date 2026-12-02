@@ -42,11 +42,13 @@ func TestCommissionOmitsSensitiveFields(t *testing.T) {
 		ID:                 1,
 		AffiliateProfileID: 5,
 		OrderID:            10,
+		Order:              affiliatedomain.OrderReference{ID: 10, OrderNo: "DJ202612020001"},
 		CommissionType:     "order",
 		BaseAmount:         newMoney("100.00"),
 		RatePercent:        newMoney("10.00"),
 		CommissionAmount:   newMoney("10.00"),
 		Status:             "available",
+		InvalidReason:      "订单退款",
 		CreatedAt:          time.Now(),
 	}
 
@@ -54,10 +56,14 @@ func TestCommissionOmitsSensitiveFields(t *testing.T) {
 	data, _ := json.Marshal(resp)
 	jsonStr := string(data)
 
-	sensitiveFields := []string{"affiliate_profile_id", "base_amount", "rate_percent", "invalid_reason"}
-	for _, field := range sensitiveFields {
-		if strings.Contains(jsonStr, `"`+field+`"`) {
-			t.Errorf("sensitive field %q should not appear", field)
+	if strings.Contains(jsonStr, `"affiliate_profile_id"`) {
+		t.Error("affiliate_profile_id should not appear")
+	}
+
+	requiredFields := []string{"order_id", "order_no", "base_amount", "rate_percent", "invalid_reason"}
+	for _, field := range requiredFields {
+		if !strings.Contains(jsonStr, `"`+field+`"`) {
+			t.Errorf("field %q should appear for reconciliation", field)
 		}
 	}
 
@@ -67,14 +73,17 @@ func TestCommissionOmitsSensitiveFields(t *testing.T) {
 }
 
 func TestWithdrawOmitsSensitiveFields(t *testing.T) {
+	processedAt := time.Now()
 	withdraw := &affiliatedomain.WithdrawRequest{
 		ID:                 1,
 		AffiliateProfileID: 5,
 		Amount:             newMoney("50.00"),
 		Channel:            "alipay",
 		Account:            "user@alipay.com",
-		Status:             "pending",
+		Status:             "rejected",
+		RejectReason:       "账号信息不完整",
 		ProcessedBy:        ptrUint(3),
+		ProcessedAt:        &processedAt,
 		CreatedAt:          time.Now(),
 	}
 
@@ -90,6 +99,12 @@ func TestWithdrawOmitsSensitiveFields(t *testing.T) {
 	}
 	if !strings.Contains(jsonStr, `"channel"`) {
 		t.Error("channel should appear")
+	}
+	if !strings.Contains(jsonStr, `"reject_reason"`) {
+		t.Error("reject_reason should appear")
+	}
+	if !strings.Contains(jsonStr, `"processed_at"`) {
+		t.Error("processed_at should appear")
 	}
 }
 

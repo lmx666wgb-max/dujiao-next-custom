@@ -50,12 +50,16 @@ interface NotificationData {
     order_paid_success: boolean
     manual_fulfillment_pending: boolean
     exception_alert: boolean
+    affiliate_withdraw_requested: boolean
+    affiliate_withdraw_reviewed: boolean
   }
   templates: {
     wallet_recharge_success: NotificationSceneTemplate
     order_paid_success: NotificationSceneTemplate
     manual_fulfillment_pending: NotificationSceneTemplate
     exception_alert: NotificationSceneTemplate
+    affiliate_withdraw_requested: NotificationSceneTemplate
+    affiliate_withdraw_reviewed: NotificationSceneTemplate
   }
 }
 
@@ -121,12 +125,16 @@ const form = reactive({
     order_paid_success: true,
     manual_fulfillment_pending: true,
     exception_alert: true,
+    affiliate_withdraw_requested: true,
+    affiliate_withdraw_reviewed: true,
   },
   templates: {
     wallet_recharge_success: createNotificationSceneTemplate(),
     order_paid_success: createNotificationSceneTemplate(),
     manual_fulfillment_pending: createNotificationSceneTemplate(),
     exception_alert: createNotificationSceneTemplate(),
+    affiliate_withdraw_requested: createNotificationSceneTemplate(),
+    affiliate_withdraw_reviewed: createNotificationSceneTemplate(),
   },
 })
 
@@ -152,6 +160,8 @@ const syncFromProps = () => {
   form.templates.order_paid_success = deepCloneTemplate(props.data.templates.order_paid_success)
   form.templates.manual_fulfillment_pending = deepCloneTemplate(props.data.templates.manual_fulfillment_pending)
   form.templates.exception_alert = deepCloneTemplate(props.data.templates.exception_alert)
+  form.templates.affiliate_withdraw_requested = deepCloneTemplate(props.data.templates.affiliate_withdraw_requested)
+  form.templates.affiliate_withdraw_reviewed = deepCloneTemplate(props.data.templates.affiliate_withdraw_reviewed)
 }
 
 syncFromProps()
@@ -294,6 +304,8 @@ const save = async () => {
         order_paid_success: form.scenes.order_paid_success,
         manual_fulfillment_pending: form.scenes.manual_fulfillment_pending,
         exception_alert: form.scenes.exception_alert,
+        affiliate_withdraw_requested: form.scenes.affiliate_withdraw_requested,
+        affiliate_withdraw_reviewed: form.scenes.affiliate_withdraw_reviewed,
       },
       templates: form.templates,
     }
@@ -536,6 +548,14 @@ defineExpose({ save, submitting })
               <Switch v-model="form.scenes.exception_alert" />
               <Label class="text-sm">{{ t('admin.settings.notification.scenes.exceptionAlert') }}</Label>
             </div>
+            <div class="flex items-center gap-2 text-sm">
+              <Switch v-model="form.scenes.affiliate_withdraw_requested" />
+              <Label class="text-sm">{{ t('admin.settings.notification.scenes.affiliateWithdrawRequested') }}</Label>
+            </div>
+            <div class="flex items-center gap-2 text-sm">
+              <Switch v-model="form.scenes.affiliate_withdraw_reviewed" />
+              <Label class="text-sm">{{ t('admin.settings.notification.scenes.affiliateWithdrawReviewed') }}</Label>
+            </div>
           </div>
           <p class="mt-3 text-xs text-muted-foreground">{{ t('admin.settings.notification.scenes.exceptionThresholdHint') }}</p>
         </div>
@@ -577,6 +597,24 @@ defineExpose({ save, submitting })
                 <Textarea v-model="form.templates.exception_alert[currentLang].body" rows="4" :placeholder="t('admin.settings.notification.templates.bodyPlaceholder')" />
               </div>
               <p class="mt-2 text-xs text-muted-foreground">{{ t('admin.settings.notification.templates.variableHint') }}</p>
+            </div>
+
+            <div class="rounded-lg border border-border bg-muted/10 p-4">
+              <h4 class="text-sm font-medium">{{ t('admin.settings.notification.scenes.affiliateWithdrawRequested') }}</h4>
+              <div class="mt-3 space-y-2">
+                <Input v-model="form.templates.affiliate_withdraw_requested[currentLang].title" :placeholder="t('admin.settings.notification.templates.titlePlaceholder')" />
+                <Textarea v-model="form.templates.affiliate_withdraw_requested[currentLang].body" rows="4" :placeholder="t('admin.settings.notification.templates.bodyPlaceholder')" />
+              </div>
+              <p class="mt-2 text-xs text-muted-foreground">{{ t('admin.settings.notification.templates.affiliateVariableHint') }}</p>
+            </div>
+
+            <div class="rounded-lg border border-border bg-muted/10 p-4">
+              <h4 class="text-sm font-medium">{{ t('admin.settings.notification.scenes.affiliateWithdrawReviewed') }}</h4>
+              <div class="mt-3 space-y-2">
+                <Input v-model="form.templates.affiliate_withdraw_reviewed[currentLang].title" :placeholder="t('admin.settings.notification.templates.titlePlaceholder')" />
+                <Textarea v-model="form.templates.affiliate_withdraw_reviewed[currentLang].body" rows="4" :placeholder="t('admin.settings.notification.templates.bodyPlaceholder')" />
+              </div>
+              <p class="mt-2 text-xs text-muted-foreground">{{ t('admin.settings.notification.templates.affiliateVariableHint') }}</p>
             </div>
           </div>
         </div>

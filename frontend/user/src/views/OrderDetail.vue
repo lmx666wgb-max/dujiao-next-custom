@@ -71,9 +71,9 @@
                 {{ statusLabel(order.status) }}
               </Badge>
               <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">
-                <router-link :to="`/pay?order_no=${order.order_no}`">{{ t('orderDetail.payNow') }}</router-link>
+                <router-link :to="`/pay?order_no=${order.order_no}${order.guest_email ? '&guest=1' : ''}`">{{ t('orderDetail.payNow') }}</router-link>
               </Button>
-              <Button v-if="order.status === 'pending_payment'" variant="destructive" size="sm" @click="cancelOrder">
+              <Button v-if="order.status === 'pending_payment' && !order.guest_email" variant="destructive" size="sm" @click="cancelOrder">
                 {{ t('orderDetail.cancel') }}
               </Button>
             </div>

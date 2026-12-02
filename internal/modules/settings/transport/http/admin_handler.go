@@ -41,6 +41,15 @@ type updateRequest struct {
 // Get 获取设置。
 func (h *AdminHandler) Get(c *gin.Context) {
 	key := c.DefaultQuery("key", constants.SettingKeySiteConfig)
+	if endpoint, ok := dedicatedSettingEndpoints[key]; ok {
+		ginutil.RespondErrorWithMsg(
+			c,
+			response.CodeBadRequest,
+			key+" must be read through "+endpoint,
+			nil,
+		)
+		return
+	}
 
 	value, err := h.settings.GetByKey(key)
 	if err != nil {
@@ -72,6 +81,7 @@ var dedicatedSettingEndpoints = map[string]string{
 	constants.SettingKeyOrderEmailTemplateConfig: "/admin/settings/order-email-template",
 	constants.SettingKeyTelegramBotConfig:        "/admin/settings/telegram-bot",
 	constants.SettingKeyNotificationCenterConfig: "/admin/settings/notification-center",
+	constants.SettingKeyGuestOrderQueryConfig:    "/admin/settings/guest-order-query",
 }
 
 // Update 更新设置。

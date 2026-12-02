@@ -23,12 +23,12 @@ type guestOrderLookupAdapter struct {
 }
 
 func (a guestOrderLookupAdapter) GetOrderByGuestOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error) {
-	order, err := a.orders.GetOrderByGuestOrderNoForTenant(tenant, orderNo, email, password)
+	order, err := a.orders.GetGuestOrderByOrderNoForPaymentForTenant(tenant, orderNo, email, password)
 	return order, mapTransportError(err)
 }
 
 func (a guestOrderLookupAdapter) GetOrderByGuestForTenant(tenant reseller.TenantContext, orderID uint, email, password string) (*orderdomain.Order, error) {
-	order, err := a.orders.GetOrderByGuestForTenant(tenant, orderID, email, password)
+	order, err := a.orders.GetGuestOrderForPaymentForTenant(tenant, orderID, email, password)
 	return order, mapTransportError(err)
 }
 

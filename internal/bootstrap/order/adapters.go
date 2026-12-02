@@ -139,18 +139,20 @@ type orderUserQueryAdapter struct {
 
 func (a orderUserQueryAdapter) ListOrdersByUserForTenant(tenant reseller.TenantContext, filter ordertransport.UserOrderListFilter) ([]orderdomain.Order, int64, error) {
 	return a.orders.ListOrdersByUserForTenant(tenant, ordercontract.ListFilter{
-		Page:     filter.Page,
-		PageSize: filter.PageSize,
-		UserID:   filter.UserID,
-		Status:   filter.Status,
-		OrderNo:  filter.OrderNo,
+		Page:      filter.Page,
+		PageSize:  filter.PageSize,
+		UserID:    filter.UserID,
+		UserEmail: filter.UserEmail,
+		Status:    filter.Status,
+		OrderNo:   filter.OrderNo,
 	})
 }
 
 func (a orderUserQueryAdapter) StatsOrdersByUserForTenant(tenant reseller.TenantContext, filter ordertransport.UserOrderListFilter) (map[string]int64, error) {
 	return a.orders.StatsOrdersByUserForTenant(tenant, ordercontract.ListFilter{
-		UserID:  filter.UserID,
-		OrderNo: filter.OrderNo,
+		UserID:    filter.UserID,
+		UserEmail: filter.UserEmail,
+		OrderNo:   filter.OrderNo,
 	})
 }
 
@@ -159,8 +161,18 @@ func (a orderUserQueryAdapter) GetOrderByUserOrderNoForTenant(tenant reseller.Te
 	return order, mapOrderTransportError(err)
 }
 
+func (a orderUserQueryAdapter) GetOrderByUserOrderNoForTenantWithEmail(tenant reseller.TenantContext, orderNo string, userID uint, email string) (*orderdomain.Order, error) {
+	order, err := a.orders.GetOrderByUserOrderNoForTenantWithEmail(tenant, orderNo, userID, email)
+	return order, mapOrderTransportError(err)
+}
+
 func (a orderUserQueryAdapter) GetAnyOrderByUserOrderNoForTenant(tenant reseller.TenantContext, orderNo string, userID uint) (*orderdomain.Order, error) {
 	order, err := a.orders.GetAnyOrderByUserOrderNoForTenant(tenant, orderNo, userID)
+	return order, mapOrderTransportError(err)
+}
+
+func (a orderUserQueryAdapter) GetAnyOrderByUserOrderNoForTenantWithEmail(tenant reseller.TenantContext, orderNo string, userID uint, email string) (*orderdomain.Order, error) {
+	order, err := a.orders.GetAnyOrderByUserOrderNoForTenantWithEmail(tenant, orderNo, userID, email)
 	return order, mapOrderTransportError(err)
 }
 

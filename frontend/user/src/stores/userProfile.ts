@@ -19,6 +19,7 @@ import { useUserAuthStore } from './userAuth'
 interface PersonalOrderSummary {
     id: number
     order_no: string
+    guest_email?: string
     total_amount?: string
     currency?: string
     status?: string

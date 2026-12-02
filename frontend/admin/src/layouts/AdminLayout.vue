@@ -344,6 +344,12 @@ const navGroups = computed<NavGroup[]>(() => {
       icon: BadgePercent,
       items: [
         {
+          label: t('admin.navItems.affiliatesOverview'),
+          to: '/affiliates/overview',
+          icon: LayoutDashboard,
+          permission: 'GET:/admin/affiliates/overview',
+        },
+        {
           label: t('admin.navItems.affiliatesSettings'),
           to: '/affiliates/settings',
           icon: SlidersHorizontal,

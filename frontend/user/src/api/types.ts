@@ -169,6 +169,8 @@ export interface AffiliateProductRatesData {
 
 export interface AffiliateDashboardData {
     opened: boolean
+    // 全站返利总开关；旧后端无此字段时按开启处理
+    enabled?: boolean
     affiliate_code: string
     // 推广账号状态：disabled 时推广不再产生佣金（旧后端无此字段，视为 active）
     status?: string
@@ -179,15 +181,23 @@ export interface AffiliateDashboardData {
     pending_commission: string
     available_commission: string
     withdrawn_commission: string
+    min_withdraw_amount?: number
+    withdraw_channels?: string[]
 }
 
 export interface AffiliateCommissionData {
     id: number
+    order_id?: number
+    order_no?: string
     commission_type: string
+    base_amount: string
+    rate_percent: string
     commission_amount: string
     status: string
     confirm_at?: string
     available_at?: string
+    invalid_reason?: string
+    withdraw_request_id?: number
     created_at: string
 }
 
@@ -198,6 +208,7 @@ export interface AffiliateWithdrawData {
     account: string
     status: string
     reject_reason?: string
+    processed_at?: string
     created_at: string
 }
 

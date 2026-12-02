@@ -87,15 +87,19 @@ export const captureAffiliateFromRoute = async (route: RouteLocationNormalizedLo
     const code = resolveQueryCode(route)
     if (!code) return
 
-    writeAttribution(code)
-
     try {
-        await affiliateAPI.trackClick({
+        const response = await affiliateAPI.trackClick({
             affiliate_code: code,
             visitor_key: ensureVisitorKey(),
             landing_path: route.fullPath || route.path || '/',
             referrer: typeof document !== 'undefined' ? document.referrer : '',
         })
+        // 只有服务端确认推广码有效且推广账号可推广时才落本地归因。
+        // 否则一个失效/伪造的 ?aff= 会把用户已有的 30 天有效归因覆盖掉。
+        if (response?.data?.data?.valid === true) {
+            writeAttribution(code)
+        }
     } catch {
+        // 网络失败时保留原有归因，不能用未经验证的推广码覆盖。
     }
 }

@@ -9,6 +9,30 @@
         <p class="text-muted-foreground text-sm">{{ t('guestOrders.subtitle') }}</p>
       </div>
 
+      <div v-if="queryState === 'disabled'" class="theme-float rounded-[22px] bg-card p-8 text-center">
+        <Lock class="mx-auto h-10 w-10 text-muted-foreground/60" />
+        <h2 class="mt-3 text-lg font-semibold">{{ t('guestOrders.disabledTitle') }}</h2>
+        <p class="mt-1 text-sm text-muted-foreground">{{ t('guestOrders.disabledTip') }}</p>
+      </div>
+
+      <div v-else-if="queryState === 'locked'" class="theme-float rounded-[22px] bg-card p-6 md:p-8">
+        <div class="mx-auto max-w-md text-center">
+          <Lock class="mx-auto h-10 w-10 text-muted-foreground/60" />
+          <h2 class="mt-3 text-lg font-semibold">{{ t('guestOrders.lockedTitle') }}</h2>
+          <p class="mt-1 text-sm text-muted-foreground">{{ t('guestOrders.queryPasswordTip') }}</p>
+          <div class="mt-5 flex gap-2">
+            <Input v-model="queryPassword" type="password" class="h-11" :placeholder="t('guestOrders.queryPasswordPlaceholder')" @keyup.enter="unlockQuery" />
+            <Button :disabled="unlocking" class="h-11 shrink-0 px-6 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85" @click="unlockQuery">
+              {{ unlocking ? t('guestOrders.unlocking') : t('guestOrders.unlock') }}
+            </Button>
+          </div>
+          <Alert v-if="queryPasswordError" variant="destructive" class="mt-4 text-left">
+            <AlertDescription>{{ queryPasswordError }}</AlertDescription>
+          </Alert>
+        </div>
+      </div>
+
+      <template v-else-if="queryState === 'ready'">
       <div class="theme-float rounded-[22px] bg-card p-5 md:p-6 mb-8">
         <div v-if="hasSavedAuth"
           class="mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs text-muted-foreground rounded-2xl bg-secondary/60 px-4 py-3">
@@ -84,12 +108,13 @@
         :loading="loading"
         @change-page="changePage"
       />
+      </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ClipboardList, Search, Eye, CreditCard } from 'lucide-vue-next'
+import { ClipboardList, Search, Eye, CreditCard, Lock } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -103,7 +128,8 @@ const { t } = useI18n()
 
 const {
   savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
-  hasSavedAuth, clearSaved, handleSearch, emptyMessage, changePage,
+  hasSavedAuth, queryState, queryPassword, unlocking, queryPasswordError,
+  clearSaved, handleSearch, unlockQuery, emptyMessage, changePage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()
 </script>

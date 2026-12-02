@@ -145,20 +145,21 @@ func (h *ChannelHandler) TrackAffiliateClick(c *gin.Context) {
 		visitorKey = channelUserID
 	}
 
-	if err := h.affiliate.TrackClick(affiliateapp.TrackClickInput{
+	valid, err := h.affiliate.TrackClick(affiliateapp.TrackClickInput{
 		AffiliateCode: req.AffiliateCode,
 		VisitorKey:    visitorKey,
 		LandingPath:   strings.TrimSpace(req.LandingPath),
 		Referrer:      strings.TrimSpace(req.Referrer),
 		ClientIP:      c.ClientIP(),
 		UserAgent:     c.GetHeader("User-Agent"),
-	}); err != nil {
+	})
+	if err != nil {
 		ginutil.RequestLog(c).Errorw("channel_affiliate_track_click_failed", "channel_user_id", channelUserID, "affiliate_code", req.AffiliateCode, "error", err)
 		channelresponse.Error(c, http.StatusInternalServerError, response.CodeInternal, "affiliate_track_click_failed", "error.save_failed", err)
 		return
 	}
 
-	channelresponse.Success(c, gin.H{"ok": true})
+	channelresponse.Success(c, gin.H{"ok": true, "valid": valid})
 }
 
 // GetAffiliateDashboard GET /api/v1/channel/affiliate/dashboard
@@ -174,15 +175,10 @@ func (h *ChannelHandler) GetAffiliateDashboard(c *gin.Context) {
 		channelresponse.Error(c, http.StatusInternalServerError, response.CodeInternal, "affiliate_dashboard_failed", "error.user_fetch_failed", err)
 		return
 	}
-	setting, settingErr := h.settings.GetAffiliateSetting()
-	if settingErr != nil {
-		ginutil.RequestLog(c).Errorw("channel_affiliate_dashboard_setting_failed", "user_id", userID, "channel_user_id", channelUserID, "error", settingErr)
-		channelresponse.Error(c, http.StatusInternalServerError, response.CodeInternal, "affiliate_dashboard_failed", "error.user_fetch_failed", settingErr)
-		return
-	}
 
 	channelresponse.Success(c, gin.H{
 		"opened":               dashboard.Opened,
+		"enabled":              dashboard.Enabled,
 		"affiliate_code":       dashboard.AffiliateCode,
 		"promotion_path":       dashboard.PromotionPath,
 		"click_count":          dashboard.ClickCount,
@@ -191,8 +187,8 @@ func (h *ChannelHandler) GetAffiliateDashboard(c *gin.Context) {
 		"pending_commission":   dashboard.PendingCommission,
 		"available_commission": dashboard.AvailableCommission,
 		"withdrawn_commission": dashboard.WithdrawnCommission,
-		"min_withdraw_amount":  setting.MinWithdrawAmount,
-		"withdraw_channels":    setting.WithdrawChannels,
+		"min_withdraw_amount":  dashboard.MinWithdrawAmount,
+		"withdraw_channels":    dashboard.WithdrawChannels,
 	})
 }
 

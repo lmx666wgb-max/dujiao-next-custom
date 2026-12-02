@@ -197,7 +197,7 @@
                 <div class="flex flex-wrap items-center gap-2.5">
                   <Badge :variant="statusVariant(order.status)" class="rounded-full">{{ statusLabel(order.status) }}</Badge>
                   <Button as-child variant="outline" size="sm" class="rounded-full"><RouterLink :to="`/orders/${order.order_no}`">{{ t('orders.viewDetails') }}</RouterLink></Button>
-                  <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="rounded-full"><RouterLink :to="`/pay?order_no=${order.order_no}`">{{ t('orders.payNow') }}</RouterLink></Button>
+                  <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="rounded-full"><RouterLink :to="`/pay?order_no=${order.order_no}${order.guest_email ? '&guest=1' : ''}`">{{ t('orders.payNow') }}</RouterLink></Button>
                 </div>
               </div>
             </div>

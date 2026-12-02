@@ -1,6 +1,8 @@
 package application
 
 import (
+	"net/url"
+	"path"
 	"strings"
 	"time"
 
@@ -58,38 +60,64 @@ func (s *Service) ResolveOrderAffiliateSnapshot(userID uint, rawCode, rawVisitor
 	return &profileID, profile.AffiliateCode, nil
 }
 
-// TrackClick 记录推广点击
-func (s *Service) TrackClick(input TrackClickInput) error {
+// TrackClick 记录推广点击，并返回该推广码当前是否可用于归因。
+//
+// 返回值 valid 只表示“推广码有效且推广账号可推广”，不表示本次点击一定新建了记录：
+// 同一访客在去重窗口内重复点击会返回 valid=true，但不会重复写入 affiliate_clicks。
+func (s *Service) TrackClick(input TrackClickInput) (bool, error) {
 	if s.repo == nil {
-		return nil
+		return false, nil
 	}
 	code := affiliatedomain.NormalizeCode(input.AffiliateCode)
 	if code == "" {
-		return nil
+		return false, nil
 	}
 	setting, err := s.settings.GetAffiliateSetting()
 	if err != nil {
-		return err
+		return false, err
 	}
 	if !setting.Enabled {
-		return nil
+		return false, nil
 	}
 	profile, err := s.repo.GetProfileByCode(code)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if profile == nil || strings.TrimSpace(profile.Status) != constants.AffiliateProfileStatusActive {
-		return nil
+		return false, nil
 	}
 	visitorKey := strings.TrimSpace(input.VisitorKey)
-	landingPath := strings.TrimSpace(input.LandingPath)
-	if visitorKey != "" {
-		duplicated, err := s.repo.HasRecentClick(profile.ID, visitorKey, landingPath, time.Now().Add(-affiliateClickDedupeWindow))
+	landingPath := normalizeAffiliateLandingPath(input.LandingPath)
+	clientIP := strings.TrimSpace(input.ClientIP)
+	now := time.Now()
+	rateSince := now.Add(-affiliateClickRateWindow)
+
+	if clientIP != "" {
+		count, err := s.repo.CountClicksByIPSince(clientIP, rateSince)
 		if err != nil {
-			return err
+			return false, err
+		}
+		if count >= affiliateIPClickLimit {
+			s.archiveRiskClick(profile, visitorKey, landingPath, input, clientIP, affiliatedomain.ClickStatusRateLimitedIP, rateSince, now)
+			return true, nil
+		}
+	}
+	if visitorKey != "" {
+		duplicated, err := s.repo.HasRecentClick(profile.ID, visitorKey, landingPath, now.Add(-affiliateClickDedupeWindow))
+		if err != nil {
+			return false, err
 		}
 		if duplicated {
-			return nil
+			s.archiveRiskClick(profile, visitorKey, landingPath, input, clientIP, affiliatedomain.ClickStatusDeduped, rateSince, now)
+			return true, nil
+		}
+		count, err := s.repo.CountClicksByVisitorSince(visitorKey, rateSince)
+		if err != nil {
+			return false, err
+		}
+		if count >= affiliateVisitorClickLimit {
+			s.archiveRiskClick(profile, visitorKey, landingPath, input, clientIP, affiliatedomain.ClickStatusRateLimitedVisitor, rateSince, now)
+			return true, nil
 		}
 	}
 
@@ -98,9 +126,60 @@ func (s *Service) TrackClick(input TrackClickInput) error {
 		VisitorKey:         visitorKey,
 		LandingPath:        landingPath,
 		Referrer:           strings.TrimSpace(input.Referrer),
-		ClientIP:           strings.TrimSpace(input.ClientIP),
+		ClientIP:           clientIP,
 		UserAgent:          strings.TrimSpace(input.UserAgent),
-		CreatedAt:          time.Now(),
+		Status:             affiliatedomain.ClickStatusRecorded,
+		CreatedAt:          now,
 	}
-	return s.repo.CreateClick(click)
+	if err := s.repo.CreateClick(click); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// archiveRiskClick 把去重或限流点击归档，便于后台排查刷量；同一访客同原因同路径每个窗口只留一条。
+func (s *Service) archiveRiskClick(profile *affiliatedomain.Profile, visitorKey, landingPath string, input TrackClickInput, clientIP, status string, since, now time.Time) {
+	if profile == nil || visitorKey == "" {
+		return
+	}
+	archived, err := s.repo.HasRecentArchivedClick(profile.ID, visitorKey, landingPath, status, since)
+	if err != nil || archived {
+		return
+	}
+	_ = s.repo.CreateClick(&affiliatedomain.Click{
+		AffiliateProfileID: profile.ID,
+		VisitorKey:         visitorKey,
+		LandingPath:        landingPath,
+		Referrer:           strings.TrimSpace(input.Referrer),
+		ClientIP:           clientIP,
+		UserAgent:          strings.TrimSpace(input.UserAgent),
+		Status:             status,
+		RiskReason:         status,
+		CreatedAt:          now,
+	})
+}
+
+func normalizeAffiliateLandingPath(raw string) string {
+	value := strings.TrimSpace(raw)
+	if value == "" {
+		return ""
+	}
+	if parsed, err := url.Parse(value); err == nil && parsed.Path != "" {
+		value = parsed.Path
+	}
+	if idx := strings.IndexAny(value, "?#"); idx >= 0 {
+		value = value[:idx]
+	}
+	if value == "" {
+		return ""
+	}
+	cleaned := path.Clean("/" + strings.TrimPrefix(value, "/"))
+	if cleaned == "." {
+		cleaned = "/"
+	}
+	runes := []rune(cleaned)
+	if len(runes) > 512 {
+		runes = runes[:512]
+	}
+	return string(runes)
 }

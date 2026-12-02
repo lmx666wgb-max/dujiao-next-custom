@@ -72,6 +72,23 @@ type ProfileStatsAggregate struct {
 	WithdrawnCommission decimal.Decimal
 }
 
+// AdminOverviewSnapshot 是后台推广概览的聚合快照。
+type AdminOverviewSnapshot struct {
+	TotalProfiles         int64
+	ActiveProfiles        int64
+	TotalCommission       decimal.Decimal
+	PendingCommission     decimal.Decimal
+	AvailableCommission   decimal.Decimal
+	WithdrawnCommission   decimal.Decimal
+	PendingWithdrawAmount decimal.Decimal
+	PendingWithdrawCount  int64
+	PaidWithdrawAmount    decimal.Decimal
+	PendingRefundAmount   decimal.Decimal
+	PendingRefundCount    int64
+	ClickCount            int64
+	ValidOrderCount       int64
+}
+
 type Store interface {
 	WithinTransaction(fn func(Store) error) error
 
@@ -85,6 +102,9 @@ type Store interface {
 
 	CreateClick(click *domain.Click) error
 	HasRecentClick(profileID uint, visitorKey, landingPath string, since time.Time) (bool, error)
+	HasRecentArchivedClick(profileID uint, visitorKey, landingPath, reason string, since time.Time) (bool, error)
+	CountClicksByIPSince(clientIP string, since time.Time) (int64, error)
+	CountClicksByVisitorSince(visitorKey string, since time.Time) (int64, error)
 	GetLatestActiveProfileByVisitorKey(visitorKey string, since time.Time) (*domain.Profile, error)
 	CountClicksByProfile(profileID uint) (int64, error)
 
@@ -94,6 +114,7 @@ type Store interface {
 	ListCommissions(filter CommissionListFilter) ([]domain.Commission, int64, error)
 	ListCommissionsByOrder(orderID uint, statuses []string) ([]domain.Commission, error)
 	ListCommissionsByOrderForUpdate(orderID uint, statuses []string) ([]domain.Commission, error)
+	ListCommissionsByWithdrawID(withdrawID uint) ([]domain.Commission, error)
 	ListCommissionsByWithdrawIDForUpdate(withdrawID uint) ([]domain.Commission, error)
 	MarkPendingCommissionsAvailable(before, now time.Time) (int64, error)
 	CountValidOrdersByProfile(profileID uint) (int64, error)
@@ -107,4 +128,5 @@ type Store interface {
 	GetWithdrawByIDForUpdate(id uint) (*domain.WithdrawRequest, error)
 	ListWithdraws(filter WithdrawListFilter) ([]domain.WithdrawRequest, int64, error)
 	GetProfileStatsBatch(profileIDs []uint) (map[uint]ProfileStatsAggregate, error)
+	GetAdminOverview(from, to *time.Time) (AdminOverviewSnapshot, error)
 }

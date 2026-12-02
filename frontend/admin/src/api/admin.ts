@@ -420,6 +420,8 @@ export const adminAPI = {
   getOrderEmailTemplateSettings: () => api.get('/admin/settings/order-email-template'),
   updateOrderEmailTemplateSettings: (data: Record<string, unknown>) => api.put('/admin/settings/order-email-template', data),
   resetOrderEmailTemplateSettings: () => api.post('/admin/settings/order-email-template/reset'),
+  getGuestOrderQuerySettings: () => api.get('/admin/settings/guest-order-query'),
+  updateGuestOrderQuerySettings: (data: Record<string, unknown>) => api.put('/admin/settings/guest-order-query', data),
   getNotificationCenterSettings: () => api.get('/admin/settings/notification-center'),
   updateNotificationCenterSettings: (data: Record<string, unknown>) => api.put('/admin/settings/notification-center', data),
   listNotificationLogs: (params?: Record<string, unknown>) => api.get('/admin/settings/notification-center/logs', { params }),
@@ -483,8 +485,13 @@ export const adminAPI = {
   batchUpdateAffiliateUserStatus: (data: { profile_ids: number[]; status: string }) =>
     api.patch('/admin/affiliates/users/batch-status', data),
   getAffiliateCommissions: (params?: Record<string, unknown>) => api.get('/admin/affiliates/commissions', { params }),
+  exportAffiliateCommissions: (params?: Record<string, unknown>) =>
+    api.get('/admin/affiliates/commissions/export', { params, responseType: 'blob' }),
+  getAffiliateOverview: (params?: Record<string, unknown>) => api.get('/admin/affiliates/overview', { params }),
   getAffiliateWithdraws: (params?: Record<string, unknown>) => api.get('/admin/affiliates/withdraws', { params }),
-  rejectAffiliateWithdraw: (id: number, data: { reason?: string }) => api.post(`/admin/affiliates/withdraws/${id}/reject`, data),
+  exportAffiliateWithdraws: (params?: Record<string, unknown>) =>
+    api.get('/admin/affiliates/withdraws/export', { params, responseType: 'blob' }),
+  rejectAffiliateWithdraw: (id: number, data: { reason: string }) => api.post(`/admin/affiliates/withdraws/${id}/reject`, data),
   payAffiliateWithdraw: (id: number) => api.post(`/admin/affiliates/withdraws/${id}/pay`, {}),
   getResellerOperationsOverview: (params?: Record<string, unknown>) =>
     api.get('/admin/resellers/operations/overview', { params }),

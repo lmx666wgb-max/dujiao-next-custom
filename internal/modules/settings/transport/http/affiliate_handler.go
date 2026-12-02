@@ -3,6 +3,7 @@ package settingshttp
 import (
 	"errors"
 
+	"github.com/dujiao-next/internal/cache"
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
 
 	settingsintegration "github.com/dujiao-next/internal/modules/settings/schema/integration"
@@ -56,5 +57,7 @@ func (h *AffiliateHandler) UpdateAffiliate(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeInternal, "error.settings_save_failed", err)
 		return
 	}
+	// 返利总开关/提现配置会进入公共配置，更新后立即失效缓存，避免前台最长 60 秒仍显示旧入口。
+	_ = cache.DelAllPublicConfig(c.Request.Context())
 	response.Success(c, setting)
 }

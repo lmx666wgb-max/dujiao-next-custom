@@ -69,6 +69,18 @@ func (s *Service) HandleOrderPaid(orderID uint) error {
 	}
 	baseAmount := calculation.BaseAmount
 	commissionAmount := calculation.CommissionAmount
+	// 延迟任务可能在部分退款之后才执行。此时按订单剩余金额比例折算，
+	// 避免按退款前全额补发佣金；完整退款/取消已在上面直接返回。
+	if order.RefundedAmount.Decimal.GreaterThan(decimal.Zero) {
+		totalAmount := order.TotalAmount.Decimal.Round(2)
+		refundedAmount := order.RefundedAmount.Decimal.Round(2)
+		if totalAmount.LessThanOrEqual(decimal.Zero) || refundedAmount.GreaterThanOrEqual(totalAmount) {
+			return nil
+		}
+		remainingRatio := totalAmount.Sub(refundedAmount).Div(totalAmount)
+		baseAmount = baseAmount.Mul(remainingRatio).Round(2)
+		commissionAmount = commissionAmount.Mul(remainingRatio).Round(2)
+	}
 	if commissionAmount.LessThanOrEqual(decimal.Zero) {
 		return nil
 	}
@@ -136,7 +148,8 @@ func (s *Service) HandleOrderCanceled(orderID uint, reason string) error {
 	for i := range rows {
 		item := rows[i]
 		if item.WithdrawRequestID != nil {
-			// 已进入提现流程，按业务规则不影响用户提现。
+			// 已进入提现流程：已打款按“不追偿”跳过；待审核由后台人工判断。
+			// 3B 会在管理员拒绝提现、释放佣金前，按订单退款状态重新核算。
 			continue
 		}
 		item.Status = constants.AffiliateCommissionStatusRejected
@@ -201,12 +214,36 @@ func (s *Service) HandleOrderRefunded(
 	}
 	for i := range rows {
 		item := rows[i]
+		currentCommission := item.CommissionAmount.Decimal.Round(2)
+		currentBase := item.BaseAmount.Decimal.Round(2)
 		if item.WithdrawRequestID != nil {
-			// 已进入提现流程，按业务规则不影响用户提现。
+			// 已进入提现流程：已打款按“不追偿”跳过；待审核只累计待冲销金额，
+			// 由管理员拒绝提现时统一冲销，打款则按“已打款不追偿”忽略。
+			if currentCommission.LessThanOrEqual(decimal.Zero) {
+				continue
+			}
+			deduct := currentCommission.Mul(delta).Div(remaining).Round(2)
+			baseDeduct := decimal.Zero
+			if currentBase.GreaterThan(decimal.Zero) {
+				baseDeduct = currentBase.Mul(delta).Div(remaining).Round(2)
+			}
+			pending := item.PendingRefundAmount.Decimal.Add(deduct).Round(2)
+			if pending.GreaterThan(currentCommission) {
+				pending = currentCommission
+			}
+			pendingBase := item.PendingRefundBaseAmount.Decimal.Add(baseDeduct).Round(2)
+			if pendingBase.GreaterThan(currentBase) {
+				pendingBase = currentBase
+			}
+			item.PendingRefundAmount = money.FromDecimal(pending)
+			item.PendingRefundBaseAmount = money.FromDecimal(pendingBase)
+			item.UpdatedAt = now
+			if err := repoTx.UpdateCommission(&item); err != nil {
+				return err
+			}
 			continue
 		}
 
-		currentCommission := item.CommissionAmount.Decimal.Round(2)
 		if currentCommission.LessThanOrEqual(decimal.Zero) {
 			item.Status = constants.AffiliateCommissionStatusRejected
 			item.InvalidReason = reasonText
@@ -225,7 +262,6 @@ func (s *Service) HandleOrderRefunded(
 		if nextCommission.LessThan(decimal.Zero) {
 			nextCommission = decimal.Zero
 		}
-		currentBase := item.BaseAmount.Decimal.Round(2)
 		nextBase := currentBase
 		if currentBase.GreaterThan(decimal.Zero) {
 			baseDeduct := currentBase.Mul(delta).Div(remaining).Round(2)

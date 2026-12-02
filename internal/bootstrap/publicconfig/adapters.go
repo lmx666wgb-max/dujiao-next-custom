@@ -102,6 +102,13 @@ func (a publicConfigSettingsAdapter) GetByKey(key string) (interface{}, error) {
 	return value, nil
 }
 
+func (a publicConfigSettingsAdapter) GetGuestOrderQueryPublicSetting() (map[string]interface{}, error) {
+	if a.settings == nil {
+		return nil, nil
+	}
+	return a.settings.GetGuestOrderQueryPublicSetting()
+}
+
 func (a publicConfigSettingsAdapter) GetActiveHomeAnnouncement() (jsonmap.JSON, bool) {
 	return a.settings.GetActiveHomeAnnouncement()
 }

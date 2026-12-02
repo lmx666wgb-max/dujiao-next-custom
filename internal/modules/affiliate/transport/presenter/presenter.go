@@ -29,28 +29,39 @@ func NewProfile(p *affiliatedomain.Profile) Profile {
 
 // Commission 佣金记录响应
 type Commission struct {
-	ID               uint         `json:"id"`
-	CommissionType   string       `json:"commission_type"`
-	CommissionAmount money.Amount `json:"commission_amount"`
-	Status           string       `json:"status"`
-	ConfirmAt        *time.Time   `json:"confirm_at,omitempty"`
-	AvailableAt      *time.Time   `json:"available_at,omitempty"`
-	CreatedAt        time.Time    `json:"created_at"`
+	ID                uint         `json:"id"`
+	OrderID           uint         `json:"order_id"`
+	OrderNo           string       `json:"order_no"`
+	CommissionType    string       `json:"commission_type"`
+	BaseAmount        money.Amount `json:"base_amount"`
+	RatePercent       money.Amount `json:"rate_percent"`
+	CommissionAmount  money.Amount `json:"commission_amount"`
+	Status            string       `json:"status"`
+	ConfirmAt         *time.Time   `json:"confirm_at,omitempty"`
+	AvailableAt       *time.Time   `json:"available_at,omitempty"`
+	WithdrawRequestID *uint        `json:"withdraw_request_id,omitempty"`
+	InvalidReason     string       `json:"invalid_reason,omitempty"`
+	CreatedAt         time.Time    `json:"created_at"`
 }
 
 // NewCommission 从 affiliatedomain.Commission 构造响应
 func NewCommission(c *affiliatedomain.Commission) Commission {
 	return Commission{
-		ID:               c.ID,
-		CommissionType:   c.CommissionType,
-		CommissionAmount: c.CommissionAmount,
-		Status:           c.Status,
-		ConfirmAt:        c.ConfirmAt,
-		AvailableAt:      c.AvailableAt,
-		CreatedAt:        c.CreatedAt,
+		ID:                c.ID,
+		OrderID:           c.OrderID,
+		OrderNo:           c.Order.OrderNo,
+		CommissionType:    c.CommissionType,
+		BaseAmount:        c.BaseAmount,
+		RatePercent:       c.RatePercent,
+		CommissionAmount:  c.CommissionAmount,
+		Status:            c.Status,
+		ConfirmAt:         c.ConfirmAt,
+		AvailableAt:       c.AvailableAt,
+		WithdrawRequestID: c.WithdrawRequestID,
+		InvalidReason:     c.InvalidReason,
+		CreatedAt:         c.CreatedAt,
 	}
-	// 排除：AffiliateProfileID、OrderItemID、BaseAmount、RatePercent、
-	// WithdrawRequestID、InvalidReason、UpdatedAt、关联 Order/AffiliateProfile/WithdrawRequest
+	// 排除：AffiliateProfileID、OrderItemID、UpdatedAt、关联 Order/AffiliateProfile/WithdrawRequest
 }
 
 // NewCommissionList 批量转换佣金列表
@@ -70,6 +81,7 @@ type Withdraw struct {
 	Account      string       `json:"account"`
 	Status       string       `json:"status"`
 	RejectReason string       `json:"reject_reason,omitempty"`
+	ProcessedAt  *time.Time   `json:"processed_at,omitempty"`
 	CreatedAt    time.Time    `json:"created_at"`
 }
 
@@ -82,9 +94,10 @@ func NewWithdraw(w *affiliatedomain.WithdrawRequest) Withdraw {
 		Account:      w.Account,
 		Status:       w.Status,
 		RejectReason: w.RejectReason,
+		ProcessedAt:  w.ProcessedAt,
 		CreatedAt:    w.CreatedAt,
 	}
-	// 排除：AffiliateProfileID、ProcessedBy、ProcessedAt、UpdatedAt、关联
+	// 排除：AffiliateProfileID、ProcessedBy、UpdatedAt、关联
 }
 
 // NewWithdrawList 批量转换提现列表

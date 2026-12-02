@@ -23,6 +23,7 @@ import (
 	"github.com/dujiao-next/internal/cache"
 	"github.com/dujiao-next/internal/config"
 	"github.com/dujiao-next/internal/constants"
+	"github.com/dujiao-next/internal/logger"
 	emailverificationcontract "github.com/dujiao-next/internal/modules/identity/emailverification/contract"
 	emailverificationdomain "github.com/dujiao-next/internal/modules/identity/emailverification/domain"
 	externalidentitycontract "github.com/dujiao-next/internal/modules/identity/externalidentity/contract"
@@ -49,6 +50,7 @@ type Service struct {
 	googleAuthService     *googleauthapp.Service
 	googleRedirectStore   GoogleRedirectStore
 	memberLevelSvc        MemberLevelAssigner
+	affiliateAutoOpener   AffiliateProfileAutoOpener
 	authUnitOfWork        AuthUnitOfWork
 	inviteCodes           InviteCodeChecker
 }
@@ -57,9 +59,29 @@ type MemberLevelAssigner interface {
 	AssignDefaultLevel(userID uint) error
 }
 
+// AffiliateProfileAutoOpener 在登录/注册成功后按站点设置自动开通推广档案。
+// 使用接口注入，避免身份模块直接依赖推广模块的具体实现。
+type AffiliateProfileAutoOpener interface {
+	EnsureDefaultProfile(userID uint) error
+}
+
 // SetMemberLevelService 设置会员等级服务
 func (s *Service) SetMemberLevelService(svc MemberLevelAssigner) {
 	s.memberLevelSvc = svc
+}
+
+// SetAffiliateAutoOpener 设置推广档案自动开通服务。
+func (s *Service) SetAffiliateAutoOpener(opener AffiliateProfileAutoOpener) {
+	s.affiliateAutoOpener = opener
+}
+
+func (s *Service) ensureDefaultAffiliateProfile(userID uint) {
+	if s.affiliateAutoOpener == nil || userID == 0 {
+		return
+	}
+	if err := s.affiliateAutoOpener.EnsureDefaultProfile(userID); err != nil {
+		logger.Warnw("affiliate_default_profile_open_failed", "user_id", userID, "error", err)
+	}
 }
 
 // SetGoogleAuthService injects the runtime-configurable Google credential verifier.
@@ -358,6 +380,7 @@ func (s *Service) Register(email, password, code, inviteCode string, agreementAc
 	if s.memberLevelSvc != nil {
 		_ = s.memberLevelSvc.AssignDefaultLevel(user.ID)
 	}
+	s.ensureDefaultAffiliateProfile(user.ID)
 
 	return user, token, expiresAt, nil
 }
@@ -414,6 +437,7 @@ func (s *Service) LoginStep1(email, password string, rememberMe bool) (*UserLogi
 		return nil, err
 	}
 	_ = cache.SetUserAuthState(context.Background(), cache.BuildUserAuthState(user))
+	s.ensureDefaultAffiliateProfile(user.ID)
 
 	return &UserLoginResult{
 		RequiresTOTP: false,
@@ -508,6 +532,7 @@ func (s *Service) CompleteLoginAfter2FA(userID uint, rememberMe bool) (*UserLogi
 		return nil, err
 	}
 	_ = cache.SetUserAuthState(context.Background(), cache.BuildUserAuthState(user))
+	s.ensureDefaultAffiliateProfile(user.ID)
 	return &UserLoginResult{RequiresTOTP: false, User: user, Token: token, ExpiresAt: expiresAt}, nil
 }
 

@@ -1,8 +1,11 @@
 package affiliatehttp
 
 import (
+	"encoding/csv"
 	"errors"
+	"fmt"
 	"strings"
+	"time"
 
 	affiliatedomain "github.com/dujiao-next/internal/modules/affiliate/domain"
 
@@ -16,6 +19,7 @@ import (
 
 // AdminService 是后台推广返利管理端口。
 type AdminService interface {
+	GetAdminOverview(from, to *time.Time) (affiliateapp.AdminOverview, error)
 	ListAdminUsers(filter affiliateapp.AdminProfileListFilter) ([]affiliateapp.AdminUserItem, int64, error)
 	ListAdminCommissions(filter affiliateapp.AdminCommissionListFilter) ([]affiliatedomain.Commission, int64, error)
 	ListAdminWithdraws(filter affiliateapp.AdminWithdrawListFilter) ([]affiliatedomain.WithdrawRequest, int64, error)
@@ -49,6 +53,21 @@ func NewAdminHandler(svc AdminService) *AdminHandler {
 	return &AdminHandler{svc: svc}
 }
 
+// GetAffiliateOverview 管理端推广概览
+func (h *AdminHandler) GetAffiliateOverview(c *gin.Context) {
+	createdFrom, createdTo, err := ginutil.ParseQueryTimeRange(c, "created_from", "created_to")
+	if err != nil {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		return
+	}
+	overview, err := h.svc.GetAdminOverview(createdFrom, createdTo)
+	if err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.user_fetch_failed", err)
+		return
+	}
+	response.Success(c, overview)
+}
+
 // ListAffiliateUsers 管理端推广用户列表
 func (h *AdminHandler) ListAffiliateUsers(c *gin.Context) {
 	page, pageSize := ginutil.ParsePagination(c)
@@ -73,6 +92,11 @@ func (h *AdminHandler) ListAffiliateUsers(c *gin.Context) {
 func (h *AdminHandler) ListAffiliateCommissions(c *gin.Context) {
 	page, pageSize := ginutil.ParsePagination(c)
 	profileID, _ := ginutil.ParseQueryUint(c.Query("affiliate_profile_id"), false)
+	createdFrom, createdTo, err := ginutil.ParseQueryTimeRange(c, "created_from", "created_to")
+	if err != nil {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		return
+	}
 
 	rows, total, err := h.svc.ListAdminCommissions(affiliateapp.AdminCommissionListFilter{
 		Page:               page,
@@ -81,6 +105,8 @@ func (h *AdminHandler) ListAffiliateCommissions(c *gin.Context) {
 		OrderNo:            strings.TrimSpace(c.Query("order_no")),
 		Status:             strings.TrimSpace(c.Query("status")),
 		Keyword:            strings.TrimSpace(c.Query("keyword")),
+		CreatedFrom:        createdFrom,
+		CreatedTo:          createdTo,
 	})
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.user_fetch_failed", err)
@@ -89,10 +115,132 @@ func (h *AdminHandler) ListAffiliateCommissions(c *gin.Context) {
 	response.SuccessWithPage(c, rows, response.BuildPagination(page, pageSize, total))
 }
 
+// ExportAffiliateCommissions 导出佣金记录 CSV。
+func (h *AdminHandler) ExportAffiliateCommissions(c *gin.Context) {
+	profileID, _ := ginutil.ParseQueryUint(c.Query("affiliate_profile_id"), false)
+	createdFrom, createdTo, err := ginutil.ParseQueryTimeRange(c, "created_from", "created_to")
+	if err != nil {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		return
+	}
+	rows, _, err := h.svc.ListAdminCommissions(affiliateapp.AdminCommissionListFilter{
+		Page:               1,
+		PageSize:           10000,
+		AffiliateProfileID: profileID,
+		OrderNo:            strings.TrimSpace(c.Query("order_no")),
+		Status:             strings.TrimSpace(c.Query("status")),
+		Keyword:            strings.TrimSpace(c.Query("keyword")),
+		CreatedFrom:        createdFrom,
+		CreatedTo:          createdTo,
+	})
+	if err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.user_fetch_failed", err)
+		return
+	}
+	c.Header("Content-Type", "text/csv; charset=utf-8")
+	c.Header("Content-Disposition", `attachment; filename="affiliate-commissions.csv"`)
+	_, _ = c.Writer.WriteString("\ufeff")
+	writer := csv.NewWriter(c.Writer)
+	_ = writer.Write([]string{"ID", "推广用户ID", "联盟ID", "用户邮箱", "订单号", "基数", "比例(%)", "佣金", "待冲销佣金", "状态", "确认时间", "可提现时间", "创建时间"})
+	for _, row := range rows {
+		_ = writer.Write([]string{
+			fmt.Sprintf("%d", row.ID),
+			fmt.Sprintf("%d", row.AffiliateProfileID),
+			row.AffiliateProfile.AffiliateCode,
+			row.AffiliateProfile.User.Email,
+			row.Order.OrderNo,
+			row.BaseAmount.String(),
+			row.RatePercent.String(),
+			row.CommissionAmount.String(),
+			row.PendingRefundAmount.String(),
+			row.Status,
+			formatCSVTime(row.ConfirmAt),
+			formatCSVTime(row.AvailableAt),
+			row.CreatedAt.Format(time.RFC3339),
+		})
+	}
+	writer.Flush()
+}
+
+// ExportAffiliateWithdraws 导出提现申请 CSV。
+func (h *AdminHandler) ExportAffiliateWithdraws(c *gin.Context) {
+	profileID, _ := ginutil.ParseQueryUint(c.Query("affiliate_profile_id"), false)
+	createdFrom, createdTo, err := ginutil.ParseQueryTimeRange(c, "created_from", "created_to")
+	if err != nil {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		return
+	}
+	rows, _, err := h.svc.ListAdminWithdraws(affiliateapp.AdminWithdrawListFilter{
+		Page:               1,
+		PageSize:           10000,
+		AffiliateProfileID: profileID,
+		Status:             strings.TrimSpace(c.Query("status")),
+		Keyword:            strings.TrimSpace(c.Query("keyword")),
+		CreatedFrom:        createdFrom,
+		CreatedTo:          createdTo,
+	})
+	if err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.user_fetch_failed", err)
+		return
+	}
+	c.Header("Content-Type", "text/csv; charset=utf-8")
+	c.Header("Content-Disposition", `attachment; filename="affiliate-withdraws.csv"`)
+	_, _ = c.Writer.WriteString("\ufeff")
+	writer := csv.NewWriter(c.Writer)
+	_ = writer.Write([]string{"ID", "推广用户ID", "联盟ID", "用户邮箱", "金额", "渠道", "账号", "状态", "拒绝原因", "退款关联", "待冲销佣金", "关联订单", "审核人", "审核时间", "创建时间"})
+	for _, row := range rows {
+		processor := ""
+		if row.Processor != nil {
+			processor = row.Processor.Username
+		}
+		orderNos := make([]string, 0, len(row.RelatedOrders))
+		for _, order := range row.RelatedOrders {
+			orderNos = append(orderNos, order.OrderNo)
+		}
+		_ = writer.Write([]string{
+			fmt.Sprintf("%d", row.ID),
+			fmt.Sprintf("%d", row.AffiliateProfileID),
+			row.AffiliateProfile.AffiliateCode,
+			row.AffiliateProfile.User.Email,
+			row.Amount.String(),
+			row.Channel,
+			row.Account,
+			row.Status,
+			row.RejectReason,
+			boolLabel(row.HasRefundedOrders),
+			row.RefundedCommissionAmount.String(),
+			strings.Join(orderNos, " | "),
+			processor,
+			formatCSVTime(row.ProcessedAt),
+			row.CreatedAt.Format(time.RFC3339),
+		})
+	}
+	writer.Flush()
+}
+
+func formatCSVTime(value *time.Time) string {
+	if value == nil || value.IsZero() {
+		return ""
+	}
+	return value.Format(time.RFC3339)
+}
+
+func boolLabel(value bool) string {
+	if value {
+		return "是"
+	}
+	return "否"
+}
+
 // ListAffiliateWithdraws 管理端提现审核列表
 func (h *AdminHandler) ListAffiliateWithdraws(c *gin.Context) {
 	page, pageSize := ginutil.ParsePagination(c)
 	profileID, _ := ginutil.ParseQueryUint(c.Query("affiliate_profile_id"), false)
+	createdFrom, createdTo, err := ginutil.ParseQueryTimeRange(c, "created_from", "created_to")
+	if err != nil {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		return
+	}
 
 	rows, total, err := h.svc.ListAdminWithdraws(affiliateapp.AdminWithdrawListFilter{
 		Page:               page,
@@ -100,6 +248,8 @@ func (h *AdminHandler) ListAffiliateWithdraws(c *gin.Context) {
 		AffiliateProfileID: profileID,
 		Status:             strings.TrimSpace(c.Query("status")),
 		Keyword:            strings.TrimSpace(c.Query("keyword")),
+		CreatedFrom:        createdFrom,
+		CreatedTo:          createdTo,
 	})
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.user_fetch_failed", err)
@@ -185,6 +335,8 @@ func (h *AdminHandler) RejectAffiliateWithdraw(c *gin.Context) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.bad_request", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawStatusInvalid):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		case errors.Is(err, affiliateapp.ErrWithdrawRejectReasonRequired):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.save_failed", err)
 		}
@@ -210,6 +362,8 @@ func (h *AdminHandler) PayAffiliateWithdraw(c *gin.Context) {
 		case errors.Is(err, affiliateapp.ErrNotFound):
 			ginutil.RespondError(c, response.CodeNotFound, "error.bad_request", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawStatusInvalid):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		case errors.Is(err, affiliateapp.ErrWithdrawRejectReasonRequired):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.save_failed", err)

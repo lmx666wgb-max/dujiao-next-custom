@@ -299,6 +299,52 @@ func (s *OrderService) GetOrderByUserOrderNoForTenant(tenant resellercontract.Te
 	return order, nil
 }
 
+// GetOrderByUserOrderNoForTenantWithEmail 获取用户订单，或同邮箱未归属游客订单。
+func (s *OrderService) GetOrderByUserOrderNoForTenantWithEmail(tenant resellercontract.TenantContext, orderNo string, userID uint, email string) (*orderdomain.Order, error) {
+	orderNo = strings.TrimSpace(orderNo)
+	if orderNo == "" {
+		return nil, ErrOrderNotFound
+	}
+	order, err := s.orderStore.GetByOrderNoAndUserOrGuestScoped(orderNo, userID, email, orderScopeFromTenant(tenant))
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if order == nil {
+		return nil, ErrOrderNotFound
+	}
+	if err := s.ensureOrderCanceledIfExpired(order); err != nil {
+		return nil, ErrOrderUpdateFailed
+	}
+	if err := s.ensureOrderRefundStatusSynced(order); err != nil {
+		return nil, ErrOrderUpdateFailed
+	}
+	FillOrderItemsFromChildren(order)
+	return order, nil
+}
+
+// GetAnyOrderByUserOrderNoForTenantWithEmail 获取用户/同邮箱游客订单，支持父或子订单号。
+func (s *OrderService) GetAnyOrderByUserOrderNoForTenantWithEmail(tenant resellercontract.TenantContext, orderNo string, userID uint, email string) (*orderdomain.Order, error) {
+	orderNo = strings.TrimSpace(orderNo)
+	if orderNo == "" {
+		return nil, ErrOrderNotFound
+	}
+	order, err := s.orderStore.GetAnyByOrderNoAndUserOrGuestScoped(orderNo, userID, email, orderScopeFromTenant(tenant))
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if order == nil {
+		return nil, ErrOrderNotFound
+	}
+	if err := s.ensureOrderCanceledIfExpired(order); err != nil {
+		return nil, ErrOrderUpdateFailed
+	}
+	if err := s.ensureOrderRefundStatusSynced(order); err != nil {
+		return nil, ErrOrderUpdateFailed
+	}
+	FillOrderItemsFromChildren(order)
+	return order, nil
+}
+
 // GetAnyOrderByUserOrderNoForTenant 支持父订单或子订单号获取当前租户上下文中的用户订单。
 func (s *OrderService) GetAnyOrderByUserOrderNoForTenant(tenant resellercontract.TenantContext, orderNo string, userID uint) (*orderdomain.Order, error) {
 	orderNo = strings.TrimSpace(orderNo)
@@ -322,6 +368,50 @@ func (s *OrderService) GetAnyOrderByUserOrderNoForTenant(tenant resellercontract
 	return order, nil
 }
 
+// guestRecentOrderLimit 是游客查单固定返回的最近订单数。
+const guestRecentOrderLimit = 3
+
+// guestOrderWithinRecent 校验订单是否属于该游客凭证下的最近 3 笔父订单。
+func (s *OrderService) guestOrderWithinRecent(order *orderdomain.Order, email, password string) (bool, error) {
+	if order == nil {
+		return false, nil
+	}
+	parentID := order.ID
+	if order.ParentID != nil && *order.ParentID > 0 {
+		parentID = *order.ParentID
+	}
+	orders, _, err := s.orderStore.ListByGuest(email, password, 1, guestRecentOrderLimit)
+	if err != nil {
+		return false, err
+	}
+	for i := range orders {
+		if orders[i].ID == parentID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (s *OrderService) guestOrderWithinRecentForTenant(tenant resellercontract.TenantContext, order *orderdomain.Order, email, password string) (bool, error) {
+	if order == nil {
+		return false, nil
+	}
+	parentID := order.ID
+	if order.ParentID != nil && *order.ParentID > 0 {
+		parentID = *order.ParentID
+	}
+	orders, _, err := s.orderStore.ListByGuestScoped(email, password, 1, guestRecentOrderLimit, orderScopeFromTenant(tenant))
+	if err != nil {
+		return false, err
+	}
+	for i := range orders {
+		if orders[i].ID == parentID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // GetOrderByGuest 获取游客订单详情
 func (s *OrderService) GetOrderByGuest(orderID uint, email, password string) (*orderdomain.Order, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
@@ -330,6 +420,13 @@ func (s *OrderService) GetOrderByGuest(orderID uint, email, password string) (*o
 		return nil, ErrOrderFetchFailed
 	}
 	if order == nil {
+		return nil, ErrGuestOrderNotFound
+	}
+	within, err := s.guestOrderWithinRecent(order, email, password)
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if !within {
 		return nil, ErrGuestOrderNotFound
 	}
 	if err := s.ensureOrderCanceledIfExpired(order); err != nil {
@@ -352,6 +449,13 @@ func (s *OrderService) GetOrderByGuestForTenant(tenant resellercontract.TenantCo
 	if order == nil {
 		return nil, ErrGuestOrderNotFound
 	}
+	within, err := s.guestOrderWithinRecentForTenant(tenant, order, email, password)
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if !within {
+		return nil, ErrGuestOrderNotFound
+	}
 	if err := s.ensureOrderCanceledIfExpired(order); err != nil {
 		return nil, ErrOrderUpdateFailed
 	}
@@ -359,6 +463,32 @@ func (s *OrderService) GetOrderByGuestForTenant(tenant resellercontract.TenantCo
 		return nil, ErrOrderUpdateFailed
 	}
 	FillOrderItemsFromChildren(order)
+	return order, nil
+}
+
+// GetGuestOrderForPaymentForTenant 获取游客待支付订单，不受查单开关和最近 3 笔限制。
+func (s *OrderService) GetGuestOrderForPaymentForTenant(tenant resellercontract.TenantContext, orderID uint, email, password string) (*orderdomain.Order, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	order, err := s.orderStore.GetByIDAndGuestScoped(orderID, email, password, orderScopeFromTenant(tenant))
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if order == nil {
+		return nil, ErrGuestOrderNotFound
+	}
+	return order, nil
+}
+
+// GetGuestOrderByOrderNoForPaymentForTenant 获取游客待支付订单，不受查单开关和最近 3 笔限制。
+func (s *OrderService) GetGuestOrderByOrderNoForPaymentForTenant(tenant resellercontract.TenantContext, orderNo, email, password string) (*orderdomain.Order, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	order, err := s.orderStore.GetByOrderNoAndGuestScoped(orderNo, email, password, orderScopeFromTenant(tenant))
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if order == nil {
+		return nil, ErrGuestOrderNotFound
+	}
 	return order, nil
 }
 
@@ -370,6 +500,13 @@ func (s *OrderService) GetOrderByGuestOrderNo(orderNo, email, password string) (
 		return nil, ErrOrderFetchFailed
 	}
 	if order == nil {
+		return nil, ErrGuestOrderNotFound
+	}
+	within, err := s.guestOrderWithinRecent(order, email, password)
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if !within {
 		return nil, ErrGuestOrderNotFound
 	}
 	if err := s.ensureOrderCanceledIfExpired(order); err != nil {
@@ -392,6 +529,13 @@ func (s *OrderService) GetOrderByGuestOrderNoForTenant(tenant resellercontract.T
 	if order == nil {
 		return nil, ErrGuestOrderNotFound
 	}
+	within, err := s.guestOrderWithinRecentForTenant(tenant, order, email, password)
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if !within {
+		return nil, ErrGuestOrderNotFound
+	}
 	if err := s.ensureOrderCanceledIfExpired(order); err != nil {
 		return nil, ErrOrderUpdateFailed
 	}
@@ -410,6 +554,13 @@ func (s *OrderService) GetAnyOrderByGuestOrderNoForTenant(tenant resellercontrac
 		return nil, ErrOrderFetchFailed
 	}
 	if order == nil {
+		return nil, ErrGuestOrderNotFound
+	}
+	within, err := s.guestOrderWithinRecentForTenant(tenant, order, email, password)
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if !within {
 		return nil, ErrGuestOrderNotFound
 	}
 	if err := s.ensureOrderCanceledIfExpired(order); err != nil {
@@ -487,7 +638,7 @@ func (s *OrderService) StatsOrdersByUserForTenant(tenant resellercontract.Tenant
 // ListOrdersByGuest 获取游客订单列表
 func (s *OrderService) ListOrdersByGuest(email, password string, page, pageSize int) ([]orderdomain.Order, int64, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
-	orders, total, err := s.orderStore.ListByGuest(email, password, page, pageSize)
+	orders, _, err := s.orderStore.ListByGuest(email, password, 1, guestRecentOrderLimit)
 	if err != nil {
 		return nil, 0, ErrOrderFetchFailed
 	}
@@ -498,13 +649,13 @@ func (s *OrderService) ListOrdersByGuest(email, password string, page, pageSize 
 		return nil, 0, ErrOrderUpdateFailed
 	}
 	FillOrdersItemsFromChildren(orders)
-	return orders, total, nil
+	return orders, int64(len(orders)), nil
 }
 
 // ListOrdersByGuestForTenant 获取当前租户上下文中的游客订单列表。
 func (s *OrderService) ListOrdersByGuestForTenant(tenant resellercontract.TenantContext, email, password string, page, pageSize int) ([]orderdomain.Order, int64, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
-	orders, total, err := s.orderStore.ListByGuestScoped(email, password, page, pageSize, orderScopeFromTenant(tenant))
+	orders, _, err := s.orderStore.ListByGuestScoped(email, password, 1, guestRecentOrderLimit, orderScopeFromTenant(tenant))
 	if err != nil {
 		return nil, 0, ErrOrderFetchFailed
 	}
@@ -515,7 +666,7 @@ func (s *OrderService) ListOrdersByGuestForTenant(tenant resellercontract.Tenant
 		return nil, 0, ErrOrderUpdateFailed
 	}
 	FillOrdersItemsFromChildren(orders)
-	return orders, total, nil
+	return orders, int64(len(orders)), nil
 }
 
 func orderScopeFromTenant(tenant resellercontract.TenantContext) ordercontract.TenantScope {

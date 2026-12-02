@@ -26,8 +26,11 @@ func RegisterAdminRoutes(admin gin.IRoutes, handler *AdminHandler) {
 
 // RegisterAdminFinanceRoutes 注册后台推广财务审核路由（需支付合规）。
 func RegisterAdminFinanceRoutes(admin gin.IRoutes, handler *AdminHandler) {
+	admin.GET("/affiliates/overview", handler.GetAffiliateOverview)
 	admin.GET("/affiliates/commissions", handler.ListAffiliateCommissions)
+	admin.GET("/affiliates/commissions/export", handler.ExportAffiliateCommissions)
 	admin.GET("/affiliates/withdraws", handler.ListAffiliateWithdraws)
+	admin.GET("/affiliates/withdraws/export", handler.ExportAffiliateWithdraws)
 	admin.POST("/affiliates/withdraws/:id/reject", handler.RejectAffiliateWithdraw)
 	admin.POST("/affiliates/withdraws/:id/pay", handler.PayAffiliateWithdraw)
 }

@@ -33,6 +33,8 @@ type Store interface {
 	GetByIDAndUserScoped(id uint, userID uint, scope TenantScope) (*orderdomain.Order, error)
 	GetByOrderNoAndUserScoped(orderNo string, userID uint, scope TenantScope) (*orderdomain.Order, error)
 	GetAnyByOrderNoAndUserScoped(orderNo string, userID uint, scope TenantScope) (*orderdomain.Order, error)
+	GetByOrderNoAndUserOrGuestScoped(orderNo string, userID uint, email string, scope TenantScope) (*orderdomain.Order, error)
+	GetAnyByOrderNoAndUserOrGuestScoped(orderNo string, userID uint, email string, scope TenantScope) (*orderdomain.Order, error)
 	GetByIDAndGuestScoped(id uint, email, password string, scope TenantScope) (*orderdomain.Order, error)
 	GetByOrderNoAndGuestScoped(orderNo, email, password string, scope TenantScope) (*orderdomain.Order, error)
 	GetAnyByOrderNoAndGuestScoped(orderNo, email, password string, scope TenantScope) (*orderdomain.Order, error)

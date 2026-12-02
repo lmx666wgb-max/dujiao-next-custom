@@ -2,6 +2,7 @@ package application
 
 import (
 	"crypto/rand"
+	"errors"
 	"math/big"
 	"strings"
 	"time"
@@ -101,6 +102,13 @@ func (s *Service) OpenAffiliate(userID uint) (*affiliatedomain.Profile, error) {
 		}
 		if err := s.repo.CreateProfile(profile); err != nil {
 			if isUniqueViolation(err) {
+				// 并发开通时，另一个请求可能已经创建了同一 user_id 的档案。
+				// 先回查，查到就直接复用；否则才是推广码碰撞，继续换码重试。
+				if existing, getErr := s.repo.GetProfileByUserID(userID); getErr != nil {
+					return nil, getErr
+				} else if existing != nil {
+					return existing, nil
+				}
 				continue
 			}
 			return nil, err
@@ -115,6 +123,20 @@ func (s *Service) OpenAffiliate(userID uint) (*affiliatedomain.Profile, error) {
 		return profile, nil
 	}
 	return nil, ErrCodeInvalid
+}
+
+// EnsureDefaultProfile 在返利总开关开启时为用户自动开通推广档案。
+// 已有档案原样返回，不改变管理员设置的 active/disabled 状态。
+// 总开关关闭、用户不存在或用户被禁用属于正常的“不处理”情况，不向上抛错。
+func (s *Service) EnsureDefaultProfile(userID uint) error {
+	_, err := s.OpenAffiliate(userID)
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, ErrDisabled) || errors.Is(err, ErrUserDisabled) || errors.Is(err, ErrNotFound) {
+		return nil
+	}
+	return err
 }
 
 func normalizeAffiliateProfileIDs(ids []uint) []uint {

@@ -7,6 +7,7 @@ type ListFilter struct {
 	Page           int
 	PageSize       int
 	UserID         uint
+	UserEmail      string
 	UserKeyword    string
 	Status         string
 	OrderNo        string

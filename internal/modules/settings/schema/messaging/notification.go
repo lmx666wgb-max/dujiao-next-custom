@@ -75,10 +75,12 @@ type NotificationChannelsSetting struct {
 
 // NotificationSceneSetting 通知场景开关
 type NotificationSceneSetting struct {
-	WalletRechargeSuccess    bool `json:"wallet_recharge_success"`
-	OrderPaidSuccess         bool `json:"order_paid_success"`
-	ManualFulfillmentPending bool `json:"manual_fulfillment_pending"`
-	ExceptionAlert           bool `json:"exception_alert"`
+	WalletRechargeSuccess      bool `json:"wallet_recharge_success"`
+	OrderPaidSuccess           bool `json:"order_paid_success"`
+	ManualFulfillmentPending   bool `json:"manual_fulfillment_pending"`
+	ExceptionAlert             bool `json:"exception_alert"`
+	AffiliateWithdrawRequested bool `json:"affiliate_withdraw_requested"`
+	AffiliateWithdrawReviewed  bool `json:"affiliate_withdraw_reviewed"`
 }
 
 // NotificationLocalizedTemplate 通知多语言模板
@@ -96,10 +98,12 @@ type NotificationSceneTemplate struct {
 
 // NotificationTemplatesSetting 通知模板集合
 type NotificationTemplatesSetting struct {
-	WalletRechargeSuccess    NotificationSceneTemplate `json:"wallet_recharge_success"`
-	OrderPaidSuccess         NotificationSceneTemplate `json:"order_paid_success"`
-	ManualFulfillmentPending NotificationSceneTemplate `json:"manual_fulfillment_pending"`
-	ExceptionAlert           NotificationSceneTemplate `json:"exception_alert"`
+	WalletRechargeSuccess      NotificationSceneTemplate `json:"wallet_recharge_success"`
+	OrderPaidSuccess           NotificationSceneTemplate `json:"order_paid_success"`
+	ManualFulfillmentPending   NotificationSceneTemplate `json:"manual_fulfillment_pending"`
+	ExceptionAlert             NotificationSceneTemplate `json:"exception_alert"`
+	AffiliateWithdrawRequested NotificationSceneTemplate `json:"affiliate_withdraw_requested"`
+	AffiliateWithdrawReviewed  NotificationSceneTemplate `json:"affiliate_withdraw_reviewed"`
 }
 
 // NotificationCenterSetting 通知中心配置
@@ -152,18 +156,22 @@ type FeishuNotificationChannelPatch struct {
 
 // NotificationScenePatch 通知场景补丁
 type NotificationScenePatch struct {
-	WalletRechargeSuccess    *bool `json:"wallet_recharge_success"`
-	OrderPaidSuccess         *bool `json:"order_paid_success"`
-	ManualFulfillmentPending *bool `json:"manual_fulfillment_pending"`
-	ExceptionAlert           *bool `json:"exception_alert"`
+	WalletRechargeSuccess      *bool `json:"wallet_recharge_success"`
+	OrderPaidSuccess           *bool `json:"order_paid_success"`
+	ManualFulfillmentPending   *bool `json:"manual_fulfillment_pending"`
+	ExceptionAlert             *bool `json:"exception_alert"`
+	AffiliateWithdrawRequested *bool `json:"affiliate_withdraw_requested"`
+	AffiliateWithdrawReviewed  *bool `json:"affiliate_withdraw_reviewed"`
 }
 
 // NotificationTemplatesPatch 通知模板补丁
 type NotificationTemplatesPatch struct {
-	WalletRechargeSuccess    *NotificationSceneTemplatePatch `json:"wallet_recharge_success"`
-	OrderPaidSuccess         *NotificationSceneTemplatePatch `json:"order_paid_success"`
-	ManualFulfillmentPending *NotificationSceneTemplatePatch `json:"manual_fulfillment_pending"`
-	ExceptionAlert           *NotificationSceneTemplatePatch `json:"exception_alert"`
+	WalletRechargeSuccess      *NotificationSceneTemplatePatch `json:"wallet_recharge_success"`
+	OrderPaidSuccess           *NotificationSceneTemplatePatch `json:"order_paid_success"`
+	ManualFulfillmentPending   *NotificationSceneTemplatePatch `json:"manual_fulfillment_pending"`
+	ExceptionAlert             *NotificationSceneTemplatePatch `json:"exception_alert"`
+	AffiliateWithdrawRequested *NotificationSceneTemplatePatch `json:"affiliate_withdraw_requested"`
+	AffiliateWithdrawReviewed  *NotificationSceneTemplatePatch `json:"affiliate_withdraw_reviewed"`
 }
 
 // NotificationSceneTemplatePatch 单场景模板补丁
@@ -199,10 +207,12 @@ func NotificationCenterDefaultSetting() NotificationCenterSetting {
 			},
 		},
 		Scenes: NotificationSceneSetting{
-			WalletRechargeSuccess:    true,
-			OrderPaidSuccess:         true,
-			ManualFulfillmentPending: true,
-			ExceptionAlert:           true,
+			WalletRechargeSuccess:      true,
+			OrderPaidSuccess:           true,
+			ManualFulfillmentPending:   true,
+			ExceptionAlert:             true,
+			AffiliateWithdrawRequested: true,
+			AffiliateWithdrawReviewed:  true,
 		},
 		Templates: NotificationTemplatesSetting{
 			WalletRechargeSuccess: NotificationSceneTemplate{
@@ -259,6 +269,34 @@ func NotificationCenterDefaultSetting() NotificationCenterSetting {
 				ENUS: NotificationLocalizedTemplate{
 					Title: "System Exception Alert",
 					Body:  "Type: {{alert_type}}\nLevel: {{alert_level}}\nCurrent: {{alert_value}}\nThreshold: {{alert_threshold}}\nDetails: {{message}}\n{{affected_items_summary}}",
+				},
+			},
+			AffiliateWithdrawRequested: NotificationSceneTemplate{
+				ZHCN: NotificationLocalizedTemplate{
+					Title: "新推广提现申请",
+					Body:  "推广用户：{{affiliate_code}}\n邮箱：{{customer_email}}\n提现单号：{{withdraw_id}}\n提现金额：{{amount}} USDT\n提现渠道：{{channel}}\n提现账号：{{account}}\n请前往后台提现审核处理。",
+				},
+				ZHTW: NotificationLocalizedTemplate{
+					Title: "新推廣提現申請",
+					Body:  "推廣用戶：{{affiliate_code}}\n郵箱：{{customer_email}}\n提現單號：{{withdraw_id}}\n提現金額：{{amount}} USDT\n提現渠道：{{channel}}\n提現賬號：{{account}}\n請前往後台提現審核處理。",
+				},
+				ENUS: NotificationLocalizedTemplate{
+					Title: "New Affiliate Withdraw Request",
+					Body:  "Affiliate: {{affiliate_code}}\nEmail: {{customer_email}}\nWithdraw ID: {{withdraw_id}}\nAmount: {{amount}} USDT\nChannel: {{channel}}\nAccount: {{account}}\nPlease review it in the admin panel.",
+				},
+			},
+			AffiliateWithdrawReviewed: NotificationSceneTemplate{
+				ZHCN: NotificationLocalizedTemplate{
+					Title: "推广提现审核结果",
+					Body:  "推广用户：{{affiliate_code}}\n提现单号：{{withdraw_id}}\n提现金额：{{amount}} USDT\n审核结果：{{status}}\n拒绝原因：{{reject_reason}}",
+				},
+				ZHTW: NotificationLocalizedTemplate{
+					Title: "推廣提現審核結果",
+					Body:  "推廣用戶：{{affiliate_code}}\n提現單號：{{withdraw_id}}\n提現金額：{{amount}} USDT\n審核結果：{{status}}\n拒絕原因：{{reject_reason}}",
+				},
+				ENUS: NotificationLocalizedTemplate{
+					Title: "Affiliate Withdraw Review Result",
+					Body:  "Affiliate: {{affiliate_code}}\nWithdraw ID: {{withdraw_id}}\nAmount: {{amount}} USDT\nResult: {{status}}\nReject reason: {{reject_reason}}",
 				},
 			},
 		},
@@ -375,16 +413,20 @@ func NotificationCenterSettingToMap(setting NotificationCenterSetting) map[strin
 			},
 		},
 		"scenes": map[string]interface{}{
-			"wallet_recharge_success":    normalized.Scenes.WalletRechargeSuccess,
-			"order_paid_success":         normalized.Scenes.OrderPaidSuccess,
-			"manual_fulfillment_pending": normalized.Scenes.ManualFulfillmentPending,
-			"exception_alert":            normalized.Scenes.ExceptionAlert,
+			"wallet_recharge_success":      normalized.Scenes.WalletRechargeSuccess,
+			"order_paid_success":           normalized.Scenes.OrderPaidSuccess,
+			"manual_fulfillment_pending":   normalized.Scenes.ManualFulfillmentPending,
+			"exception_alert":              normalized.Scenes.ExceptionAlert,
+			"affiliate_withdraw_requested": normalized.Scenes.AffiliateWithdrawRequested,
+			"affiliate_withdraw_reviewed":  normalized.Scenes.AffiliateWithdrawReviewed,
 		},
 		"templates": map[string]interface{}{
-			"wallet_recharge_success":    notificationSceneTemplateToMap(normalized.Templates.WalletRechargeSuccess),
-			"order_paid_success":         notificationSceneTemplateToMap(normalized.Templates.OrderPaidSuccess),
-			"manual_fulfillment_pending": notificationSceneTemplateToMap(normalized.Templates.ManualFulfillmentPending),
-			"exception_alert":            notificationSceneTemplateToMap(normalized.Templates.ExceptionAlert),
+			"wallet_recharge_success":      notificationSceneTemplateToMap(normalized.Templates.WalletRechargeSuccess),
+			"order_paid_success":           notificationSceneTemplateToMap(normalized.Templates.OrderPaidSuccess),
+			"manual_fulfillment_pending":   notificationSceneTemplateToMap(normalized.Templates.ManualFulfillmentPending),
+			"exception_alert":              notificationSceneTemplateToMap(normalized.Templates.ExceptionAlert),
+			"affiliate_withdraw_requested": notificationSceneTemplateToMap(normalized.Templates.AffiliateWithdrawRequested),
+			"affiliate_withdraw_reviewed":  notificationSceneTemplateToMap(normalized.Templates.AffiliateWithdrawReviewed),
 		},
 		"dedupe_ttl_seconds":                         normalized.DedupeTTLSeconds,
 		"inventory_alert_interval_seconds":           normalized.InventoryAlertIntervalSeconds,
@@ -482,6 +524,12 @@ func ApplyNotificationCenterSettingPatch(current NotificationCenterSetting, patc
 		if patch.Scenes.ExceptionAlert != nil {
 			next.Scenes.ExceptionAlert = *patch.Scenes.ExceptionAlert
 		}
+		if patch.Scenes.AffiliateWithdrawRequested != nil {
+			next.Scenes.AffiliateWithdrawRequested = *patch.Scenes.AffiliateWithdrawRequested
+		}
+		if patch.Scenes.AffiliateWithdrawReviewed != nil {
+			next.Scenes.AffiliateWithdrawReviewed = *patch.Scenes.AffiliateWithdrawReviewed
+		}
 	}
 	if patch.Templates != nil {
 		if patch.Templates.WalletRechargeSuccess != nil {
@@ -495,6 +543,12 @@ func ApplyNotificationCenterSettingPatch(current NotificationCenterSetting, patc
 		}
 		if patch.Templates.ExceptionAlert != nil {
 			applyNotificationSceneTemplatePatch(&next.Templates.ExceptionAlert, patch.Templates.ExceptionAlert)
+		}
+		if patch.Templates.AffiliateWithdrawRequested != nil {
+			applyNotificationSceneTemplatePatch(&next.Templates.AffiliateWithdrawRequested, patch.Templates.AffiliateWithdrawRequested)
+		}
+		if patch.Templates.AffiliateWithdrawReviewed != nil {
+			applyNotificationSceneTemplatePatch(&next.Templates.AffiliateWithdrawReviewed, patch.Templates.AffiliateWithdrawReviewed)
 		}
 	}
 
@@ -514,6 +568,10 @@ func (s NotificationSceneSetting) IsSceneEnabled(eventType string) bool {
 		return s.OrderPaidSuccess
 	case constants.NotificationEventManualFulfillmentPending:
 		return s.ManualFulfillmentPending
+	case constants.NotificationEventAffiliateWithdrawRequested:
+		return s.AffiliateWithdrawRequested
+	case constants.NotificationEventAffiliateWithdrawReviewed:
+		return s.AffiliateWithdrawReviewed
 	case constants.NotificationEventExceptionAlert, constants.NotificationEventExceptionAlertCheck:
 		return s.ExceptionAlert
 	default:
@@ -530,6 +588,10 @@ func (s NotificationTemplatesSetting) TemplateByEvent(eventType string) Notifica
 		return s.OrderPaidSuccess
 	case constants.NotificationEventManualFulfillmentPending:
 		return s.ManualFulfillmentPending
+	case constants.NotificationEventAffiliateWithdrawRequested:
+		return s.AffiliateWithdrawRequested
+	case constants.NotificationEventAffiliateWithdrawReviewed:
+		return s.AffiliateWithdrawReviewed
 	case constants.NotificationEventExceptionAlert, constants.NotificationEventExceptionAlertCheck:
 		return s.ExceptionAlert
 	default:
@@ -586,6 +648,8 @@ func DecodeNotificationCenterSetting(raw jsonmap.JSON, fallback NotificationCent
 		next.Scenes.OrderPaidSuccess = settingsvalue.ReadBool(scenesMap, "order_paid_success", next.Scenes.OrderPaidSuccess)
 		next.Scenes.ManualFulfillmentPending = settingsvalue.ReadBool(scenesMap, "manual_fulfillment_pending", next.Scenes.ManualFulfillmentPending)
 		next.Scenes.ExceptionAlert = settingsvalue.ReadBool(scenesMap, "exception_alert", next.Scenes.ExceptionAlert)
+		next.Scenes.AffiliateWithdrawRequested = settingsvalue.ReadBool(scenesMap, "affiliate_withdraw_requested", next.Scenes.AffiliateWithdrawRequested)
+		next.Scenes.AffiliateWithdrawReviewed = settingsvalue.ReadBool(scenesMap, "affiliate_withdraw_reviewed", next.Scenes.AffiliateWithdrawReviewed)
 	}
 
 	if templatesMap := settingsvalue.ToStringAnyMap(raw["templates"]); templatesMap != nil {
@@ -600,6 +664,12 @@ func DecodeNotificationCenterSetting(raw jsonmap.JSON, fallback NotificationCent
 		}
 		if sceneMap := settingsvalue.ToStringAnyMap(templatesMap["exception_alert"]); sceneMap != nil {
 			next.Templates.ExceptionAlert = notificationSceneTemplateFromMap(sceneMap, next.Templates.ExceptionAlert)
+		}
+		if sceneMap := settingsvalue.ToStringAnyMap(templatesMap["affiliate_withdraw_requested"]); sceneMap != nil {
+			next.Templates.AffiliateWithdrawRequested = notificationSceneTemplateFromMap(sceneMap, next.Templates.AffiliateWithdrawRequested)
+		}
+		if sceneMap := settingsvalue.ToStringAnyMap(templatesMap["affiliate_withdraw_reviewed"]); sceneMap != nil {
+			next.Templates.AffiliateWithdrawReviewed = notificationSceneTemplateFromMap(sceneMap, next.Templates.AffiliateWithdrawReviewed)
 		}
 	}
 	if !legacyEnabled {
@@ -654,6 +724,8 @@ func normalizeNotificationTemplates(templates NotificationTemplatesSetting) Noti
 	templates.OrderPaidSuccess = normalizeNotificationSceneTemplate(templates.OrderPaidSuccess)
 	templates.ManualFulfillmentPending = normalizeNotificationSceneTemplate(templates.ManualFulfillmentPending)
 	templates.ExceptionAlert = normalizeNotificationSceneTemplate(templates.ExceptionAlert)
+	templates.AffiliateWithdrawRequested = normalizeNotificationSceneTemplate(templates.AffiliateWithdrawRequested)
+	templates.AffiliateWithdrawReviewed = normalizeNotificationSceneTemplate(templates.AffiliateWithdrawReviewed)
 	return templates
 }
 

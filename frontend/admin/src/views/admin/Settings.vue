@@ -24,6 +24,7 @@ import SettingsNavigationTab from './components/SettingsNavigationTab.vue'
 import SettingsTopActionsTab from './components/SettingsTopActionsTab.vue'
 import SettingsHomeAnnouncementTab from './components/SettingsHomeAnnouncementTab.vue'
 import SettingsUpstreamSyncTab from './components/SettingsUpstreamSyncTab.vue'
+import SettingsGuestOrderQueryTab from './components/SettingsGuestOrderQueryTab.vue'
 
 const { t } = useI18n()
 const loading = ref(false)
@@ -84,6 +85,7 @@ const tabs = computed(() => [
   { label: t('admin.settings.tabs.homeAnnouncement'), value: 'home_announcement' },
   { label: t('admin.settings.tabs.smtp'), value: 'smtp' },
   { label: t('admin.settings.tabs.orderEmailTemplate'), value: 'order_email_template' },
+  { label: '游客查询', value: 'guest_order_query' },
   { label: t('admin.settings.tabs.captcha'), value: 'captcha' },
   { label: t('admin.settings.tabs.telegram'), value: 'telegram' },
   { label: t('admin.settings.tabs.google'), value: 'google' },
@@ -1423,6 +1425,10 @@ onMounted(() => {
 
       <TabsContent value="order_email_template" :forceMount="true" v-show="currentTab === 'order_email_template'" class="mt-0">
         <SettingsOrderEmailTemplateTab ref="orderEmailTemplateTabRef" :data="orderEmailTemplateData" :current-lang="currentLang" @saved="fetchSettings" />
+      </TabsContent>
+
+      <TabsContent value="guest_order_query" :forceMount="true" v-show="currentTab === 'guest_order_query'" class="mt-0">
+        <SettingsGuestOrderQueryTab />
       </TabsContent>
 
       <TabsContent value="captcha" :forceMount="true" v-show="currentTab === 'captcha'" class="mt-0">

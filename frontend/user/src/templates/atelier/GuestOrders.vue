@@ -6,6 +6,30 @@
         <p class="mt-1 text-sm text-muted-foreground">{{ t('guestOrders.subtitle') }}</p>
       </div>
 
+      <section v-if="queryState === 'disabled'" class="atelier-card mb-7 rounded-[16px] bg-card p-8 text-center">
+        <Lock class="mx-auto h-10 w-10 text-muted-foreground/60" />
+        <h2 class="mt-3 text-lg font-bold">{{ t('guestOrders.disabledTitle') }}</h2>
+        <p class="mt-1 text-sm text-muted-foreground">{{ t('guestOrders.disabledTip') }}</p>
+      </section>
+
+      <section v-else-if="queryState === 'locked'" class="atelier-card mb-7 rounded-[16px] bg-card p-6 md:p-8">
+        <div class="mx-auto max-w-md text-center">
+          <Lock class="mx-auto h-10 w-10 text-muted-foreground/60" />
+          <h2 class="mt-3 text-lg font-bold">{{ t('guestOrders.lockedTitle') }}</h2>
+          <p class="mt-1 text-sm text-muted-foreground">{{ t('guestOrders.queryPasswordTip') }}</p>
+          <div class="mt-5 flex gap-2">
+            <Input v-model="queryPassword" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.queryPasswordPlaceholder')" @keydown.enter="unlockQuery" />
+            <Button :disabled="unlocking" class="h-11 shrink-0 rounded-[11px] px-6 font-semibold" @click="unlockQuery">
+              {{ unlocking ? t('guestOrders.unlocking') : t('guestOrders.unlock') }}
+            </Button>
+          </div>
+          <Alert v-if="queryPasswordError" variant="destructive" class="mt-4 text-left">
+            <AlertDescription>{{ queryPasswordError }}</AlertDescription>
+          </Alert>
+        </div>
+      </section>
+
+      <template v-else-if="queryState === 'ready'">
       <!-- 查询表单卡 -->
       <section class="atelier-card mb-7 rounded-[16px] bg-card p-5 md:p-6">
         <div
@@ -105,13 +129,14 @@
         :loading="loading"
         @change-page="changePage"
       />
+      </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { CreditCard, Eye, Search } from 'lucide-vue-next'
+import { CreditCard, Eye, Search, Lock } from 'lucide-vue-next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -126,7 +151,8 @@ usePageSeo({ title: () => t('guestOrders.title'), noindex: () => true })
 
 const {
   savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
-  hasSavedAuth, clearSaved, handleSearch, emptyMessage, changePage,
+  hasSavedAuth, queryState, queryPassword, unlocking, queryPasswordError,
+  clearSaved, handleSearch, unlockQuery, emptyMessage, changePage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()
 </script>

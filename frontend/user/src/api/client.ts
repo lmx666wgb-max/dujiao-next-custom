@@ -177,8 +177,9 @@ function createClient(injectAuth: boolean) {
             if (!silentBusinessError) {
                 console.error('API Error:', errorMessage)
             }
-            const businessError = new Error(errorMessage) as Error & { silentBusinessError?: boolean }
+            const businessError = new Error(errorMessage) as Error & { silentBusinessError?: boolean; status?: number }
             businessError.silentBusinessError = silentBusinessError
+            businessError.status = data.status_code
             return Promise.reject(businessError)
         }
 

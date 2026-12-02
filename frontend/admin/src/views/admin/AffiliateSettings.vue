@@ -111,7 +111,10 @@ onMounted(fetchSettings)
       <div class="space-y-6 p-6">
         <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
           <Switch id="affiliate-enabled" v-model="form.enabled" />
-          <Label for="affiliate-enabled" class="text-sm font-medium">{{ t('admin.settings.affiliate.enabled') }}</Label>
+          <div class="space-y-1">
+            <Label for="affiliate-enabled" class="text-sm font-medium">{{ t('admin.settings.affiliate.enabled') }}</Label>
+            <p class="text-xs text-muted-foreground">{{ t('admin.settings.affiliate.enabledHint') }}</p>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 gap-6 md:grid-cols-3">

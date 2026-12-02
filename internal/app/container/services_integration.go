@@ -21,6 +21,7 @@ import (
 	downstreamcallbackqueue "github.com/dujiao-next/internal/modules/downstreamcallback/infrastructure/queueadapter"
 	adminapitokenapp "github.com/dujiao-next/internal/modules/identity/adminapitoken/application"
 	notificationapp "github.com/dujiao-next/internal/modules/notification/application"
+	notificationcontract "github.com/dujiao-next/internal/modules/notification/contract"
 	notificationasyncqueue "github.com/dujiao-next/internal/modules/notification/infrastructure/asyncqueue"
 	notificationfeishu "github.com/dujiao-next/internal/modules/notification/infrastructure/feishu"
 	paymentapp "github.com/dujiao-next/internal/modules/payment/application"
@@ -41,6 +42,7 @@ import (
 	notifyapp "github.com/dujiao-next/internal/modules/telegram/notify/application"
 	notifybotapi "github.com/dujiao-next/internal/modules/telegram/notify/infrastructure/botapi"
 	"github.com/dujiao-next/internal/platform/database/gormdb"
+	"github.com/dujiao-next/internal/shared/jsonmap"
 )
 
 // initIntegrationServices 装配通知、站点对接、支付、采购、渠道与 Telegram 集成。
@@ -61,6 +63,7 @@ func (c *Container) initIntegrationServices() {
 		telegramNotifyService,
 		notificationfeishu.New(),
 	)
+	c.AffiliateService.SetNotifier(affiliateNotificationNotifier{service: c.NotificationService})
 	c.ArrivalReminderService = arrivalreminderapp.New(arrivalreminderapp.Options{
 		Repository: c.ArrivalReminderRepo,
 		Products:   arrivalreminderbootstrap.NewProductReader(c.ProductReadService, c.ProductMappingRepo, c.SKUMappingRepo),
@@ -150,4 +153,17 @@ func (c *Container) initIntegrationServices() {
 		telegrambroadcast.NewDispatcher(c.QueueClient),
 		telegramNotifyService,
 	)
+}
+
+type affiliateNotificationNotifier struct {
+	service *notificationapp.Service
+}
+
+func (n affiliateNotificationNotifier) Notify(eventType, bizType string, bizID uint, data map[string]interface{}) error {
+	return n.service.Enqueue(notificationcontract.EnqueueInput{
+		EventType: eventType,
+		BizType:   bizType,
+		BizID:     bizID,
+		Data:      jsonmap.JSON(data),
+	})
 }

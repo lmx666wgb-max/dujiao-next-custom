@@ -84,7 +84,23 @@ func (s *Service) ApplyWithdraw(userID uint, input WithdrawApplyInput) (*affilia
 			// 最后一条记录金额大于申请剩余金额时，拆分记录避免超额冻结。
 			boundAmount := remaining.Round(2)
 			remainAmount := rowAmount.Sub(boundAmount).Round(2)
+			rowBase := commission.BaseAmount.Decimal.Round(2)
+			boundBase := rowBase
+			if rowAmount.GreaterThan(decimal.Zero) {
+				boundBase = rowBase.Mul(boundAmount).Div(rowAmount).Round(2)
+				if boundBase.GreaterThan(rowBase) {
+					boundBase = rowBase
+				}
+				if boundBase.LessThan(decimal.Zero) {
+					boundBase = decimal.Zero
+				}
+			}
+			remainBase := rowBase.Sub(boundBase).Round(2)
+			if remainBase.LessThan(decimal.Zero) {
+				remainBase = decimal.Zero
+			}
 			commission.CommissionAmount = money.FromDecimal(boundAmount)
+			commission.BaseAmount = money.FromDecimal(boundBase)
 			commission.UpdatedAt = now
 			if err := repoTx.UpdateCommission(&commission); err != nil {
 				return err
@@ -94,6 +110,9 @@ func (s *Service) ApplyWithdraw(userID uint, input WithdrawApplyInput) (*affilia
 			remainCommission.ID = 0
 			remainCommission.CommissionType = buildSplitCommissionType(commission.ID)
 			remainCommission.CommissionAmount = money.FromDecimal(remainAmount)
+			remainCommission.BaseAmount = money.FromDecimal(remainBase)
+			remainCommission.PendingRefundAmount = money.FromDecimal(decimal.Zero)
+			remainCommission.PendingRefundBaseAmount = money.FromDecimal(decimal.Zero)
 			remainCommission.WithdrawRequestID = nil
 			remainCommission.Status = constants.AffiliateCommissionStatusAvailable
 			remainCommission.InvalidReason = ""
@@ -135,7 +154,21 @@ func (s *Service) ApplyWithdraw(userID uint, input WithdrawApplyInput) (*affilia
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.GetWithdrawByID(createdID)
+	req, err := s.repo.GetWithdrawByID(createdID)
+	if err != nil {
+		return nil, err
+	}
+	if req != nil {
+		s.notify(constants.NotificationEventAffiliateWithdrawRequested, "affiliate_withdraw", req.ID, map[string]interface{}{
+			"withdraw_id":    req.ID,
+			"affiliate_code": req.AffiliateProfile.AffiliateCode,
+			"customer_email": req.AffiliateProfile.User.Email,
+			"amount":         req.Amount.StringFixed(2),
+			"channel":        req.Channel,
+			"account":        req.Account,
+		})
+	}
+	return req, nil
 }
 
 // ReviewWithdraw 管理端审核提现申请
@@ -148,6 +181,9 @@ func (s *Service) ReviewWithdraw(adminID, withdrawID uint, action, rejectReason 
 		return nil, ErrWithdrawStatusInvalid
 	}
 	rejectReason = strings.TrimSpace(rejectReason)
+	if act == constants.AffiliateWithdrawActionReject && rejectReason == "" {
+		return nil, ErrWithdrawRejectReasonRequired
+	}
 
 	err := s.repo.WithinTransaction(func(repoTx affiliatecontract.Store) error {
 		req, err := repoTx.GetWithdrawByIDForUpdate(withdrawID)
@@ -165,10 +201,6 @@ func (s *Service) ReviewWithdraw(adminID, withdrawID uint, action, rejectReason 
 		if err != nil {
 			return err
 		}
-		ids := make([]uint, 0, len(commissions))
-		for _, commission := range commissions {
-			ids = append(ids, commission.ID)
-		}
 
 		now := time.Now()
 		req.ProcessedBy = &adminID
@@ -177,18 +209,25 @@ func (s *Service) ReviewWithdraw(adminID, withdrawID uint, action, rejectReason 
 		if act == constants.AffiliateWithdrawActionReject {
 			req.Status = constants.AffiliateWithdrawStatusRejected
 			req.RejectReason = rejectReason
-			if err := repoTx.BatchUpdateCommissions(ids, map[string]interface{}{
-				"withdraw_request_id": nil,
-				"updated_at":          now,
-			}); err != nil {
-				return err
+			for i := range commissions {
+				commission := commissions[i]
+				if err := settleWithdrawRejectCommission(repoTx, &commission, now); err != nil {
+					return err
+				}
 			}
 		} else {
 			req.Status = constants.AffiliateWithdrawStatusPaid
 			req.RejectReason = ""
+			ids := make([]uint, 0, len(commissions))
+			for _, commission := range commissions {
+				ids = append(ids, commission.ID)
+			}
+			// 已打款不追偿：审核期间的订单退款不再扣减佣金，待冲销标记随打款结束。
 			if err := repoTx.BatchUpdateCommissions(ids, map[string]interface{}{
-				"status":     constants.AffiliateCommissionStatusWithdrawn,
-				"updated_at": now,
+				"status":                     constants.AffiliateCommissionStatusWithdrawn,
+				"pending_refund_amount":      decimal.Zero,
+				"pending_refund_base_amount": decimal.Zero,
+				"updated_at":                 now,
 			}); err != nil {
 				return err
 			}
@@ -198,7 +237,59 @@ func (s *Service) ReviewWithdraw(adminID, withdrawID uint, action, rejectReason 
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.GetWithdrawByID(withdrawID)
+	req, err := s.repo.GetWithdrawByID(withdrawID)
+	if err != nil {
+		return nil, err
+	}
+	if req != nil {
+		s.notify(constants.NotificationEventAffiliateWithdrawReviewed, "affiliate_withdraw", req.ID, map[string]interface{}{
+			"withdraw_id":    req.ID,
+			"affiliate_code": req.AffiliateProfile.AffiliateCode,
+			"customer_email": req.AffiliateProfile.User.Email,
+			"amount":         req.Amount.StringFixed(2),
+			"status":         req.Status,
+			"reject_reason":  req.RejectReason,
+		})
+	}
+	return req, nil
+}
+
+// settleWithdrawRejectCommission 拒绝提现时先冲销审核期间已发生的订单退款，
+// 再把剩余佣金释放回可提现，避免退款金额被管理员打款或重新申请提现。
+func settleWithdrawRejectCommission(repoTx affiliatecontract.Store, commission *affiliatedomain.Commission, now time.Time) error {
+	if commission == nil {
+		return nil
+	}
+	pending := commission.PendingRefundAmount.Decimal.Round(2)
+	pendingBase := commission.PendingRefundBaseAmount.Decimal.Round(2)
+	if pending.GreaterThan(decimal.Zero) || pendingBase.GreaterThan(decimal.Zero) {
+		currentCommission := commission.CommissionAmount.Decimal.Round(2)
+		currentBase := commission.BaseAmount.Decimal.Round(2)
+		nextCommission := currentCommission.Sub(pending).Round(2)
+		if nextCommission.LessThan(decimal.Zero) {
+			nextCommission = decimal.Zero
+		}
+		nextBase := currentBase.Sub(pendingBase).Round(2)
+		if nextBase.LessThan(decimal.Zero) {
+			nextBase = decimal.Zero
+		}
+		commission.CommissionAmount = money.FromDecimal(nextCommission)
+		commission.BaseAmount = money.FromDecimal(nextBase)
+		if nextCommission.LessThanOrEqual(decimal.Zero) || nextBase.LessThanOrEqual(decimal.Zero) {
+			commission.Status = constants.AffiliateCommissionStatusRejected
+			commission.InvalidReason = "order_refunded"
+			commission.ConfirmAt = nil
+			commission.AvailableAt = nil
+		} else {
+			commission.Status = constants.AffiliateCommissionStatusAvailable
+			commission.InvalidReason = ""
+		}
+	}
+	commission.WithdrawRequestID = nil
+	commission.PendingRefundAmount = money.FromDecimal(decimal.Zero)
+	commission.PendingRefundBaseAmount = money.FromDecimal(decimal.Zero)
+	commission.UpdatedAt = now
+	return repoTx.UpdateCommission(commission)
 }
 
 func containsWithdrawChannel(channels []string, channel string) bool {

@@ -73,9 +73,9 @@
                 size="sm"
                 class="rounded-[10px] bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary/90"
               >
-                <RouterLink :to="`/pay?order_no=${order.order_no}`">{{ t('orderDetail.payNow') }}</RouterLink>
+                <RouterLink :to="`/pay?order_no=${order.order_no}${order.guest_email ? '&guest=1' : ''}`">{{ t('orderDetail.payNow') }}</RouterLink>
               </Button>
-              <Button v-if="order.status === 'pending_payment'" variant="destructive" size="sm" class="rounded-[10px] px-4" @click="cancelOrder">
+              <Button v-if="order.status === 'pending_payment' && !order.guest_email" variant="destructive" size="sm" class="rounded-[10px] px-4" @click="cancelOrder">
                 {{ t('orderDetail.cancel') }}
               </Button>
             </div>

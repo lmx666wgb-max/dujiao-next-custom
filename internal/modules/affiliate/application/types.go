@@ -1,6 +1,8 @@
 package application
 
 import (
+	"time"
+
 	affiliatedomain "github.com/dujiao-next/internal/modules/affiliate/domain"
 	"github.com/dujiao-next/internal/shared/money"
 
@@ -27,6 +29,7 @@ type WithdrawApplyInput struct {
 // Dashboard 推广用户中心数据。
 type Dashboard struct {
 	Opened              bool         `json:"opened"`
+	Enabled             bool         `json:"enabled"` // 全站推广返利总开关
 	AffiliateCode       string       `json:"affiliate_code"`
 	Status              string       `json:"status"` // 推广账号状态（active/disabled），停用后推广不再产生佣金
 	PromotionPath       string       `json:"promotion_path"`
@@ -36,6 +39,8 @@ type Dashboard struct {
 	PendingCommission   money.Amount `json:"pending_commission"`
 	AvailableCommission money.Amount `json:"available_commission"`
 	WithdrawnCommission money.Amount `json:"withdrawn_commission"`
+	MinWithdrawAmount   float64      `json:"min_withdraw_amount"`
+	WithdrawChannels    []string     `json:"withdraw_channels"`
 }
 
 // SKURate 是单个规格对推广员生效的返利比例。
@@ -67,6 +72,24 @@ type AdminUserItem struct {
 	Stats   Stats                   `json:"stats"`
 }
 
+// AdminOverview 后台推广概览。
+type AdminOverview struct {
+	TotalProfiles         int64        `json:"total_profiles"`
+	ActiveProfiles        int64        `json:"active_profiles"`
+	TotalCommission       money.Amount `json:"total_commission"`
+	PendingCommission     money.Amount `json:"pending_commission"`
+	AvailableCommission   money.Amount `json:"available_commission"`
+	WithdrawnCommission   money.Amount `json:"withdrawn_commission"`
+	PendingWithdrawAmount money.Amount `json:"pending_withdraw_amount"`
+	PendingWithdrawCount  int64        `json:"pending_withdraw_count"`
+	PaidWithdrawAmount    money.Amount `json:"paid_withdraw_amount"`
+	PendingRefundAmount   money.Amount `json:"pending_refund_amount"`
+	PendingRefundCount    int64        `json:"pending_refund_count"`
+	ClickCount            int64        `json:"click_count"`
+	ValidOrderCount       int64        `json:"valid_order_count"`
+	ConversionRate        float64      `json:"conversion_rate"`
+}
+
 // AdminProfileListFilter 后台推广用户列表过滤。
 type AdminProfileListFilter struct {
 	Page     int
@@ -85,6 +108,8 @@ type AdminCommissionListFilter struct {
 	OrderNo            string
 	Status             string
 	Keyword            string
+	CreatedFrom        *time.Time
+	CreatedTo          *time.Time
 }
 
 // AdminWithdrawListFilter 后台提现列表过滤。
@@ -94,4 +119,6 @@ type AdminWithdrawListFilter struct {
 	AffiliateProfileID uint
 	Status             string
 	Keyword            string
+	CreatedFrom        *time.Time
+	CreatedTo          *time.Time
 }

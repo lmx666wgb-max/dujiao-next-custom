@@ -18,11 +18,13 @@ import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { formatDate } from '@/utils/format'
+import { toRFC3339, formatDate } from '@/utils/format'
+import { notifyError } from '@/utils/notify'
 import { adminUrl } from '@/utils/adminBase'
 
 const { t } = useI18n()
 const loading = ref(true)
+const exporting = ref(false)
 const { refreshing, refreshList } = useListRefresh()
 const rows = ref<AdminAffiliateCommission[]>([])
 const pagination = ref({
@@ -37,11 +39,22 @@ const filters = reactive({
   orderNo: '',
   affiliateProfileId: '',
   status: '__all__',
+  createdFrom: '',
+  createdTo: '',
 })
 
 const normalizeFilterValue = (value: string) => (value === '__all__' ? '' : value)
 const userDetailLink = (userId: number) => adminUrl(`/users/${userId}`)
 const resolveAffiliateUserID = (item: AdminAffiliateCommission) => Number(item?.affiliate_profile?.user_id || item?.affiliate_profile?.user?.id || 0)
+
+const buildQueryParams = () => ({
+  keyword: filters.keyword || undefined,
+  order_no: filters.orderNo || undefined,
+  affiliate_profile_id: filters.affiliateProfileId || undefined,
+  status: normalizeFilterValue(filters.status) || undefined,
+  created_from: toRFC3339(filters.createdFrom),
+  created_to: toRFC3339(filters.createdTo),
+})
 
 const fetchRows = async (page = 1, options: ListFetchOptions = {}) => {
   if (!options.preserveRows) loading.value = true
@@ -49,10 +62,7 @@ const fetchRows = async (page = 1, options: ListFetchOptions = {}) => {
     const response = await adminAPI.getAffiliateCommissions({
       page,
       page_size: pagination.value.page_size,
-      keyword: filters.keyword || undefined,
-      order_no: filters.orderNo || undefined,
-      affiliate_profile_id: filters.affiliateProfileId || undefined,
-      status: normalizeFilterValue(filters.status) || undefined,
+      ...buildQueryParams(),
     })
     rows.value = response.data.data || []
     pagination.value = response.data.pagination || pagination.value
@@ -70,6 +80,27 @@ const debouncedSearch = useDebounceFn(handleSearch, 300)
 
 const refreshCurrentPage = () => {
   refreshList(() => fetchRows(pagination.value.page, { preserveRows: true }))
+}
+
+const exportCSV = async () => {
+  exporting.value = true
+  try {
+    const response = await adminAPI.exportAffiliateCommissions(buildQueryParams())
+    const blob = new Blob([response.data], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
+    link.href = url
+    link.download = `affiliate-commissions_${timestamp}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  } catch (err: any) {
+    notifyError(err?.message || t('admin.affiliatesCommissions.exportFailed'))
+  } finally {
+    exporting.value = false
+  }
 }
 
 const changePage = (page: number) => {
@@ -137,7 +168,14 @@ onMounted(() => {
             </SelectContent>
           </Select>
         </div>
+        <div class="w-full md:w-40">
+          <Input v-model="filters.createdFrom" type="date" :aria-label="t('admin.affiliatesCommissions.filters.createdFrom')" @change="handleSearch" />
+        </div>
+        <div class="w-full md:w-40">
+          <Input v-model="filters.createdTo" type="date" :aria-label="t('admin.affiliatesCommissions.filters.createdTo')" @change="handleSearch" />
+        </div>
         <div class="flex-1"></div>
+        <Button size="sm" variant="outline" :disabled="exporting" @click="exportCSV">{{ t('admin.common.exportCsv') }}</Button>
         <Button size="sm" variant="outline" :disabled="refreshing" @click="refreshCurrentPage">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
@@ -195,7 +233,12 @@ onMounted(() => {
             </TableCell>
             <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.base_amount || '0.00' }}</TableCell>
             <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.rate_percent || '0.00' }}%</TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.commission_amount || '0.00' }}</TableCell>
+            <TableCell class="px-6 py-4 font-mono text-xs text-foreground">
+              <div>{{ item.commission_amount || '0.00' }}</div>
+              <div v-if="Number(item.pending_refund_amount || 0) > 0" class="mt-1 text-[11px] text-rose-600">
+                {{ t('admin.affiliatesCommissions.table.pendingRefund', { amount: item.pending_refund_amount }) }}
+              </div>
+            </TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs">
               <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item.status)">
                 {{ statusLabel(item.status) }}

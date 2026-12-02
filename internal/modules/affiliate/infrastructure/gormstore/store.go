@@ -153,10 +153,11 @@ func (r *Store) HasRecentClick(profileID uint, visitorKey, landingPath string, s
 		return false, nil
 	}
 	query := r.db.Model(&affiliatedomain.Click{}).
-		Where("affiliate_profile_id = ? AND visitor_key = ? AND created_at >= ?",
+		Where("affiliate_profile_id = ? AND visitor_key = ? AND created_at >= ? AND (status = ? OR status = '')",
 			profileID,
 			strings.TrimSpace(visitorKey),
 			since,
+			affiliatedomain.ClickStatusRecorded,
 		)
 	if path := strings.TrimSpace(landingPath); path != "" {
 		query = query.Where("landing_path = ?", path)
@@ -166,6 +167,59 @@ func (r *Store) HasRecentClick(profileID uint, visitorKey, landingPath string, s
 		return false, err
 	}
 	return total > 0, nil
+}
+
+// HasRecentArchivedClick 查询近期是否已归档过同类风控点击，避免重复刷归档记录。
+func (r *Store) HasRecentArchivedClick(profileID uint, visitorKey, landingPath, reason string, since time.Time) (bool, error) {
+	if profileID == 0 || strings.TrimSpace(visitorKey) == "" {
+		return false, nil
+	}
+	query := r.db.Model(&affiliatedomain.Click{}).
+		Where("affiliate_profile_id = ? AND visitor_key = ? AND created_at >= ? AND status <> ? AND risk_reason = ?",
+			profileID,
+			strings.TrimSpace(visitorKey),
+			since,
+			affiliatedomain.ClickStatusRecorded,
+			strings.TrimSpace(reason),
+		)
+	if path := strings.TrimSpace(landingPath); path != "" {
+		query = query.Where("landing_path = ?", path)
+	}
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		return false, err
+	}
+	return total > 0, nil
+}
+
+// CountClicksByIPSince 统计 IP 在窗口内的有效点击数。
+func (r *Store) CountClicksByIPSince(clientIP string, since time.Time) (int64, error) {
+	ip := strings.TrimSpace(clientIP)
+	if ip == "" {
+		return 0, nil
+	}
+	var total int64
+	if err := r.db.Model(&affiliatedomain.Click{}).
+		Where("client_ip = ? AND created_at >= ? AND (status = ? OR status = '')", ip, since, affiliatedomain.ClickStatusRecorded).
+		Count(&total).Error; err != nil {
+		return 0, err
+	}
+	return total, nil
+}
+
+// CountClicksByVisitorSince 统计访客在窗口内的有效点击数。
+func (r *Store) CountClicksByVisitorSince(visitorKey string, since time.Time) (int64, error) {
+	key := strings.TrimSpace(visitorKey)
+	if key == "" {
+		return 0, nil
+	}
+	var total int64
+	if err := r.db.Model(&affiliatedomain.Click{}).
+		Where("visitor_key = ? AND created_at >= ? AND (status = ? OR status = '')", key, since, affiliatedomain.ClickStatusRecorded).
+		Count(&total).Error; err != nil {
+		return 0, err
+	}
+	return total, nil
 }
 
 // GetLatestActiveProfileByVisitorKey 查询访客最近一次有效点击对应的推广用户
@@ -178,9 +232,10 @@ func (r *Store) GetLatestActiveProfileByVisitorKey(visitorKey string, since time
 	var profile affiliatedomain.Profile
 	err := r.db.Model(&affiliatedomain.Profile{}).
 		Joins("JOIN affiliate_clicks ac ON ac.affiliate_profile_id = affiliate_profiles.id").
-		Where("ac.visitor_key = ? AND ac.created_at >= ? AND affiliate_profiles.status = ? AND affiliate_profiles.deleted_at IS NULL",
+		Where("ac.visitor_key = ? AND ac.created_at >= ? AND (ac.status = ? OR ac.status = '') AND affiliate_profiles.status = ? AND affiliate_profiles.deleted_at IS NULL",
 			key,
 			since,
+			affiliatedomain.ClickStatusRecorded,
 			constants.AffiliateProfileStatusActive,
 		).
 		Order("ac.created_at DESC, ac.id DESC").
@@ -202,7 +257,9 @@ func (r *Store) CountClicksByProfile(profileID uint) (int64, error) {
 		return 0, nil
 	}
 	var total int64
-	if err := r.db.Model(&affiliatedomain.Click{}).Where("affiliate_profile_id = ?", profileID).Count(&total).Error; err != nil {
+	if err := r.db.Model(&affiliatedomain.Click{}).
+		Where("affiliate_profile_id = ? AND (status = ? OR status = '')", profileID, affiliatedomain.ClickStatusRecorded).
+		Count(&total).Error; err != nil {
 		return 0, err
 	}
 	return total, nil
@@ -320,6 +377,21 @@ func (r *Store) ListCommissionsByOrderForUpdate(orderID uint, statuses []string)
 	}
 	var rows []affiliatedomain.Commission
 	if err := query.Order("id asc").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	return rows, nil
+}
+
+// ListCommissionsByWithdrawID 按提现单查询佣金记录（只读）
+func (r *Store) ListCommissionsByWithdrawID(withdrawID uint) ([]affiliatedomain.Commission, error) {
+	if withdrawID == 0 {
+		return []affiliatedomain.Commission{}, nil
+	}
+	var rows []affiliatedomain.Commission
+	if err := r.db.Model(&affiliatedomain.Commission{}).
+		Where("withdraw_request_id = ? AND deleted_at IS NULL", withdrawID).
+		Order("id asc").
+		Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	return rows, nil
@@ -503,7 +575,123 @@ func (r *Store) ListWithdraws(filter affiliatecontract.WithdrawListFilter) ([]af
 	return rows, total, nil
 }
 
-// GetProfileStatsBatch 批量汇总推广用户统计信息
+// GetAdminOverview 查询后台推广概览聚合数据。
+func (r *Store) GetAdminOverview(from, to *time.Time) (affiliatecontract.AdminOverviewSnapshot, error) {
+	var snapshot affiliatecontract.AdminOverviewSnapshot
+	applyRange := func(query *gorm.DB) *gorm.DB {
+		if from != nil {
+			query = query.Where("created_at >= ?", *from)
+		}
+		if to != nil {
+			query = query.Where("created_at <= ?", *to)
+		}
+		return query
+	}
+
+	if err := applyRange(r.db.Model(&affiliatedomain.Profile{}).Where("deleted_at IS NULL")).Count(&snapshot.TotalProfiles).Error; err != nil {
+		return snapshot, err
+	}
+	if err := applyRange(r.db.Model(&affiliatedomain.Profile{}).
+		Where("deleted_at IS NULL AND status = ?", constants.AffiliateProfileStatusActive)).
+		Count(&snapshot.ActiveProfiles).Error; err != nil {
+		return snapshot, err
+	}
+
+	var commissionRows []struct {
+		Status string
+		Total  decimal.Decimal
+	}
+	if err := applyRange(r.db.Model(&affiliatedomain.Commission{}).Where("deleted_at IS NULL")).
+		Select("status, COALESCE(SUM(commission_amount), 0) AS total").
+		Group("status").
+		Scan(&commissionRows).Error; err != nil {
+		return snapshot, err
+	}
+	for _, row := range commissionRows {
+		total := row.Total.Round(2)
+		if row.Status != constants.AffiliateCommissionStatusRejected {
+			snapshot.TotalCommission = snapshot.TotalCommission.Add(total)
+		}
+		switch row.Status {
+		case constants.AffiliateCommissionStatusPendingConfirm:
+			snapshot.PendingCommission = snapshot.PendingCommission.Add(total)
+		case constants.AffiliateCommissionStatusAvailable:
+			snapshot.AvailableCommission = snapshot.AvailableCommission.Add(total)
+		case constants.AffiliateCommissionStatusWithdrawn:
+			snapshot.WithdrawnCommission = snapshot.WithdrawnCommission.Add(total)
+		}
+	}
+
+	// 已绑定待审核提现的 available 佣金已被冻结，不能再次算作可提现。
+	var boundAvailable struct {
+		Total decimal.Decimal
+	}
+	if err := applyRange(r.db.Model(&affiliatedomain.Commission{}).
+		Where("deleted_at IS NULL AND status = ? AND withdraw_request_id IS NOT NULL",
+			constants.AffiliateCommissionStatusAvailable)).
+		Select("COALESCE(SUM(commission_amount), 0) AS total").
+		Scan(&boundAvailable).Error; err != nil {
+		return snapshot, err
+	}
+	snapshot.AvailableCommission = snapshot.AvailableCommission.Sub(boundAvailable.Total).Round(2)
+	if snapshot.AvailableCommission.LessThan(decimal.Zero) {
+		snapshot.AvailableCommission = decimal.Zero
+	}
+
+	var pendingRefundRow struct {
+		Total decimal.Decimal
+	}
+	if err := applyRange(r.db.Model(&affiliatedomain.Commission{}).
+		Where("deleted_at IS NULL AND pending_refund_amount > 0")).
+		Select("COALESCE(SUM(pending_refund_amount), 0) AS total").
+		Scan(&pendingRefundRow).Error; err != nil {
+		return snapshot, err
+	}
+	snapshot.PendingRefundAmount = pendingRefundRow.Total.Round(2)
+	if err := applyRange(r.db.Model(&affiliatedomain.Commission{}).
+		Where("deleted_at IS NULL AND pending_refund_amount > 0")).
+		Distinct("withdraw_request_id").
+		Count(&snapshot.PendingRefundCount).Error; err != nil {
+		return snapshot, err
+	}
+
+	var withdrawRows []struct {
+		Status string
+		Total  decimal.Decimal
+		Count  int64
+	}
+	if err := applyRange(r.db.Model(&affiliatedomain.WithdrawRequest{}).Where("deleted_at IS NULL")).
+		Select("status, COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count").
+		Group("status").
+		Scan(&withdrawRows).Error; err != nil {
+		return snapshot, err
+	}
+	for _, row := range withdrawRows {
+		switch row.Status {
+		case constants.AffiliateWithdrawStatusPendingReview:
+			snapshot.PendingWithdrawAmount = row.Total.Round(2)
+			snapshot.PendingWithdrawCount = row.Count
+		case constants.AffiliateWithdrawStatusPaid:
+			snapshot.PaidWithdrawAmount = row.Total.Round(2)
+		}
+	}
+
+	if err := applyRange(r.db.Model(&affiliatedomain.Click{}).
+		Where("status = ? OR status = ''", affiliatedomain.ClickStatusRecorded)).
+		Count(&snapshot.ClickCount).Error; err != nil {
+		return snapshot, err
+	}
+	if err := applyRange(r.db.Model(&affiliatedomain.Commission{}).
+		Where("deleted_at IS NULL AND status <> ?", constants.AffiliateCommissionStatusRejected)).
+		Distinct("order_id").
+		Count(&snapshot.ValidOrderCount).Error; err != nil {
+		return snapshot, err
+	}
+	snapshot.TotalCommission = snapshot.TotalCommission.Round(2)
+	return snapshot, nil
+}
+
+// GetProfileStatsBatch 批量汇总推广用户统计
 func (r *Store) GetProfileStatsBatch(profileIDs []uint) (map[uint]affiliatecontract.ProfileStatsAggregate, error) {
 	result := make(map[uint]affiliatecontract.ProfileStatsAggregate, len(profileIDs))
 	if len(profileIDs) == 0 {
@@ -527,7 +715,8 @@ func (r *Store) GetProfileStatsBatch(profileIDs []uint) (map[uint]affiliatecontr
 	}
 	if err := r.db.Model(&affiliatedomain.Click{}).
 		Select("affiliate_profile_id, COUNT(*) AS total").
-		Where("affiliate_profile_id IN ?", profileIDs).
+		Where("affiliate_profile_id IN ? AND (status = ? OR status = '')",
+			profileIDs, affiliatedomain.ClickStatusRecorded).
 		Group("affiliate_profile_id").
 		Scan(&clickRows).Error; err != nil {
 		return nil, err
