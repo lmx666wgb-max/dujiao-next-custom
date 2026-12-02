@@ -121,7 +121,7 @@
                 <p class="font-semibold text-foreground">{{ t('checkout.guestInstructions.title') }}</p>
                 <ul class="mt-1.5 list-disc space-y-1 pl-5">
                   <li>{{ t('checkout.guestInstructions.email') }}</li>
-                  <li>{{ t('checkout.guestInstructions.password') }}</li>
+                  <li v-if="guestPasswordRequired">{{ t('checkout.guestInstructions.password') }}</li>
                 </ul>
               </div>
             </template>

@@ -108,7 +108,7 @@
               <p class="font-bold">{{ t('checkout.guestInstructions.title') }}</p>
               <ul class="mt-2 grid list-disc gap-0.5 pl-4.5">
                 <li>{{ t('checkout.guestInstructions.email') }}</li>
-                <li>{{ t('checkout.guestInstructions.password') }}</li>
+                <li v-if="guestPasswordRequired">{{ t('checkout.guestInstructions.password') }}</li>
               </ul>
             </div>
             <p v-if="guestEmail && !guestEmailValid" class="mt-2 text-[13px] text-destructive">{{ t('error.email_invalid') }}</p>
