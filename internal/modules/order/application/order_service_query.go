@@ -452,6 +452,37 @@ func (s *OrderService) guestOrderWithinRecentForTenant(tenant resellercontract.T
 	return false, nil
 }
 
+// listGuestLookupOrdersForTenant 返回游客查单候选集。
+// 关闭订单密码时合并同邮箱已验证账号订单；开启密码时只返回游客订单。
+func (s *OrderService) listGuestLookupOrdersForTenant(tenant resellercontract.TenantContext, email, password string) ([]orderdomain.Order, error) {
+	if s.guestPasswordRequired() {
+		orders, _, err := s.orderStore.ListByGuestCredentialScoped(s.guestCredential(email, password), 1, guestRecentOrderLimit, orderScopeFromTenant(tenant))
+		return orders, err
+	}
+	orders, _, err := s.orderStore.ListByGuestLookupEmailScoped(email, 1, guestRecentOrderLimit, orderScopeFromTenant(tenant))
+	return orders, err
+}
+
+func (s *OrderService) guestLookupOrderWithinRecentForTenant(tenant resellercontract.TenantContext, order *orderdomain.Order, email, password string) (bool, error) {
+	if order == nil {
+		return false, nil
+	}
+	parentID := order.ID
+	if order.ParentID != nil && *order.ParentID > 0 {
+		parentID = *order.ParentID
+	}
+	orders, err := s.listGuestLookupOrdersForTenant(tenant, email, password)
+	if err != nil {
+		return false, err
+	}
+	for i := range orders {
+		if orders[i].ID == parentID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // GetOrderByGuest 获取游客订单详情
 func (s *OrderService) GetOrderByGuest(orderID uint, email, password string) (*orderdomain.Order, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
@@ -734,6 +765,68 @@ func (s *OrderService) ListOrdersByGuestForTenant(tenant resellercontract.Tenant
 	}
 	FillOrdersItemsFromChildren(orders)
 	return orders, int64(len(orders)), nil
+}
+
+// ListGuestLookupForTenant 获取游客查单摘要列表。
+// 关闭订单密码时合并同邮箱已验证账号订单，账号订单保持只读，不触发状态同步写操作。
+func (s *OrderService) ListGuestLookupForTenant(tenant resellercontract.TenantContext, email, password string) ([]orderdomain.Order, int64, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if err := s.validateGuestQueryCredential(email, password); err != nil {
+		return nil, 0, err
+	}
+	orders, err := s.listGuestLookupOrdersForTenant(tenant, email, password)
+	if err != nil {
+		return nil, 0, ErrOrderFetchFailed
+	}
+	for i := range orders {
+		if orders[i].UserID != 0 {
+			continue
+		}
+		if err := s.ensureOrderCanceledIfExpired(&orders[i]); err != nil {
+			return nil, 0, ErrOrderUpdateFailed
+		}
+		if err := s.ensureOrderRefundStatusSynced(&orders[i]); err != nil {
+			return nil, 0, ErrOrderUpdateFailed
+		}
+	}
+	FillOrdersItemsFromChildren(orders)
+	return orders, int64(len(orders)), nil
+}
+
+// GetGuestLookupOrderByOrderNoForTenant 按订单号获取游客查单摘要。
+// 账号订单只允许出现在摘要中，不能复用该结果读取详情或交付内容。
+func (s *OrderService) GetGuestLookupOrderByOrderNoForTenant(tenant resellercontract.TenantContext, orderNo, email, password string) (*orderdomain.Order, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if err := s.validateGuestQueryCredential(email, password); err != nil {
+		return nil, err
+	}
+	if s.guestPasswordRequired() {
+		return s.GetOrderByGuestOrderNoForTenant(tenant, orderNo, email, password)
+	}
+	order, err := s.orderStore.GetByOrderNoAndGuestLookupEmailScoped(orderNo, email, orderScopeFromTenant(tenant))
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if order == nil {
+		return nil, ErrGuestOrderNotFound
+	}
+	within, err := s.guestLookupOrderWithinRecentForTenant(tenant, order, email, password)
+	if err != nil {
+		return nil, ErrOrderFetchFailed
+	}
+	if !within {
+		return nil, ErrGuestOrderNotFound
+	}
+	if order.UserID == 0 {
+		if err := s.ensureOrderCanceledIfExpired(order); err != nil {
+			return nil, ErrOrderUpdateFailed
+		}
+		if err := s.ensureOrderRefundStatusSynced(order); err != nil {
+			return nil, ErrOrderUpdateFailed
+		}
+	}
+	FillOrderItemsFromChildren(order)
+	return order, nil
 }
 
 func orderScopeFromTenant(tenant resellercontract.TenantContext) ordercontract.TenantScope {

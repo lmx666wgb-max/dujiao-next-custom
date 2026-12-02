@@ -238,3 +238,65 @@ func TestNewOrderDetailNilSafety(t *testing.T) {
 		t.Error("expected nil items")
 	}
 }
+
+func TestGuestLookupOrderOnlyExposesSummary(t *testing.T) {
+	now := time.Now()
+	order := &orderdomain.Order{
+		ID:          1,
+		OrderNo:     "ORD-GUEST-LOOKUP",
+		UserID:      99,
+		GuestEmail:  "guest@example.com",
+		Status:      "partially_delivered",
+		Currency:    "CNY",
+		TotalAmount: newMoney("22.80"),
+		CreatedAt:   now,
+		Items: []orderdomain.OrderItem{
+			{
+				TitleJSON:                jsonmap.JSON{"zh-CN": "7天新号"},
+				SKUSnapshotJSON:          jsonmap.JSON{"name": "内部规格"},
+				Quantity:                 1,
+				UnitPrice:                newMoney("22.80"),
+				ManualFormSubmissionJSON: jsonmap.JSON{"secret": "do-not-leak"},
+				InstructionsJSON:         jsonmap.JSON{"zh-CN": "交付说明"},
+			},
+		},
+		Fulfillment: &fulfillmentdomain.Fulfillment{
+			Payload: "CARD-SECRET",
+		},
+	}
+
+	resp := NewGuestLookupOrder(order)
+	if resp.DetailAccess != GuestLookupDetailAccessLogin {
+		t.Fatalf("detail_access = %q, want %q", resp.DetailAccess, GuestLookupDetailAccessLogin)
+	}
+	if resp.CanPay {
+		t.Fatal("account order must not be payable through guest lookup")
+	}
+	if len(resp.Items) != 1 || resp.Items[0].Title["zh-CN"] != "7天新号" || resp.Items[0].Quantity != 1 {
+		t.Fatalf("unexpected summary items: %+v", resp.Items)
+	}
+
+	data, err := json.Marshal(resp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	jsonStr := string(data)
+	for _, forbidden := range []string{
+		"user_id", "guest_email", "sku_snapshot", "sku_id",
+		"manual_form_submission", "manual_form_schema_snapshot",
+		"instructions", "fulfillment", "CARD-SECRET", "do-not-leak",
+	} {
+		if strings.Contains(jsonStr, forbidden) {
+			t.Fatalf("guest lookup summary leaked %q: %s", forbidden, jsonStr)
+		}
+	}
+
+	guestPending := &orderdomain.Order{
+		OrderNo: "ORD-GUEST-PAY",
+		Status:  "pending_payment",
+	}
+	guestResp := NewGuestLookupOrder(guestPending)
+	if guestResp.DetailAccess != GuestLookupDetailAccessGuest || !guestResp.CanPay {
+		t.Fatalf("guest pending summary = %+v", guestResp)
+	}
+}

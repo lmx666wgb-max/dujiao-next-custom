@@ -3,10 +3,26 @@ import { useI18n } from 'vue-i18n'
 import { guestOrderAPI } from '../api'
 import { orderStatusVariant, orderStatusLabel } from '../utils/status'
 import { debounceAsync } from '../utils/debounce'
-import { amountToCents } from '../utils/money'
 import { formatCurrency } from '../utils/currency'
+import { getLocalizedText } from '../utils/resellerSiteConfig'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
 import { useAppStore } from '../stores/app'
+
+export interface GuestLookupItem {
+  title?: Record<string, string>
+  quantity?: number
+}
+
+export interface GuestLookupOrder {
+  order_no: string
+  status: string
+  currency: string
+  total_amount: string
+  created_at: string
+  items?: GuestLookupItem[]
+  detail_access: 'guest' | 'login'
+  can_pay?: boolean
+}
 
 /**
  * 游客订单查询/列表逻辑（classic + vault 共用）。
@@ -22,13 +38,7 @@ export function useGuestOrders() {
   const guestPasswordRequired = computed(() => Boolean(appStore.config?.guest_order_password_required))
   const loading = ref(false)
   const error = ref('')
-  const orders = ref<any[]>([])
-  const pagination = ref({
-    page: 1,
-    page_size: 3,
-    total: 0,
-    total_page: 1,
-  })
+  const orders = ref<GuestLookupOrder[]>([])
 
   const loadSavedAuth = () => {
     savedAuth.value = loadGuestOrderAuth()
@@ -54,12 +64,6 @@ export function useGuestOrders() {
     orderPassword.value = ''
     orderNo.value = ''
     orders.value = []
-    pagination.value = {
-      page: 1,
-      page_size: 3,
-      total: 0,
-      total_page: 1,
-    }
     error.value = ''
   }
 
@@ -70,10 +74,10 @@ export function useGuestOrders() {
       return
     }
     persistAuth()
-    await debouncedLoadOrders(1)
+    await debouncedLoadOrders()
   }
 
-  const loadOrders = async (_page: number) => {
+  const loadOrders = async () => {
     loading.value = true
     try {
       const response = await guestOrderAPI.list({
@@ -84,11 +88,6 @@ export function useGuestOrders() {
         page_size: 3,
       })
       orders.value = response.data.data || []
-      pagination.value = {
-        ...(response.data.pagination || pagination.value),
-        page: 1,
-        page_size: 3,
-      }
       if (orderNo.value && orders.value.length === 0) {
         error.value = t('guestOrders.errors.notFound')
       }
@@ -108,11 +107,6 @@ export function useGuestOrders() {
     }
     return t('guestOrders.empty')
   })
-
-  const changePage = (page: number) => {
-    if (page < 1 || page > pagination.value.total_page) return
-    debouncedLoadOrders(page)
-  }
 
   const statusLabel = (status: string) => orderStatusLabel(t, status)
   const statusVariant = (status: string) => orderStatusVariant(status)
@@ -135,32 +129,29 @@ export function useGuestOrders() {
     return formatCurrency(amount, currency, appStore.locale)
   }
 
-  const formatDiscountMoney = (amount?: string, currency?: string) => {
-    return hasDiscountAmount(amount) ? `-${formatMoney(amount, currency)}` : formatMoney(amount, currency)
-  }
+  const orderItems = (order: GuestLookupOrder) => order.items || []
+  const visibleOrderItems = (order: GuestLookupOrder) => orderItems(order).slice(0, 3)
+  const hiddenItemCount = (order: GuestLookupOrder) => Math.max(0, orderItems(order).length - 3)
+  const itemTitle = (item: GuestLookupItem) => getLocalizedText(item.title, appStore.locale) || t('guestOrders.itemFallback')
 
-  const hasDiscountAmount = (amount?: string) => {
-    if (amount === null || amount === undefined || amount === '') return false
-    const valueCents = amountToCents(amount)
-    return valueCents !== null && valueCents > 0
-  }
-
-  const hasDiscount = (order: any) => {
-    if (!order) return false
-    return hasDiscountAmount(order.discount_amount) || hasDiscountAmount(order.promotion_discount_amount)
-  }
+  const requiresLogin = (order: GuestLookupOrder) => order.detail_access === 'login'
+  const canGuestPay = (order: GuestLookupOrder) => order.can_pay === true
+  const loginLink = (order: GuestLookupOrder) => ({
+    name: 'user-login',
+    query: { redirect: `/orders/${order.order_no}` },
+  })
 
   const formatDate = (raw?: string) => {
     if (!raw) return ''
     const date = new Date(raw)
     if (Number.isNaN(date.getTime())) return raw
-    return date.toLocaleString()
+    return date.toLocaleString(appStore.locale)
   }
 
   onMounted(() => {
     loadSavedAuth()
     if (hasSavedAuth.value) {
-      debouncedLoadOrders(1)
+      debouncedLoadOrders()
     }
   })
 
@@ -176,20 +167,22 @@ export function useGuestOrders() {
     loading,
     error,
     orders,
-    pagination,
     hasSavedAuth,
     guestPasswordRequired,
     clearSaved,
     handleSearch,
     emptyMessage,
-    changePage,
     statusLabel,
     statusVariant,
     statusPillClass,
     formatMoney,
-    formatDiscountMoney,
-    hasDiscountAmount,
-    hasDiscount,
+    orderItems,
+    visibleOrderItems,
+    hiddenItemCount,
+    itemTitle,
+    requiresLogin,
+    canGuestPay,
+    loginLink,
     formatDate,
   }
 }

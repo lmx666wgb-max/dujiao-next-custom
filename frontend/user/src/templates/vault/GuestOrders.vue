@@ -34,32 +34,47 @@
       <div v-for="order in orders" :key="order.order_no" class="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card px-5 py-[18px] transition hover:-translate-y-0.5 hover:border-hairline-strong hover:shadow-[var(--shadow)]">
         <div class="grid min-w-0 gap-1.5">
           <div class="text-[11px] uppercase tracking-[0.06em] text-muted-foreground">{{ t('orders.orderNo') }}：{{ order.order_no }}</div>
-          <div class="text-xl font-extrabold tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</div>
-          <div v-if="hasDiscount(order)" class="flex flex-wrap gap-2.5 text-xs">
-            <span v-if="hasDiscountAmount(order.discount_amount)" class="text-destructive">{{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(order.discount_amount, order.currency) }}</span>
-            <span v-if="hasDiscountAmount(order.promotion_discount_amount)" class="text-destructive">{{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(order.promotion_discount_amount, order.currency) }}</span>
+          <div v-if="orderItems(order).length" class="max-w-md space-y-1">
+            <div
+              v-for="(item, index) in visibleOrderItems(order)"
+              :key="`${order.order_no}-${index}`"
+              class="flex items-baseline justify-between gap-3 text-sm"
+            >
+              <span class="min-w-0 truncate">{{ itemTitle(item) }}</span>
+              <span class="shrink-0 text-xs text-muted-foreground">× {{ item.quantity || 1 }}</span>
+            </div>
+            <div v-if="hiddenItemCount(order)" class="text-xs text-muted-foreground">
+              {{ t('guestOrders.moreItems', { count: orderItems(order).length }) }}
+            </div>
           </div>
+          <div class="text-xl font-extrabold tabular-nums">{{ formatMoney(order.total_amount, order.currency) }}</div>
           <div class="text-[13px] text-muted-foreground">{{ formatDate(order.created_at) }}</div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
+          <Badge v-if="requiresLogin(order)" variant="neutral" class="rounded-full">
+            {{ t('guestOrders.accountOrder') }}
+          </Badge>
           <Badge :variant="statusVariant(order.status)" class="rounded-full">{{ statusLabel(order.status) }}</Badge>
           <RouterLink
+            v-if="requiresLogin(order)"
+            :to="loginLink(order)"
+            :class="buttonVariants({ variant: 'outline', size: 'sm' })"
+            class="rounded-full"
+          >
+            <LogIn /> {{ t('guestOrders.loginToView') }}
+          </RouterLink>
+          <RouterLink
+            v-else
             :to="{ name: 'guest-order-detail', params: { order_no: order.order_no } }"
             :class="buttonVariants({ variant: 'outline', size: 'sm' })"
             class="rounded-full"
           >
             <Eye /> {{ t('guestOrders.viewDetails') }}
           </RouterLink>
-          <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="rounded-full">
+          <Button v-if="canGuestPay(order)" as-child size="sm" class="rounded-full">
             <RouterLink :to="`/pay?guest=1&order_no=${order.order_no}`"><CreditCard /> {{ t('guestOrders.payNow') }}</RouterLink>
           </Button>
         </div>
-      </div>
-
-      <div v-if="pagination.total_page > 1" class="mt-2 flex items-center justify-center gap-3.5">
-        <Button type="button" variant="outline" size="icon" class="rounded-full" :disabled="loading || pagination.page <= 1" @click="changePage(pagination.page - 1)"><ChevronLeft /></Button>
-        <span class="text-sm font-bold">{{ pagination.page }} / {{ pagination.total_page }}</span>
-        <Button type="button" variant="outline" size="icon" class="rounded-full" :disabled="loading || pagination.page >= pagination.total_page" @click="changePage(pagination.page + 1)"><ChevronRight /></Button>
       </div>
     </div>
   </div>
@@ -67,7 +82,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ChevronLeft, ChevronRight, ClipboardList, Search, Eye, CreditCard } from 'lucide-vue-next'
+import { ClipboardList, Search, Eye, LogIn, CreditCard } from 'lucide-vue-next'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -76,10 +91,11 @@ import { useGuestOrders } from '../../composables/useGuestOrders'
 const { t } = useI18n()
 
 const {
-  savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
+  savedAuth, email, orderPassword, orderNo, loading, error, orders,
   hasSavedAuth,
   guestPasswordRequired,
-  clearSaved, handleSearch, emptyMessage, changePage,
-  statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
+  clearSaved, handleSearch, emptyMessage,
+  statusLabel, statusVariant, formatMoney, orderItems, visibleOrderItems, hiddenItemCount, itemTitle,
+  requiresLogin, canGuestPay, loginLink, formatDate,
 } = useGuestOrders()
 </script>

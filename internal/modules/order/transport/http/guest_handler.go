@@ -17,6 +17,8 @@ import (
 // GuestOrderQuery 游客订单只读端口。
 type GuestOrderQuery interface {
 	ListOrdersByGuestForTenant(tenant reseller.TenantContext, email, password string, page, pageSize int) ([]orderdomain.Order, int64, error)
+	ListGuestLookupForTenant(tenant reseller.TenantContext, email, password string) ([]orderdomain.Order, int64, error)
+	GetGuestLookupOrderByOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error)
 	GetOrderByGuestOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error)
 	GetAnyOrderByGuestOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error)
 }
@@ -58,7 +60,7 @@ func (h *GuestHandler) ListGuestOrders(c *gin.Context) {
 	}
 
 	if orderNo != "" {
-		order, err := h.orders.GetOrderByGuestOrderNoForTenant(tenantFromRequest(c), orderNo, email, password)
+		order, err := h.orders.GetGuestLookupOrderByOrderNoForTenant(tenantFromRequest(c), orderNo, email, password)
 		if err != nil {
 			if errors.Is(err, ErrGuestOrderNotFound) {
 				pagination := response.Pagination{
@@ -67,7 +69,7 @@ func (h *GuestHandler) ListGuestOrders(c *gin.Context) {
 					Total:     0,
 					TotalPage: 1,
 				}
-				response.SuccessWithPage(c, []orderdomain.Order{}, pagination)
+				response.SuccessWithPage(c, []orderpresenter.GuestLookupOrder{}, pagination)
 				return
 			}
 			respondGuestOrderLookupError(c, err)
@@ -79,20 +81,20 @@ func (h *GuestHandler) ListGuestOrders(c *gin.Context) {
 			Total:     1,
 			TotalPage: 1,
 		}
-		response.SuccessWithPage(c, orderpresenter.NewOrderSummaryList([]orderdomain.Order{*order}), pagination)
+		response.SuccessWithPage(c, orderpresenter.NewGuestLookupOrderList([]orderdomain.Order{*order}), pagination)
 		return
 	}
 
 	// 游客查单固定只暴露最近 3 笔，忽略客户端传入的分页大小。
 	page, pageSize := 1, 3
 
-	orders, total, err := h.orders.ListOrdersByGuestForTenant(tenantFromRequest(c), email, password, page, pageSize)
+	orders, total, err := h.orders.ListGuestLookupForTenant(tenantFromRequest(c), email, password)
 	if err != nil {
 		respondGuestOrderLookupError(c, err)
 		return
 	}
 	pagination := response.BuildPagination(page, pageSize, total)
-	response.SuccessWithPage(c, orderpresenter.NewOrderSummaryList(orders), pagination)
+	response.SuccessWithPage(c, orderpresenter.NewGuestLookupOrderList(orders), pagination)
 }
 
 // GetGuestOrderByOrderNo 按订单号获取游客订单详情

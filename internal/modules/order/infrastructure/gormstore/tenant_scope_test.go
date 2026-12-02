@@ -276,3 +276,122 @@ func TestOrderStoreExcludesSoftDeletedAggregatesAndAssociations(t *testing.T) {
 		t.Fatalf("soft-deleted fulfillment must not preload, got %+v", got.Fulfillment)
 	}
 }
+
+func TestGuestLookupMergesGuestAndVerifiedAccountOrders(t *testing.T) {
+	db := openOrderTenantScopeTestDB(t)
+	repo := New(db, "test-guest-credential-secret-with-32-bytes")
+	now := time.Now()
+
+	verifiedAt := now.Add(-24 * time.Hour)
+	verifiedUser := userdomain.User{
+		Email:           "buyer@example.com",
+		PasswordHash:    "hash",
+		Status:          constants.UserStatusActive,
+		EmailVerifiedAt: &verifiedAt,
+	}
+	if err := db.Create(&verifiedUser).Error; err != nil {
+		t.Fatalf("create verified user failed: %v", err)
+	}
+	unverifiedUser := userdomain.User{
+		Email:        "buyer-unverified@example.com",
+		PasswordHash: "hash",
+		Status:       constants.UserStatusActive,
+	}
+	if err := db.Create(&unverifiedUser).Error; err != nil {
+		t.Fatalf("create unverified user failed: %v", err)
+	}
+	disabledUser := userdomain.User{
+		Email:           "buyer-disabled@example.com",
+		PasswordHash:    "hash",
+		Status:          "disabled",
+		EmailVerifiedAt: &verifiedAt,
+	}
+	if err := db.Create(&disabledUser).Error; err != nil {
+		t.Fatalf("create disabled user failed: %v", err)
+	}
+
+	resellerID := uint(77)
+	mainScope := ordercontract.TenantScope{}
+	resellerScope := ordercontract.TenantScope{ResellerID: &resellerID}
+
+	guestOld := seedScopedOrder(t, db, "LOOKUP-GUEST-OLD", 0, "buyer@example.com", "", constants.OrderStatusPaid, nil, nil)
+	accountOld := seedScopedOrder(t, db, "LOOKUP-ACCOUNT-OLD", verifiedUser.ID, "", "", constants.OrderStatusPaid, nil, nil)
+	guestNew := seedScopedOrder(t, db, "LOOKUP-GUEST-NEW", 0, "buyer@example.com", "", constants.OrderStatusPaid, nil, nil)
+	accountNew := seedScopedOrder(t, db, "LOOKUP-ACCOUNT-NEW", verifiedUser.ID, "", "", constants.OrderStatusDelivered, nil, nil)
+	unverifiedOrder := seedScopedOrder(t, db, "LOOKUP-UNVERIFIED", unverifiedUser.ID, "", "", constants.OrderStatusPaid, nil, nil)
+	disabledOrder := seedScopedOrder(t, db, "LOOKUP-DISABLED", disabledUser.ID, "", "", constants.OrderStatusPaid, nil, nil)
+	resellerOrder := seedScopedOrder(t, db, "LOOKUP-RESELLER", verifiedUser.ID, "", "", constants.OrderStatusPaid, &resellerID, nil)
+
+	setCreatedAt := func(orderNo string, at time.Time) {
+		if err := db.Table("orders").Where("order_no = ?", orderNo).Update("created_at", at).Error; err != nil {
+			t.Fatalf("update %s created_at failed: %v", orderNo, err)
+		}
+	}
+	setCreatedAt(guestOld.OrderNo, now.Add(-4*time.Hour))
+	setCreatedAt(accountOld.OrderNo, now.Add(-3*time.Hour))
+	setCreatedAt(guestNew.OrderNo, now.Add(-2*time.Hour))
+	setCreatedAt(accountNew.OrderNo, now.Add(-1*time.Hour))
+	setCreatedAt(unverifiedOrder.OrderNo, now.Add(-30*time.Minute))
+	setCreatedAt(disabledOrder.OrderNo, now.Add(-20*time.Minute))
+	setCreatedAt(resellerOrder.OrderNo, now.Add(-10*time.Minute))
+
+	orders, total, err := repo.ListByGuestLookupEmailScoped("BUYER@EXAMPLE.COM", 1, 3, mainScope)
+	if err != nil {
+		t.Fatalf("ListByGuestLookupEmailScoped failed: %v", err)
+	}
+	if total != 4 {
+		t.Fatalf("total = %d, want 4 merged main orders", total)
+	}
+	got := make([]string, 0, len(orders))
+	for _, order := range orders {
+		got = append(got, order.OrderNo)
+	}
+	want := []string{"LOOKUP-ACCOUNT-NEW", "LOOKUP-GUEST-NEW", "LOOKUP-ACCOUNT-OLD"}
+	if len(got) != len(want) {
+		t.Fatalf("latest orders = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("latest orders = %v, want %v", got, want)
+		}
+	}
+
+	account, err := repo.GetByOrderNoAndGuestLookupEmailScoped(accountNew.OrderNo, "buyer@example.com", mainScope)
+	if err != nil {
+		t.Fatalf("get account lookup order failed: %v", err)
+	}
+	assertOrderFound(t, account, accountNew.OrderNo)
+
+	unverified, err := repo.GetByOrderNoAndGuestLookupEmailScoped(unverifiedOrder.OrderNo, "buyer-unverified@example.com", mainScope)
+	if err != nil {
+		t.Fatalf("get unverified lookup order failed: %v", err)
+	}
+	assertOrderMissing(t, unverified)
+
+	disabled, err := repo.GetByOrderNoAndGuestLookupEmailScoped(disabledOrder.OrderNo, "buyer-disabled@example.com", mainScope)
+	if err != nil {
+		t.Fatalf("get disabled lookup order failed: %v", err)
+	}
+	assertOrderMissing(t, disabled)
+
+	resellerOrders, resellerTotal, err := repo.ListByGuestLookupEmailScoped("buyer@example.com", 1, 3, resellerScope)
+	if err != nil {
+		t.Fatalf("reseller lookup failed: %v", err)
+	}
+	if resellerTotal != 1 || len(resellerOrders) != 1 || resellerOrders[0].OrderNo != resellerOrder.OrderNo {
+		t.Fatalf("reseller lookup = %v total=%d, want only %s", resellerOrders, resellerTotal, resellerOrder.OrderNo)
+	}
+
+	guestOnly, guestTotal, err := repo.ListByGuestCredentialScoped(ordercontract.GuestCredential{Email: "buyer@example.com"}, 1, 3, mainScope)
+	if err != nil {
+		t.Fatalf("guest credential lookup failed: %v", err)
+	}
+	if guestTotal != 2 || len(guestOnly) != 2 {
+		t.Fatalf("guest-only lookup total=%d len=%d, want 2", guestTotal, len(guestOnly))
+	}
+	directAccount, err := repo.GetByOrderNoAndGuestCredentialScoped(accountNew.OrderNo, ordercontract.GuestCredential{Email: "buyer@example.com"}, mainScope)
+	if err != nil {
+		t.Fatalf("guest detail lookup failed: %v", err)
+	}
+	assertOrderMissing(t, directAccount)
+}

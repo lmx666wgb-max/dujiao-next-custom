@@ -50,6 +50,15 @@ func (r *Store) withChildren(query *gorm.DB) *gorm.DB {
 		Preload("Children.Fulfillment", "deleted_at IS NULL")
 }
 
+// withLookupChildren 只加载游客查单摘要所需的订单项，不加载交付内容。
+func (r *Store) withLookupChildren(query *gorm.DB) *gorm.DB {
+	return query.
+		Where("orders.deleted_at IS NULL").
+		Preload("Items", "deleted_at IS NULL").
+		Preload("Children", "deleted_at IS NULL").
+		Preload("Children.Items", "deleted_at IS NULL")
+}
+
 // Create 创建订单与订单项
 func (r *Store) Create(order *orderdomain.Order, items []orderdomain.OrderItem) error {
 	if order != nil && order.UserID == 0 && strings.TrimSpace(order.GuestPassword) != "" {
@@ -388,6 +397,28 @@ func (r *Store) applyGuestCredential(query *gorm.DB, cred ordercontract.GuestCre
 		query = query.Where("guest_password = ?", r.hashGuestCredential(email, cred.Password))
 	}
 	return query
+}
+
+// applyGuestLookupEmail 合并同邮箱游客订单与已验证账号订单。
+// 账号订单只用于游客查单摘要，详情与交付仍由 applyGuestCredential 限制为 user_id=0。
+func applyGuestLookupEmail(query *gorm.DB, email string) *gorm.DB {
+	email = strings.ToLower(strings.TrimSpace(email))
+	return query.Where(
+		`(
+			(orders.user_id = 0 AND LOWER(orders.guest_email) = ?)
+			OR EXISTS (
+				SELECT 1 FROM users
+				WHERE users.id = orders.user_id
+					AND users.deleted_at IS NULL
+					AND users.status = ?
+					AND users.email_verified_at IS NOT NULL
+					AND LOWER(users.email) = ?
+			)
+		)`,
+		email,
+		constants.UserStatusActive,
+		email,
+	)
 }
 
 // GetByOrderNoAndUserOrGuestScoped 按订单号获取用户订单，或同邮箱未归属游客订单。
@@ -868,6 +899,42 @@ func (r *Store) ListByGuestCredentialScoped(cred ordercontract.GuestCredential, 
 		return nil, 0, err
 	}
 	return orders, total, nil
+}
+
+// ListByGuestLookupEmailScoped 获取同邮箱游客与账号订单摘要，并强制限定当前前台租户范围。
+func (r *Store) ListByGuestLookupEmailScoped(email string, page, pageSize int, scope ordercontract.TenantScope) ([]orderdomain.Order, int64, error) {
+	base := applyGuestLookupEmail(r.db.Model(&orderdomain.Order{}), email)
+	base = base.Where("orders.deleted_at IS NULL AND parent_id IS NULL")
+	base = applyTenantScope(base, scope)
+	var total int64
+	if err := base.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	var orders []orderdomain.Order
+	query := r.withLookupChildren(base.Session(&gorm.Session{}))
+	if err := query.
+		Order("created_at desc, id desc").
+		Limit(pageSize).
+		Offset((page - 1) * pageSize).
+		Find(&orders).Error; err != nil {
+		return nil, 0, err
+	}
+	return orders, total, nil
+}
+
+// GetByOrderNoAndGuestLookupEmailScoped 按订单号获取同邮箱游客或账号父订单摘要。
+func (r *Store) GetByOrderNoAndGuestLookupEmailScoped(orderNo, email string, scope ordercontract.TenantScope) (*orderdomain.Order, error) {
+	var order orderdomain.Order
+	query := applyGuestLookupEmail(r.withLookupChildren(r.db), email)
+	query = applyTenantScope(query.Where("order_no = ? AND parent_id IS NULL", orderNo), scope)
+	if err := query.First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &order, nil
 }
 
 // CountPendingByUserID 统计用户待支付的父订单数量

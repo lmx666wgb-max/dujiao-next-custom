@@ -55,25 +55,42 @@
             <div class="font-mono text-xs text-muted-foreground">
               {{ t('orders.orderNo') }}：<span class="font-semibold text-foreground">{{ order.order_no }}</span>
             </div>
+            <div v-if="orderItems(order).length" class="mt-2 max-w-xl space-y-1">
+              <div
+                v-for="(item, index) in visibleOrderItems(order)"
+                :key="`${order.order_no}-${index}`"
+                class="flex items-baseline justify-between gap-3 text-sm"
+              >
+                <span class="min-w-0 truncate text-foreground">{{ itemTitle(item) }}</span>
+                <span class="shrink-0 font-mono text-xs text-muted-foreground">× {{ item.quantity || 1 }}</span>
+              </div>
+              <div v-if="hiddenItemCount(order)" class="text-xs text-muted-foreground">
+                {{ t('guestOrders.moreItems', { count: orderItems(order).length }) }}
+              </div>
+            </div>
             <div class="mt-1.5 text-xl font-bold leading-none tracking-[-0.02em] tabular-nums text-foreground">
               {{ formatMoney(order.total_amount, order.currency) }}
-            </div>
-            <div v-if="hasDiscount(order)" class="mt-1.5 flex flex-wrap gap-2 text-xs text-danger">
-              <span v-if="hasDiscountAmount(order.discount_amount)">
-                {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(order.discount_amount, order.currency) }}
-              </span>
-              <span v-if="hasDiscountAmount(order.promotion_discount_amount)">
-                {{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(order.promotion_discount_amount, order.currency) }}
-              </span>
             </div>
             <div class="mt-1 font-mono text-xs text-muted-foreground">{{ formatDate(order.created_at) }}</div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5">
+            <Badge v-if="requiresLogin(order)" variant="neutral" size="sm">
+              {{ t('guestOrders.accountOrder') }}
+            </Badge>
             <Badge :variant="statusVariant(order.status)" size="sm">
               {{ statusLabel(order.status) }}
             </Badge>
             <RouterLink
+              v-if="requiresLogin(order)"
+              :to="loginLink(order)"
+              class="theme-pill-link"
+            >
+              <LogIn class="mr-1 h-3.5 w-3.5 opacity-70" />
+              {{ t('guestOrders.loginToView') }}
+            </RouterLink>
+            <RouterLink
+              v-else
               :to="{ name: 'guest-order-detail', params: { order_no: order.order_no } }"
               class="theme-pill-link"
             >
@@ -81,7 +98,7 @@
               {{ t('guestOrders.viewDetails') }}
             </RouterLink>
             <Button
-              v-if="order.status === 'pending_payment'"
+              v-if="canGuestPay(order)"
               as-child
               size="sm"
               class="rounded-[10px] bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary/90"
@@ -94,35 +111,28 @@
           </div>
         </article>
       </div>
-
-      <PaginationNav
-        :current-page="pagination.page"
-        :total-pages="pagination.total_page"
-        :loading="loading"
-        @change-page="changePage"
-      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { CreditCard, Eye, Search } from 'lucide-vue-next'
+import { CreditCard, Eye, LogIn, Search } from 'lucide-vue-next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import EmptyState from '../../components/EmptyState.vue'
-import PaginationNav from '../../components/PaginationNav.vue'
 import { useGuestOrders } from '../../composables/useGuestOrders'
 
 const { t } = useI18n()
 
 const {
-  savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
+  savedAuth, email, orderPassword, orderNo, loading, error, orders,
   hasSavedAuth,
   guestPasswordRequired,
-  clearSaved, handleSearch, emptyMessage, changePage,
-  statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
+  clearSaved, handleSearch, emptyMessage,
+  statusLabel, statusVariant, formatMoney, orderItems, visibleOrderItems, hiddenItemCount, itemTitle,
+  requiresLogin, canGuestPay, loginLink, formatDate,
 } = useGuestOrders()
 </script>

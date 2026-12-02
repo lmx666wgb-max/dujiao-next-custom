@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dujiao-next/internal/constants"
 	fulfillmentdomain "github.com/dujiao-next/internal/modules/fulfillment/domain"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 
@@ -11,6 +12,66 @@ import (
 	"github.com/dujiao-next/internal/shared/jsonslice"
 	"github.com/dujiao-next/internal/shared/money"
 )
+
+const (
+	GuestLookupDetailAccessGuest = "guest"
+	GuestLookupDetailAccessLogin = "login"
+)
+
+// GuestLookupOrder 游客查单最小摘要。
+// 账号订单只返回该结构，详情与交付内容必须由登录态接口提供。
+type GuestLookupOrder struct {
+	OrderNo      string            `json:"order_no"`
+	Status       string            `json:"status"`
+	Currency     string            `json:"currency"`
+	TotalAmount  money.Amount      `json:"total_amount"`
+	CreatedAt    time.Time         `json:"created_at"`
+	Items        []GuestLookupItem `json:"items,omitempty"`
+	DetailAccess string            `json:"detail_access"`
+	CanPay       bool              `json:"can_pay"`
+}
+
+// GuestLookupItem 游客查单商品摘要，只保留标题与数量。
+type GuestLookupItem struct {
+	Title    jsonmap.JSON `json:"title"`
+	Quantity int          `json:"quantity"`
+}
+
+// NewGuestLookupOrder 从订单构造游客查单摘要。
+func NewGuestLookupOrder(o *orderdomain.Order) GuestLookupOrder {
+	if o == nil {
+		return GuestLookupOrder{}
+	}
+	detailAccess := GuestLookupDetailAccessGuest
+	if o.UserID > 0 {
+		detailAccess = GuestLookupDetailAccessLogin
+	}
+	resp := GuestLookupOrder{
+		OrderNo:      o.OrderNo,
+		Status:       o.Status,
+		Currency:     o.Currency,
+		TotalAmount:  o.TotalAmount,
+		CreatedAt:    o.CreatedAt,
+		DetailAccess: detailAccess,
+		CanPay:       o.UserID == 0 && o.Status == constants.OrderStatusPendingPayment,
+	}
+	for _, item := range o.Items {
+		resp.Items = append(resp.Items, GuestLookupItem{
+			Title:    item.TitleJSON,
+			Quantity: item.Quantity,
+		})
+	}
+	return resp
+}
+
+// NewGuestLookupOrderList 批量转换游客查单摘要。
+func NewGuestLookupOrderList(orders []orderdomain.Order) []GuestLookupOrder {
+	result := make([]GuestLookupOrder, 0, len(orders))
+	for i := range orders {
+		result = append(result, NewGuestLookupOrder(&orders[i]))
+	}
+	return result
+}
 
 // OrderSummary 订单列表响应（精简字段）
 type OrderSummary struct {

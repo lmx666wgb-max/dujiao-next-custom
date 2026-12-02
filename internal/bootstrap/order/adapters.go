@@ -231,6 +231,19 @@ func (a orderGuestQueryAdapter) ListOrdersByGuestForTenant(tenant reseller.Tenan
 	return orders, total, nil
 }
 
+func (a orderGuestQueryAdapter) ListGuestLookupForTenant(tenant reseller.TenantContext, email, password string) ([]orderdomain.Order, int64, error) {
+	orders, total, err := a.orders.ListGuestLookupForTenant(tenant, email, password)
+	if err != nil {
+		return nil, 0, mapOrderTransportError(err)
+	}
+	return orders, total, nil
+}
+
+func (a orderGuestQueryAdapter) GetGuestLookupOrderByOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error) {
+	order, err := a.orders.GetGuestLookupOrderByOrderNoForTenant(tenant, orderNo, email, password)
+	return order, mapOrderTransportError(err)
+}
+
 func (a orderGuestQueryAdapter) GetOrderByGuestOrderNoForTenant(tenant reseller.TenantContext, orderNo, email, password string) (*orderdomain.Order, error) {
 	order, err := a.orders.GetOrderByGuestOrderNoForTenant(tenant, orderNo, email, password)
 	return order, mapOrderTransportError(err)
