@@ -2,7 +2,7 @@
   <div>
     <!-- 紧凑精密展台（适配方案 B 头卡，支持多图缩略图切换、触摸滑动与坏图降级） -->
     <div
-      class="atelier-stage relative flex aspect-square items-center justify-center overflow-hidden rounded-[12px] p-1.5 sm:aspect-[4/3] sm:rounded-[14px] sm:p-4"
+      class="atelier-stage relative flex aspect-square items-center justify-center overflow-hidden rounded-[14px] p-4 sm:aspect-[4/3]"
       :style="{ '--h': hue }"
       @touchstart.passive="onTouchStart"
       @touchend.passive="onTouchEnd"
@@ -11,19 +11,19 @@
         v-if="shownImage"
         :src="currentImage"
         :alt="productTitle"
-        class="max-h-full max-w-full rounded-[8px] object-contain sm:rounded-[10px] sm:shadow-md"
+        class="max-h-full max-w-full rounded-[10px] object-contain shadow-md"
         @error="markFailed(currentImage)"
       />
       <span
         v-else
-        class="select-none text-2xl font-extrabold tracking-[-0.04em] text-[hsl(var(--h)_48%_var(--at-glyph-l))] sm:text-6xl"
+        class="select-none text-5xl font-extrabold tracking-[-0.04em] text-[hsl(var(--h)_48%_var(--at-glyph-l))] sm:text-6xl"
         aria-hidden="true"
       >
         {{ Array.from(productTitle.trim())[0] }}
       </span>
     </div>
 
-    <div v-if="images.length > 1" class="mt-2 hidden gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide sm:flex">
+    <div v-if="images.length > 1" class="mt-2 flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
       <button
         v-for="(image, index) in images"
         :key="index"

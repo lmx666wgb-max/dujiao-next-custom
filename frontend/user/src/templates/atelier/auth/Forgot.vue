@@ -1,6 +1,6 @@
 <template>
   <div class="relative flex min-h-screen items-center justify-center px-4 pb-16 pt-[96px] text-foreground sm:px-6">
-    <div class="at-container-form w-full">
+    <div class="w-full max-w-[460px]">
       <div class="mb-4">
         <RouterLink to="/" class="theme-pill-link pl-2.5 pr-3.5">
           <ChevronLeft class="h-3.5 w-3.5" aria-hidden="true" />{{ t('auth.login.backHome') }}
@@ -12,8 +12,8 @@
           <span class="inline-flex h-5 items-center rounded-[6px] border bg-background px-2 text-[11px] font-semibold tracking-[0.03em] text-muted-foreground">
             {{ brandSiteName }}
           </span>
-          <h1 class="at-h1 mt-2.5">{{ t('auth.forgot.title') }}</h1>
-          <p class="mt-1.5 text-sm text-muted-foreground">{{ t(emailVerificationEnabled ? 'auth.forgot.subtitle' : 'auth.forgot.subtitleDisabled') }}</p>
+          <h1 class="mt-2.5 text-[26px] font-bold leading-tight tracking-[-0.025em]">{{ t('auth.forgot.title') }}</h1>
+          <p class="mt-1.5 text-sm text-muted-foreground">{{ t('auth.forgot.subtitle') }}</p>
         </div>
 
         <Alert v-if="!emailVerificationEnabled" variant="destructive" class="text-center">
@@ -86,7 +86,7 @@
         </form>
       </div>
 
-      <div v-if="emailVerificationEnabled" class="mt-4 text-center">
+      <div class="mt-4 text-center">
         <RouterLink to="/auth/login" class="text-sm font-medium text-foreground underline-offset-4 hover:underline">
           {{ t('auth.forgot.backLogin') }}
         </RouterLink>
@@ -104,10 +104,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useForgot } from '../../../composables/useForgot'
-import { usePageSeo } from '../../../composables/usePageSeo'
 
 const { t } = useI18n()
-usePageSeo({ title: () => t('auth.forgot.title'), noindex: () => true })
 
 const {
   userAuthStore, brandSiteName, emailVerificationEnabled,

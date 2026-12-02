@@ -49,6 +49,12 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
 
   const brandInitial = computed(() => Array.from(brandSiteName.value)[0]?.toUpperCase() || 'D')
 
+  const brandDescription = computed(() => {
+    const raw = config.value?.brand?.site_description
+    if (typeof raw === 'string') return raw.trim()
+    return getLocalizedText(raw as Record<string, string>, appStore.locale).trim()
+  })
+
   const brandLogo = computed(() => {
     const raw = String(config.value?.brand?.site_logo || '').trim()
     return raw ? getImageUrl(raw) : ''
@@ -95,6 +101,7 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
     currentYear,
     brandSiteName,
     brandInitial,
+    brandDescription,
     brandLogo,
     contact,
     hasContact,

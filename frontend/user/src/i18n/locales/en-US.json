@@ -81,8 +81,10 @@
     "manualShort": "Manual Delivery",
     "buyShort": "Buy",
     "quickSearch": "Quick Search",
+    "heroSubtitle": "Search by keyword or pick a category to inspect live stock and variants.",
     "viewCard": "Cards",
     "viewTable": "Table",
+    "changelogTag": "UPDATES",
     "catalogHeading": "All Products",
     "categoryRailTitle": "All Categories",
     "categoryRailHint": "Filter by category",
@@ -142,6 +144,7 @@
     "label": "Checkout progress"
   },
   "footer": {
+    "description": "Professional online studio providing quality products and services.",
     "quickLinks": "Quick Links",
     "contact": "Contact Us",
     "rights": "All rights reserved",

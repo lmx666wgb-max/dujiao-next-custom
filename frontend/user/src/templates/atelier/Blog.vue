@@ -1,9 +1,9 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
+    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
       <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
         <div>
-          <h1 class="at-h1">{{ t('nav.blog') }}</h1>
+          <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('nav.blog') }}</h1>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('blog.subtitle') }}</p>
         </div>
         <label class="flex h-10 w-full items-center gap-2 rounded-full border bg-card px-3.5 shadow-xs transition-all focus-within:border-hairline-strong focus-within:ring-2 focus-within:ring-primary/20 sm:w-72">
@@ -27,24 +27,22 @@
         </label>
       </div>
 
-      <div v-if="loading && !hasLoaded" class="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <div v-for="i in 4" :key="i" class="theme-skeleton h-[280px] rounded-[16px]"></div>
+      <div v-if="loading" class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div v-for="i in 6" :key="i" class="theme-skeleton h-[280px] rounded-[16px]"></div>
       </div>
 
       <div v-else-if="posts.length > 0">
-        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           <article
             v-for="(post, index) in posts"
             :key="post.id"
             class="at-post-card atelier-card group flex cursor-pointer flex-col rounded-[16px] bg-card p-2"
-            :class="isFeaturedPost(index) && 'md:col-span-2 md:h-[360px] md:flex-row md:p-2.5'"
+            :class="index === 0 && 'md:col-span-2 md:flex-row md:p-2.5'"
             @click="goToPost(post.slug)"
           >
             <div
               class="atelier-stage flex shrink-0 items-center justify-center overflow-hidden rounded-[14px]"
-              :class="isFeaturedPost(index)
-                ? 'aspect-[16/10] md:aspect-auto md:h-full md:w-[46%]'
-                : 'aspect-[16/10]'"
+              :class="index === 0 ? 'h-48 md:h-auto md:min-h-64 md:w-1/2' : 'h-44'"
               :style="{ '--h': placeholderHue(post.id) }"
             >
               <img
@@ -63,19 +61,16 @@
               </span>
             </div>
 
-            <div
-              class="flex flex-1 flex-col p-4"
-              :class="isFeaturedPost(index) && 'md:w-[54%] md:justify-center md:p-7'"
-            >
+            <div class="flex flex-1 flex-col p-4" :class="index === 0 && 'md:p-6'">
               <div class="flex items-center gap-2 text-xs text-muted-foreground">
-                <span class="inline-flex h-5 items-center rounded-[5px] border bg-background px-1.5 text-[12px] font-semibold text-foreground/80">
+                <span class="inline-flex h-5 items-center rounded-[5px] border bg-background px-1.5 text-[11px] font-semibold text-foreground/80">
                   {{ t('nav.blog') }}
                 </span>
                 <time class="font-mono tabular-nums">{{ formatDate(post.published_at) }}</time>
               </div>
               <h2
                 class="mt-2.5 line-clamp-2 font-bold leading-snug tracking-[-0.02em] text-foreground"
-                :class="isFeaturedPost(index) ? 'text-xl md:text-[26px]' : 'text-[16.5px]'"
+                :class="index === 0 ? 'text-xl md:text-[24px]' : 'text-[16.5px]'"
               >
                 <RouterLink :to="`/blog/${post.slug}`" class="focus-visible:outline-2 focus-visible:outline-primary" @click.stop>
                   {{ getLocalizedText(post.title) }}
@@ -97,20 +92,11 @@
         <PaginationNav :current-page="currentPage" :total-pages="totalPages" @change-page="changePage" />
       </div>
 
-      <AtelierEmptyState
-        v-else
-        size="page"
-        icon="search"
-        :title="searchKeyword.trim() ? t('blog.noResults') : t('blog.empty')"
-        :description="searchKeyword.trim() ? t('emptyState.blogSearchHint') : t('emptyState.blogHint')"
-        :action-label="searchKeyword.trim() ? t('emptyState.clearFilters') : t('emptyState.goProducts')"
-        :action-to="searchKeyword.trim() ? undefined : '/products'"
-        @action="searchKeyword = ''"
-      >
+      <EmptyState v-else size="lg" :title="searchKeyword.trim() ? t('blog.noResults') : t('blog.empty')">
         <template #icon>
-          <BookOpen class="h-7 w-7" :stroke-width="1.8" />
+          <BookOpen class="h-14 w-14 text-muted-foreground opacity-65" :stroke-width="1.5" />
         </template>
-      </AtelierEmptyState>
+      </EmptyState>
     </div>
   </div>
 </template>
@@ -119,20 +105,16 @@
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, BookOpen, Search, X } from 'lucide-vue-next'
 import { getImageUrl, placeholderHue } from '../../utils/image'
-import AtelierEmptyState from './components/AtelierEmptyState.vue'
+import EmptyState from '../../components/EmptyState.vue'
 import PaginationNav from '../../components/PaginationNav.vue'
 import { usePostList } from '../../composables/usePostList'
 
 const { t } = useI18n()
 
 const {
-  loading, hasLoaded, posts, currentPage, totalPages, searchKeyword,
+  loading, posts, currentPage, totalPages, searchKeyword,
   getLocalizedText, formatDate, goToPost, changePage,
 } = usePostList('blog', { title: () => t('nav.blog'), canonicalPath: '/blog' })
-
-/** 单篇或 3 篇以上时，首篇做全宽 featured；正好 2 篇时保持等宽两列。 */
-const isFeaturedPost = (index: number) =>
-  index === 0 && (posts.value.length === 1 || posts.value.length >= 3)
 </script>
 
 <style scoped>

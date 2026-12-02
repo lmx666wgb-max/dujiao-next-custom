@@ -1,9 +1,9 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
+    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
       <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
         <div>
-          <h1 class="at-h1">{{ t('checkout.title') }}</h1>
+          <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('checkout.title') }}</h1>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('checkout.subtitle') }}</p>
         </div>
         <AtelierCheckoutSteps
@@ -13,12 +13,10 @@
         />
       </div>
 
-      <AtelierEmptyState
+      <EmptyState
         v-if="cartItems.length === 0"
-        size="page"
         icon="cart"
         :title="t('checkout.empty')"
-        :description="t('emptyState.checkoutHint')"
         :action-label="t('checkout.emptyAction')"
         action-to="/products"
       />
@@ -36,13 +34,7 @@
                 :class="itemStockExceeded(item) && 'rounded-[12px] bg-warning-soft px-3'"
               >
                 <div class="h-14 w-14 shrink-0 overflow-hidden rounded-[12px] border bg-background">
-                  <SmartImage
-                    :src="checkoutItemImage(item)"
-                    alt=""
-                    img-class="h-full w-full object-cover"
-                    fallback-variant="brand"
-                    :fallback-label="getLocalizedText(item.title)"
-                  />
+                  <SmartImage :src="checkoutItemImage(item)" alt="" img-class="h-full w-full object-cover" />
                 </div>
                 <div class="min-w-0 flex-1">
                   <RouterLink
@@ -67,10 +59,10 @@
                     class="whitespace-nowrap text-[16px] font-bold leading-none tracking-[-0.02em]"
                     :class="checkoutItemHasPriceDiscount(item) ? 'text-danger' : 'text-foreground'"
                   >
-                    <span v-if="checkoutItemCurrencyParts.prefix" class="mr-1 text-[12px] font-semibold opacity-75">{{ checkoutItemCurrencyParts.prefix }}</span>{{ checkoutItemPriceParts(item).integer }}<span class="text-xs opacity-75">{{ checkoutItemPriceParts(item).decimal }}</span>
-                    <span v-if="checkoutItemCurrencyParts.suffix" class="ml-1 text-[12px] font-semibold text-muted-foreground">{{ checkoutItemCurrencyParts.suffix.trim() }}</span>
+                    <span v-if="checkoutItemCurrencyParts.prefix" class="mr-0.5 text-[11px] font-semibold text-muted-foreground">{{ checkoutItemCurrencyParts.prefix }}</span>{{ checkoutItemPriceParts(item).integer }}<span class="text-xs opacity-75">{{ checkoutItemPriceParts(item).decimal }}</span>
+                    <span v-if="checkoutItemCurrencyParts.suffix" class="ml-1 text-[11px] font-semibold text-muted-foreground">{{ checkoutItemCurrencyParts.suffix.trim() }}</span>
                   </p>
-                  <p v-if="checkoutItemHasPriceDiscount(item)" class="mt-1 whitespace-nowrap text-[12px] text-muted-foreground">
+                  <p v-if="checkoutItemHasPriceDiscount(item)" class="mt-1 whitespace-nowrap text-[11px] text-muted-foreground">
                     <span class="line-through">{{ checkoutItemOriginalPriceParts(item).integer }}{{ checkoutItemOriginalPriceParts(item).decimal }}</span>
                     {{ t('checkout.discountedPriceLabel') }}
                   </p>
@@ -191,9 +183,9 @@
                 class="flex items-baseline tabular-nums"
                 :class="(previewLoading || couponRefreshing) && 'opacity-40'"
               >
-                <span v-if="previewTotalParts.prefix" class="mr-1 text-[17px] font-semibold text-muted-foreground">{{ previewTotalParts.prefix }}</span>
-                <b class="text-[30px] font-bold leading-none tracking-[-0.03em] text-foreground">{{ previewTotalParts.amount }}</b>
-                <span v-if="previewTotalParts.suffix" class="ml-1.5 text-xs font-semibold text-muted-foreground">{{ previewTotalParts.suffix.trim() }}</span>
+                <b class="text-[30px] font-bold leading-none tracking-[-0.03em] text-foreground">{{ previewTotalParts.int }}</b>
+                <span v-if="previewTotalParts.dec" class="text-[17px] font-semibold text-foreground/75">.{{ previewTotalParts.dec }}</span>
+                <span v-if="previewCurrency" class="ml-1.5 text-xs font-semibold text-muted-foreground">{{ previewCurrency }}</span>
               </span>
             </div>
             <p v-if="previewLoading || couponRefreshing" class="mt-1.5 text-right text-xs text-muted-foreground">
@@ -238,82 +230,52 @@
               </div>
             </div>
 
-            <div v-if="paymentBlocked" class="mt-2.5 rounded-[14px] border border-warning/30 bg-warning-soft px-4 py-4">
-              <div class="flex items-start gap-3">
-                <Info class="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-                <div class="min-w-0 flex-1">
-                  <p class="text-sm font-semibold text-foreground">
-                    {{ walletOnlyPayment ? t('checkout.walletInsufficientTitle') : t('checkout.noPaymentChannelsTitle') }}
-                  </p>
-                  <p class="mt-1 text-xs leading-relaxed text-muted-foreground">{{ paymentBlockedReason }}</p>
-                  <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
-                    <RouterLink
-                      v-if="walletOnlyPayment && userAuthStore.isAuthenticated"
-                      to="/me/wallet"
-                      class="text-primary hover:underline"
-                    >
-                      {{ t('checkout.goRecharge') }}
-                    </RouterLink>
-                    <RouterLink to="/cart" class="text-foreground/80 hover:text-foreground">
-                      {{ t('checkout.backToCart') }}
-                    </RouterLink>
-                    <RouterLink to="/about" class="text-foreground/80 hover:text-foreground">
-                      {{ t('checkout.contactSupport') }}
-                    </RouterLink>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <template v-else>
-              <template v-if="!walletOnlyPayment">
-                <div v-if="requiresOnlineChannel && paymentChannels.length > 0" class="grid grid-cols-2 gap-2">
-                  <button
-                    v-for="channel in paymentChannels"
-                    :key="channel.id"
-                    type="button"
-                    :disabled="isChannelDisabledForAmount(channel)"
-                    :title="isChannelDisabledForAmount(channel) ? channelAmountLimitHint(channel) : ''"
-                    :aria-pressed="selectedChannelId === channel.id"
-                    class="relative min-h-[50px] rounded-[14px] border-[1.5px] px-3 py-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45"
-                    :class="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel)
-                      ? 'border-primary bg-primary/10 shadow-xs'
-                      : 'border-border bg-card hover:border-hairline-strong'"
-                    @click="handleSelectChannel(channel)"
+            <template v-if="!walletOnlyPayment">
+              <div v-if="requiresOnlineChannel && paymentChannels.length > 0" class="grid grid-cols-2 gap-2">
+                <button
+                  v-for="channel in paymentChannels"
+                  :key="channel.id"
+                  type="button"
+                  :disabled="isChannelDisabledForAmount(channel)"
+                  :title="isChannelDisabledForAmount(channel) ? channelAmountLimitHint(channel) : ''"
+                  :aria-pressed="selectedChannelId === channel.id"
+                  class="relative min-h-[50px] rounded-[14px] border-[1.5px] px-3 py-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45"
+                  :class="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel)
+                    ? 'border-primary bg-primary/10 shadow-xs'
+                    : 'border-border bg-card hover:border-hairline-strong'"
+                  @click="handleSelectChannel(channel)"
+                >
+                  <span
+                    v-if="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel)"
+                    class="absolute right-2 top-2 grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground"
+                    aria-hidden="true"
                   >
-                    <span
-                      v-if="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel)"
-                      class="absolute right-2 top-2 grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground"
-                      aria-hidden="true"
-                    >
-                      <Check class="h-2.5 w-2.5" :stroke-width="3" />
-                    </span>
-                    <div class="flex items-center gap-2 pr-4">
-                      <img v-if="channel.icon" :src="getImageUrl(channel.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded object-contain" />
-                      <div class="truncate text-[13px] font-semibold">{{ channel.name }}</div>
-                    </div>
-                    <div v-if="channel.fee_policy === 'customer_surcharge'" class="mt-1 space-y-0.5 text-[12px] text-warning">
-                      <div>{{ t('payment.feeLabel') }}：{{ formatChannelFeeRate(channel) }}</div>
-                      <div>{{ t('payment.fixedFeeLabel') }}：{{ formatChannelFixedFee(channel) }}</div>
-                    </div>
-                    <div v-if="isChannelDisabledForAmount(channel)" class="mt-1 text-[12px] text-warning">
-                      {{ channelAmountLimitHint(channel) }}
-                    </div>
-                  </button>
-                </div>
-                <div v-else-if="requiresOnlineChannel && paymentChannels.length === 0" class="text-xs text-muted-foreground">
-                  {{ t('checkout.noPaymentChannels') }}
-                </div>
-              </template>
-
-              <div v-if="!requiresOnlineChannel" class="mt-2 text-xs font-medium text-success">
-                {{ t('checkout.walletCoversAll') }}
+                    <Check class="h-2.5 w-2.5" :stroke-width="3" />
+                  </span>
+                  <div class="flex items-center gap-2 pr-4">
+                    <img v-if="channel.icon" :src="getImageUrl(channel.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded object-contain" />
+                    <div class="truncate text-[13px] font-semibold">{{ channel.name }}</div>
+                  </div>
+                  <div v-if="channel.fee_policy === 'customer_surcharge'" class="mt-1 space-y-0.5 text-[11px] text-warning">
+                    <div>{{ t('payment.feeLabel') }}：{{ formatChannelFeeRate(channel) }}</div>
+                    <div>{{ t('payment.fixedFeeLabel') }}：{{ formatChannelFixedFee(channel) }}</div>
+                  </div>
+                  <div v-if="isChannelDisabledForAmount(channel)" class="mt-1 text-[11px] text-warning">
+                    {{ channelAmountLimitHint(channel) }}
+                  </div>
+                </button>
+              </div>
+              <div v-else-if="requiresOnlineChannel && paymentChannels.length === 0" class="text-xs text-muted-foreground">
+                {{ t('checkout.noPaymentChannels') }}
               </div>
             </template>
+
+            <div v-if="!requiresOnlineChannel" class="mt-2 text-xs font-medium text-success">
+              {{ t('checkout.walletCoversAll') }}
+            </div>
           </div>
 
           <Button
-            v-if="!paymentBlocked"
             class="mt-6 h-11.5 w-full rounded-[11px] bg-primary font-semibold text-primary-foreground shadow-xs hover:bg-primary/90"
             :disabled="!canSubmit"
             @click="handleSubmit"
@@ -331,24 +293,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowRight, Check, Info } from 'lucide-vue-next'
+import { ArrowRight, Check } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
 import CheckoutManualForm from '../../components/checkout/CheckoutManualForm.vue'
-import AtelierEmptyState from './components/AtelierEmptyState.vue'
+import EmptyState from '../../components/EmptyState.vue'
 import SmartImage from '../../components/SmartImage.vue'
 import AtelierCheckoutSteps from './components/AtelierCheckoutSteps.vue'
-import { formatCurrencyParts } from '../../utils/currency'
+import { splitPrice } from './utils/price'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useCheckout } from '../../composables/useCheckout'
-import { usePageSeo } from '../../composables/usePageSeo'
 
-const { t, locale } = useI18n()
-usePageSeo({ title: () => t('checkout.title'), canonicalPath: () => '/checkout', noindex: () => true })
+const { t } = useI18n()
 
 const {
   userAuthStore, getLocalizedText, formatPrice, getImageUrl,
@@ -365,12 +325,11 @@ const {
   showBalanceOption, walletLoading, walletBalance, useBalance, walletOnlyPayment,
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents,
   requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,
-  paymentBlocked, paymentBlockedReason,
   handleSelectChannel, formatChannelFeeRate, formatChannelFixedFee,
   submitting, canSubmit, handleSubmit,
 } = useCheckout()
 
-const previewTotalParts = computed(() => formatCurrencyParts(previewTotal.value, previewCurrency.value, locale.value))
+const previewTotalParts = computed(() => splitPrice(formatPrice(previewTotal.value, '')))
 
 void guestImageCaptchaRef
 void guestTurnstileRef

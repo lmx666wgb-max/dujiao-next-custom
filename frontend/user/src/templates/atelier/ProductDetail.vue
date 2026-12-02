@@ -1,43 +1,42 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="at-container-reading mx-auto w-full px-4 sm:px-6">
+    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
       <!-- 骨架屏 -->
       <div v-if="loading" class="space-y-5" aria-hidden="true">
-        <div class="mx-auto w-full max-w-[880px] space-y-4">
-          <div class="h-5 w-48 rounded theme-skeleton"></div>
-          <div class="h-44 rounded-[16px] theme-skeleton"></div>
-          <div class="h-32 rounded-[16px] theme-skeleton"></div>
-          <div class="h-20 rounded-[16px] theme-skeleton"></div>
-          <div class="prism-card space-y-4 rounded-[18px] bg-card p-6">
+        <div class="h-5 w-48 rounded theme-skeleton"></div>
+        <div class="grid gap-5 lg:grid-cols-12">
+          <div class="space-y-4 lg:col-span-7 xl:col-span-8">
+            <div class="h-44 rounded-[16px] theme-skeleton"></div>
+            <div class="h-40 rounded-[16px] theme-skeleton"></div>
+            <div class="h-20 rounded-[16px] theme-skeleton"></div>
+          </div>
+          <div class="prism-card space-y-4 rounded-[18px] bg-card p-6 lg:col-span-5 xl:col-span-4">
             <div class="h-5 w-32 rounded theme-skeleton"></div>
             <div class="h-24 w-full rounded-[12px] theme-skeleton"></div>
             <div class="h-11 w-full rounded-[11px] theme-skeleton"></div>
           </div>
-          <div class="h-40 rounded-[16px] theme-skeleton"></div>
         </div>
       </div>
 
-      <!-- 商品主体：步骤式配置器（规格 → 数量 → 实时回执 → 详情） -->
+      <!-- 商品主体：方案 B 步骤式规格配置器（左） + Stripe 风格实时订单回执（右） -->
       <div v-else-if="product">
+        <BreadcrumbNav
+          class="mb-5"
+          :items="[
+            { label: t('nav.home'), to: '/' },
+            { label: t('nav.products'), to: '/products' },
+            { label: getLocalizedText(product.title) },
+          ]"
+        />
 
-        <div class="mx-auto w-full max-w-[880px]">
-          <BreadcrumbNav
-            class="mb-5"
-            size="sm"
-            :items="[
-              { label: t('nav.home'), to: '/' },
-              { label: t('nav.products'), to: '/products' },
-              { label: getLocalizedText(product.title) },
-            ]"
-          />
-
-          <!-- 配置器流（头卡 + 画廊 + 步骤 01 SKU + 步骤 02 数量 + 实时回执 + 步骤 03 详情与关联文章） -->
-          <div class="min-w-0 space-y-2.5">
+        <div class="grid items-start gap-5 lg:grid-cols-12">
+          <!-- 左侧配置器流（头卡 + 画廊 + 步骤 01 SKU + 步骤 02 数量 + 步骤 03 详情与关联文章） -->
+          <div class="min-w-0 space-y-4 lg:col-span-7 xl:col-span-8">
             <!-- 商品概览头卡 -->
-            <section class="prism-card rounded-[16px] bg-card p-4 sm:p-6">
-              <div class="flex flex-row items-start gap-3.5 sm:gap-5">
-                <!-- 商品缩略/多图展台（移动端 92px 缩略图，桌面端 196px 保持不变） -->
-                <div class="w-[92px] shrink-0 sm:w-[196px]">
+            <section class="prism-card rounded-[16px] bg-card p-5 sm:p-6">
+              <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
+                <!-- 商品缩略/多图展台 -->
+                <div class="w-full shrink-0 sm:w-[196px]">
                   <AtelierProductStage
                     :images="images"
                     :current-image="currentImage"
@@ -47,108 +46,65 @@
                   />
                 </div>
 
-                <!-- 标题与真实属性芯片：移动端标题在上、芯片在下；桌面端芯片在上、标题在下 -->
-                <div class="flex min-w-0 flex-1 items-start gap-5">
-                  <div class="flex min-w-0 flex-1 flex-col">
-                    <div class="order-2 mt-2 flex flex-wrap items-center gap-[5px] sm:order-1 sm:mt-0 sm:gap-2">
-                      <span
-                        v-if="categoryName"
-                        class="inline-flex h-5 max-w-[18rem] items-center rounded-[6px] border bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground sm:h-auto sm:px-2 sm:text-[12px]"
-                      >
-                        <span class="truncate">{{ categoryName }}</span>
-                      </span>
-                      <span
-                        class="inline-flex h-5 items-center gap-1 rounded-[6px] border px-1.5 text-[10px] font-semibold sm:h-5.5 sm:gap-1.5 sm:px-2 sm:text-[12px]"
-                        :class="product.fulfillment_type === 'auto'
-                          ? 'border-success/30 bg-success-soft text-success'
-                          : 'border-border bg-secondary text-muted-foreground'"
-                      >
-                        <span
-                          class="h-1 w-1 rounded-full sm:h-1.5 sm:w-1.5"
-                          :class="product.fulfillment_type === 'auto' ? 'bg-success' : 'bg-muted-foreground/60'"
-                          aria-hidden="true"
-                        ></span>
-                        {{ getFulfillmentTypeLabel(product.fulfillment_type) }}
-                      </span>
-                      <span class="inline-flex h-5 items-center gap-1 rounded-[6px] border bg-secondary/70 px-1.5 text-[10px] font-medium text-muted-foreground sm:h-5.5 sm:px-2 sm:text-[12px]">
-                        <UserPlus v-if="product.purchase_type === 'guest'" class="h-2.5 w-2.5 sm:h-3 sm:w-3" aria-hidden="true" />
-                        <Lock v-else class="h-2.5 w-2.5 sm:h-3 sm:w-3" aria-hidden="true" />
-                        {{ getPurchaseTypeLabel(product.purchase_type) }}
-                      </span>
-                      <!-- 移动端库存芯片：与标签同一行展示 -->
-                      <span
-                        class="inline-flex h-5 items-center rounded-[6px] border px-1.5 font-mono text-[10px] font-semibold sm:hidden"
-                        :class="stockChipClass"
-                      >
-                        {{ getStockStatusLabel(product) }}
-                      </span>
-                      <!-- 移动端自定义标签 -->
-                      <span
-                        v-for="(tag, index) in product.tags || []"
-                        :key="`mobile-${index}`"
-                        class="inline-flex h-5 items-center rounded-[6px] border bg-secondary/50 px-1.5 text-[10px] font-medium text-muted-foreground sm:hidden"
-                      >
-                        {{ tag }}
-                      </span>
-                    </div>
-
-                    <h1 class="order-1 line-clamp-2 text-[19px] font-bold leading-[1.35] tracking-[-0.02em] sm:order-2 sm:mt-2.5 sm:line-clamp-none sm:text-2xl sm:leading-snug">
-                      {{ getLocalizedText(product.title) }}
-                    </h1>
-
-                    <p v-if="getLocalizedText(product.description)" class="order-3 mt-2 hidden text-sm leading-relaxed text-muted-foreground sm:block">
-                      {{ getLocalizedText(product.description) }}
-                    </p>
-
-                    <!-- 桌面端：真实库存与标签（无自定义标签时桌面不再保留空行） -->
-                    <div
-                      class="order-4 mt-3.5 hidden flex-wrap items-center gap-1.5 sm:flex"
-                      :class="product.tags?.length ? '' : 'lg:hidden'"
+                <!-- 标题、简介与真实属性芯片 -->
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span
+                      v-if="categoryName"
+                      class="inline-flex max-w-[18rem] items-center rounded-[6px] border bg-secondary px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
+                    >
+                      <span class="truncate">{{ categoryName }}</span>
+                    </span>
+                    <span
+                      class="inline-flex h-5.5 items-center gap-1.5 rounded-[6px] border px-2 text-[11px] font-semibold"
+                      :class="product.fulfillment_type === 'auto'
+                        ? 'border-success/30 bg-success-soft text-success'
+                        : 'border-border bg-secondary text-muted-foreground'"
                     >
                       <span
-                        class="inline-flex h-6 items-center rounded-[6px] border px-2 font-mono text-[12px] font-semibold lg:hidden"
-                        :class="stockChipClass"
-                      >
-                        {{ getStockStatusLabel(product) }}
-                      </span>
-                      <span
-                        v-for="(tag, index) in product.tags || []"
-                        :key="`desktop-${index}`"
-                        class="inline-flex h-6 items-center rounded-[6px] border bg-secondary/50 px-2 text-[12px] font-medium text-muted-foreground"
-                      >
-                        {{ tag }}
-                      </span>
-                    </div>
+                        class="h-1.5 w-1.5 rounded-full"
+                        :class="product.fulfillment_type === 'auto' ? 'bg-success' : 'bg-muted-foreground/60'"
+                        aria-hidden="true"
+                      ></span>
+                      {{ getFulfillmentTypeLabel(product.fulfillment_type) }}
+                    </span>
+                    <span class="inline-flex h-5.5 items-center gap-1 rounded-[6px] border bg-secondary/70 px-2 text-[11px] font-medium text-muted-foreground">
+                      <UserPlus v-if="product.purchase_type === 'guest'" class="h-3 w-3" aria-hidden="true" />
+                      <Lock v-else class="h-3 w-3" aria-hidden="true" />
+                      {{ getPurchaseTypeLabel(product.purchase_type) }}
+                    </span>
                   </div>
 
-                  <!-- 桌面端价格前置：第一屏即可看到当前单价与库存 -->
-                  <div class="hidden w-[126px] shrink-0 flex-col items-end gap-2.5 pt-0.5 lg:flex">
-                    <div class="text-right">
-                      <AtelierPrice
-                        :amount="price.final"
-                        :currency="siteCurrency"
-                        class="text-[26px] leading-none"
-                        :class="price.tone || 'text-foreground'"
-                      />
-                      <p v-if="price.original" class="mt-1.5 font-mono text-[11px] text-muted-foreground line-through">
-                        {{ formatPrice(price.original, siteCurrency) }}
-                      </p>
-                    </div>
-                    <span class="inline-flex h-6 items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-2.5 text-[11px] font-semibold text-muted-foreground">
-                      <span class="h-1.5 w-1.5 rounded-full" :class="stockDotClass" aria-hidden="true"></span>
+                  <h1 class="mt-2.5 text-balance text-xl font-bold leading-snug tracking-[-0.025em] sm:text-2xl">
+                    {{ getLocalizedText(product.title) }}
+                  </h1>
+
+                  <p v-if="getLocalizedText(product.description)" class="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {{ getLocalizedText(product.description) }}
+                  </p>
+
+                  <!-- 真实库存与标签 -->
+                  <div class="mt-3.5 flex flex-wrap items-center gap-1.5">
+                    <span
+                      class="inline-flex h-6 items-center rounded-[6px] border px-2 font-mono text-[11px] font-semibold"
+                      :class="product.stock_status === 'low_stock'
+                        ? 'border-warning/35 bg-warning-soft text-warning'
+                        : (product.stock_status === 'out_of_stock'
+                          ? 'border-danger/35 bg-danger-soft text-danger'
+                          : 'border-border bg-secondary/60 text-foreground/85')"
+                    >
                       {{ getStockStatusLabel(product) }}
                     </span>
-                    <p v-if="price.label" class="text-right text-[11px] font-semibold" :class="price.tone">
-                      {{ price.label }}
-                    </p>
+                    <span
+                      v-for="(tag, index) in product.tags || []"
+                      :key="index"
+                      class="inline-flex h-6 items-center rounded-[6px] border bg-secondary/50 px-2 text-[11px] font-medium text-muted-foreground"
+                    >
+                      {{ tag }}
+                    </span>
                   </div>
                 </div>
               </div>
-
-              <!-- 移动端简介：紧贴芯片行下方，整行宽度 -->
-              <p v-if="getLocalizedText(product.description)" class="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:hidden">
-                {{ getLocalizedText(product.description) }}
-              </p>
 
               <!-- 真实阶梯批发价 -->
               <div v-if="selectedSkuWholesaleRules.length" class="mt-4 rounded-[12px] border border-success/25 bg-success-soft px-3.5 py-2.5">
@@ -187,84 +143,48 @@
 
             <!-- 步骤 01：真实 SKU 规格选择 -->
             <section v-if="activeSkus.length" class="prism-card rounded-[16px] bg-card p-5 sm:p-6">
-              <h2 class="mb-3.5 flex items-center gap-2 text-sm font-bold tracking-[-0.015em] text-foreground">
-                <span class="prism-step-badge font-mono">01</span>
+              <h2 class="mb-3.5 flex items-center text-sm font-bold tracking-[-0.015em] text-foreground">
+                <span class="prism-step-badge mr-2 font-mono">01</span>
                 <span>{{ t('atelier.stepSku') }}</span>
-                <span
-                  class="ml-auto hidden h-5.5 items-center rounded-full border bg-secondary px-2 font-mono text-[12px] font-semibold text-muted-foreground sm:inline-flex"
-                >
-                  {{ skuCountLabel }}
-                </span>
               </h2>
-
-              <!-- 单 SKU 不展开网格：一行显示默认规格、库存与单价 -->
-              <div
-                v-if="activeSkus.length === 1"
-                class="flex min-h-[56px] items-center justify-between gap-3 rounded-[12px] border border-border bg-secondary/40 px-4 py-3"
-              >
-                <div class="flex min-w-0 items-center gap-2.5">
-                  <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="stockDotClass" aria-hidden="true"></span>
-                  <span class="truncate text-[13.5px] font-semibold text-foreground">{{ skuDisplayText(activeSkus[0]) }}</span>
-                  <span class="shrink-0 text-[12px] text-muted-foreground">· {{ skuStockText(activeSkus[0]) }}</span>
-                </div>
-                <span v-if="activeSkus[0]?.price_amount != null" class="shrink-0 font-mono text-[13px] font-bold text-foreground">
-                  {{ formatPrice(activeSkus[0].price_amount, siteCurrency) }}
-                </span>
+              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <button
+                  v-for="sku in activeSkus"
+                  :key="sku.id"
+                  type="button"
+                  class="relative flex min-h-[60px] flex-col items-start rounded-[12px] border-[1.5px] px-3.5 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary"
+                  :class="[
+                    normalizeSkuId(sku.id) === selectedSkuId
+                      ? 'border-primary bg-primary/10 shadow-xs'
+                      : 'border-border bg-secondary/40 hover:border-primary/40 hover:bg-secondary/70',
+                    !isSkuPurchasable(sku) && 'cursor-not-allowed opacity-45',
+                  ]"
+                  :disabled="!isSkuPurchasable(sku)"
+                  :aria-pressed="normalizeSkuId(sku.id) === selectedSkuId"
+                  @click="selectedSkuId = normalizeSkuId(sku.id)"
+                >
+                  <div class="flex w-full items-start justify-between gap-2">
+                    <span class="text-[13.5px] font-semibold leading-snug text-foreground">{{ skuDisplayText(sku) }}</span>
+                    <span
+                      v-if="sku.price_amount != null"
+                      class="shrink-0 font-mono text-xs font-bold"
+                      :class="normalizeSkuId(sku.id) === selectedSkuId ? 'text-primary' : 'text-foreground/80'"
+                    >
+                      {{ formatPrice(sku.price_amount, siteCurrency) }}
+                    </span>
+                  </div>
+                  <div class="mt-1.5 flex w-full items-center justify-between gap-2">
+                    <span class="font-mono text-[11.5px] text-muted-foreground">{{ skuStockText(sku) }}</span>
+                    <span
+                      v-if="normalizeSkuId(sku.id) === selectedSkuId"
+                      class="grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground"
+                      aria-hidden="true"
+                    >
+                      <Check class="h-2.5 w-2.5" :stroke-width="3" />
+                    </span>
+                  </div>
+                </button>
               </div>
-
-              <template v-else>
-                <div class="grid grid-cols-1 gap-2.5" :class="skuGridClass">
-                  <button
-                    v-for="sku in visibleSkus"
-                    :key="sku.id"
-                    type="button"
-                    :title="skuDisplayText(sku)"
-                    class="relative flex min-h-[60px] flex-col items-start rounded-[12px] border-[1.5px] px-3.5 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary sm:min-h-[66px] sm:px-3 sm:py-2.5"
-                    :class="[
-                      normalizeSkuId(sku.id) === selectedSkuId
-                        ? 'border-primary bg-primary/10 shadow-xs'
-                        : 'border-border bg-secondary/40 hover:border-primary/40 hover:bg-secondary/70',
-                      !isSkuPurchasable(sku) && 'cursor-not-allowed opacity-45',
-                    ]"
-                    :disabled="!isSkuPurchasable(sku)"
-                    :aria-pressed="normalizeSkuId(sku.id) === selectedSkuId"
-                    @click="selectedSkuId = normalizeSkuId(sku.id)"
-                  >
-                    <div class="flex w-full items-start justify-between gap-2">
-                      <span class="min-w-0 flex-1 text-[13.5px] font-semibold leading-snug text-foreground sm:line-clamp-2">{{ skuDisplayText(sku) }}</span>
-                      <span
-                        v-if="sku.price_amount != null"
-                        class="shrink-0 font-mono text-xs font-bold"
-                        :class="normalizeSkuId(sku.id) === selectedSkuId ? 'text-primary' : 'text-foreground/80'"
-                      >
-                        {{ formatPrice(sku.price_amount, siteCurrency) }}
-                      </span>
-                    </div>
-                    <div class="mt-1.5 flex w-full items-center justify-between gap-2">
-                      <span class="font-mono text-[11.5px] text-muted-foreground sm:text-[12px]">{{ skuStockText(sku) }}</span>
-                      <span
-                        v-if="normalizeSkuId(sku.id) === selectedSkuId"
-                        class="grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground"
-                        aria-hidden="true"
-                      >
-                        <Check class="h-2.5 w-2.5" :stroke-width="3" />
-                      </span>
-                    </div>
-                  </button>
-                </div>
-                <div v-if="hasSkuOverflow" class="mt-2.5">
-                  <button
-                    type="button"
-                    class="flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] border bg-background text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                    :aria-expanded="skuExpanded"
-                    @click="toggleSkuExpanded"
-                  >
-                    <span>{{ skuExpanded ? t('productDetail.skuCollapse') : t('productDetail.skuExpandAll', { n: activeSkus.length }) }}</span>
-                    <ChevronUp v-if="skuExpanded" class="h-3.5 w-3.5" aria-hidden="true" />
-                    <ChevronDown v-else class="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </template>
               <p v-if="requiresSKUSelection" class="mt-2.5 text-xs font-medium text-warning">{{ t('productDetail.skuRequired') }}</p>
             </section>
 
@@ -303,165 +223,6 @@
               </div>
             </section>
 
-            <!-- 实时订单回执：紧跟在数量配置之后，价格与购买动作先于详情出现 -->
-            <section class="prism-card-accent rounded-[18px] bg-card p-5 sm:p-6">
-              <div class="flex items-center justify-between gap-2 border-b border-dashed pb-3.5">
-                <span class="text-sm font-bold tracking-[-0.015em] text-foreground">{{ t('atelier.receiptTitle') }}</span>
-                <span
-                  class="inline-flex h-5.5 items-center gap-1.5 rounded-[6px] border px-2 font-mono text-[12px] font-semibold"
-                  :class="canPurchase || requiresLogin
-                    ? 'border-success/35 bg-success-soft text-success'
-                    : 'border-border bg-secondary text-muted-foreground'"
-                >
-                  <span
-                    class="h-1.5 w-1.5 rounded-full"
-                    :class="canPurchase || requiresLogin ? 'bg-success' : 'bg-muted-foreground/50'"
-                    aria-hidden="true"
-                  ></span>
-                  {{ canPurchase || requiresLogin ? t('atelier.receiptReady') : t('atelier.receiptUnavailable') }}
-                </span>
-              </div>
-
-              <!-- 真实明细行 -->
-              <dl class="space-y-2.5 border-b border-dashed py-4 text-[13px]">
-                <div class="flex items-start justify-between gap-4">
-                  <dt class="shrink-0 text-muted-foreground">{{ t('atelier.receiptProduct') }}</dt>
-                  <dd class="line-clamp-2 text-right font-semibold text-foreground">{{ getLocalizedText(product.title) }}</dd>
-                </div>
-
-                <div v-if="selectedSku" class="flex items-start justify-between gap-4">
-                  <dt class="shrink-0 text-muted-foreground">{{ t('atelier.receiptSku') }}</dt>
-                  <dd class="text-right font-medium text-foreground">{{ skuDisplayText(selectedSku) }}</dd>
-                </div>
-
-                <div class="flex items-center justify-between gap-4">
-                  <dt class="shrink-0 text-muted-foreground">{{ t('atelier.receiptDelivery') }}</dt>
-                  <dd class="font-medium" :class="product.fulfillment_type === 'auto' ? 'text-success' : 'text-foreground'">
-                    {{ getFulfillmentTypeLabel(product.fulfillment_type) }}
-                  </dd>
-                </div>
-
-                <div class="flex items-center justify-between gap-4">
-                  <dt class="shrink-0 text-muted-foreground">{{ t('atelier.receiptUnitQty') }}</dt>
-                  <dd class="font-mono font-medium text-foreground">
-                    {{ formatPrice(price.final, siteCurrency) }} × {{ quantity }}
-                  </dd>
-                </div>
-
-                <div v-if="price.note" class="flex items-center justify-between gap-4">
-                  <dt class="shrink-0 text-muted-foreground">{{ price.label }}</dt>
-                  <dd class="text-right text-xs font-semibold" :class="price.tone">{{ price.note }}</dd>
-                </div>
-              </dl>
-
-              <!-- 实时预计小计 -->
-              <div class="py-4">
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                  <span class="text-xs font-medium text-muted-foreground">{{ t('atelier.receiptSubtotal') }}</span>
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <Badge v-if="(selectedSku && hasSkuPromotionPrice(selectedSku)) || (!selectedSku && hasPromotionPrice(product))" variant="danger" size="sm">
-                      {{ t('products.promotionTag') }}
-                    </Badge>
-                    <Badge v-if="showSelectedSkuMemberBadge" variant="warning" size="sm">{{ t('products.memberPriceTag') }}</Badge>
-                    <Badge v-if="hasSelectedSkuWholesalePrice" variant="success" size="sm">{{ t('products.wholesaleTag') }}</Badge>
-                  </div>
-                </div>
-
-                <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
-                  <span class="flex items-baseline font-mono" :class="price.tone || 'text-foreground'">
-                    <span v-if="subtotalParts.prefix" class="mr-1 font-sans text-[18px] font-semibold text-muted-foreground">{{ subtotalParts.prefix }}</span>
-                    <b class="text-[32px] font-extrabold leading-none tracking-[-0.035em]">{{ subtotalParts.amount }}</b>
-                    <span v-if="subtotalParts.suffix" class="ml-1.5 font-sans text-xs font-semibold text-muted-foreground">{{ subtotalParts.suffix }}</span>
-                  </span>
-                  <span v-if="originalSubtotalDisplay" class="theme-price-original font-mono text-xs">
-                    {{ originalSubtotalDisplay }}
-                  </span>
-                </div>
-              </div>
-
-              <!-- 购买操作区 -->
-              <div ref="purchaseActionsRef" class="space-y-2.5">
-                <Alert v-if="cannotPurchaseReason && !isOutOfStock" variant="destructive">
-                  <AlertDescription class="font-semibold">{{ cannotPurchaseReason }}</AlertDescription>
-                </Alert>
-                <Alert v-if="purchaseWarning && !isOutOfStock" class="border-warning/40 text-warning">
-                  <AlertDescription class="font-semibold text-warning">{{ purchaseWarning }}</AlertDescription>
-                </Alert>
-
-                <div v-if="isOutOfStock" class="rounded-[14px] border border-hairline-strong bg-secondary/40 px-4 py-4">
-                  <div class="flex items-start gap-3">
-                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-card text-foreground/70">
-                      <Bell class="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div class="min-w-0 flex-1">
-                      <p class="text-sm font-semibold text-foreground">{{ t('productDetail.restockTitle') }}</p>
-                      <p class="mt-1 text-xs leading-relaxed text-muted-foreground">{{ t('productDetail.restockHint') }}</p>
-                    </div>
-                  </div>
-                  <Button
-                    variant="secondary"
-                    class="mt-3 h-10 w-full rounded-[10px] border border-hairline-strong bg-card font-semibold text-foreground hover:bg-secondary"
-                    :disabled="isToggling(product.id)"
-                    @click="toggleArrival(product)"
-                  >
-                    <Bell class="h-4 w-4" aria-hidden="true" />
-                    {{ isSubscribed(product.id) ? t('arrivalReminder.disableAria') : t('arrivalReminder.enableAria') }}
-                  </Button>
-                </div>
-
-                <div v-else class="grid gap-2.5 sm:grid-cols-2">
-                  <Button
-                    v-if="requiresLogin"
-                    class="h-11 w-full rounded-[11px] font-semibold shadow-sm sm:col-span-2"
-                    @click="goLogin"
-                  >
-                    {{ t('productDetail.loginToBuy') }}
-                  </Button>
-                  <template v-else>
-                    <Button
-                      variant="secondary"
-                      class="h-11 w-full rounded-[11px] border font-semibold"
-                      :disabled="!canPurchase"
-                      @click="addToCart"
-                    >
-                      <ShoppingCart class="h-4 w-4" />
-                      <span>{{ t('productDetail.addToCart') }}</span>
-                    </Button>
-                    <Button
-                      class="h-11 w-full rounded-[11px] font-semibold shadow-sm"
-                      :disabled="!canPurchase"
-                      @click="buyNow"
-                    >
-                      <span>{{ t('productDetail.buyNow') }}</span>
-                      <ArrowRight class="h-4 w-4" />
-                    </Button>
-                  </template>
-                </div>
-
-                <div v-if="canShareAffiliateLink && !isOutOfStock" class="space-y-1">
-                  <Button
-                    variant="ghost"
-                    class="h-10 w-full rounded-[11px] font-semibold"
-                    @click="copyAffiliateLink"
-                  >
-                    <Link2 class="h-4 w-4" />
-                    <span>{{ t('productDetail.copyAffiliateLink') }}</span>
-                  </Button>
-                  <p v-if="affiliateRateHint" class="text-center text-xs text-muted-foreground">
-                    {{ affiliateRateHint }}
-                  </p>
-                </div>
-              </div>
-
-              <!-- 底部交付提示 -->
-              <div class="mt-4 flex items-center gap-2 rounded-[10px] border bg-secondary/50 px-3 py-2.5 text-xs text-muted-foreground">
-                <ShieldCheck class="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-                <span>
-                  {{ product.fulfillment_type === 'auto' ? t('atelier.assurance.autoDesc') : t('atelier.assurance.manualDesc') }}
-                </span>
-              </div>
-            </section>
-
             <!-- 步骤 03：真实富文本商品详情 -->
             <section v-if="product.content" class="prism-card rounded-[16px] bg-card p-5 sm:p-7">
               <h2 class="mb-4 flex items-center border-b pb-3.5 text-sm font-bold tracking-[-0.015em] text-foreground">
@@ -470,7 +231,7 @@
               </h2>
               <div
                 v-html="processHtmlForDisplay(getLocalizedText(product.content))"
-                class="prose prose-gray max-w-[760px] theme-prose dark:prose-invert"
+                class="prose prose-gray max-w-none theme-prose dark:prose-invert"
               ></div>
             </section>
 
@@ -497,7 +258,7 @@
                     <p v-if="rp.summary" class="mb-3 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {{ getLocalizedText(rp.summary) }}
                     </p>
-                    <time class="mt-auto font-mono text-[12px] text-muted-foreground">
+                    <time class="mt-auto font-mono text-[11px] text-muted-foreground">
                       {{ formatRelatedPostDate(rp.published_at) }}
                     </time>
                   </div>
@@ -506,16 +267,148 @@
             </section>
           </div>
 
-          <div class="mt-8">
-            <button
-              type="button"
-              class="theme-pill-link gap-1 pl-2.5 pr-3.5"
-              @click="goBackToList"
-            >
-              <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
-              {{ t('productDetail.backToProducts') }}
-            </button>
-          </div>
+          <!-- 右侧吸顶：Stripe Checkout 风格实时订单回执小票（100% 真实数据计算） -->
+          <aside class="prism-card-accent rounded-[18px] bg-card p-5 sm:p-6 lg:sticky lg:top-[84px] lg:col-span-5 xl:col-span-4">
+            <div class="flex items-center justify-between gap-2 border-b border-dashed pb-3.5">
+              <span class="text-sm font-bold tracking-[-0.015em] text-foreground">{{ t('atelier.receiptTitle') }}</span>
+              <span
+                class="inline-flex h-5.5 items-center gap-1.5 rounded-[6px] border px-2 font-mono text-[10.5px] font-semibold"
+                :class="canPurchase || requiresLogin
+                  ? 'border-success/35 bg-success-soft text-success'
+                  : 'border-border bg-secondary text-muted-foreground'"
+              >
+                <span
+                  class="h-1.5 w-1.5 rounded-full"
+                  :class="canPurchase || requiresLogin ? 'bg-success' : 'bg-muted-foreground/50'"
+                  aria-hidden="true"
+                ></span>
+                {{ canPurchase || requiresLogin ? t('atelier.receiptReady') : t('atelier.receiptUnavailable') }}
+              </span>
+            </div>
+
+            <!-- 真实明细行 -->
+            <dl class="space-y-2.5 border-b border-dashed py-4 text-[13px]">
+              <div class="flex items-start justify-between gap-4">
+                <dt class="shrink-0 text-muted-foreground">{{ t('atelier.receiptProduct') }}</dt>
+                <dd class="line-clamp-2 text-right font-semibold text-foreground">{{ getLocalizedText(product.title) }}</dd>
+              </div>
+
+              <div v-if="selectedSku" class="flex items-start justify-between gap-4">
+                <dt class="shrink-0 text-muted-foreground">{{ t('atelier.receiptSku') }}</dt>
+                <dd class="text-right font-medium text-foreground">{{ skuDisplayText(selectedSku) }}</dd>
+              </div>
+
+              <div class="flex items-center justify-between gap-4">
+                <dt class="shrink-0 text-muted-foreground">{{ t('atelier.receiptDelivery') }}</dt>
+                <dd class="font-medium" :class="product.fulfillment_type === 'auto' ? 'text-success' : 'text-foreground'">
+                  {{ getFulfillmentTypeLabel(product.fulfillment_type) }}
+                </dd>
+              </div>
+
+              <div class="flex items-center justify-between gap-4">
+                <dt class="shrink-0 text-muted-foreground">{{ t('atelier.receiptUnitQty') }}</dt>
+                <dd class="font-mono font-medium text-foreground">
+                  {{ formatPrice(price.final, siteCurrency) }} × {{ quantity }}
+                </dd>
+              </div>
+
+              <div v-if="price.note" class="flex items-center justify-between gap-4">
+                <dt class="shrink-0 text-muted-foreground">{{ price.label }}</dt>
+                <dd class="text-right text-xs font-semibold" :class="price.tone">{{ price.note }}</dd>
+              </div>
+            </dl>
+
+            <!-- 实时预计小计 -->
+            <div class="py-4">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <span class="text-xs font-medium text-muted-foreground">{{ t('atelier.receiptSubtotal') }}</span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <Badge v-if="(selectedSku && hasSkuPromotionPrice(selectedSku)) || (!selectedSku && hasPromotionPrice(product))" variant="danger" size="sm">
+                    {{ t('products.promotionTag') }}
+                  </Badge>
+                  <Badge v-if="showSelectedSkuMemberBadge" variant="warning" size="sm">{{ t('products.memberPriceTag') }}</Badge>
+                  <Badge v-if="hasSelectedSkuWholesalePrice" variant="success" size="sm">{{ t('products.wholesaleTag') }}</Badge>
+                </div>
+              </div>
+
+              <div class="mt-1.5 flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
+                <span class="flex items-baseline font-mono" :class="price.tone || 'text-foreground'">
+                  <b class="text-[32px] font-extrabold leading-none tracking-[-0.035em]">{{ subtotalParts.int }}</b>
+                  <span v-if="subtotalParts.dec" class="text-[18px] font-semibold opacity-70">.{{ subtotalParts.dec }}</span>
+                  <span v-if="siteCurrency" class="ml-1.5 font-sans text-xs font-semibold text-muted-foreground">{{ siteCurrency }}</span>
+                </span>
+                <span v-if="originalSubtotalDisplay" class="theme-price-original font-mono text-xs">
+                  {{ originalSubtotalDisplay }}
+                </span>
+              </div>
+            </div>
+
+            <!-- 购买操作区 -->
+            <div ref="purchaseActionsRef" class="space-y-2.5">
+              <Alert v-if="cannotPurchaseReason" variant="destructive">
+                <AlertDescription class="font-semibold">{{ cannotPurchaseReason }}</AlertDescription>
+              </Alert>
+              <Alert v-if="purchaseWarning" class="border-warning/40 text-warning">
+                <AlertDescription class="font-semibold text-warning">{{ purchaseWarning }}</AlertDescription>
+              </Alert>
+
+              <Button
+                v-if="requiresLogin"
+                class="h-11 w-full rounded-[11px] font-semibold shadow-sm"
+                @click="goLogin"
+              >
+                {{ t('productDetail.loginToBuy') }}
+              </Button>
+              <template v-else>
+                <Button
+                  class="h-11 w-full rounded-[11px] font-semibold shadow-sm"
+                  :disabled="!canPurchase"
+                  @click="buyNow"
+                >
+                  <span>{{ t('productDetail.buyNow') }}</span>
+                  <ArrowRight class="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="secondary"
+                  class="h-10.5 w-full rounded-[11px] border font-semibold"
+                  :disabled="!canPurchase"
+                  @click="addToCart"
+                >
+                  <ShoppingCart class="h-4 w-4" />
+                  <span>{{ t('productDetail.addToCart') }}</span>
+                </Button>
+              </template>
+
+              <div v-if="canShareAffiliateLink" class="space-y-1">
+                <Button
+                  variant="ghost"
+                  class="h-10 w-full rounded-[11px] font-semibold"
+                  @click="copyAffiliateLink"
+                >
+                  <Link2 class="h-4 w-4" />
+                  <span>{{ t('productDetail.copyAffiliateLink') }}</span>
+                </Button>
+                <p v-if="affiliateRateHint" class="text-center text-xs text-muted-foreground">
+                  {{ affiliateRateHint }}
+                </p>
+              </div>
+            </div>
+
+            <!-- 底部交付提示 -->
+            <div class="mt-4 flex items-center gap-2 rounded-[10px] border bg-secondary/50 px-3 py-2.5 text-xs text-muted-foreground">
+              <ShieldCheck class="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+              <span>
+                {{ product.fulfillment_type === 'auto' ? t('atelier.assurance.autoDesc') : t('atelier.assurance.manualDesc') }}
+              </span>
+            </div>
+          </aside>
+        </div>
+
+        <div class="mt-8">
+          <RouterLink :to="backToListTo" class="theme-pill-link gap-1 pl-2.5 pr-3.5">
+            <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+            {{ t('productDetail.backToProducts') }}
+          </RouterLink>
         </div>
 
         <ProductMobileBar
@@ -535,56 +428,36 @@
           @buy-now="buyNow"
           @go-login="goLogin"
         />
-        <AtelierProductBar
-          :visible="showDesktopBar && !!product && !loading"
-          :requires-login="requiresLogin"
-          :can-purchase="canPurchase"
-          :product-title="getLocalizedText(product.title)"
-          :amount="price.final"
-          :currency="siteCurrency"
-          :price-tone="price.tone"
-          :stock-label="getStockStatusLabel(product)"
-          :stock-dot-class="stockDotClass"
-          @add-to-cart="addToCart"
-          @buy-now="buyNow"
-          @go-login="goLogin"
-        />
       </div>
 
       <!-- 错误空态 -->
-      <div v-else>
-        <h1 class="sr-only">{{ t('productDetail.notFound') }}</h1>
-        <AtelierEmptyState
-          size="page"
-          icon="alert"
-          :title="t('productDetail.notFound')"
-          :description="t('emptyState.productMissingHint')"
-        >
-          <template #action>
-            <Button class="h-10 rounded-[10px]" @click="loadProduct">
-              <RotateCw class="h-4 w-4" />
-              {{ t('errorBoundary.retry') }}
-            </Button>
-            <Button variant="secondary" class="h-10 rounded-[10px]" @click="goBackToList">
-              {{ t('productDetail.backToProducts') }}
-            </Button>
-          </template>
-        </AtelierEmptyState>
-      </div>
+      <EmptyState
+        v-else
+        size="lg"
+        icon="alert"
+        :title="t('productDetail.notFound')"
+      >
+        <template #action>
+          <Button class="h-10 rounded-[10px]" @click="loadProduct">
+            <RotateCw class="h-4 w-4" />
+            {{ t('errorBoundary.retry') }}
+          </Button>
+          <Button variant="secondary" as-child class="h-10 rounded-[10px]">
+            <RouterLink :to="backToListTo">{{ t('productDetail.backToProducts') }}</RouterLink>
+          </Button>
+        </template>
+      </EmptyState>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ArrowLeft,
   ArrowRight,
-  Bell,
   Check,
-  ChevronDown,
-  ChevronUp,
   Link2,
   Lock,
   Minus,
@@ -598,20 +471,17 @@ import {
 import { getImageUrl } from '../../utils/image'
 import { processHtmlForDisplay } from '../../utils/content'
 import { resolveDetailPrice } from '../../utils/detailPrice'
-import { formatCurrencyParts } from '../../utils/currency'
+import { splitPrice } from './utils/price'
 import { useProductDetail } from '../../composables/useProductDetail'
-import { useArrivalReminder } from '../../composables/useArrivalReminder'
 import AtelierProductStage from './components/AtelierProductStage.vue'
-import AtelierPrice from './components/AtelierPrice.vue'
-import AtelierProductBar from './components/AtelierProductBar.vue'
 import ProductMobileBar from '../../components/product/ProductMobileBar.vue'
 import BreadcrumbNav from '../../components/BreadcrumbNav.vue'
-import AtelierEmptyState from './components/AtelierEmptyState.vue'
+import EmptyState from '../../components/EmptyState.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 const purchaseActionsRef = ref<HTMLElement | null>(null)
 const showMobileBar = ref(false)
@@ -648,7 +518,7 @@ const {
   quantityEffectiveLimit, quantityEffectiveMin, handleQuantityInput,
   requiresLogin, requiresSKUSelection, canPurchase, cannotPurchaseReason,
   categoryName, images,
-  goBackToList,
+  backToListTo,
   addToCart, buyNow, goLogin, loadProduct,
   canShareAffiliateLink, copyAffiliateLink, affiliateRateHint,
   mobileBarShowMemberPrice, mobileBarMemberPriceDisplay,
@@ -657,132 +527,11 @@ const {
   mobileBarShowProductPromotionPrice, mobileBarProductPromotionPriceDisplay, mobileBarProductPriceDisplay,
 } = useProductDetail({ onLoaded: () => setupMobileBarObserver() })
 
-const { isSubscribed, isToggling, ensureStatus, toggle: toggleArrival } = useArrivalReminder()
-const isOutOfStock = computed(() => product.value?.stock_status === 'out_of_stock' || Boolean(product.value?.is_sold_out))
-const scrolledPastHero = ref(false)
-const footerInView = ref(false)
-const showDesktopBar = computed(
-  () => showMobileBar.value && scrolledPastHero.value && !isOutOfStock.value && !footerInView.value
-)
-const syncDesktopBarVisibility = () => {
-  if (typeof window === 'undefined') return
-  scrolledPastHero.value = window.scrollY > 360
-  const footer = document.querySelector('footer')
-  footerInView.value = footer
-    ? footer.getBoundingClientRect().top < window.innerHeight - 96
-    : false
-}
-watch(product, (value) => {
-  if (value?.id) ensureStatus(value.id)
-}, { immediate: true })
-
-// 多规格：桌面端每行最多 4 个；超过 8 个默认折叠两行。
-// 移动端保持原样，不启用折叠。
-const SKU_COLLAPSE_LIMIT = 8
-const skuExpanded = ref(false)
-const isSkuCollapseViewport = ref(
-  typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
-)
-let skuViewportQuery: MediaQueryList | null = null
-
-const syncSkuViewport = (event?: MediaQueryListEvent) => {
-  isSkuCollapseViewport.value = event
-    ? event.matches
-    : Boolean(window.matchMedia('(min-width: 640px)').matches)
-}
-
-onMounted(() => {
-  skuViewportQuery = window.matchMedia('(min-width: 640px)')
-  syncSkuViewport()
-  skuViewportQuery.addEventListener('change', syncSkuViewport)
-  syncDesktopBarVisibility()
-  window.addEventListener('scroll', syncDesktopBarVisibility, { passive: true })
-})
-
-const hasSkuOverflow = computed(
-  () => isSkuCollapseViewport.value && activeSkus.value.length > SKU_COLLAPSE_LIMIT
-)
-
-const selectedSkuIndex = computed(() =>
-  activeSkus.value.findIndex((sku: any) => normalizeSkuId(sku?.id) === selectedSkuId.value)
-)
-
-const visibleSkus = computed(() => {
-  if (!hasSkuOverflow.value || skuExpanded.value) return activeSkus.value
-  const firstPage = activeSkus.value.slice(0, SKU_COLLAPSE_LIMIT)
-  const selected = activeSkus.value[selectedSkuIndex.value]
-  // 已选规格在折叠区之外时，收起后把它置顶，避免选中态被折叠隐藏。
-  if (selected && selectedSkuIndex.value >= SKU_COLLAPSE_LIMIT) {
-    return [selected, ...firstPage.slice(0, SKU_COLLAPSE_LIMIT - 1)]
-  }
-  return firstPage
-})
-
-const skuGridClass = computed(() => {
-  const count = activeSkus.value.length
-  if (count <= 1) return ''
-  if (count === 2) return 'sm:grid-cols-2'
-  if (count === 3) return 'sm:grid-cols-3'
-  return 'sm:grid-cols-2 lg:grid-cols-4'
-})
-
-const skuCountLabel = computed(() => {
-  if (activeSkus.value.length === 1) return t('productDetail.skuSingle')
-  if (hasSkuOverflow.value && !skuExpanded.value) {
-    return t('productDetail.skuVisibleCount', {
-      total: activeSkus.value.length,
-      visible: visibleSkus.value.length,
-    })
-  }
-  return t('productDetail.skuCount', { n: activeSkus.value.length })
-})
-
-const toggleSkuExpanded = () => {
-  if (!hasSkuOverflow.value) return
-  skuExpanded.value = !skuExpanded.value
-}
-
-watch(
-  () => product.value?.id,
-  () => {
-    skuExpanded.value = false
-  }
-)
-
-watch(
-  [() => product.value?.id, () => activeSkus.value.length, selectedSkuId, isSkuCollapseViewport],
-  () => {
-    if (!hasSkuOverflow.value) {
-      skuExpanded.value = false
-      return
-    }
-    if (selectedSkuIndex.value >= SKU_COLLAPSE_LIMIT) {
-      skuExpanded.value = true
-    }
-  },
-  { immediate: true }
-)
-
 const TONE = {
   member: 'text-warning',
   wholesale: 'text-success',
   promotion: 'text-danger',
 }
-
-// 库存芯片配色：有货绿色、库存紧张琥珀、售罄中性灰，售罄不再用红色做主视觉
-const stockChipClass = computed(() => {
-  const status = product.value?.stock_status
-  if (status === 'low_stock') return 'border-warning/35 bg-warning-soft text-warning'
-  if (status === 'out_of_stock') return 'border-border bg-secondary text-muted-foreground'
-  return 'border-success/30 bg-success-soft text-success'
-})
-
-const stockDotClass = computed(() => {
-  const status = product.value?.stock_status
-  if (status === 'low_stock') return 'bg-warning'
-  if (status === 'out_of_stock') return 'bg-muted-foreground/50'
-  return 'bg-success'
-})
 
 const price = computed(() => {
   const sku = selectedSku.value
@@ -830,7 +579,7 @@ const subtotalAmount = computed(() => {
   return (unit * qty).toFixed(2)
 })
 
-const subtotalParts = computed(() => formatCurrencyParts(subtotalAmount.value, siteCurrency.value, locale.value))
+const subtotalParts = computed(() => splitPrice(formatPrice(subtotalAmount.value, '')))
 
 const originalSubtotalDisplay = computed(() => {
   if (!price.value.original) return ''
@@ -844,11 +593,6 @@ onUnmounted(() => {
   if (observer) {
     observer.disconnect()
     observer = null
-  }
-  window.removeEventListener('scroll', syncDesktopBarVisibility)
-  if (skuViewportQuery) {
-    skuViewportQuery.removeEventListener('change', syncSkuViewport)
-    skuViewportQuery = null
   }
 })
 </script>

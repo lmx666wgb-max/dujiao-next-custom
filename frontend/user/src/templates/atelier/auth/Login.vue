@@ -1,6 +1,6 @@
 <template>
   <div class="relative flex min-h-screen items-center justify-center px-4 pb-16 pt-[96px] text-foreground sm:px-6">
-    <div class="at-container-form w-full">
+    <div class="w-full max-w-[460px]">
       <div class="mb-4">
         <RouterLink to="/" class="theme-pill-link pl-2.5 pr-3.5">
           <ChevronLeft class="h-3.5 w-3.5" aria-hidden="true" />{{ t('auth.login.backHome') }}
@@ -12,7 +12,7 @@
           <span class="inline-flex h-5 items-center rounded-[6px] border bg-background px-2 text-[11px] font-semibold tracking-[0.03em] text-muted-foreground">
             {{ brandSiteName }}
           </span>
-          <h1 class="at-h1 mt-2.5">
+          <h1 class="mt-2.5 text-[26px] font-bold leading-tight tracking-[-0.025em]">
             {{ step === 'totp' ? t('auth.login.totp.title') : t('auth.login.title') }}
           </h1>
           <p class="mt-1.5 text-sm text-muted-foreground">
@@ -227,18 +227,11 @@
         </form>
       </div>
 
-      <div v-if="registrationEnabled" class="mt-4 flex flex-col items-center gap-2">
-        <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-2">
-          <span class="text-sm text-muted-foreground">{{ t('auth.login.noAccountHint') }}</span>
-          <RouterLink
-            :to="registerLink"
-            class="group inline-flex items-center gap-1 rounded-full bg-primary-soft px-4 py-2 text-xs font-semibold text-primary ring-1 ring-inset ring-primary/20 transition duration-200 hover:bg-primary/15 hover:ring-primary/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/45 active:scale-[0.97]"
-          >
-            {{ t('auth.login.noAccountAction') }}
-            <ArrowRight class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
-          </RouterLink>
-        </div>
-        <p v-if="inviteOnlyEnabled" class="text-xs text-muted-foreground">{{ t('auth.login.inviteOnlyHint') }}</p>
+      <div v-if="registrationEnabled" class="mt-4 text-center">
+        <RouterLink :to="registerLink" class="text-sm font-medium text-foreground underline-offset-4 hover:underline">
+          {{ t('auth.login.noAccount') }}
+        </RouterLink>
+        <p v-if="inviteOnlyEnabled" class="mt-1 text-xs text-muted-foreground">{{ t('auth.login.inviteOnlyHint') }}</p>
       </div>
     </div>
     <InviteCodeDialog @success="continueAfterLogin" />
@@ -247,7 +240,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ArrowRight, ChevronLeft, Eye, EyeOff, Lock, LogIn, Mail, ShieldCheck } from 'lucide-vue-next'
+import { ChevronLeft, Eye, EyeOff, Lock, LogIn, Mail, ShieldCheck } from 'lucide-vue-next'
 import ImageCaptcha from '../../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../../components/captcha/TurnstileCaptcha.vue'
 import FormField from '../../../components/FormField.vue'
@@ -258,10 +251,8 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { useLogin } from '../../../composables/useLogin'
-import { usePageSeo } from '../../../composables/usePageSeo'
 
 const { t } = useI18n()
-usePageSeo({ title: () => t('auth.login.title'), noindex: () => true })
 
 const {
   userAuthStore, brandSiteName,

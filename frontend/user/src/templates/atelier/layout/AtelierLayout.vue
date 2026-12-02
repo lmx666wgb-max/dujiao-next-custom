@@ -9,7 +9,7 @@
         class="prism-dock pointer-events-auto mx-auto flex h-[54px] w-full max-w-[1160px] items-center justify-between gap-3 rounded-full px-3 backdrop-blur-xl backdrop-saturate-150 sm:px-4"
       >
         <!-- 左：棱镜品牌标志 + 站点名 + 主导航 -->
-        <div class="flex min-w-0 flex-1 items-center gap-4 lg:gap-5">
+        <div class="flex min-w-0 items-center gap-4 lg:gap-5">
           <RouterLink
             to="/"
             class="inline-flex min-w-0 shrink-0 items-center gap-2.5 text-[15px] font-bold tracking-[-0.025em] text-foreground transition-opacity hover:opacity-85"
@@ -19,94 +19,59 @@
               v-if="brandLogo"
               :src="brandLogo"
               :alt="brandSiteName"
-              class="h-6 w-6 shrink-0 theme-logo-mark object-cover"
+              class="h-6 max-w-[132px] shrink-0 object-contain"
             />
             <span
               v-else
-              class="grid h-6 w-6 shrink-0 place-items-center theme-logo-mark bg-gradient-to-br from-indigo-500 to-cyan-400 text-[12px] font-extrabold tracking-tight text-white shadow-xs"
+              class="grid h-6 w-6 shrink-0 place-items-center rounded-[7px] bg-gradient-to-br from-indigo-500 to-cyan-400 text-[12px] font-extrabold tracking-tight text-white shadow-xs"
             >
               {{ brandInitial }}
             </span>
             <span class="max-w-[38vw] truncate sm:max-w-[12rem]">{{ brandSiteName }}</span>
           </RouterLink>
 
-          <nav
-            ref="navRowRef"
-            class="relative hidden min-w-0 flex-1 items-center gap-0.5 overflow-hidden lg:flex"
-            :aria-label="t('nav.home')"
-          >
-            <template v-for="(item, index) in primaryNavItems" :key="item.key">
+          <nav class="hidden min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-hide lg:flex" :aria-label="t('nav.home')">
+            <template v-for="item in primaryNavItems" :key="item.key">
               <RouterLink
                 v-if="item.type === 'route'"
-                v-show="index < navVisibleCount"
-                data-ov-item
                 :to="item.path"
-                class="atelier-dock-link inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                :class="{ 'atelier-dock-link-active': isNavItemActive(item) }"
+                class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                :active-class="item.path === '/' ? undefined : '!bg-secondary !font-semibold !text-foreground'"
+                :exact-active-class="item.path === '/' ? '!bg-secondary !font-semibold !text-foreground' : undefined"
               >
                 {{ item.label }}
               </RouterLink>
               <a
                 v-else
-                v-show="index < navVisibleCount"
-                data-ov-item
                 :href="item.path"
                 :target="item.target"
                 rel="noopener noreferrer"
-                class="atelier-dock-link inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 {{ item.label }}
               </a>
             </template>
-
-            <!-- 放不下的入口收进「更多」；无溢出时藏起来但仍留在 DOM 里，保证宽度可量 -->
-            <Popover v-model:open="navMoreOpen">
-              <PopoverTrigger as-child>
-                <button
-                  ref="navMoreBtnRef"
-                  type="button"
-                  class="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium transition-colors"
-                  :class="navHiddenItems.length === 0
-                    ? 'pointer-events-none absolute right-0 top-1/2 -z-10 -translate-y-1/2 opacity-0'
-                    : navMoreActive
-                      ? 'bg-secondary font-semibold text-foreground'
-                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
-                  :aria-label="t('navbar.more')"
-                  :tabindex="navHiddenItems.length === 0 ? -1 : undefined"
-                >
-                  {{ t('navbar.more') }}
-                  <ChevronDown class="h-3.5 w-3.5 shrink-0 opacity-60" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" class="w-44 rounded-[14px] border bg-card p-1.5 shadow-[var(--at-shadow-float)]">
-                <template v-for="item in navHiddenItems" :key="item.key">
-                  <RouterLink
-                    v-if="item.type === 'route'"
-                    :to="item.path"
-                    class="flex h-8 items-center rounded-[9px] px-2.5 text-[13px] outline-none transition-colors hover:bg-secondary focus-visible:bg-secondary"
-                    :class="isNavItemActive(item) ? 'bg-secondary font-semibold text-foreground' : 'text-muted-foreground'"
-                  >
-                    {{ item.label }}
-                  </RouterLink>
-                  <a
-                    v-else
-                    :href="item.path"
-                    :target="item.target"
-                    rel="noopener noreferrer"
-                    class="flex h-8 items-center rounded-[9px] px-2.5 text-[13px] text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:bg-secondary"
-                  >
-                    {{ item.label }}
-                  </a>
-                </template>
-              </PopoverContent>
-            </Popover>
           </nav>
         </div>
 
         <!-- 右：快捷检索触发器 + 游客查单 + 主题/语言 + 购物车 + 账户入口 -->
         <div class="flex shrink-0 items-center gap-1.5">
+          <!-- ⌘K 快捷检索按钮（桌面） -->
+          <button
+            type="button"
+            class="hidden h-8 items-center gap-2 rounded-full border bg-secondary/80 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground md:inline-flex"
+            :aria-label="t('atelier.quickSearch')"
+            @click="triggerQuickSearch"
+          >
+            <Search class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span class="hidden xl:inline">{{ t('atelier.quickSearch') }}</span>
+            <kbd class="rounded border bg-card px-1.5 py-0.5 font-mono text-[10px] leading-none text-foreground/80">
+              {{ shortcutLabel }}
+            </kbd>
+          </button>
+
           <RouterLink
-            v-if="!userAuthStore.isAuthenticated && !topActionsVisible"
+            v-if="!userAuthStore.isAuthenticated"
             to="/guest/orders"
             class="hidden h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:inline-flex"
           >
@@ -114,47 +79,8 @@
             <span>{{ t('navbar.guestOrders') }}</span>
           </RouterLink>
 
-          <!-- 顶栏快捷按钮（后台可配，按「显示设备」范围决定是否展示） -->
-          <template v-if="topActionsVisible">
-            <template v-for="item in topActionItems" :key="item.key">
-            <RouterLink
-              v-if="item.type === 'route' && !isTopActionHidden(item.path)"
-              :to="item.path"
-              :target="item.target"
-              class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-semibold transition-colors sm:text-[12.5px]"
-              :class="isPrimaryAction(item.path)
-                ? 'bg-primary text-primary-foreground shadow-xs hover:opacity-90'
-                : 'border bg-secondary/70 text-foreground hover:border-primary/40'"
-            >
-              {{ item.label }}
-            </RouterLink>
-            <a
-              v-else-if="item.type === 'link'"
-              :href="item.path"
-              :target="item.target"
-              rel="noopener noreferrer"
-              class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-semibold transition-colors sm:text-[12.5px]"
-              :class="isPrimaryAction(item.path)
-                ? 'bg-primary text-primary-foreground shadow-xs hover:opacity-90'
-                : 'border bg-secondary/70 text-foreground hover:border-primary/40'"
-            >
-              {{ item.label }}
-            </a>
-            </template>
-          </template>
-
-          <!-- 手机端个人中心：位置与原登录胶囊一致（主题切换之前），不带图标 -->
-          <RouterLink
-            v-if="userAuthStore.isAuthenticated"
-            to="/me"
-            class="inline-flex h-8 items-center justify-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 lg:hidden"
-          >
-            {{ t('navbar.personalCenter') }}
-          </RouterLink>
-
           <button
             type="button"
-            data-theme-toggle
             class="grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
             :aria-label="t('resellerConsole.common.toggleTheme')"
             @click="toggleTheme"
@@ -176,7 +102,7 @@
               </button>
             </PopoverTrigger>
             <PopoverContent align="end" class="w-40 rounded-[14px] border bg-card p-1.5 shadow-[var(--at-shadow-float)]">
-              <div class="border-b px-2.5 pb-1.5 pt-1 text-[12px] font-semibold text-muted-foreground">
+              <div class="border-b px-2.5 pb-1.5 pt-1 text-[11px] font-semibold text-muted-foreground">
                 {{ t('navbar.selectLanguage') }}
               </div>
               <div class="mt-1 space-y-0.5">
@@ -232,7 +158,7 @@
             </button>
           </template>
           <RouterLink
-            v-else-if="!topActionsVisible"
+            v-else
             to="/auth/login"
             class="hidden h-8 items-center justify-center rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 lg:inline-flex"
           >
@@ -293,6 +219,15 @@
           </div>
 
           <div class="space-y-1">
+            <button
+              type="button"
+              class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              @click="showMobileMenu = false; triggerQuickSearch()"
+            >
+              <Search class="h-4 w-4 shrink-0 opacity-75" />
+              <span>{{ t('atelier.quickSearch') }}</span>
+            </button>
+
             <template v-for="item in secondaryNavItems" :key="item.key">
               <RouterLink
                 v-if="item.type === 'route'"
@@ -363,49 +298,48 @@
       <slot />
     </main>
 
-    <!-- 页脚：手机与桌面同为独立卡片，桌面宽度对齐商品列表 -->
-    <footer class="atelier-footer relative z-10 text-muted-foreground">
-      <div class="at-container-wide mx-auto w-full px-4 pb-3.5 pt-[5px] lg:px-6 lg:pb-5 lg:pt-10">
-        <div class="w-full rounded-[18px] bg-card px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_10px_28px_-14px_rgba(15,23,42,0.22)] dark:ring-1 dark:ring-inset dark:ring-white/[0.06] lg:rounded-[20px] lg:px-[30px] lg:pb-4 lg:pt-6 lg:shadow-[0_1px_2px_rgba(15,23,42,0.05),0_18px_44px_-28px_rgba(15,23,42,0.28)]">
-          <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:border-b lg:border-[rgba(15,23,42,0.075)] lg:pb-5">
+    <!-- 精密科技三栏页脚 -->
+    <footer class="relative z-10 border-t bg-card/85 text-muted-foreground backdrop-blur-md">
+      <div class="mx-auto w-full max-w-[1240px] px-4 py-12 sm:px-6">
+        <div
+          class="grid grid-cols-1 gap-9 border-b pb-9 md:gap-10"
+          :class="hasContact ? 'md:grid-cols-[1.6fr_1fr_1.2fr]' : 'md:grid-cols-[1.6fr_1fr]'"
+        >
           <!-- 品牌简介 -->
-          <div class="flex min-w-0 items-center gap-2 lg:gap-3">
-            <RouterLink to="/" class="inline-flex shrink-0 items-center gap-2 lg:gap-2.5">
+          <div>
+            <RouterLink to="/" class="inline-flex items-center gap-2.5 text-[15px] font-bold tracking-[-0.025em] text-foreground">
               <img
                 v-if="brandLogo"
                 :src="brandLogo"
                 :alt="brandSiteName"
-                class="h-[22px] w-[22px] shrink-0 theme-logo-mark object-cover lg:h-6 lg:w-6"
+                class="h-6 max-w-[150px] object-contain"
               />
               <span
                 v-else
-                class="grid h-[22px] w-[22px] place-items-center theme-logo-mark bg-gradient-to-br from-indigo-500 to-cyan-400 text-[11px] font-extrabold text-white lg:h-6 lg:w-6 lg:text-[12px]"
+                class="grid h-6 w-6 place-items-center rounded-[7px] bg-gradient-to-br from-indigo-500 to-cyan-400 text-[12px] font-extrabold text-white"
               >
                 {{ brandInitial }}
               </span>
-              <span class="text-[14.5px] font-bold tracking-[-0.02em] text-foreground lg:hidden">{{ brandSiteName }}</span>
+              <span>{{ brandSiteName }}</span>
             </RouterLink>
-            <div class="min-w-0">
-              <div class="hidden text-[15px] font-bold tracking-[-0.02em] text-foreground lg:block">{{ brandSiteName }}</div>
-            </div>
+            <p class="mt-3 max-w-[38ch] text-[13.5px] leading-relaxed text-muted-foreground">
+              {{ brandDescription || t('footer.description') }}
+            </p>
           </div>
 
           <!-- 快速导航 -->
-          <div class="min-w-0">
-            <ul class="flex flex-wrap gap-1.5 lg:justify-end lg:gap-2">
+          <div>
+            <h4 class="mb-3.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+              {{ t('footer.quickLinks') }}
+            </h4>
+            <ul class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[13.5px]">
               <li v-for="item in quickLinks" :key="item.path">
-                <RouterLink
-                  :to="item.path"
-                  class="inline-flex h-[26px] items-center rounded-full bg-secondary px-2.5 text-[11.5px] font-semibold transition-colors hover:text-foreground lg:h-[30px] lg:px-3.5 lg:text-[12.5px]"
-                >
+                <RouterLink :to="item.path" class="transition-colors hover:text-foreground">
                   {{ t(item.label) }}
                 </RouterLink>
               </li>
               <li v-if="!userAuthStore.isAuthenticated">
-                <RouterLink
-                  to="/guest/orders"
-                  class="inline-flex h-[26px] items-center rounded-full bg-secondary px-2.5 text-[11.5px] font-semibold transition-colors hover:text-foreground lg:h-[30px] lg:px-3.5 lg:text-[12.5px]"
-                >
+                <RouterLink to="/guest/orders" class="transition-colors hover:text-foreground">
                   {{ t('navbar.guestOrders') }}
                 </RouterLink>
               </li>
@@ -413,7 +347,10 @@
           </div>
 
           <!-- 联系入口 -->
-          <div v-if="hasContact" class="min-w-0 lg:ml-auto">
+          <div v-if="hasContact">
+            <h4 class="mb-3.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+              {{ t('footer.contact') }}
+            </h4>
             <div class="flex flex-wrap gap-2">
               <a
                 v-if="contact?.telegram"
@@ -458,22 +395,22 @@
         </div>
 
         <!-- 底部版权与条款 -->
-        <div class="footer-legal mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t pt-2.5 text-[12px] text-muted-foreground lg:mt-0 lg:justify-between lg:border-t-0 lg:pt-3.5 lg:text-[12.5px]">
-          <div class="contents lg:flex lg:items-center lg:gap-x-3">
-            <span>&copy; {{ currentYear }} {{ brandSiteName }}<span class="hidden lg:inline">. {{ t('footer.rights') }}</span></span>
+        <div class="flex flex-col items-center justify-between gap-3 pt-6 text-xs text-muted-foreground sm:flex-row">
+          <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
+            <span>&copy; {{ currentYear }} {{ brandSiteName }}. {{ t('footer.rights') }}</span>
             <a
               href="https://github.com/dujiao-next"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Dujiao-Next on GitHub"
-              class="hidden items-center gap-1 transition-colors hover:text-foreground lg:inline-flex"
+              class="inline-flex items-center gap-1 transition-colors hover:text-foreground"
             >
               <Github class="h-3.5 w-3.5" />
               <span>Dujiao-Next</span>
             </a>
           </div>
 
-          <div class="contents lg:flex lg:items-center lg:gap-x-5">
+          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:justify-end">
             <RouterLink to="/privacy" class="transition-colors hover:text-foreground">
               {{ t('footer.privacy') || 'Privacy Policy' }}
             </RouterLink>
@@ -492,12 +429,11 @@
             </a>
           </div>
         </div>
-        </div>
       </div>
     </footer>
 
     <BackToTop />
-    <MobileBottomNav v-if="route.name !== 'product-detail'" floating />
+    <MobileBottomNav v-if="route.name !== 'product-detail'" />
   </div>
 </template>
 
@@ -506,7 +442,6 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  ChevronDown,
   ClipboardList,
   Github,
   Headphones,
@@ -516,6 +451,7 @@ import {
   Menu,
   MessageCircle,
   Moon,
+  Search,
   Send,
   ShoppingCart,
   Sun,
@@ -528,8 +464,7 @@ import MobileBottomNav from '../../../components/MobileBottomNav.vue'
 import { useAppStore } from '../../../stores/app'
 import { useCartStore } from '../../../stores/cart'
 import { useUserAuthStore } from '../../../stores/userAuth'
-import { useNavConfig, type NavItem } from '../../../composables/useNavConfig'
-import { useOverflowCollapse } from '../../../composables/useOverflowCollapse'
+import { useNavConfig } from '../../../composables/useNavConfig'
 import { useFooterConfig } from '../../../composables/useFooterConfig'
 import { useTheme } from '../../../utils/theme'
 import '../styles/atelier.css'
@@ -541,12 +476,13 @@ const appStore = useAppStore()
 const cartStore = useCartStore()
 const userAuthStore = useUserAuthStore()
 const { theme, toggleTheme } = useTheme()
-const { isListMode, primaryNavItems, secondaryNavItems, topActionItems, topActionDisplayMode } = useNavConfig()
+const { isListMode, primaryNavItems, secondaryNavItems } = useNavConfig()
 const {
   currentYear,
   brandSiteName,
   brandInitial,
   brandLogo,
+  brandDescription,
   contact,
   hasContact,
   quickLinks,
@@ -557,43 +493,8 @@ const showMobileMenu = ref(false)
 const langOpen = ref(false)
 const cartBounce = ref(false)
 
-/* 桌面端导航：空间够就全show，不够就把末尾几项收进「更多」 */
-const navRowRef = ref<HTMLElement | null>(null)
-const navMoreBtnRef = ref<HTMLElement | null>(null)
-const navMoreOpen = ref(false)
-const { visibleCount: navVisibleCount, remeasure: remeasureNav } = useOverflowCollapse({
-  rowRef: navRowRef,
-  count: computed(() => primaryNavItems.value.length),
-  moreRef: navMoreBtnRef,
-  fallbackReserve: 74,
-})
-const navHiddenItems = computed(() => primaryNavItems.value.slice(navVisibleCount.value))
-const isHomePath = (path: string) =>
-  path === '/' || path === '/categories' || path.startsWith('/categories/') || path === '/products' || path.startsWith('/products/')
-const isNavItemActive = (item: NavItem) =>
-  item.type === 'route'
-  && (item.path === '/' ? isHomePath(route.path) : route.path === item.path || route.path.startsWith(`${item.path}/`))
-const navMoreActive = computed(() => navHiddenItems.value.some(isNavItemActive))
-
-// 当前页高亮会加粗、宽度会变，切换路由后重新量一次
-watch(() => route.fullPath, () => {
-  void remeasureNav()
-})
-
-const mobileMediaQuery = typeof window !== 'undefined' ? window.matchMedia('(max-width: 1023px)') : null
-const isMobileViewport = ref(mobileMediaQuery ? mobileMediaQuery.matches : true)
-
-/** 快捷按钮显示范围：默认仅手机端；桌面端继续用原导航，避免重复入口 */
-const topActionsVisible = computed(() => {
-  if (topActionItems.value.length === 0) return false
-  const mode = topActionDisplayMode.value
-  if (mode === 'all') return true
-  return mode === 'mobile' ? isMobileViewport.value : !isMobileViewport.value
-})
-
-const onMobileViewportChange = (event: MediaQueryListEvent) => {
-  isMobileViewport.value = event.matches
-}
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
+const shortcutLabel = isMac ? '⌘K' : 'Ctrl K'
 
 const languages = [
   { code: 'zh-CN', name: '简体中文' },
@@ -612,12 +513,6 @@ const changeLanguage = (code: string) => {
 }
 
 const cartCount = computed(() => cartStore.totalItems)
-
-/** 登录类入口用实心主按钮，其余快捷按钮用描边胶囊 */
-const isPrimaryAction = (path: string) => /\/auth\/login/.test(path)
-
-/** 已登录后隐藏登录快捷按钮 */
-const isTopActionHidden = (path: string) => userAuthStore.isAuthenticated && path === '/auth/login'
 
 const isEditableElement = (target: EventTarget | null): boolean => {
   if (!(target instanceof HTMLElement)) return false
@@ -662,13 +557,11 @@ onMounted(() => {
   // Teleport 到 body 的浮层（弹窗/Toast/Select）依靠 body.atelier-tokens 继承 Prism 令牌
   document.body.classList.add('atelier-tokens')
   window.addEventListener('keydown', onGlobalKeydown)
-  mobileMediaQuery?.addEventListener('change', onMobileViewportChange)
 })
 
 onUnmounted(() => {
   document.body.classList.remove('atelier-tokens')
   window.removeEventListener('keydown', onGlobalKeydown)
-  mobileMediaQuery?.removeEventListener('change', onMobileViewportChange)
 })
 </script>
 
@@ -679,33 +572,5 @@ onUnmounted(() => {
 }
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
-}
-
-/* 手机端版权行：所有条目在同一行，靠中点分隔 */
-@media (max-width: 1023px) {
-  .footer-legal > div > * + *::before,
-  .footer-legal > div + div > *:first-child::before {
-    content: '·';
-    margin-right: 6px;
-    opacity: 0.45;
-  }
-}
-
-/* 极窄屏（320）放不下一行：版权与政策拆成两行居中 */
-@media (max-width: 359px) {
-  .footer-legal {
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .footer-legal > div {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .footer-legal > div + div > *:first-child::before {
-    content: none;
-  }
 }
 </style>

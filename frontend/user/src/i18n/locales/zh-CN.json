@@ -81,8 +81,10 @@
     "manualShort": "人工交付",
     "buyShort": "选购",
     "quickSearch": "快速检索",
+    "heroSubtitle": "直接输入关键词或选择分类，快速查看实时库存与规格报价。",
     "viewCard": "精密卡片",
     "viewTable": "规格横表",
+    "changelogTag": "UPDATES",
     "catalogHeading": "全部商品",
     "categoryRailTitle": "全部分类",
     "categoryRailHint": "按分类快速筛选",
@@ -142,6 +144,7 @@
     "label": "购买流程进度"
   },
   "footer": {
+    "description": "专业的在线工作室，为您提供优质的产品和服务。",
     "quickLinks": "快速链接",
     "contact": "联系我们",
     "rights": "保留所有权利",

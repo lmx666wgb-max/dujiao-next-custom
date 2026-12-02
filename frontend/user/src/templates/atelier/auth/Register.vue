@@ -1,6 +1,6 @@
 <template>
   <div class="relative flex min-h-screen items-center justify-center px-4 pb-16 pt-[96px] text-foreground sm:px-6">
-    <div class="at-container-form w-full">
+    <div class="w-full max-w-[460px]">
       <div class="mb-4">
         <RouterLink to="/" class="theme-pill-link pl-2.5 pr-3.5">
           <ChevronLeft class="h-3.5 w-3.5" aria-hidden="true" />{{ t('auth.login.backHome') }}
@@ -9,8 +9,7 @@
 
       <div class="atelier-card rounded-[16px] bg-card p-6 sm:p-8">
         <div v-if="!registrationEnabled" class="py-8 text-center">
-          <h1 class="at-h1">{{ t('auth.register.title') }}</h1>
-          <p class="mt-2 text-sm text-muted-foreground">{{ t('auth.register.registrationDisabled') }}</p>
+          <p class="text-sm text-muted-foreground">{{ t('auth.register.registrationDisabled') }}</p>
           <RouterLink to="/auth/login" class="mt-4 inline-block text-sm font-semibold text-foreground underline underline-offset-4">
             {{ t('auth.register.hasAccount') }}
           </RouterLink>
@@ -21,8 +20,8 @@
             <span class="inline-flex h-5 items-center rounded-[6px] border bg-background px-2 text-[11px] font-semibold tracking-[0.03em] text-muted-foreground">
               {{ brandSiteName }}
             </span>
-            <h1 class="at-h1 mt-2.5">{{ t('auth.register.title') }}</h1>
-            <p class="mt-1.5 text-sm text-muted-foreground">{{ t(emailVerificationEnabled ? 'auth.register.subtitle' : 'auth.register.subtitleNoVerification') }}</p>
+            <h1 class="mt-2.5 text-[26px] font-bold leading-tight tracking-[-0.025em]">{{ t('auth.register.title') }}</h1>
+            <p class="mt-1.5 text-sm text-muted-foreground">{{ t('auth.register.subtitle') }}</p>
           </div>
 
           <form class="space-y-5" @submit.prevent="handleRegister">
@@ -118,7 +117,7 @@
                   <div class="h-1 flex-1 rounded-full transition-colors" :class="passwordStrength === 'medium' ? 'bg-warning' : passwordStrength === 'strong' ? 'bg-success' : 'bg-secondary'" />
                   <div class="h-1 flex-1 rounded-full transition-colors" :class="passwordStrength === 'strong' ? 'bg-success' : 'bg-secondary'" />
                 </div>
-                <span class="text-[12px] font-semibold" :class="passwordStrength === 'weak' ? 'text-danger' : passwordStrength === 'medium' ? 'text-warning' : 'text-success'">
+                <span class="text-[11px] font-semibold" :class="passwordStrength === 'weak' ? 'text-danger' : passwordStrength === 'medium' ? 'text-warning' : 'text-success'">
                   {{ t(`formValidation.passwordStrength.${passwordStrength}`) }}
                 </span>
               </div>
@@ -203,10 +202,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useRegister } from '../../../composables/useRegister'
-import { usePageSeo } from '../../../composables/usePageSeo'
 
 const { t } = useI18n()
-usePageSeo({ title: () => t('auth.register.title'), noindex: () => true })
 
 const {
   userAuthStore, brandSiteName,

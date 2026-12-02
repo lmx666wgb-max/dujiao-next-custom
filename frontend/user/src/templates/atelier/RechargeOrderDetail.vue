@@ -1,9 +1,9 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
+    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
       <div class="mb-7 flex flex-wrap items-end justify-between gap-4 border-b pb-5">
         <div>
-          <h1 class="at-h1">{{ t('rechargeOrder.title') }}</h1>
+          <h1 class="text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">{{ t('rechargeOrder.title') }}</h1>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('rechargeOrder.subtitle') }}</p>
         </div>
         <RouterLink to="/me/orders" class="theme-pill-link pl-2.5 pr-3.5">
@@ -14,12 +14,10 @@
 
       <div v-if="loading" class="theme-skeleton h-40 rounded-[16px]"></div>
 
-      <AtelierEmptyState
+      <EmptyState
         v-else-if="!recharge"
-        size="page"
         icon="alert"
         :title="t('rechargeOrder.notFound')"
-        :description="t('emptyState.rechargeMissingHint')"
         :action-label="t('errorBoundary.retry')"
         @action="loadDetail()"
       />
@@ -168,12 +166,10 @@ import { useI18n } from 'vue-i18n'
 import { ChevronLeft, ExternalLink } from 'lucide-vue-next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import AtelierEmptyState from './components/AtelierEmptyState.vue'
+import EmptyState from '../../components/EmptyState.vue'
 import { useRechargeOrderDetail } from '../../composables/useRechargeOrderDetail'
-import { usePageSeo } from '../../composables/usePageSeo'
 
 const { t } = useI18n()
-usePageSeo({ title: () => t('rechargeOrder.title'), noindex: () => true })
 
 const {
   loading, checkingPayment, recharge, payment, walletAddressCopied, qrImageUrl,

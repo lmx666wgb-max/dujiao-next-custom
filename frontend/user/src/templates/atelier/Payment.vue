@@ -1,9 +1,9 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
-    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
+    <div class="mx-auto w-full max-w-[1240px] px-4 sm:px-6">
       <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
         <div>
-          <h1 class="at-h1 flex flex-wrap items-center gap-3">
+          <h1 class="flex flex-wrap items-center gap-3 text-[26px] font-bold tracking-[-0.025em] md:text-[30px]">
             <span>{{ t('payment.title') }}</span>
             <RouterLink :to="backLink" class="theme-pill-link tracking-normal">
               {{ t('payment.backToOrders') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
@@ -39,7 +39,7 @@
       <div v-else-if="showGuestAuthForm" class="atelier-card mx-auto max-w-xl rounded-[16px] bg-card p-6">
         <h2 class="text-lg font-bold">{{ t('payment.guestAuthTitle') }}</h2>
         <p class="mt-1 text-xs text-muted-foreground">{{ guestPasswordRequired ? t('payment.guestAuthHint') : t('payment.guestAuthHintEmailOnly') }}</p>
-        <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="mt-4 grid grid-cols-1 gap-3" :class="guestPasswordRequired ? 'sm:grid-cols-2' : ''">
           <Input v-model="guestAuth.email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleGuestAuthSubmit" />
           <Input v-if="guestPasswordRequired" v-model="guestAuth.order_password" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleGuestAuthSubmit" />
         </div>
@@ -52,12 +52,10 @@
       </div>
 
       <!-- 未找到订单 -->
-      <AtelierEmptyState
+      <EmptyState
         v-else-if="!order"
-        size="page"
         icon="alert"
         :title="t('payment.orderNotFound')"
-        :description="t('emptyState.paymentMissingHint')"
         :action-label="t('payment.backToOrders')"
         :action-to="backLink"
       />
@@ -454,7 +452,7 @@ import { ChevronRight, Copy, ExternalLink } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import PaymentAmountBreakdown from '../../components/payment/PaymentAmountBreakdown.vue'
 import PaymentChannelSelector from '../../components/payment/PaymentChannelSelector.vue'
-import AtelierEmptyState from './components/AtelierEmptyState.vue'
+import EmptyState from '../../components/EmptyState.vue'
 import AtelierCheckoutSteps from './components/AtelierCheckoutSteps.vue'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -462,10 +460,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { usePayment } from '../../composables/usePayment'
-import { usePageSeo } from '../../composables/usePageSeo'
 
 const { t } = useI18n()
-usePageSeo({ title: () => t('payment.title'), noindex: () => true })
 
 const {
   loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied,
