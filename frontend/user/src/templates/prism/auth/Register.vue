@@ -195,8 +195,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, Eye, EyeOff, Lock, Mail, ShieldCheck, Ticket, UserPlus } from 'lucide-vue-next'
-import ImageCaptcha from '../../../components/captcha/ImageCaptcha.vue'
-import TurnstileCaptcha from '../../../components/captcha/TurnstileCaptcha.vue'
+import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
+import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'

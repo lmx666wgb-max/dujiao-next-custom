@@ -98,8 +98,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, KeyRound, Mail, RotateCw, ShieldCheck } from 'lucide-vue-next'
-import ImageCaptcha from '../../../components/captcha/ImageCaptcha.vue'
-import TurnstileCaptcha from '../../../components/captcha/TurnstileCaptcha.vue'
+import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
+import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

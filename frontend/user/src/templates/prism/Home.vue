@@ -199,7 +199,7 @@ import { usePageSeo } from '../../composables/usePageSeo'
 import { useAppStore } from '../../stores/app'
 import { useAnnouncement, type HomeAnnouncement } from '../../composables/useAnnouncement'
 import PrismCatalog from './components/PrismCatalog.vue'
-import AnnouncementModal from '../../components/AnnouncementModal.vue'
+import AnnouncementModal from './components/AnnouncementModal.vue'
 
 const { t } = useI18n()
 const { getLocalizedText } = useLocalized()

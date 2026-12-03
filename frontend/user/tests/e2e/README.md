@@ -11,6 +11,10 @@
 ```bash
 E2E_BASE_URL=http://127.0.0.1:8081
 E2E_BROWSER_CHANNEL=chrome
+
+# 登录态个人中心用例需要
+E2E_USER_EMAIL=<测试账号邮箱>
+E2E_USER_PASSWORD=<测试账号密码>
 ```
 
 本机使用系统 Chrome，不额外下载 Playwright 浏览器。

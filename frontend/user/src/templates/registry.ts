@@ -90,7 +90,11 @@ export const getActiveTemplate = (): StorefrontTemplate => {
 // 各独立模板页面（按需动态加载）。key 形如 './vault/Home.vue'、'./prism/Home.vue'
 const vaultViews = import.meta.glob('./vault/**/*.vue')
 const atelierViews = import.meta.glob('./atelier/**/*.vue')
-const prismViews = import.meta.glob('./prism/**/*.vue')
+// 只登记 Prism 的页面入口，避免把 components/、panels/ 也当成路由页面打进动态 chunk。
+const prismViews = {
+    ...import.meta.glob('./prism/*.vue'),
+    ...import.meta.glob('./prism/auth/*.vue'),
+}
 
 type ViewLoader = () => Promise<unknown>
 

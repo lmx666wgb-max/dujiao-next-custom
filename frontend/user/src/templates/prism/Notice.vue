@@ -70,7 +70,7 @@ import { useI18n } from 'vue-i18n'
 import { Bell, ChevronRight } from 'lucide-vue-next'
 import { getImageUrl } from '../../utils/image'
 import PrismEmptyState from './components/PrismEmptyState.vue'
-import PaginationNav from '../../components/PaginationNav.vue'
+import PaginationNav from './components/PaginationNav.vue'
 import { usePostList } from '../../composables/usePostList'
 
 const { t } = useI18n()

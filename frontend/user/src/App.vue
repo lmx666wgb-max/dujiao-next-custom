@@ -53,9 +53,12 @@
       </template>
     </template>
 
-    <Loading :loading="appStore.loading" />
-    <Toast />
-    <ConfirmDialog />
+    <PrismLoading v-if="activeTemplate === 'prism'" :loading="appStore.loading" />
+    <Loading v-else :loading="appStore.loading" />
+    <PrismToast v-if="activeTemplate === 'prism'" />
+    <Toast v-else />
+    <PrismConfirmDialog v-if="activeTemplate === 'prism'" />
+    <ConfirmDialog v-else />
   </div>
 </template>
 
@@ -69,6 +72,9 @@ import Footer from './components/Footer.vue'
 import Loading from './components/Loading.vue'
 import Toast from './components/Toast.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
+import PrismLoading from './templates/prism/components/Loading.vue'
+import PrismToast from './templates/prism/components/Toast.vue'
+import PrismConfirmDialog from './templates/prism/components/ConfirmDialog.vue'
 import ErrorBoundary from './components/ErrorBoundary.vue'
 import BackToTop from './components/BackToTop.vue'
 import MobileBottomNav from './components/MobileBottomNav.vue'

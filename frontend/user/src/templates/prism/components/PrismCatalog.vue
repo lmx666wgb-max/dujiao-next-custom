@@ -458,7 +458,7 @@ import { useFooterConfig } from '../../../composables/useFooterConfig'
 import { useAppStore } from '../../../stores/app'
 import PrismProductCard, { prismRowColsClass } from './PrismProductCard.vue'
 import PrismMobileCategoryDock from './PrismMobileCategoryDock.vue'
-import ProductQuickBuy from '../../../components/ProductQuickBuy.vue'
+import ProductQuickBuy from './ProductQuickBuy.vue'
 import PrismEmptyState from './PrismEmptyState.vue'
 import { Button } from '@/components/ui/button'
 

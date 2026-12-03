@@ -405,7 +405,7 @@ import { Check, Copy, Download, Info } from 'lucide-vue-next'
 import { Badge, type BadgeVariants } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import SmartImage from '../../../components/SmartImage.vue'
+import SmartImage from './SmartImage.vue'
 
 withDefaults(defineProps<{
   order: any

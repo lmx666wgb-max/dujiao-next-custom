@@ -18,7 +18,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import InviteCodeDialog from '../../../components/InviteCodeDialog.vue'
+import InviteCodeDialog from '../components/InviteCodeDialog.vue'
 import { useTelegramCallback } from '../../../composables/useTelegramCallback'
 
 const { t } = useI18n()

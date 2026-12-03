@@ -120,7 +120,7 @@ import { useI18n } from 'vue-i18n'
 import { ArrowRight, BookOpen, Search, X } from 'lucide-vue-next'
 import { getImageUrl, placeholderHue } from '../../utils/image'
 import PrismEmptyState from './components/PrismEmptyState.vue'
-import PaginationNav from '../../components/PaginationNav.vue'
+import PaginationNav from './components/PaginationNav.vue'
 import { usePostList } from '../../composables/usePostList'
 
 const { t } = useI18n()

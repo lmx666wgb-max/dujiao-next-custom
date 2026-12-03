@@ -523,8 +523,8 @@ import {
   X,
 } from 'lucide-vue-next'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import BackToTop from '../../../components/BackToTop.vue'
-import MobileBottomNav from '../../../components/MobileBottomNav.vue'
+import BackToTop from '../components/BackToTop.vue'
+import MobileBottomNav from '../components/MobileBottomNav.vue'
 import { useAppStore } from '../../../stores/app'
 import { useCartStore } from '../../../stores/cart'
 import { useUserAuthStore } from '../../../stores/userAuth'
