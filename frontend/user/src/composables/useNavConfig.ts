@@ -4,6 +4,9 @@ import {
     Home, LayoutGrid, Newspaper, Bell, Info,
     Link2, FileText, Globe, Star, Heart, MessageCircle, Gift, Zap, Shield,
     BookOpen, Code, Phone, MapPin, Music, Camera,
+    User, Users, Crown, Building2, ShoppingCart, ShoppingBag, Package, Layers,
+    Tag, Ticket, CreditCard, Wallet, Receipt, CircleDollarSign, QrCode, Truck,
+    Image as ImageIcon, Mail, Calendar, Clock, Search, Settings, LifeBuoy,
 } from 'lucide-vue-next'
 import { useAppStore } from '../stores/app'
 import { getLocalizedText } from '../utils/resellerSiteConfig'
@@ -92,6 +95,31 @@ const presetIcons: Record<string, Component> = {
     map: MapPin,
     music: Music,
     camera: Camera,
+    user: User,
+    users: Users,
+    crown: Crown,
+    building: Building2,
+    cart: ShoppingCart,
+    bag: ShoppingBag,
+    package: Package,
+    layers: Layers,
+    tag: Tag,
+    ticket: Ticket,
+    card: CreditCard,
+    wallet: Wallet,
+    receipt: Receipt,
+    dollar: CircleDollarSign,
+    qrcode: QrCode,
+    truck: Truck,
+    newspaper: Newspaper,
+    image: ImageIcon,
+    mail: Mail,
+    bell: Bell,
+    calendar: Calendar,
+    clock: Clock,
+    search: Search,
+    settings: Settings,
+    support: LifeBuoy,
 }
 
 /** 绝对 URL / mailto / tel 一律当外链：塞进 <router-link :to> 会解析失败 */
