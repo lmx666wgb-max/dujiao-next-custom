@@ -1,0 +1,201 @@
+{
+  "emptyState": {
+    "cartHint": "还没有添加商品，去挑选一件喜欢的吧。",
+    "checkoutHint": "购物车中还没有商品，先去选购再结算。",
+    "blogHint": "还没有发布文章，稍后再来看看。",
+    "blogSearchHint": "换一个关键词，或清空搜索查看全部文章。",
+    "noticeHint": "暂时没有新的公告。",
+    "ordersHint": "这里还没有订单记录。",
+    "orderMissingHint": "订单可能已删除，或链接不正确。",
+    "paymentMissingHint": "支付单不存在，或已经失效。",
+    "productMissingHint": "商品可能已下架，去看看其他商品吧。",
+    "rechargeMissingHint": "充值单不存在，或链接不正确。",
+    "recentOrdersHint": "还没有最近订单，去逛逛商品吧。",
+    "loginHistoryHint": "还没有登录记录。",
+    "catalogHint": "商品正在上架中，稍后再来看看。",
+    "catalogFilteredHint": "换一个关键词或清除筛选，查看全部商品。"
+  },
+  "home": {
+    "latest": {
+      "viewAll": "查看全部 {n} 条",
+      "collapse": "收起"
+    }
+  },
+  "about": {
+    "fallbackHeading": "认识 {site}",
+    "fallbackBody": "{site} 是一家专注数字商品与即时交付的线上小店。我们把选品、下单和售后尽量做得简单直接，让你更快拿到需要的东西。",
+    "fallbackService1": "数字商品与卡密，支付后尽快交付",
+    "fallbackService2": "订单进度、凭证与邮件通知可追踪",
+    "fallbackService3": "遇到问题可以通过页脚联系方式找到我们",
+    "fallbackBrowse": "去逛商品",
+    "fallbackContactHint": "需要帮助？可通过页脚的联系方式找到我们。"
+  },
+  "personalCenter": {
+    "profile": {
+      "emailLockedBadge": "不可修改",
+      "emailLockedHint": "邮箱不可修改，如需更换请联系客服"
+    },
+    "security": {
+      "providersDisabledTitle": "第三方登录暂未开启",
+      "providersDisabled": "{providers} 暂未开启，开通后可绑定",
+      "emailStepCurrent": "验证当前邮箱",
+      "emailStepNew": "绑定新邮箱"
+    },
+    "wallet": {
+      "totalRechargedLabel": "累计充值",
+      "pendingRechargeLabel": "待处理充值"
+    },
+    "affiliate": {
+      "copyAffiliateCode": "复制联盟ID",
+      "affiliateCodeCopied": "联盟ID已复制",
+      "promotionUrl": "推广链接",
+      "copyPromotionText": "复制推广文案",
+      "promotionTextCopied": "推广文案已复制",
+      "promotionTextTemplate": "我在{site}发现了不错的商品，通过我的链接下单可以支持我：{url}",
+      "promotionToolsTitle": "推广工具",
+      "promotionToolsSubtitle": "分享链接或二维码，带来有效订单后获得佣金",
+      "showQrCode": "展示二维码",
+      "qrLoading": "生成中...",
+      "qrCodeTitle": "扫码进入推广页",
+      "qrCodeHint": "用手机扫码打开推广链接",
+      "close": "关闭",
+      "pausedTitle": "推广返利已暂停",
+      "pausedNotice": "站点当前暂停推广返利，已有佣金和提现记录不会丢失；恢复后可继续查看和提现。",
+      "withdrawAvailable": "可提现",
+      "withdrawPending": "待确认",
+      "withdrawMin": "最低提现",
+      "withdrawAll": "全部提现",
+      "withdrawAmountHint": "最低 {min}，最多 {max}",
+      "withdrawPolicyNotice": "已打款佣金遇订单退款不追偿；提现审核中的订单退款由后台人工判断。",
+      "commissionEmptyFiltered": "当前筛选没有佣金记录",
+      "commissionFilterAll": "全部状态",
+      "withdrawEmptyFiltered": "当前筛选没有提现记录",
+      "withdrawFilterAll": "全部状态",
+      "retry": "重试",
+      "table": {
+        "baseAmount": "基数",
+        "rate": "比例",
+        "availableAt": "确认/可提现时间",
+        "createdAt": "创建时间"
+      },
+      "withdrawTable": {
+        "account": "账号",
+        "rejectReason": "拒绝原因",
+        "processedAt": "处理时间"
+      },
+      "invalidReasons": {
+        "order_refunded_manual": "订单手动退款",
+        "order_refunded_to_wallet": "退款到钱包",
+        "order_canceled": "订单取消",
+        "order_canceled_by_user": "用户取消订单",
+        "order_canceled_by_admin": "后台取消订单"
+      },
+      "errors": {
+        "withdrawAmountInvalid": "请输入正确的金额，最多两位小数",
+        "withdrawAmountTooLow": "提现金额不能低于最低提现金额 {min}",
+        "withdrawAmountExceed": "提现金额不能超过可提现余额 {max}",
+        "commissionLoadFailed": "佣金记录加载失败，请重试",
+        "withdrawLoadFailed": "提现记录加载失败，请重试",
+        "qrFailed": "二维码生成失败，请稍后重试",
+        "copyFailed": "复制失败，请手动选择文本复制"
+      },
+      "notOpened": "系统尚未完成自动开通，可手动重试。",
+      "openButton": "重试开通"
+    }
+  },
+  "auth": {
+    "login": {
+      "noAccountHint": "还没有账号？",
+      "noAccountAction": "立即注册"
+    },
+    "register": {
+      "subtitleNoVerification": "使用邮箱注册账号。"
+    },
+    "forgot": {
+      "subtitleDisabled": "密码重置功能当前未开启。"
+    }
+  },
+  "checkout": {
+    "noPaymentChannelsTitle": "暂时无法完成支付",
+    "walletInsufficientTitle": "钱包余额不足",
+    "goRecharge": "去充值",
+    "backToCart": "返回购物车",
+    "contactSupport": "查看联系方式"
+  },
+  "payment": {
+    "guestAuthHintEmailOnly": "请输入下单时的邮箱"
+  },
+  "guestOrders": {
+    "subtitleEmailOnly": "输入下单邮箱查看最近 3 笔订单；账号订单仅显示商品与状态，详情请登录查看",
+    "recentLimitTip": "仅显示最近 3 笔订单",
+    "tipEmailOnly": "游客订单可查看详情；账号订单需登录同邮箱账号查看交付内容",
+    "loginToView": "登录查看",
+    "accountOrder": "账号订单",
+    "moreItems": "等 {count} 件商品",
+    "itemFallback": "商品",
+    "errors": {
+      "missingEmail": "请输入下单邮箱"
+    }
+  },
+  "guestOrderDetail": {
+    "authHintEmailOnly": "请填写下单时的邮箱即可继续",
+    "authRequiredEmail": "请填写下单邮箱"
+  },
+  "productDetail": {
+    "skuCount": "共 {n} 个规格",
+    "skuSingle": "单 SKU",
+    "skuVisibleCount": "共 {total} 个 · 显示 {visible} 个",
+    "skuExpandAll": "展开全部 {n} 个规格",
+    "skuCollapse": "收起规格",
+    "restockTitle": "暂时售罄",
+    "restockHint": "补货后会通过邮件通知你；登录后可直接登记到货提醒。"
+  },
+  "arrivalReminder": {
+    "enabled": "已开启到货提醒，补货后邮件通知你",
+    "disabled": "已关闭到货提醒",
+    "loginRequired": "登录后可开启到货提醒",
+    "failed": "到货提醒设置失败，请稍后再试",
+    "enableAria": "开启到货提醒",
+    "disableAria": "关闭到货提醒"
+  },
+  "prism": {
+    "trustAuto": "7×24h 自动化秒级交付",
+    "autoShort": "自动交付",
+    "manualShort": "人工交付",
+    "buyShort": "选购",
+    "quickSearch": "快速检索",
+    "heroSubtitle": "直接输入关键词或选择分类，快速查看实时库存与规格报价。",
+    "viewCard": "精密卡片",
+    "viewTable": "规格横表",
+    "changelogTag": "UPDATES",
+    "catalogHeading": "全部商品",
+    "categoryRailTitle": "全部分类",
+    "categoryRailHint": "按分类快速筛选",
+    "categoryRailSearch": "搜索分类",
+    "categoryRailEmpty": "没有匹配分类",
+    "categoryAll": "全部",
+    "categoryItemCount": "{n} 件",
+    "receiptTitle": "实时订单回执",
+    "receiptReady": "可下单",
+    "receiptUnavailable": "暂不可购",
+    "receiptProduct": "商品",
+    "receiptSku": "已选规格",
+    "receiptDelivery": "交付方式",
+    "receiptUnitQty": "单价 × 数量",
+    "receiptSubtotal": "预计小计",
+    "stepSku": "选择商品规格",
+    "stepQty": "配置购买数量",
+    "stepDetail": "商品详情与说明",
+    "assurance": {
+      "autoDesc": "支付完成后系统自动交付",
+      "manualDesc": "专人核验快速交付"
+    },
+    "homeTagline": "数字商品商店",
+    "catalogSubtitleCount": "{n} 件数字商品 · 即买即用",
+    "catalogSubtitleEmpty": "精选数字商品 · 即买即用"
+  },
+  "common": {
+    "close": "关闭",
+    "thisSite": "本站"
+  }
+}

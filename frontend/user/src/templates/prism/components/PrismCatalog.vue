@@ -12,7 +12,7 @@
               {{ heroHeadline }}
             </h1>
             <p v-if="compactHero" class="mt-1.5 text-[11px] text-muted-foreground">
-              {{ displayTotal > 0 ? `${displayTotal} 件数字商品 · 即买即用` : '精选数字商品 · 即买即用' }}
+              {{ displayTotal > 0 ? t('prism.catalogSubtitleCount', { n: displayTotal }) : t('prism.catalogSubtitleEmpty') }}
             </p>
           </div>
 

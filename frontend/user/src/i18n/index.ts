@@ -1,6 +1,9 @@
 import { createI18n } from 'vue-i18n'
 // 默认语言（兜底语言）静态打包，其余语言按需动态加载
 import zhCN from './locales/zh-CN.json'
+// Prism 专属文案独立维护，运行时深合并到对应语言包，避免污染作者全局 locale
+import prismZhCN from '../templates/prism/i18n/zh-CN.json'
+import { mergeLocaleMessages } from './mergeLocale'
 
 const supportedLocales = ['zh-CN', 'zh-TW', 'en-US']
 
@@ -8,6 +11,11 @@ const supportedLocales = ['zh-CN', 'zh-TW', 'en-US']
 const localeLoaders: Record<string, () => Promise<{ default: Record<string, unknown> }>> = {
     'zh-TW': () => import('./locales/zh-TW.json'),
     'en-US': () => import('./locales/en-US.json'),
+}
+
+const prismLocaleLoaders: Record<string, () => Promise<{ default: Record<string, unknown> }>> = {
+    'zh-TW': () => import('../templates/prism/i18n/zh-TW.json'),
+    'en-US': () => import('../templates/prism/i18n/en-US.json'),
 }
 
 const loadedLocales = new Set(['zh-CN'])
@@ -36,7 +44,7 @@ const i18n = createI18n({
     locale: 'zh-CN',
     fallbackLocale: 'zh-CN',
     // 键断言为 string，避免 locale 类型被收窄为 "zh-CN" 字面量（其余语言在运行时动态注入）
-    messages: { 'zh-CN': zhCN } as Record<string, typeof zhCN>,
+    messages: { 'zh-CN': mergeLocaleMessages(zhCN, prismZhCN) } as Record<string, typeof zhCN>,
 })
 
 async function loadLocaleMessages(locale: string): Promise<void> {
@@ -44,7 +52,13 @@ async function loadLocaleMessages(locale: string): Promise<void> {
     const loader = localeLoaders[locale]
     if (!loader) return
     const messages = await loader()
-    i18n.global.setLocaleMessage(locale, (messages.default ?? messages) as any)
+    const prismLoader = prismLocaleLoaders[locale]
+    const prismMessages = prismLoader ? await prismLoader() : null
+    const merged = mergeLocaleMessages(
+        messages.default ?? messages,
+        prismMessages ? (prismMessages.default ?? prismMessages) : undefined,
+    )
+    i18n.global.setLocaleMessage(locale, merged as any)
     loadedLocales.add(locale)
 }
 

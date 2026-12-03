@@ -103,10 +103,6 @@
   --ui-warning: #b06b00;
   --ui-warning-soft: rgba(176, 107, 0, 0.15);
   --ui-danger: #c9342f;
-  --product-purchase-card-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    0 18px 40px -18px rgba(15, 23, 42, 0.42),
-    0 2px 8px rgba(15, 23, 42, 0.06);
   --ui-danger-soft: rgba(201, 52, 47, 0.15);
   --ui-info: #0a84ff;
   --ui-info-soft: rgba(10, 132, 255, 0.14);
@@ -169,10 +165,6 @@
 
 .dark {
   color-scheme: dark;
-  --product-purchase-card-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 18px 40px -18px rgba(0, 0, 0, 0.7),
-    0 2px 8px rgba(0, 0, 0, 0.32);
   --ui-bg-page: #000000;
   --ui-bg-elevated: #1c1c1e;
   --ui-bg-soft: #2c2c2e;
@@ -286,11 +278,6 @@ html[data-telegram-mini-app="true"] body {
 @layer components {
   .theme-overlay {
     background-color: var(--ui-bg-overlay-strong);
-  }
-
-  .theme-logo-mark {
-    @apply overflow-hidden;
-    border-radius: 28%;
   }
 
   .theme-wordmark {
@@ -433,11 +420,6 @@ html[data-telegram-mini-app="true"] body {
     animation: theme-slide-up var(--ui-duration-normal) var(--ui-ease-out) both;
   }
 
-  /* 异步内容替换：只做轻微透明度收束，绝不从 0 开始，也不位移，避免「先空白再出现」 */
-  .theme-content-in {
-    animation: theme-content-in 140ms var(--ui-ease-out) both;
-  }
-
   .theme-bounce-in {
     animation: theme-bounce-in var(--ui-duration-slow) var(--ui-ease-spring) both;
   }
@@ -454,13 +436,6 @@ html[data-telegram-mini-app="true"] body {
   }
 }
 
-/* 商品详情移动端购买卡出现时，回顶与卡片/页脚争右下角，隐藏回顶 */
-@media (max-width: 1023px) {
-  body.has-product-mobile-bar .back-to-top {
-    display: none;
-  }
-}
-
 @keyframes theme-shimmer {
   0% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
@@ -469,23 +444,6 @@ html[data-telegram-mini-app="true"] body {
 @keyframes theme-slide-up {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes theme-content-in {
-  from { opacity: 0.65; }
-  to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .theme-content-in,
-  .theme-slide-up,
-  .theme-bounce-in {
-    animation: none;
-  }
-  .page-fade-enter-active,
-  .page-fade-leave-active {
-    transition-duration: 1ms;
-  }
 }
 
 @keyframes theme-bounce-in {
@@ -811,99 +769,6 @@ body:not(.vault-tokens):not(.atelier-tokens):not(.prism-tokens) :is([role='dialo
   outline: 2px solid var(--ui-text-primary);
   outline-offset: 2px;
 }
-/* 售罄 / 有货统一状态：同一套尺寸，只换语义色 */
-:root {
-  --stock-in-fg: #2f8f62;
-  --stock-in-bg: rgba(47, 143, 98, 0.08);
-  --stock-in-border: rgba(47, 143, 98, 0.28);
-  --stock-out-fg: #b55d50;
-  --stock-out-bg: rgba(181, 93, 80, 0.08);
-  --stock-out-border: rgba(181, 93, 80, 0.28);
-}
-.dark {
-  --stock-in-fg: #7dd3a8;
-  --stock-in-bg: rgba(125, 211, 168, 0.12);
-  --stock-in-border: rgba(125, 211, 168, 0.38);
-  --stock-out-fg: #e08d80;
-  --stock-out-bg: rgba(217, 119, 104, 0.12);
-  --stock-out-border: rgba(217, 119, 104, 0.42);
-}
-.stock-chip {
-  display: inline-flex;
-  height: 18px;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 3px;
-  border: 1px solid var(--stock-in-border);
-  border-radius: 4px;
-  background: var(--stock-in-bg);
-  padding: 0 5px;
-  color: var(--stock-in-fg);
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-}
-.stock-chip--out {
-  border-color: var(--stock-out-border);
-  background: var(--stock-out-bg);
-  color: var(--stock-out-fg);
-}
-.stock-chip-dot {
-  width: 4px;
-  height: 4px;
-  flex-shrink: 0;
-  border-radius: 9999px;
-  background: currentColor;
-}
-.stock-action-disc {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border: 1px solid var(--stock-in-border);
-  border-radius: 10px;
-  background: var(--stock-in-bg);
-  color: var(--stock-in-fg);
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
-}
-.stock-action-disc--out {
-  border-color: var(--stock-out-border);
-  background: var(--stock-out-bg);
-  color: var(--stock-out-fg);
-}
-.stock-action:hover .stock-action-disc:not(.stock-action-disc--out) {
-  border-color: var(--stock-in-fg);
-  background: color-mix(in srgb, var(--stock-in-fg) 16%, transparent);
-}
-.stock-action:hover .stock-action-disc--out {
-  border-color: var(--stock-out-fg);
-  background: color-mix(in srgb, var(--stock-out-fg) 16%, transparent);
-}
-
-/* 售罄商品：只灰化商品图和文字；红色铃铛、售罄胶囊、红点保持原色 */
-.is-sold-out img {
-  filter: grayscale(1) brightness(0.82) contrast(0.95);
-}
-.is-sold-out h3,
-.is-sold-out p,
-.is-sold-out .soldout-muted-text {
-  color: var(--ui-text-muted) !important;
-}
-.is-sold-out .soldout-price,
-.is-sold-out .soldout-price span,
-.is-sold-out .soldout-price b {
-  color: var(--ui-text-muted) !important;
-}
-.is-sold-out .soldout-price .theme-price-promotion {
-  color: var(--ui-price-promotion) !important;
-}
-.is-sold-out .atelier-stage span,
-.is-sold-out .prism-stage span {
-  color: var(--ui-text-muted) !important;
-}
-
 /* Toast：胶囊形、无描边；普通提示用墨色，成功 / 失败保留语义色 */
 body:not(.vault-tokens):not(.atelier-tokens):not(.prism-tokens) .toast-item {
   border-width: 0;
@@ -929,57 +794,4 @@ body:not(.vault-tokens):not(.atelier-tokens):not(.prism-tokens) [data-slot='butt
   --ui-radius-sm: 9999px;
   --ui-radius-md: 9999px;
   border-radius: 9999px;
-}
-
-/* ---------- 主题切换：Prism Iris 光阑扩散 ---------- */
-:root {
-  --theme-switch-duration: 520ms;
-  --theme-switch-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-@media (max-width: 639px) {
-  :root {
-    --theme-switch-duration: 440ms;
-  }
-}
-
-/* 主题切换期间关闭普通 CSS 过渡：避免固定层（如顶栏快捷入口）的颜色
-   过渡比主题 class 慢一拍，在 View Transition 首帧露出中间色。 */
-html.theme-switching,
-html.theme-switching *,
-html.theme-switching *::before,
-html.theme-switching *::after {
-  transition: none !important;
-}
-
-::view-transition-group(root),
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-::view-transition-old(root) {
-  z-index: 1;
-}
-
-::view-transition-new(root) {
-  z-index: 2;
-  clip-path: circle(0 at var(--theme-switch-x, 100%) var(--theme-switch-y, 0%));
-  animation: theme-iris-reveal var(--theme-switch-duration) var(--theme-switch-ease) both;
-}
-
-@keyframes theme-iris-reveal {
-  from {
-    clip-path: circle(0 at var(--theme-switch-x, 100%) var(--theme-switch-y, 0%));
-  }
-  to {
-    clip-path: circle(var(--theme-switch-radius, 150vmax) at var(--theme-switch-x, 100%) var(--theme-switch-y, 0%));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-new(root) {
-    animation-duration: 1ms;
-  }
 }

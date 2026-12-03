@@ -1,0 +1,54 @@
+/* 全局主题切换动画：所有模板共用，与 Prism 无关，单独维护避免污染作者 style.css。 */
+:root {
+  --theme-switch-duration: 520ms;
+  --theme-switch-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+@media (max-width: 639px) {
+  :root {
+    --theme-switch-duration: 440ms;
+  }
+}
+
+/* 主题切换期间关闭普通 CSS 过渡：避免固定层（如顶栏快捷入口）的颜色
+   过渡比主题 class 慢一拍，在 View Transition 首帧露出中间色。 */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  clip-path: circle(0 at var(--theme-switch-x, 100%) var(--theme-switch-y, 0%));
+  animation: theme-iris-reveal var(--theme-switch-duration) var(--theme-switch-ease) both;
+}
+
+@keyframes theme-iris-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-switch-x, 100%) var(--theme-switch-y, 0%));
+  }
+  to {
+    clip-path: circle(
+      var(--theme-switch-radius, 150vmax) at var(--theme-switch-x, 100%) var(--theme-switch-y, 0%)
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) {
+    animation-duration: 1ms;
+  }
+}

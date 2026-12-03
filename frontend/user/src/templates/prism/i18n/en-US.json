@@ -1,0 +1,201 @@
+{
+  "emptyState": {
+    "cartHint": "Your cart is empty. Add something you like.",
+    "checkoutHint": "Your cart is empty. Browse products before checking out.",
+    "blogHint": "No articles yet. Check back soon.",
+    "blogSearchHint": "Try another keyword, or clear the search to see all articles.",
+    "noticeHint": "No new notices for now.",
+    "ordersHint": "No orders here yet.",
+    "orderMissingHint": "This order may have been removed, or the link is incorrect.",
+    "paymentMissingHint": "This payment no longer exists or has expired.",
+    "productMissingHint": "This product may be unavailable. Browse other products.",
+    "rechargeMissingHint": "This recharge order no longer exists, or the link is incorrect.",
+    "recentOrdersHint": "No recent orders yet. Browse products to get started.",
+    "loginHistoryHint": "No sign-in history yet.",
+    "catalogHint": "Products are being added. Check back soon.",
+    "catalogFilteredHint": "Try another keyword or clear filters to see all products."
+  },
+  "home": {
+    "latest": {
+      "viewAll": "View all {n}",
+      "collapse": "Show less"
+    }
+  },
+  "productDetail": {
+    "skuCount": "{n} variants",
+    "skuSingle": "Single SKU",
+    "skuVisibleCount": "{total} variants · showing {visible}",
+    "skuExpandAll": "Show all {n} variants",
+    "skuCollapse": "Collapse variants",
+    "restockTitle": "Temporarily sold out",
+    "restockHint": "We'll email you when it's back. Log in to register a restock alert."
+  },
+  "arrivalReminder": {
+    "enabled": "Restock alert on. We'll email you when it's back.",
+    "disabled": "Restock alert turned off",
+    "loginRequired": "Log in to turn on restock alerts",
+    "failed": "Couldn't update restock alert. Please try again.",
+    "enableAria": "Turn on restock alert",
+    "disableAria": "Turn off restock alert"
+  },
+  "about": {
+    "fallbackHeading": "Meet {site}",
+    "fallbackBody": "{site} is a small online shop focused on digital goods and instant delivery. We keep browsing, checkout, and support as simple and direct as possible.",
+    "fallbackService1": "Digital goods and license keys, delivered as soon as possible after payment",
+    "fallbackService2": "Order progress, delivery credentials, and email updates you can track",
+    "fallbackService3": "Human support through the contact details in the footer",
+    "fallbackBrowse": "Browse products",
+    "fallbackContactHint": "Need help? Reach us through the contact details in the footer."
+  },
+  "personalCenter": {
+    "profile": {
+      "emailLockedBadge": "Locked",
+      "emailLockedHint": "Email cannot be changed here. Contact support if you need to change it."
+    },
+    "security": {
+      "providersDisabledTitle": "Third-party sign-in is not enabled",
+      "providersDisabled": "{providers} not enabled yet. You can bind after it is enabled.",
+      "emailStepCurrent": "Verify current email",
+      "emailStepNew": "Bind new email"
+    },
+    "wallet": {
+      "totalRechargedLabel": "Total Topped Up",
+      "pendingRechargeLabel": "Pending Top-ups"
+    },
+    "affiliate": {
+      "copyAffiliateCode": "Copy ID",
+      "affiliateCodeCopied": "Affiliate ID copied",
+      "promotionUrl": "Promotion URL",
+      "copyPromotionText": "Copy Promo Text",
+      "promotionTextCopied": "Promo text copied",
+      "promotionTextTemplate": "I found something great on {site}. Order through my link to support me: {url}",
+      "promotionToolsTitle": "Promotion Tools",
+      "promotionToolsSubtitle": "Share your link or QR code and earn commission on valid orders",
+      "showQrCode": "Show QR Code",
+      "qrLoading": "Generating...",
+      "qrCodeTitle": "Scan to Visit",
+      "qrCodeHint": "Scan with your phone to open the promotion URL",
+      "close": "Close",
+      "pausedTitle": "Affiliate Program Paused",
+      "pausedNotice": "The site has paused the affiliate program. Existing commissions and withdraw records are safe and will be available again when the program resumes.",
+      "withdrawAvailable": "Available",
+      "withdrawPending": "Pending",
+      "withdrawMin": "Minimum",
+      "withdrawAll": "Withdraw All",
+      "withdrawAmountHint": "Minimum {min}, maximum {max}",
+      "withdrawPolicyNotice": "Paid commissions are not clawed back after an order refund; refunds during withdrawal review are handled manually by the admin.",
+      "commissionEmptyFiltered": "No commission records for this filter",
+      "commissionFilterAll": "All Statuses",
+      "withdrawEmptyFiltered": "No withdraw records for this filter",
+      "withdrawFilterAll": "All Statuses",
+      "retry": "Retry",
+      "table": {
+        "baseAmount": "Base",
+        "rate": "Rate",
+        "availableAt": "Confirm / Available At",
+        "createdAt": "Created At"
+      },
+      "withdrawTable": {
+        "account": "Account",
+        "rejectReason": "Reject Reason",
+        "processedAt": "Processed At"
+      },
+      "invalidReasons": {
+        "order_refunded_manual": "Order refunded manually",
+        "order_refunded_to_wallet": "Refunded to wallet",
+        "order_canceled": "Order canceled",
+        "order_canceled_by_user": "Canceled by customer",
+        "order_canceled_by_admin": "Canceled by admin"
+      },
+      "errors": {
+        "withdrawAmountInvalid": "Enter a valid amount with at most two decimal places",
+        "withdrawAmountTooLow": "Amount must be at least {min}",
+        "withdrawAmountExceed": "Amount cannot exceed available balance {max}",
+        "commissionLoadFailed": "Failed to load commission records, please retry",
+        "withdrawLoadFailed": "Failed to load withdraw records, please retry",
+        "qrFailed": "Failed to generate QR code, please try again later",
+        "copyFailed": "Copy failed. Please select the text and copy manually"
+      },
+      "notOpened": "Automatic enrollment has not completed yet. You can retry manually.",
+      "openButton": "Retry Enrollment"
+    }
+  },
+  "auth": {
+    "login": {
+      "noAccountHint": "No account yet?",
+      "noAccountAction": "Sign up"
+    },
+    "register": {
+      "subtitleNoVerification": "Create your account with an email address."
+    },
+    "forgot": {
+      "subtitleDisabled": "Password reset is currently unavailable."
+    }
+  },
+  "checkout": {
+    "noPaymentChannelsTitle": "Payment is temporarily unavailable",
+    "walletInsufficientTitle": "Insufficient wallet balance",
+    "goRecharge": "Top up wallet",
+    "backToCart": "Back to cart",
+    "contactSupport": "View contact details"
+  },
+  "payment": {
+    "guestAuthHintEmailOnly": "Use the email from checkout"
+  },
+  "guestOrders": {
+    "subtitleEmailOnly": "Enter the checkout email to view the latest 3 orders. Account orders show products and status only; sign in for details.",
+    "recentLimitTip": "Only the latest 3 orders are shown",
+    "tipEmailOnly": "Guest orders can be opened directly. Sign in with the same email to view account order fulfillment.",
+    "loginToView": "Sign in to view",
+    "accountOrder": "Account order",
+    "moreItems": "{count} items in total",
+    "itemFallback": "Item",
+    "errors": {
+      "missingEmail": "Please enter the checkout email"
+    }
+  },
+  "guestOrderDetail": {
+    "authHintEmailOnly": "Use the email from checkout to continue",
+    "authRequiredEmail": "Please enter the checkout email"
+  },
+  "prism": {
+    "trustAuto": "24/7 automated instant delivery",
+    "autoShort": "Auto Delivery",
+    "manualShort": "Manual Delivery",
+    "buyShort": "Buy",
+    "quickSearch": "Quick Search",
+    "heroSubtitle": "Search by keyword or pick a category to inspect live stock and variants.",
+    "viewCard": "Cards",
+    "viewTable": "Table",
+    "changelogTag": "UPDATES",
+    "catalogHeading": "All Products",
+    "categoryRailTitle": "All Categories",
+    "categoryRailHint": "Filter by category",
+    "categoryRailSearch": "Search categories",
+    "categoryRailEmpty": "No matching categories",
+    "categoryAll": "All",
+    "categoryItemCount": "{n} items",
+    "receiptTitle": "Order Summary",
+    "receiptReady": "READY",
+    "receiptUnavailable": "UNAVAILABLE",
+    "receiptProduct": "Product",
+    "receiptSku": "Variant",
+    "receiptDelivery": "Delivery",
+    "receiptUnitQty": "Unit × Qty",
+    "receiptSubtotal": "Estimated Total",
+    "stepSku": "Select Variant",
+    "stepQty": "Configure Quantity",
+    "stepDetail": "Specifications & Details",
+    "assurance": {
+      "autoDesc": "Automatically delivered upon payment",
+      "manualDesc": "Verified & delivered promptly"
+    },
+    "homeTagline": "Digital goods store",
+    "catalogSubtitleCount": "{n} digital products · instant delivery",
+    "catalogSubtitleEmpty": "Curated digital products · instant delivery"
+  },
+  "common": {
+    "close": "Close",
+    "thisSite": "This site"
+  }
+}

@@ -465,11 +465,11 @@
               href="https://github.com/lmx666wgb-max/dujiao-next-custom"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="喵喵小店 on GitHub"
+              :aria-label="`${brandSiteName} on GitHub`"
               class="hidden items-center gap-1 transition-colors hover:text-foreground lg:inline-flex"
             >
               <Github class="h-3.5 w-3.5" />
-              <span>喵喵小店</span>
+              <span>{{ brandSiteName }}</span>
             </a>
           </div>
 

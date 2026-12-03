@@ -1,0 +1,201 @@
+{
+  "emptyState": {
+    "cartHint": "還沒有加入商品，去挑選一件喜歡的吧。",
+    "checkoutHint": "購物車中還沒有商品，先去選購再結算。",
+    "blogHint": "還沒有發布文章，稍後再來看看。",
+    "blogSearchHint": "換一個關鍵字，或清除搜尋查看全部文章。",
+    "noticeHint": "暫時沒有新的公告。",
+    "ordersHint": "這裡還沒有訂單記錄。",
+    "orderMissingHint": "訂單可能已刪除，或連結不正確。",
+    "paymentMissingHint": "付款單不存在，或已經失效。",
+    "productMissingHint": "商品可能已下架，去看看其他商品吧。",
+    "rechargeMissingHint": "儲值單不存在，或連結不正確。",
+    "recentOrdersHint": "還沒有最近訂單，去逛逛商品吧。",
+    "loginHistoryHint": "還沒有登入記錄。",
+    "catalogHint": "商品正在上架中，稍後再來看看。",
+    "catalogFilteredHint": "換一個關鍵字或清除篩選，查看全部商品。"
+  },
+  "home": {
+    "latest": {
+      "viewAll": "查看全部 {n} 條",
+      "collapse": "收起"
+    }
+  },
+  "productDetail": {
+    "skuCount": "共 {n} 個規格",
+    "skuSingle": "單一 SKU",
+    "skuVisibleCount": "共 {total} 個 · 顯示 {visible} 個",
+    "skuExpandAll": "展開全部 {n} 個規格",
+    "skuCollapse": "收起規格",
+    "restockTitle": "暫時售罄",
+    "restockHint": "補貨後會透過郵件通知你；登入後可直接登記到貨提醒。"
+  },
+  "arrivalReminder": {
+    "enabled": "已開啟到貨提醒，補貨後郵件通知你",
+    "disabled": "已關閉到貨提醒",
+    "loginRequired": "登入後可開啟到貨提醒",
+    "failed": "到貨提醒設定失敗，請稍後再試",
+    "enableAria": "開啟到貨提醒",
+    "disableAria": "關閉到貨提醒"
+  },
+  "about": {
+    "fallbackHeading": "認識 {site}",
+    "fallbackBody": "{site} 是一家專注數位商品與即時交付的線上小店。我們把選品、下單和售後盡量做得簡單直接，讓你更快拿到需要的東西。",
+    "fallbackService1": "數位商品與卡密，付款後盡快交付",
+    "fallbackService2": "訂單進度、憑證與郵件通知可追蹤",
+    "fallbackService3": "遇到問題可以透過頁腳聯絡方式找到我們",
+    "fallbackBrowse": "去逛商品",
+    "fallbackContactHint": "需要幫助？可透過頁腳的聯絡方式找到我們。"
+  },
+  "personalCenter": {
+    "profile": {
+      "emailLockedBadge": "不可修改",
+      "emailLockedHint": "信箱不可修改，如需更換請聯繫客服"
+    },
+    "security": {
+      "providersDisabledTitle": "第三方登入暫未開啟",
+      "providersDisabled": "{providers} 暫未開啟，開通後可綁定",
+      "emailStepCurrent": "驗證目前信箱",
+      "emailStepNew": "綁定新信箱"
+    },
+    "wallet": {
+      "totalRechargedLabel": "累計儲值",
+      "pendingRechargeLabel": "待處理儲值"
+    },
+    "affiliate": {
+      "copyAffiliateCode": "複製聯盟ID",
+      "affiliateCodeCopied": "聯盟ID已複製",
+      "promotionUrl": "推廣連結",
+      "copyPromotionText": "複製推廣文案",
+      "promotionTextCopied": "推廣文案已複製",
+      "promotionTextTemplate": "我在{site}發現了不錯的商品，透過我的連結下單可以支持我：{url}",
+      "promotionToolsTitle": "推廣工具",
+      "promotionToolsSubtitle": "分享連結或二維碼，帶來有效訂單後獲得佣金",
+      "showQrCode": "展示二維碼",
+      "qrLoading": "生成中...",
+      "qrCodeTitle": "掃碼進入推廣頁",
+      "qrCodeHint": "用手機掃碼打開推廣連結",
+      "close": "關閉",
+      "pausedTitle": "推廣返利已暫停",
+      "pausedNotice": "站點目前暫停推廣返利，已有佣金和提現記錄不會遺失；恢復後可繼續查看和提現。",
+      "withdrawAvailable": "可提現",
+      "withdrawPending": "待確認",
+      "withdrawMin": "最低提現",
+      "withdrawAll": "全部提現",
+      "withdrawAmountHint": "最低 {min}，最多 {max}",
+      "withdrawPolicyNotice": "已打款佣金遇訂單退款不追償；提現審核中的訂單退款由後台人工判斷。",
+      "commissionEmptyFiltered": "目前篩選沒有佣金記錄",
+      "commissionFilterAll": "全部狀態",
+      "withdrawEmptyFiltered": "目前篩選沒有提現記錄",
+      "withdrawFilterAll": "全部狀態",
+      "retry": "重試",
+      "table": {
+        "baseAmount": "基數",
+        "rate": "比例",
+        "availableAt": "確認/可提現時間",
+        "createdAt": "建立時間"
+      },
+      "withdrawTable": {
+        "account": "帳號",
+        "rejectReason": "拒絕原因",
+        "processedAt": "處理時間"
+      },
+      "invalidReasons": {
+        "order_refunded_manual": "訂單手動退款",
+        "order_refunded_to_wallet": "退款到錢包",
+        "order_canceled": "訂單取消",
+        "order_canceled_by_user": "使用者取消訂單",
+        "order_canceled_by_admin": "後台取消訂單"
+      },
+      "errors": {
+        "withdrawAmountInvalid": "請輸入正確的金額，最多兩位小數",
+        "withdrawAmountTooLow": "提現金額不能低於最低提現金額 {min}",
+        "withdrawAmountExceed": "提現金額不能超過可提現餘額 {max}",
+        "commissionLoadFailed": "佣金記錄載入失敗，請重試",
+        "withdrawLoadFailed": "提現記錄載入失敗，請重試",
+        "qrFailed": "二維碼生成失敗，請稍後重試",
+        "copyFailed": "複製失敗，請手動選取文字複製"
+      },
+      "notOpened": "系統尚未完成自動開通，可手動重試。",
+      "openButton": "重試開通"
+    }
+  },
+  "auth": {
+    "login": {
+      "noAccountHint": "還沒有帳號？",
+      "noAccountAction": "立即註冊"
+    },
+    "register": {
+      "subtitleNoVerification": "使用信箱註冊帳號。"
+    },
+    "forgot": {
+      "subtitleDisabled": "密碼重設功能目前未開啟。"
+    }
+  },
+  "checkout": {
+    "noPaymentChannelsTitle": "暫時無法完成支付",
+    "walletInsufficientTitle": "錢包餘額不足",
+    "goRecharge": "去充值",
+    "backToCart": "返回購物車",
+    "contactSupport": "查看聯絡方式"
+  },
+  "payment": {
+    "guestAuthHintEmailOnly": "請輸入下單時的信箱"
+  },
+  "guestOrders": {
+    "subtitleEmailOnly": "輸入下單信箱查看最近 3 筆訂單；帳號訂單僅顯示商品與狀態，詳情請登入查看",
+    "recentLimitTip": "僅顯示最近 3 筆訂單",
+    "tipEmailOnly": "遊客訂單可查看詳情；帳號訂單需登入同信箱帳號查看交付內容",
+    "loginToView": "登入查看",
+    "accountOrder": "帳號訂單",
+    "moreItems": "等 {count} 件商品",
+    "itemFallback": "商品",
+    "errors": {
+      "missingEmail": "請輸入下單信箱"
+    }
+  },
+  "guestOrderDetail": {
+    "authHintEmailOnly": "請填寫下單時的信箱即可繼續",
+    "authRequiredEmail": "請填寫下單信箱"
+  },
+  "prism": {
+    "trustAuto": "7×24h 自動化秒級交付",
+    "autoShort": "自動交付",
+    "manualShort": "人工交付",
+    "buyShort": "選購",
+    "quickSearch": "快速檢索",
+    "heroSubtitle": "直接輸入關鍵詞或選擇分類，快速查看即時庫存與規格報價。",
+    "viewCard": "精密卡片",
+    "viewTable": "規格橫表",
+    "changelogTag": "UPDATES",
+    "catalogHeading": "全部商品",
+    "categoryRailTitle": "全部分類",
+    "categoryRailHint": "按分類快速篩選",
+    "categoryRailSearch": "搜尋分類",
+    "categoryRailEmpty": "沒有符合的分類",
+    "categoryAll": "全部",
+    "categoryItemCount": "{n} 件",
+    "receiptTitle": "即時訂單回執",
+    "receiptReady": "可下單",
+    "receiptUnavailable": "暫不可購",
+    "receiptProduct": "商品",
+    "receiptSku": "已選規格",
+    "receiptDelivery": "交付方式",
+    "receiptUnitQty": "單價 × 數量",
+    "receiptSubtotal": "預計小計",
+    "stepSku": "選擇商品規格",
+    "stepQty": "配置購買數量",
+    "stepDetail": "商品詳情與說明",
+    "assurance": {
+      "autoDesc": "支付完成後系統自動交付",
+      "manualDesc": "專人核驗快速交付"
+    },
+    "homeTagline": "數位商品商店",
+    "catalogSubtitleCount": "{n} 件數位商品 · 即買即用",
+    "catalogSubtitleEmpty": "精選數位商品 · 即買即用"
+  },
+  "common": {
+    "close": "關閉",
+    "thisSite": "本站"
+  }
+}

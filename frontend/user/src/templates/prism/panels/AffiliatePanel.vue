@@ -477,7 +477,7 @@ const promotionUrl = computed(() => {
 })
 
 const promotionText = computed(() => {
-  const siteName = String(appStore.config?.brand?.site_name || '').trim() || '本站'
+  const siteName = String(appStore.config?.brand?.site_name || '').trim() || t('common.thisSite')
   return t('personalCenter.affiliate.promotionTextTemplate', { site: siteName, url: promotionUrl.value })
 })
 
