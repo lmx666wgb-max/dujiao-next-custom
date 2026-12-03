@@ -45,7 +45,7 @@
         :title="emptyMessage"
         :description="t('emptyState.ordersHint')"
         :action-label="t('emptyState.goProducts')"
-        action-to="/products"
+        action-to="/"
       />
 
       <!-- 精密列表卡片 -->

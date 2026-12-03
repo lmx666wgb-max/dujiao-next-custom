@@ -15,10 +15,6 @@
             {{ t('notFoundPage.quickLinksTitle') }}
           </p>
           <div class="flex flex-wrap gap-2">
-            <RouterLink to="/products" class="theme-pill-link">
-              <ShoppingBag class="mr-1 h-3.5 w-3.5 opacity-70" />
-              {{ t('nav.products') }}
-            </RouterLink>
             <RouterLink to="/notice" class="theme-pill-link">
               <Bell class="mr-1 h-3.5 w-3.5 opacity-70" />
               {{ t('nav.notice') }}
@@ -49,7 +45,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, Bell, BookOpen, Home, ShoppingBag } from 'lucide-vue-next'
+import { ArrowLeft, Bell, BookOpen, Home } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { useNotFound } from '../../composables/useNotFound'
 import { usePageSeo } from '../../composables/usePageSeo'

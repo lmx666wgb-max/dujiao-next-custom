@@ -541,7 +541,7 @@ const appStore = useAppStore()
 const cartStore = useCartStore()
 const userAuthStore = useUserAuthStore()
 const { theme, toggleTheme } = useTheme()
-const { isListMode, primaryNavItems, secondaryNavItems, topActionItems, topActionDisplayMode, bottomActionItems } = useNavConfig()
+const { primaryNavItems, secondaryNavItems, topActionItems, topActionDisplayMode, bottomActionItems } = useNavConfig()
 const {
   currentYear,
   brandSiteName,
@@ -551,7 +551,7 @@ const {
   hasContact,
   quickLinks,
   footerLinks,
-} = useFooterConfig({ includeNotice: true })
+} = useFooterConfig({ includeNotice: true, includeProducts: false })
 
 const showMobileMenu = ref(false)
 const langOpen = ref(false)
@@ -633,7 +633,7 @@ const triggerQuickSearch = async () => {
   const catalogRouteNames = new Set(['home', 'products', 'category-products'])
   if (!catalogRouteNames.has(String(route.name || ''))) {
     await router.push({
-      path: isListMode.value ? '/' : '/products',
+      path: '/',
       state: { focusSearch: true },
     })
     return

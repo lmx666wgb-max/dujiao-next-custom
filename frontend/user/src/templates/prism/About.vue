@@ -108,7 +108,7 @@
 
         <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-5">
           <RouterLink
-            to="/products"
+            to="/"
             class="inline-flex h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
           >
             {{ t('about.fallbackBrowse') }}

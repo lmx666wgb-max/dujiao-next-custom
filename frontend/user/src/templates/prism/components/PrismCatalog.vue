@@ -424,12 +424,15 @@ const props = withDefaults(defineProps<{
   layout?: 'grid' | 'list'
   /** 商品列表独立页使用紧凑搜索中枢头部 */
   compactHero?: boolean
+  /** 分类选择只做本地筛选，不跳转分类页（Prism 首页使用） */
+  inlineCategories?: boolean
   /** 可选自定义主标题（默认读取站点品牌名或商品页标题） */
   heading?: string
 }>(), {
   homeRouteName: 'home',
   layout: 'list',
   compactHero: false,
+  inlineCategories: false,
   heading: '',
 })
 
@@ -499,6 +502,7 @@ const {
   pageSize: 24,
   infinite: true,
   homeRouteName: props.homeRouteName,
+  syncCategoryToRoute: !props.inlineCategories,
   getScrollTop: () => Math.max(0, (shelfRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - (92 + (subnavOpen.value && window.matchMedia('(min-width: 1280px)').matches ? 98 : 0) + mobileDockOffset)),
 })
 

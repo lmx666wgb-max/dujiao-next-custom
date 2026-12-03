@@ -33,11 +33,14 @@ export interface FooterCustomLink {
 export interface UseFooterConfigOptions {
   /** 是否在快捷链接中包含公告入口（默认 false，保持 classic 既有展示） */
   includeNotice?: boolean
+  /** 是否在快捷链接中包含商品中心入口（默认 true；Prism 模板关闭） */
+  includeProducts?: boolean
 }
 
 export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
   const appStore = useAppStore()
   const { isListMode, blogEnabled, noticeEnabled, aboutEnabled } = useNavConfig()
+  const { includeProducts = true } = options
 
   const config = computed(() => appStore.config)
   const currentYear = new Date().getFullYear()
@@ -68,7 +71,7 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
 
   const quickLinks = computed<FooterQuickLink[]>(() => {
     const items: FooterQuickLink[] = [{ path: '/', label: 'nav.home', icon: Home }]
-    if (!isListMode.value) {
+    if (includeProducts && !isListMode.value) {
       items.push({ path: '/products', label: 'nav.products', icon: LayoutGrid })
     }
     if (blogEnabled.value) {

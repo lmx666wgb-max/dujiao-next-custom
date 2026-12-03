@@ -300,7 +300,7 @@
                 :title="t('personalCenter.overview.emptyOrders')"
                 :description="t('emptyState.recentOrdersHint')"
                 :action-label="t('emptyState.goProducts')"
-                action-to="/products"
+                action-to="/"
               />
 
               <div v-else class="divide-y rounded-[16px] border bg-background">

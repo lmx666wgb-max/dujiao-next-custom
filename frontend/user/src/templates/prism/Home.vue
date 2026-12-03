@@ -3,6 +3,7 @@
     <h1 class="sr-only">{{ pageHeading }}</h1>
     <!-- 命令搜索中枢 + Bento 精选展位（真实 Banner / 真实公告动态） + 实时商品货架 -->
     <PrismCatalog
+      inline-categories
       @category-name="seoCategoryName = $event"
     >
       <template #showcase>
@@ -229,7 +230,7 @@ const {
   onBannerTouchStart,
   onBannerTouchEnd,
   stopHeroAutoPlay,
-} = useBannerCarousel()
+} = useBannerCarousel({ fallbackPath: '/' })
 
 const showNewsPanel = computed(() => latestSectionVisible.value && posts.value.length > 0)
 

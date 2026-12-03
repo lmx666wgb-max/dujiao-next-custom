@@ -26,7 +26,6 @@
             size="sm"
             :items="[
               { label: t('nav.home'), to: '/' },
-              { label: t('nav.products'), to: '/products' },
               { label: getLocalizedText(product.title) },
             ]"
           />

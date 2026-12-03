@@ -20,7 +20,7 @@
         :title="t('checkout.empty')"
         :description="t('emptyState.checkoutHint')"
         :action-label="t('checkout.emptyAction')"
-        action-to="/products"
+        action-to="/"
       />
 
       <div v-else class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">

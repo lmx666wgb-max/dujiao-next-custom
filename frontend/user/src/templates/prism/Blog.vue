@@ -104,7 +104,7 @@
         :title="searchKeyword.trim() ? t('blog.noResults') : t('blog.empty')"
         :description="searchKeyword.trim() ? t('emptyState.blogSearchHint') : t('emptyState.blogHint')"
         :action-label="searchKeyword.trim() ? t('emptyState.clearFilters') : t('emptyState.goProducts')"
-        :action-to="searchKeyword.trim() ? undefined : '/products'"
+        :action-to="searchKeyword.trim() ? undefined : '/'"
         @action="searchKeyword = ''"
       >
         <template #icon>

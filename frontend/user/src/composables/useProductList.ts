@@ -11,6 +11,8 @@ export interface UseProductListOptions {
   /** 翻页后滚动到的纵向位置，默认回到页面顶部 */
   getScrollTop?: () => number
   categoryRouteName?: string
+  /** 分类选择是否同步到 /categories/:slug（Prism 首页关闭，原地筛选） */
+  syncCategoryToRoute?: boolean
   /** 无限滚动模式：滚动到底部时追加下一页，不把页码写入 URL */
   infinite?: boolean
 }
@@ -21,6 +23,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     homeRouteName = 'home',
     getScrollTop = () => 0,
     categoryRouteName = 'category-products',
+    syncCategoryToRoute = true,
     infinite = false,
   } = options
 
@@ -261,6 +264,8 @@ export function useProductList(options: UseProductListOptions = {}) {
     currentPage.value = 1
     syncExpandedCategoryState()
     debouncedLoadProducts()
+
+    if (!syncCategoryToRoute) return
 
     if (selectedCategory.value) {
       const matched = categories.value.find((category) => category.id === selectedCategory.value)

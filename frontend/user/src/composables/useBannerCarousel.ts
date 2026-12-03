@@ -7,7 +7,13 @@ import { useLocalized } from './useProduct'
 
 export const HERO_AUTOPLAY_INTERVAL = 5000
 
-export function useBannerCarousel() {
+export interface UseBannerCarouselOptions {
+  /** Banner 没有配置跳转链接时的回退页面（默认商品中心；Prism 首页改回首页） */
+  fallbackPath?: string
+}
+
+export function useBannerCarousel(options: UseBannerCarouselOptions = {}) {
+  const { fallbackPath = '/products' } = options
   const router = useRouter()
   const { t } = useI18n()
   const { getLocalizedText } = useLocalized()
@@ -124,7 +130,7 @@ export function useBannerCarousel() {
 
   const goToHeroLink = () => {
     if (!heroLink.value) {
-      router.push('/products')
+      router.push(fallbackPath)
       return
     }
     const isExternal = /^https?:\/\//i.test(heroLink.value)

@@ -26,7 +26,7 @@
         :title="t('cart.empty')"
         :description="t('emptyState.cartHint')"
         :action-label="t('cart.emptyAction')"
-        action-to="/products"
+        action-to="/"
       />
 
       <!-- 购物清单 + 吸顶账单卡 -->
@@ -167,7 +167,7 @@
               </RouterLink>
             </Button>
             <Button as-child variant="secondary" class="h-11 w-full rounded-[11px] font-semibold">
-              <RouterLink to="/products">{{ t('cart.emptyAction') }}</RouterLink>
+              <RouterLink to="/">{{ t('cart.emptyAction') }}</RouterLink>
             </Button>
           </div>
 
