@@ -9,6 +9,7 @@ import { GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH } from '../utils/googleRedirect'
 import { waitForListScrollSignal } from '../utils/listScrollSignal'
 import { waitPageCommit } from '../features/scroll-restoration/pageScrollCommit'
 import { captureListAnchor, readListAnchor, waitForListAnchor, waitForStableAnchor, alignToAnchor, LIST_ANCHOR_ROUTES } from '../features/scroll-restoration/listAnchor'
+import { isFeatureFlagEnabled } from '../features/feature-flags/useFeatureFlags'
 
 type RouteComponentLoader = () => Promise<unknown>
 
@@ -123,6 +124,12 @@ const suspendScrollAnchoring = () => {
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     async scrollBehavior(to, from, savedPosition) {
+        const appStore = useAppStore()
+        if (!isFeatureFlagEnabled(appStore.config, 'scroll_restoration')) {
+            if (savedPosition) return savedPosition
+            if (to.path === from.path) return false
+            return to.hash ? { el: to.hash, top: 80 } : { top: 0 }
+        }
         const toComponent = to.matched[0]?.components?.default
         const fromComponent = from.matched[0]?.components?.default
         const isListRoute = ['home', 'products', 'category-products'].includes(String(to.name))

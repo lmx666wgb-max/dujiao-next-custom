@@ -491,6 +491,7 @@ const (
 	SettingKeyTopActionConfig         = "top_action_config"
 	SettingKeyBottomActionConfig      = "bottom_action_config"
 	SettingKeyProductCenterCardConfig = "product_center_card_config"
+	SettingKeyStorefrontFeatureFlags  = "storefront_feature_flags"
 
 	SettingKeyWalletConfig        = "wallet_config"
 	SettingFieldWalletOnlyPayment = "wallet_only_payment"

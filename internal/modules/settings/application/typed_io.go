@@ -11,6 +11,19 @@ import (
 	settingsstorefront "github.com/dujiao-next/internal/modules/settings/schema/storefront"
 )
 
+// GetStorefrontFeatureFlags 获取前台功能开关（读取失败或缺省时全部开启）。
+func (s *Service) GetStorefrontFeatureFlags() settingsstorefront.StorefrontFeatureFlags {
+	fallback := settingsstorefront.DefaultStorefrontFeatureFlags()
+	if s == nil {
+		return fallback
+	}
+	value, err := s.GetByKey(constants.SettingKeyStorefrontFeatureFlags)
+	if err != nil || value == nil {
+		return fallback
+	}
+	return settingsstorefront.DecodeStorefrontFeatureFlags(value)
+}
+
 // GetDashboardSetting 获取仪表盘设置（优先 settings，空时回退默认）。
 func (s *Service) GetDashboardSetting() (settingsstorefront.DashboardSetting, error) {
 	fallback := settingsstorefront.DefaultDashboardSetting()

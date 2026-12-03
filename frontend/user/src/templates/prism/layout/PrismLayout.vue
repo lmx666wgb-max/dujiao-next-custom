@@ -497,7 +497,7 @@
     </footer>
 
     <BackToTop />
-    <MobileBottomNav v-if="route.name !== 'product-detail'" floating :custom-items="bottomActionItems" />
+    <MobileBottomNav v-if="route.name !== 'product-detail'" floating :custom-items="visibleBottomActionItems" />
   </div>
 </template>
 
@@ -531,6 +531,7 @@ import { useUserAuthStore } from '../../../stores/userAuth'
 import { useNavConfig, type NavItem } from '../../../features/navigation/useNavConfig'
 import { useOverflowCollapse } from '../../../composables/useOverflowCollapse'
 import { useFooterConfig } from '../../../features/navigation/useFooterConfig'
+import { useFeatureFlags } from '../../../features/feature-flags/useFeatureFlags'
 import { useTheme } from '../../../utils/theme'
 import '../styles/prism.css'
 
@@ -540,6 +541,7 @@ const route = useRoute()
 const appStore = useAppStore()
 const cartStore = useCartStore()
 const userAuthStore = useUserAuthStore()
+const featureFlags = useFeatureFlags()
 const { theme, toggleTheme } = useTheme()
 const { primaryNavItems, secondaryNavItems, topActionItems, topActionDisplayMode, bottomActionItems } = useNavConfig()
 const {
@@ -587,11 +589,16 @@ const isMobileViewport = ref(mobileMediaQuery ? mobileMediaQuery.matches : true)
 
 /** 快捷按钮显示范围：默认仅手机端；桌面端继续用原导航，避免重复入口 */
 const topActionsVisible = computed(() => {
+  if (!featureFlags.enabled('prism_top_actions')) return false
   if (topActionItems.value.length === 0) return false
   const mode = topActionDisplayMode.value
   if (mode === 'all') return true
   return mode === 'mobile' ? isMobileViewport.value : !isMobileViewport.value
 })
+
+const visibleBottomActionItems = computed(() =>
+  featureFlags.enabled('prism_bottom_actions') ? bottomActionItems.value : [],
+)
 
 const onMobileViewportChange = (event: MediaQueryListEvent) => {
   isMobileViewport.value = event.matches

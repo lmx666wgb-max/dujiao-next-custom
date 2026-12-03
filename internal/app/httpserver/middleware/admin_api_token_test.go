@@ -31,13 +31,13 @@ import (
 )
 
 type tokenFixture struct {
-	db         *gorm.DB
-	service    *tokenapp.Service
-	authz      *authz.Service
-	admin      *admindomain.Admin
-	audit      *auditapp.AuthzService
-	admins     *adminstore.Store
-	events     []tokenhttp.AuditEvent
+	db      *gorm.DB
+	service *tokenapp.Service
+	authz   *authz.Service
+	admin   *admindomain.Admin
+	audit   *auditapp.AuthzService
+	admins  *adminstore.Store
+	events  []tokenhttp.AuditEvent
 }
 
 func setupTokenMiddleware(t *testing.T) *tokenFixture {
@@ -60,7 +60,7 @@ func setupTokenMiddleware(t *testing.T) *tokenFixture {
 	return &tokenFixture{
 		db: db, service: tokenapp.NewService(tokenstore.New(db), admins),
 		authz: rbac, admin: admin, admins: admins,
-		audit:      auditapp.NewAuthzService(auditstore.NewAuthzStore(db)),
+		audit: auditapp.NewAuthzService(auditstore.NewAuthzStore(db)),
 	}
 }
 

@@ -107,6 +107,7 @@
 
     <!-- 操作按钮：售罄为铃铛，有货为购物车；32px 视觉 + 44px 热区 -->
     <button
+      v-if="!soldOut || arrivalReminderEnabled"
       type="button"
       class="stock-action inline-flex h-11 w-11 shrink-0 items-center justify-center justify-self-end rounded-full bg-transparent p-0 transition-opacity disabled:opacity-50"
       :aria-label="soldOut ? (isSubscribed(product.id) ? t('arrivalReminder.disableAria') : t('arrivalReminder.enableAria')) : t('products.quickBuyAria')"
@@ -237,6 +238,7 @@
       </div>
 
       <button
+        v-if="!soldOut || arrivalReminderEnabled"
         type="button"
         class="stock-action inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-transparent p-0 transition-opacity disabled:opacity-50"
         :aria-label="soldOut ? (isSubscribed(product.id) ? t('arrivalReminder.disableAria') : t('arrivalReminder.enableAria')) : t('products.quickBuyAria')"
@@ -265,6 +267,8 @@ import { Bell, ShoppingCart } from 'lucide-vue-next'
 import { getFirstImageUrl, getImageUrl, placeholderHue } from '../../../utils/image'
 import { useLocalized, useProductLabels } from '../../../composables/useProduct'
 import { useArrivalReminder } from '../../../features/arrival-reminder/useArrivalReminder'
+import { useFeatureFlags } from '../../../features/feature-flags/useFeatureFlags'
+import { isFeatureFlagEnabled } from '../../../features/feature-flags/featureFlags'
 import { useAppStore } from '../../../stores/app'
 import { formatCurrencyParts } from '../../../utils/currency'
 
@@ -286,6 +290,8 @@ defineEmits<{
 
 const { t } = useI18n()
 const appStore = useAppStore()
+const featureFlags = useFeatureFlags()
+const arrivalReminderEnabled = computed(() => featureFlags.enabled('arrival_reminder'))
 const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
 const { isSubscribed, isToggling, ensureStatus, toggle: toggleArrival } = useArrivalReminder()
 const {
@@ -344,7 +350,7 @@ const price = computed(() => {
 })
 
 /** 价格统一拆分为币种前缀/金额/币种后缀，中文站显示 ¥ 前缀，英文站显示 CNY 后缀 */
-const priceParts = computed(() => formatCurrencyParts(price.value.amount, siteCurrency.value, appStore.locale))
+const priceParts = computed(() => formatCurrencyParts(price.value.amount, siteCurrency.value, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format')))
 
 const deal = computed(() => {
   const p = props.product
@@ -417,7 +423,9 @@ const handleImageError = () => {
   }
 }
 
-onMounted(() => ensureStatus(props.product?.id))
+onMounted(() => {
+  if (arrivalReminderEnabled.value) void ensureStatus(props.product?.id)
+})
 </script>
 
 <style scoped>

@@ -7,6 +7,7 @@ import { formatCurrency } from '@/utils/currency'
 import { getLocalizedText } from '@/utils/resellerSiteConfig'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '@/utils/guestOrderAuth'
 import { useAppStore } from '@/stores/app'
+import { useFeatureFlags } from '@/features/feature-flags/useFeatureFlags'
 
 export interface GuestLookupItem {
   title?: Record<string, string>
@@ -33,6 +34,8 @@ export interface GuestLookupOrder {
 export function useGuestOrders() {
   const { t } = useI18n()
   const appStore = useAppStore()
+  const featureFlags = useFeatureFlags()
+  const summaryEnabled = computed(() => featureFlags.enabled('guest_order_summary'))
 
   const savedAuth = ref<{ email: string; order_password: string }>({ email: '', order_password: '' })
   const email = ref('')
@@ -129,12 +132,12 @@ export function useGuestOrders() {
 
   const formatMoney = (amount?: string, currency?: string) => {
     if (amount === null || amount === undefined || amount === '') return '-'
-    return formatCurrency(amount, currency, appStore.locale)
+    return formatCurrency(amount, currency, appStore.locale, featureFlags.enabled('currency_format'))
   }
 
   const orderItems = (order: GuestLookupOrder) => order.items || []
-  const visibleOrderItems = (order: GuestLookupOrder) => orderItems(order).slice(0, 3)
-  const hiddenItemCount = (order: GuestLookupOrder) => Math.max(0, orderItems(order).length - 3)
+  const visibleOrderItems = (order: GuestLookupOrder) => summaryEnabled.value ? orderItems(order).slice(0, 3) : orderItems(order)
+  const hiddenItemCount = (order: GuestLookupOrder) => summaryEnabled.value ? Math.max(0, orderItems(order).length - 3) : 0
   const itemTitle = (item: GuestLookupItem) => getLocalizedText(item.title, appStore.locale) || t('guestOrders.itemFallback')
 
   const requiresLogin = (order: GuestLookupOrder) => order.detail_access === 'login'

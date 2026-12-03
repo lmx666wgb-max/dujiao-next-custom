@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/dujiao-next/internal/constants"
 	paymentapp "github.com/dujiao-next/internal/modules/payment/application"
 	paymentcontract "github.com/dujiao-next/internal/modules/payment/contract"
 
@@ -17,8 +18,24 @@ import (
 	userdomain "github.com/dujiao-next/internal/modules/identity/user/domain"
 	paymenttransport "github.com/dujiao-next/internal/modules/payment/transport/http"
 	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
+	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	walletcontract "github.com/dujiao-next/internal/modules/wallet/contract"
 )
+
+type storefrontFeatureFlagsAdapter struct {
+	settings *settingsapp.Service
+}
+
+func (a storefrontFeatureFlagsAdapter) GuestOrderBalancePayEnabled() bool {
+	if a.settings == nil {
+		return true
+	}
+	// Prism-only 开关对 classic / vault / atelier 不生效。
+	if a.settings.GetStorefrontTemplate() != constants.StorefrontTemplatePrism {
+		return true
+	}
+	return a.settings.GetStorefrontFeatureFlags().GuestOrderBalancePay
+}
 
 type guestOrderLookupAdapter struct {
 	orders *orderapp.OrderService

@@ -23,6 +23,7 @@ import SettingsOrderEmailTemplateTab from './components/SettingsOrderEmailTempla
 import SettingsNavigationTab from './components/SettingsNavigationTab.vue'
 import SettingsTopActionsTab from './components/SettingsTopActionsTab.vue'
 import SettingsBottomActionsTab from './components/SettingsBottomActionsTab.vue'
+import SettingsStorefrontFeaturesTab from './components/SettingsStorefrontFeaturesTab.vue'
 import SettingsHomeAnnouncementTab from './components/SettingsHomeAnnouncementTab.vue'
 import SettingsUpstreamSyncTab from './components/SettingsUpstreamSyncTab.vue'
 
@@ -34,6 +35,7 @@ const orderEmailTemplateTabRef = ref<InstanceType<typeof SettingsOrderEmailTempl
 const navigationTabRef = ref<InstanceType<typeof SettingsNavigationTab>>()
 const topActionsTabRef = ref<InstanceType<typeof SettingsTopActionsTab>>()
 const bottomActionsTabRef = ref<InstanceType<typeof SettingsBottomActionsTab>>()
+const storefrontFeaturesTabRef = ref<InstanceType<typeof SettingsStorefrontFeaturesTab>>()
 const homeAnnouncementTabRef = ref<InstanceType<typeof SettingsHomeAnnouncementTab>>()
 const upstreamSyncTabRef = ref<InstanceType<typeof SettingsUpstreamSyncTab>>()
 const siteIconPickerRef = ref<InstanceType<typeof MediaPicker> | null>(null)
@@ -85,6 +87,7 @@ const tabs = computed(() => [
   ...(form.storefront_template === 'prism'
     ? [{ label: '底部按钮', value: 'bottom_actions' }]
     : []),
+  { label: t('admin.settings.tabs.storefrontFeatures'), value: 'storefront_features' },
   { label: t('admin.settings.tabs.about'), value: 'about' },
   { label: t('admin.settings.tabs.legal'), value: 'legal' },
   { label: t('admin.settings.tabs.homeAnnouncement'), value: 'home_announcement' },
@@ -829,6 +832,10 @@ const saveSettings = async () => {
     await bottomActionsTabRef.value?.save()
     return
   }
+  if (currentTab.value === 'storefront_features') {
+    await storefrontFeaturesTabRef.value?.save()
+    return
+  }
   if (currentTab.value === 'navigation') {
     await navigationTabRef.value?.save()
     return
@@ -887,7 +894,7 @@ onMounted(() => {
             {{ lang.name }}
           </button>
         </div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="loading || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || topActionsTabRef?.submitting || bottomActionsTabRef?.submitting || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
+        <Button size="sm" class="w-full sm:w-auto" :disabled="loading || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || topActionsTabRef?.submitting || bottomActionsTabRef?.submitting || storefrontFeaturesTabRef?.submitting || storefrontFeaturesTabRef?.loading || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
           <span v-if="loading" class="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
           {{ loading ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
         </Button>
@@ -1554,6 +1561,9 @@ onMounted(() => {
 
       <TabsContent v-if="form.storefront_template === 'prism'" value="bottom_actions" :forceMount="true" v-show="currentTab === 'bottom_actions'" class="mt-0">
         <SettingsBottomActionsTab ref="bottomActionsTabRef" :current-lang="currentLang" @saved="fetchSettings" />
+      </TabsContent>
+      <TabsContent value="storefront_features" :forceMount="true" v-show="currentTab === 'storefront_features'" class="mt-0">
+        <SettingsStorefrontFeaturesTab ref="storefrontFeaturesTabRef" @saved="fetchSettings" />
       </TabsContent>
 
       <TabsContent value="telegram" :forceMount="true" v-show="currentTab === 'telegram'" class="space-y-6 mt-0">

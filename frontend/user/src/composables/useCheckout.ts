@@ -10,6 +10,7 @@ import { debounceAsync } from '../utils/debounce'
 import { type PageAlert } from '../utils/alerts'
 import { amountToCents, basisPointsToPercent, centsToAmount, parseInteger, rateToBasisPoints } from '../utils/money'
 import { formatCurrencyParts } from '../utils/currency'
+import { isFeatureFlagEnabled } from '../features/feature-flags/featureFlags'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
 import { refreshCartStockSnapshots, cartItemPurchaseLimit as itemPurchaseLimit, cartItemPurchaseMin as itemPurchaseMin } from '../utils/cartStock'
 import { getImageUrl } from '../utils/image'
@@ -272,11 +273,11 @@ export function useCheckout() {
   const previewWholesale = computed(() => preview.value?.wholesale_discount_amount ?? '0')
   const previewMemberDiscount = computed(() => preview.value?.member_discount_amount ?? '0')
   const previewTotal = computed(() => preview.value?.total_amount ?? totalAmount.value)
-  const previewTotalParts = computed(() => formatCurrencyParts(previewTotal.value, previewCurrency.value, appStore.locale))
+  const previewTotalParts = computed(() => formatCurrencyParts(previewTotal.value, previewCurrency.value, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format')))
   // 作者原版结算页仍读取字符串币种；保留别名，避免还原 views 后断链。
   const checkoutItemCurrency = computed(() => previewCurrency.value)
   const checkoutItemCurrencyParts = computed(() => {
-    const parts = formatCurrencyParts('0', previewCurrency.value, appStore.locale)
+    const parts = formatCurrencyParts('0', previewCurrency.value, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format'))
     return { prefix: parts.prefix, suffix: parts.suffix }
   })
 

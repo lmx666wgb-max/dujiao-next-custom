@@ -329,7 +329,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, Check, Info } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
@@ -339,7 +338,6 @@ import CheckoutManualForm from './components/checkout/CheckoutManualForm.vue'
 import PrismEmptyState from './components/PrismEmptyState.vue'
 import SmartImage from './components/SmartImage.vue'
 import PrismCheckoutSteps from './components/PrismCheckoutSteps.vue'
-import { formatCurrencyParts } from '../../utils/currency'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -347,7 +345,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useCheckout } from '../../composables/useCheckout'
 import { usePageSeo } from '../../composables/usePageSeo'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 usePageSeo({ title: () => t('checkout.title'), canonicalPath: () => '/checkout', noindex: () => true })
 
 const {
@@ -360,8 +358,8 @@ const {
   checkoutMode, guestEmail, guestPassword, guestPasswordRequired, guestEmailValid,
   guestCaptchaEnabled, captchaProvider, guestCaptchaPayload, guestTurnstileToken, guestTurnstileSiteKey,
   guestImageCaptchaRef, guestTurnstileRef, handleGuestCaptchaConfigStale,
-  previewCurrency, previewOriginal, previewCoupon, previewPromotion, previewWholesale, previewMemberDiscount, previewTotal,
-  previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert,
+  previewCurrency, previewOriginal, previewCoupon, previewPromotion, previewWholesale, previewMemberDiscount,
+  previewTotalParts, previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert,
   showBalanceOption, walletLoading, walletBalance, useBalance, walletOnlyPayment,
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents,
   requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,
@@ -369,8 +367,6 @@ const {
   handleSelectChannel, formatChannelFeeRate, formatChannelFixedFee,
   submitting, canSubmit, handleSubmit,
 } = useCheckout()
-
-const previewTotalParts = computed(() => formatCurrencyParts(previewTotal.value, previewCurrency.value, locale.value))
 
 void guestImageCaptchaRef
 void guestTurnstileRef

@@ -260,6 +260,7 @@ import { orderStatusVariant, orderStatusLabel, type BadgeTone } from '@/utils/st
 import { debounceAsync } from '@/utils/debounce'
 import { amountToCents } from '@/utils/money'
 import { formatCurrency } from '@/utils/currency'
+import { isFeatureFlagEnabled } from '@/features/feature-flags/featureFlags'
 import { useAppStore } from '@/stores/app'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -485,7 +486,7 @@ const rechargeStatusVariant = (status?: string): BadgeTone => {
 // ========== 共用工具 ==========
 const formatMoney = (amount?: string, currency?: string) => {
   if (amount === null || amount === undefined || amount === '') return '-'
-  return formatCurrency(amount, currency, appStore.locale)
+  return formatCurrency(amount, currency, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format'))
 }
 
 const formatDiscountMoney = (amount?: string, currency?: string) => {

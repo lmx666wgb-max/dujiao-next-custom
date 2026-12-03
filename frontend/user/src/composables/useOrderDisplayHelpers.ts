@@ -6,6 +6,7 @@ import { orderStatusVariant, orderStatusLabel } from '../utils/status'
 import { fulfillmentStatusLabel, fulfillmentTypeLabel } from '../utils/fulfillment'
 import { amountToCents, centsToAmount } from '../utils/money'
 import { formatCurrency } from '../utils/currency'
+import { isFeatureFlagEnabled } from '../features/feature-flags/featureFlags'
 import { buildSkuDisplayTextFromSnapshot } from '../utils/sku'
 import { getImageUrl } from '../utils/image'
 import { copyText } from '../utils/clipboard'
@@ -130,7 +131,7 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
 
   const formatMoney = (amount?: string, currency?: string) => {
     if (amount === null || amount === undefined || amount === '') return '-'
-    return formatCurrency(amount, currency, appStore.locale)
+    return formatCurrency(amount, currency, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format'))
   }
 
   const formatDiscountMoney = (amount?: string, currency?: string) => {

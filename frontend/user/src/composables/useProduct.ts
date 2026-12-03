@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { useAppStore } from '../stores/app'
 import { amountToCents, centsToAmount } from '../utils/money'
 import { formatCurrency, formatCurrencyParts } from '../utils/currency'
+import { isFeatureFlagEnabled } from '../features/feature-flags/useFeatureFlags'
 import { resolveCardDisplayPrice, resolveMemberPriceAmount } from '../utils/productPricing'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useUserProfileStore } from '../stores/userProfile'
@@ -29,7 +30,7 @@ export function useLocalized() {
     if (cur === null || cur === undefined || cur === '') {
       return displayAmount
     }
-    return formatCurrency(displayAmount, cur, appStore.locale)
+    return formatCurrency(displayAmount, cur, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format'))
   }
 
   const formatPriceParts = (amount: any, currency?: any) => {
@@ -42,7 +43,7 @@ export function useLocalized() {
     if (cur === null || cur === undefined || cur === '') {
       return { prefix: '', amount: displayAmount, suffix: '', text: displayAmount }
     }
-    return formatCurrencyParts(displayAmount, cur, appStore.locale)
+    return formatCurrencyParts(displayAmount, cur, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format'))
   }
 
   return { getLocalizedText, siteCurrency, formatPrice, formatPriceParts }

@@ -463,8 +463,10 @@ import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { usePayment } from '../../composables/usePayment'
 import { usePageSeo } from '../../composables/usePageSeo'
+import { useFeatureFlags } from '../../features/feature-flags/useFeatureFlags'
 
 const { t } = useI18n()
+const featureFlags = useFeatureFlags()
 usePageSeo({ title: () => t('payment.title'), noindex: () => true })
 
 const {
@@ -481,5 +483,7 @@ const {
   formatDate, statusLabel, formatMoney, hasDiscountAmount, formatDiscountMoney, getLocalizedText, orderItemSkuText, fulfillmentTypeLabelText,
   handleCopyPayLink, handleCopyWalletAddress, handleOpenPayLink, restoreCachedPayment, handleChangePaymentMethod,
   handlePayment, handleGuestAuthSubmit, handleRefresh,
-} = usePayment()
+} = usePayment({
+  guestOrderBalancePayEnabled: () => featureFlags.enabled('guest_order_balance_pay'),
+})
 </script>

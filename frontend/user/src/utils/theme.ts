@@ -1,4 +1,6 @@
 import { ref, watch } from 'vue'
+import { useAppStore } from '../stores/app'
+import { isFeatureFlagEnabled } from '../features/feature-flags/useFeatureFlags'
 
 const THEME_KEY = 'dujiao_theme'
 
@@ -145,6 +147,13 @@ const toggleTheme = (event?: Event) => {
         localStorage.setItem(THEME_KEY, nextTheme)
     } catch {
         /* 隐私模式下写入失败时只保留当前会话 */
+    }
+
+    // 开关只约束 Prism 外壳，classic 仍保留作者原主题动画。
+    const prismActive = typeof document !== 'undefined' && document.body.classList.contains('prism-tokens')
+    if (prismActive && !isFeatureFlagEnabled(useAppStore().config, 'prism_theme_transition')) {
+        theme.value = nextTheme
+        return
     }
 
     const reduceMotion =

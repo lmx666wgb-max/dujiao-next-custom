@@ -7,10 +7,19 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 	"github.com/dujiao-next/internal/platform/http/response"
 
 	"github.com/gin-gonic/gin"
 )
+
+type fakeGuestBalancePayGate struct {
+	enabled bool
+}
+
+func (g fakeGuestBalancePayGate) GuestOrderBalancePayEnabled() bool {
+	return g.enabled
+}
 
 func TestRespondPaymentCreateError(t *testing.T) {
 	gin.SetMode(gin.TestMode)
@@ -82,6 +91,30 @@ func TestRespondPaymentCaptureError(t *testing.T) {
 			respondPaymentCaptureError(c, tt.err)
 
 			assertErrorResponse(t, recorder, tt.code, tt.msg)
+		})
+	}
+}
+
+func TestShouldBlockGuestBalancePay(t *testing.T) {
+	tests := []struct {
+		name       string
+		gate       GuestBalancePayGate
+		order      *orderdomain.Order
+		useBalance bool
+		want       bool
+	}{
+		{name: "guest order blocked when flag off", gate: fakeGuestBalancePayGate{enabled: false}, order: &orderdomain.Order{UserID: 0}, useBalance: true, want: true},
+		{name: "guest order allowed when flag on", gate: fakeGuestBalancePayGate{enabled: true}, order: &orderdomain.Order{UserID: 0}, useBalance: true, want: false},
+		{name: "account order unaffected", gate: fakeGuestBalancePayGate{enabled: false}, order: &orderdomain.Order{UserID: 7}, useBalance: true, want: false},
+		{name: "no balance use unaffected", gate: fakeGuestBalancePayGate{enabled: false}, order: &orderdomain.Order{UserID: 0}, useBalance: false, want: false},
+		{name: "nil gate keeps legacy behavior", gate: nil, order: &orderdomain.Order{UserID: 0}, useBalance: true, want: false},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			handler := &WriteHandler{guestBalancePay: test.gate}
+			if got := handler.shouldBlockGuestBalancePay(test.order, test.useBalance); got != test.want {
+				t.Fatalf("shouldBlockGuestBalancePay = %v, want %v", got, test.want)
+			}
 		})
 	}
 }

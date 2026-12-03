@@ -51,6 +51,7 @@ export const formatCurrencyParts = (
   amount: unknown,
   currency?: string | null,
   locale?: string | null,
+  unified = true,
 ): CurrencyParts => {
   if (amount === null || amount === undefined || String(amount).trim() === '') {
     return { prefix: '', amount: '-', suffix: '', text: '-' }
@@ -60,6 +61,11 @@ export const formatCurrencyParts = (
   const code = normalizeCurrency(currency)
   if (!code) {
     return { prefix: '', amount: displayAmount, suffix: '', text: displayAmount }
+  }
+
+  if (!unified) {
+    const suffix = ` ${code}`
+    return { prefix: '', amount: displayAmount, suffix, text: `${displayAmount}${suffix}` }
   }
 
   const isChinese = normalizeLocale(locale).startsWith('zh')
@@ -87,4 +93,5 @@ export const formatCurrency = (
   amount: unknown,
   currency?: string | null,
   locale?: string | null,
-): string => formatCurrencyParts(amount, currency, locale).text
+  unified = true,
+): string => formatCurrencyParts(amount, currency, locale, unified).text

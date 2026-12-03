@@ -11,6 +11,7 @@ import { debounceAsync } from '../utils/debounce'
 import { copyText } from '../utils/clipboard'
 import { amountToCents, centsToAmount } from '../utils/money'
 import { formatCurrency } from '../utils/currency'
+import { isFeatureFlagEnabled } from '../features/feature-flags/featureFlags'
 import { buildSkuDisplayTextFromSnapshot } from '../utils/sku'
 import {
   getCachedPaymentRestorePolicy,
@@ -31,7 +32,11 @@ import { loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
  * 支付页共享逻辑（classic + vault 双模板共用）。
  * 完整保留原 views/Payment.vue 的行为，仅抽离为 composable。
  */
-export function usePayment() {
+export interface UsePaymentOptions {
+  guestOrderBalancePayEnabled?: () => boolean
+}
+
+export function usePayment(options: UsePaymentOptions = {}) {
   const route = useRoute()
   const router = useRouter()
   const appStore = useAppStore()
@@ -128,7 +133,9 @@ export function usePayment() {
   const hasGuestAuth = computed(() => Boolean(guestAuth.value.email && (!guestPasswordRequired.value || guestAuth.value.order_password)))
   const showGuestAuthForm = computed(() => isGuest.value && (!hasGuestAuth.value || guestAuthError.value))
   const walletOnlyPayment = computed(() => !!appStore.config?.wallet_only_payment)
-  const showBalanceOption = computed(() => !isGuest.value)
+  const isGuestOwnedOrder = computed(() => (order.value as Record<string, unknown> | null)?.is_guest_order === true)
+  const guestBalancePayEnabled = computed(() => options.guestOrderBalancePayEnabled?.() !== false)
+  const showBalanceOption = computed(() => !isGuest.value && (!isGuestOwnedOrder.value || guestBalancePayEnabled.value))
 
   const filterChannelsByOrder = (list: any[]) => {
     if (!Array.isArray(list)) return []
@@ -1162,7 +1169,7 @@ export function usePayment() {
 
   const formatMoney = (amount?: string, currency?: string) => {
     if (amount === null || amount === undefined || amount === '') return '-'
-    return formatCurrency(amount, currency, appStore.locale)
+    return formatCurrency(amount, currency, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format'))
   }
 
   const hasDiscountAmount = (amount?: string) => {

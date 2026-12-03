@@ -10,6 +10,7 @@ import type { PublicMemberLevel } from '../api'
 import { useLocalized } from './useProduct'
 import { formatSkuSpecValues } from '../utils/sku'
 import { formatCurrency } from '../utils/currency'
+import { isFeatureFlagEnabled } from '../features/feature-flags/featureFlags'
 
 export type PersonalSection = 'overview' | 'profile' | 'security' | 'orders' | 'wallet' | 'giftCard' | 'affiliate' | 'reseller' | 'api'
 
@@ -98,7 +99,7 @@ export function usePersonalCenter(sectionGetter: () => PersonalSection) {
 
   const formatMoney = (amount?: string, currency?: string) => {
     if (!amount) return '-'
-    return formatCurrency(amount, currency, appStore.locale)
+    return formatCurrency(amount, currency, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format'))
   }
 
   const formatDate = (raw?: string) => {

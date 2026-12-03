@@ -129,6 +129,7 @@ type OrderDetail struct {
 	OrderNo                  string            `json:"order_no"`
 	GuestEmail               string            `json:"guest_email,omitempty"`
 	GuestLocale              string            `json:"guest_locale,omitempty"`
+	IsGuestOrder             bool              `json:"is_guest_order"`
 	Status                   string            `json:"status"`
 	Currency                 string            `json:"currency"`
 	OriginalAmount           money.Amount      `json:"original_amount"`
@@ -167,6 +168,7 @@ func NewOrderDetail(o *orderdomain.Order) OrderDetail {
 		OrderNo:                 o.OrderNo,
 		GuestEmail:              o.GuestEmail,
 		GuestLocale:             o.GuestLocale,
+		IsGuestOrder:            o.UserID == 0,
 		Status:                  o.Status,
 		Currency:                o.Currency,
 		OriginalAmount:          o.OriginalAmount,

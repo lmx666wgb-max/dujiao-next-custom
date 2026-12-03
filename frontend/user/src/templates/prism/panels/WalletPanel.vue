@@ -47,6 +47,7 @@ import { useUserProfileStore } from '@/stores/userProfile'
 import type { PageAlert } from '@/utils/alerts'
 import { amountToCents, basisPointsToPercent, calculateFeeCents, centsToAmount, rateToBasisPoints } from '@/utils/money'
 import { formatCurrency } from '@/utils/currency'
+import { isFeatureFlagEnabled } from '@/features/feature-flags/featureFlags'
 import WalletBalanceCard from '../components/personal/wallet/WalletBalanceCard.vue'
 import WalletRechargeForm from '../components/personal/wallet/WalletRechargeForm.vue'
 import WalletTransactionList from '../components/personal/wallet/WalletTransactionList.vue'
@@ -252,7 +253,7 @@ const scheduleLoadPaymentChannels = () => {
 
 const formatMoney = (amount?: string, currency?: string) => {
   if (amount === null || amount === undefined || amount === '') return '-'
-  return formatCurrency(amount, currency, appStore.locale)
+  return formatCurrency(amount, currency, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format'))
 }
 
 const selectedChannelCurrency = computed(() => String(appStore.config?.currency || 'CNY'))

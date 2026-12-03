@@ -9,6 +9,7 @@ import (
 
 	"github.com/dujiao-next/internal/constants"
 	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
+	settingsstorefront "github.com/dujiao-next/internal/modules/settings/schema/storefront"
 	"github.com/dujiao-next/internal/platform/http/response"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/version"
@@ -143,6 +144,9 @@ func (h *Handler) GetConfig(c *gin.Context) {
 
 	var cached map[string]interface{}
 	if hit, err := h.cache.GetJSON(c.Request.Context(), cacheKey, &cached); err == nil && hit {
+		if _, ok := cached[constants.SettingKeyStorefrontFeatureFlags]; !ok {
+			cached[constants.SettingKeyStorefrontFeatureFlags] = settingsstorefront.DefaultStorefrontFeatureFlagsMap()
+		}
 		cached["server_time"] = time.Now().UnixMilli()
 		cached["app_version"] = version.Version
 		response.Success(c, cached)
@@ -238,6 +242,9 @@ func (h *Handler) GetConfig(c *gin.Context) {
 	if productCenterCard, _ := h.settings.GetByKey(constants.SettingKeyProductCenterCardConfig); productCenterCard != nil {
 		data["product_center_card_config"] = productCenterCard
 	}
+
+	storefrontFeatureFlags, _ := h.settings.GetByKey(constants.SettingKeyStorefrontFeatureFlags)
+	data[constants.SettingKeyStorefrontFeatureFlags] = settingsstorefront.NormalizeStorefrontFeatureFlagsAny(storefrontFeatureFlags)
 
 	if announcement, ok := h.settings.GetActiveHomeAnnouncement(); ok {
 		data["announcement"] = announcement

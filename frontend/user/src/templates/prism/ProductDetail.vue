@@ -398,6 +398,7 @@
                     </div>
                   </div>
                   <Button
+                    v-if="arrivalReminderEnabled"
                     variant="secondary"
                     class="mt-3 h-10 w-full rounded-[10px] border border-hairline-strong bg-card font-semibold text-foreground hover:bg-secondary"
                     :disabled="isToggling(product.id)"
@@ -600,6 +601,7 @@ import { resolveDetailPrice } from '../../utils/detailPrice'
 import { formatCurrencyParts } from '../../utils/currency'
 import { useProductDetail } from '../../composables/useProductDetail'
 import { useArrivalReminder } from '../../features/arrival-reminder/useArrivalReminder'
+import { useFeatureFlags } from '../../features/feature-flags/useFeatureFlags'
 import { flyToCart as prismFlyToCart } from '../../features/fly-to-cart/useFlyToCart'
 import PrismProductStage from './components/PrismProductStage.vue'
 import PrismPrice from './components/PrismPrice.vue'
@@ -612,6 +614,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 const { t, locale } = useI18n()
+const featureFlags = useFeatureFlags()
+const arrivalReminderEnabled = computed(() => featureFlags.enabled('arrival_reminder'))
+const flyToCartEnabled = computed(() => featureFlags.enabled('fly_to_cart'))
+const detailFlyToCart = () => flyToCartEnabled.value && prismFlyToCart()
 
 const purchaseActionsRef = ref<HTMLElement | null>(null)
 const showMobileBar = ref(false)
@@ -655,7 +661,7 @@ const {
   mobileBarShowSkuPromotionPrice, mobileBarSkuPromotionPriceDisplay,
   mobileBarShowSkuPrice, mobileBarSkuPriceDisplay,
   mobileBarShowProductPromotionPrice, mobileBarProductPromotionPriceDisplay, mobileBarProductPriceDisplay,
-} = useProductDetail({ onLoaded: () => setupMobileBarObserver(), flyToCart: prismFlyToCart })
+} = useProductDetail({ onLoaded: () => setupMobileBarObserver(), flyToCart: detailFlyToCart })
 
 const { isSubscribed, isToggling, ensureStatus, toggle: toggleArrival } = useArrivalReminder()
 const isOutOfStock = computed(() => product.value?.stock_status === 'out_of_stock' || Boolean(product.value?.is_sold_out))
@@ -673,7 +679,7 @@ const syncDesktopBarVisibility = () => {
     : false
 }
 watch(product, (value) => {
-  if (value?.id) ensureStatus(value.id)
+  if (arrivalReminderEnabled.value && value?.id) ensureStatus(value.id)
 }, { immediate: true })
 
 // 多规格：桌面端每行最多 4 个；超过 8 个默认折叠两行。
@@ -830,7 +836,7 @@ const subtotalAmount = computed(() => {
   return (unit * qty).toFixed(2)
 })
 
-const subtotalParts = computed(() => formatCurrencyParts(subtotalAmount.value, siteCurrency.value, locale.value))
+const subtotalParts = computed(() => formatCurrencyParts(subtotalAmount.value, siteCurrency.value, locale.value, featureFlags.enabled('currency_format')))
 
 const originalSubtotalDisplay = computed(() => {
   if (!price.value.original) return ''

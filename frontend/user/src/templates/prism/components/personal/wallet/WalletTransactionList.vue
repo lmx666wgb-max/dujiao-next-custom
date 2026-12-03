@@ -67,6 +67,7 @@ import { ReceiptText } from 'lucide-vue-next'
 import PanelHeading from '../../shared/PanelHeading.vue'
 import { useAppStore } from '@/stores/app'
 import { formatCurrency } from '@/utils/currency'
+import { isFeatureFlagEnabled } from '@/features/feature-flags/featureFlags'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -98,7 +99,7 @@ const appStore = useAppStore()
 
 const formatMoney = (amount?: string, currency?: string) => {
   if (amount === null || amount === undefined || amount === '') return '-'
-  return formatCurrency(amount, currency || props.currency, appStore.locale)
+  return formatCurrency(amount, currency || props.currency, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format'))
 }
 
 const formatDate = (raw?: string) => {

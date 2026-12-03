@@ -76,6 +76,18 @@ func NormalizePaymentFeeConfig(value jsonmap.JSON) jsonmap.JSON {
 	}
 }
 
+// GetStorefrontTemplate 获取当前店面模板，读取失败回退 classic。
+func (s *Service) GetStorefrontTemplate() string {
+	if s == nil {
+		return normalizeStorefrontTemplate(nil)
+	}
+	value, err := s.GetByKey(constants.SettingKeySiteConfig)
+	if err != nil || value == nil {
+		return normalizeStorefrontTemplate(nil)
+	}
+	return normalizeStorefrontTemplate(value[constants.SettingFieldStorefrontTemplate])
+}
+
 // GetConfig 获取站点配置（合并默认值）
 func (s *Service) GetConfig(defaults map[string]interface{}) (map[string]interface{}, error) {
 	data := make(map[string]interface{})

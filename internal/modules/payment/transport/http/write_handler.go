@@ -8,6 +8,7 @@ import (
 
 	paymentpresenter "github.com/dujiao-next/internal/modules/payment/transport/presenter"
 
+	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
@@ -31,6 +32,7 @@ var (
 	ErrPaymentGatewayResponseInvalid       = errors.New("payment gateway response invalid")
 	ErrPaymentCurrencyMismatch             = errors.New("payment currency mismatch")
 	ErrWalletNotSupportedForGuest          = errors.New("wallet not supported for guest")
+	ErrGuestBalancePaymentDisabled         = errors.New("guest order balance payment disabled")
 	ErrPaymentChannelNotAllowedForProduct  = errors.New("payment channel not allowed for product")
 	ErrPaymentChannelNotAllowedForRecharge = errors.New("payment channel not allowed for wallet recharge")
 	ErrWalletOnlyPaymentRequired           = errors.New("wallet only payment required")
@@ -84,19 +86,31 @@ type CreateGuestPaymentRequest struct {
 	ChannelID uint   `json:"channel_id" binding:"required"`
 }
 
-// WriteHandler 处理前台支付创建与捕获 HTTP。
-type WriteHandler struct {
-	guestOrders GuestOrderLookup
-	userOrders  UserOrderLookup
-	users       UserLookup
-	payments    PaymentWriter
+// GuestBalancePayGate 读取游客订单余额支付开关。
+type GuestBalancePayGate interface {
+	GuestOrderBalancePayEnabled() bool
 }
 
-func NewWriteHandler(guestOrders GuestOrderLookup, userOrders UserOrderLookup, users UserLookup, payments PaymentWriter) *WriteHandler {
+// WriteHandler 处理前台支付创建与捕获 HTTP。
+type WriteHandler struct {
+	guestOrders     GuestOrderLookup
+	userOrders      UserOrderLookup
+	users           UserLookup
+	payments        PaymentWriter
+	guestBalancePay GuestBalancePayGate
+}
+
+func NewWriteHandler(guestOrders GuestOrderLookup, userOrders UserOrderLookup, users UserLookup, payments PaymentWriter, guestBalancePay GuestBalancePayGate) *WriteHandler {
 	if guestOrders == nil || userOrders == nil || payments == nil {
 		panic("payment write handler: required dependency is nil")
 	}
-	return &WriteHandler{guestOrders: guestOrders, userOrders: userOrders, users: users, payments: payments}
+	return &WriteHandler{
+		guestOrders:     guestOrders,
+		userOrders:      userOrders,
+		users:           users,
+		payments:        payments,
+		guestBalancePay: guestBalancePay,
+	}
 }
 
 // CreatePayment 创建支付单
@@ -119,6 +133,13 @@ func (h *WriteHandler) CreatePayment(c *gin.Context) {
 			return
 		}
 		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
+		return
+	}
+
+	// 游客订单归属账号后仍可被同邮箱用户看到；余额支付必须受前台功能开关约束，
+	// 不能只依赖前端隐藏入口。
+	if h.shouldBlockGuestBalancePay(order, req.UseBalance) {
+		respondPaymentCreateError(c, ErrGuestBalancePaymentDisabled)
 		return
 	}
 
@@ -326,6 +347,17 @@ func respondPaymentCreateError(c *gin.Context, err error) {
 	respondWithMappedError(c, err, paymentCreateErrorRules, response.CodeInternal, "error.payment_create_failed")
 }
 
+func (h *WriteHandler) guestBalancePayEnabled() bool {
+	return h.guestBalancePay == nil || h.guestBalancePay.GuestOrderBalancePayEnabled()
+}
+
+func (h *WriteHandler) shouldBlockGuestBalancePay(order *orderdomain.Order, useBalance bool) bool {
+	if !useBalance || order == nil || order.UserID != 0 {
+		return false
+	}
+	return !h.guestBalancePayEnabled()
+}
+
 func respondPaymentCaptureError(c *gin.Context, err error) {
 	respondWithMappedError(c, err, paymentCaptureErrorRules, response.CodeInternal, "error.payment_callback_failed")
 }
@@ -349,6 +381,7 @@ var paymentCreateErrorRules = concatMappedErrors(
 	[]mappedError{
 		{target: ErrPaymentCurrencyMismatch, code: response.CodeBadRequest, key: "error.payment_currency_mismatch"},
 		{target: ErrWalletNotSupportedForGuest, code: response.CodeBadRequest, key: "error.payment_invalid"},
+		{target: ErrGuestBalancePaymentDisabled, code: response.CodeBadRequest, key: "error.guest_balance_payment_disabled"},
 		{target: ErrPaymentChannelNotAllowedForProduct, code: response.CodeBadRequest, key: "error.payment_channel_not_allowed_for_product"},
 		{target: ErrPaymentChannelNotAllowedForRecharge, code: response.CodeBadRequest, key: "error.payment_channel_not_allowed_for_recharge"},
 		{target: ErrWalletOnlyPaymentRequired, code: response.CodeBadRequest, key: "error.wallet_only_payment_required"},

@@ -6,6 +6,7 @@ import { walletAPI } from '../api/wallet'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { useAppStore } from '../stores/app'
 import { formatCurrency } from '../utils/currency'
+import { isFeatureFlagEnabled } from '../features/feature-flags/featureFlags'
 import { copyText } from '../utils/clipboard'
 import { isCustomerSurchargePayment, resolvePaymentLinkNavigationTarget, resolvePaymentPresentationMode, shouldAutoOpenPaymentLink } from '../utils/paymentResumePolicy'
 import type { BadgeTone } from '../utils/status'
@@ -125,7 +126,7 @@ export function useRechargeOrderDetail() {
 
   const formatMoney = (amount?: string, currency?: string) => {
     if (amount === null || amount === undefined || amount === '') return '-'
-    return formatCurrency(amount, currency, appStore.locale)
+    return formatCurrency(amount, currency, appStore.locale, isFeatureFlagEnabled(appStore.config, 'currency_format'))
   }
 
   const formatDate = (raw?: string) => {

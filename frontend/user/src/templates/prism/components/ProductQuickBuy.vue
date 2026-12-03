@@ -342,6 +342,7 @@ import { resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDispl
 import { useLocalized, useProductLabels } from '@/composables/useProduct'
 import { toast } from '@/composables/useToast'
 import { flyToCart } from '@/features/fly-to-cart/useFlyToCart'
+import { useFeatureFlags } from '@/features/feature-flags/useFeatureFlags'
 import { X, Image as ImageIcon, Tag, Minus, Plus, ShoppingCart } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -359,6 +360,7 @@ const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
 const appStore = useAppStore()
+const featureFlags = useFeatureFlags()
 const cartStore = useCartStore()
 const buyNowStore = useBuyNowStore()
 const userAuthStore = useUserAuthStore()
@@ -787,7 +789,8 @@ const handleAddToCart = () => {
   close()
   // 等弹层滑出后再起飞，避免购物车图标叠在正在关闭的面板上；无法播放动画时回退成普通提示
   window.setTimeout(() => {
-    if (!flyToCart()) toast.success(t('toast.addedToCart'))
+    const animated = featureFlags.enabled('fly_to_cart') && flyToCart()
+    if (!animated) toast.success(t('toast.addedToCart'))
   }, 230)
 }
 

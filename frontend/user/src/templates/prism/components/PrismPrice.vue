@@ -13,6 +13,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAppStore } from '../../../stores/app'
+import { isFeatureFlagEnabled } from '../../../features/feature-flags/featureFlags'
 import { formatCurrencyParts } from '../../../utils/currency'
 
 const props = defineProps<{
@@ -27,6 +28,7 @@ const parts = computed(() =>
     props.amount,
     props.currency || appStore.config?.currency,
     appStore.locale,
+    isFeatureFlagEnabled(appStore.config, 'currency_format'),
   ),
 )
 </script>

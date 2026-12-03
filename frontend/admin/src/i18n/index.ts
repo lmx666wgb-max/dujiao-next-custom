@@ -2998,6 +2998,55 @@ const messages = {
           callbackRoutes: '回调路由 (Callback Routes)',
           orderRiskControl: '订单风控 (Risk Control)',
           upstreamSync: '上游同步 (Upstream Sync)',
+          storefrontFeatures: '前台功能',
+        },
+        storefrontFeatures: {
+          title: '前台功能开关',
+          subtitle: '控制前台增强能力的显示与交互，所有开关默认开启。',
+          hint: '只影响前台展示与交互，关闭后不会删除任何数据。带 Prism 标记的项仅在 Prism 模板生效，classic 等作者原版模板不受影响。',
+          scopePrism: 'Prism',
+          scopeGlobal: '全局',
+          restoreDefaults: '恢复默认',
+          saveHint: '保存后公共配置缓存会立即失效，前台刷新即可看到变化。',
+          loadFailed: '读取前台功能开关失败',
+          items: {
+            arrival_reminder: {
+              title: '到货提醒',
+              description: '商品售罄时允许访客订阅到货提醒，补货后发送通知。',
+            },
+            guest_order_summary: {
+              title: '游客查单摘要',
+              description: '游客查单列表最多展示 3 条商品摘要，并折叠剩余商品数量。',
+            },
+            guest_order_balance_pay: {
+              title: '游客订单余额支付',
+              description: '登录用户为同邮箱游客订单支付时，允许使用账户余额；关闭后后端同步拒绝余额支付。',
+            },
+            fly_to_cart: {
+              title: '加购飞入购物车',
+              description: '加入购物车时播放商品飞入购物车的动画。',
+            },
+            currency_format: {
+              title: '货币格式统一',
+              description: '中英文站点统一按语言展示货币符号或币种代码；关闭后回到作者原价格格式。',
+            },
+            scroll_restoration: {
+              title: '列表滚动恢复',
+              description: '返回列表或切换分类时恢复上次浏览位置；关闭后使用浏览器默认滚动行为。',
+            },
+            prism_top_actions: {
+              title: '顶栏快捷按钮',
+              description: '在 Prism 顶栏显示后台配置的快捷按钮。',
+            },
+            prism_bottom_actions: {
+              title: '底栏自定义按钮',
+              description: '在 Prism 手机底栏显示后台配置的自定义入口，固定首页/购物车/我的不受影响。',
+            },
+            prism_theme_transition: {
+              title: '主题切换光阑动画',
+              description: '切换深浅色主题时播放圆形光阑过渡；关闭后直接切换主题。',
+            },
+          },
         },
         homeAnnouncement: {
           title: '首页公告',
@@ -7763,6 +7812,55 @@ const messages = {
           callbackRoutes: '回調路由 (Callback Routes)',
           orderRiskControl: '訂單風控 (Risk Control)',
           upstreamSync: '上游同步 (Upstream Sync)',
+          storefrontFeatures: '前台功能',
+        },
+        storefrontFeatures: {
+          title: '前台功能開關',
+          subtitle: '控制前台增強能力的顯示與互動，所有開關預設開啟。',
+          hint: '只影響前台展示與互動，關閉後不會刪除任何資料。帶 Prism 標記的項目僅在 Prism 模板生效，classic 等作者原版模板不受影響。',
+          scopePrism: 'Prism',
+          scopeGlobal: '全域',
+          restoreDefaults: '恢復預設',
+          saveHint: '儲存後公共配置快取會立即失效，前台重新整理即可看到變化。',
+          loadFailed: '讀取前台功能開關失敗',
+          items: {
+            arrival_reminder: {
+              title: '到貨提醒',
+              description: '商品售罄時允許訪客訂閱到貨提醒，補貨後發送通知。',
+            },
+            guest_order_summary: {
+              title: '遊客查單摘要',
+              description: '遊客查單列表最多展示 3 條商品摘要，並折疊剩餘商品數量。',
+            },
+            guest_order_balance_pay: {
+              title: '遊客訂單餘額支付',
+              description: '登入使用者為同信箱遊客訂單支付時，允許使用帳戶餘額；關閉後後端同步拒絕餘額支付。',
+            },
+            fly_to_cart: {
+              title: '加購飛入購物車',
+              description: '加入購物車時播放商品飛入購物車的動畫。',
+            },
+            currency_format: {
+              title: '貨幣格式統一',
+              description: '中英文站點統一按語言展示貨幣符號或幣種代碼；關閉後回到作者原價格格式。',
+            },
+            scroll_restoration: {
+              title: '列表滾動恢復',
+              description: '返回列表或切換分類時恢復上次瀏覽位置；關閉後使用瀏覽器預設滾動行為。',
+            },
+            prism_top_actions: {
+              title: '頂欄快捷按鈕',
+              description: '在 Prism 頂欄顯示後台配置的快捷按鈕。',
+            },
+            prism_bottom_actions: {
+              title: '底欄自訂按鈕',
+              description: '在 Prism 手機底欄顯示後台配置的自訂入口，固定首頁/購物車/我的不受影響。',
+            },
+            prism_theme_transition: {
+              title: '主題切換光闌動畫',
+              description: '切換深淺色主題時播放圓形光闌過渡；關閉後直接切換主題。',
+            },
+          },
         },
         homeAnnouncement: {
           title: '首頁公告',
@@ -12528,6 +12626,55 @@ const messages = {
           callbackRoutes: 'Callback Routes',
           orderRiskControl: 'Risk Control',
           upstreamSync: 'Upstream Sync',
+          storefrontFeatures: 'Storefront Features',
+        },
+        storefrontFeatures: {
+          title: 'Storefront Feature Flags',
+          subtitle: 'Control storefront enhancements. All flags are enabled by default.',
+          hint: 'Only affects display and interaction; disabling never deletes data. Prism-only flags are ignored by classic and other author templates.',
+          scopePrism: 'Prism',
+          scopeGlobal: 'Global',
+          restoreDefaults: 'Restore defaults',
+          saveHint: 'Saving clears the public config cache immediately; refresh the storefront to see changes.',
+          loadFailed: 'Failed to load storefront feature flags',
+          items: {
+            arrival_reminder: {
+              title: 'Arrival reminder',
+              description: 'Allow visitors to subscribe for restock alerts when a product is sold out.',
+            },
+            guest_order_summary: {
+              title: 'Guest order summary',
+              description: 'Show up to 3 item summaries per guest order and collapse the remaining item count.',
+            },
+            guest_order_balance_pay: {
+              title: 'Guest order balance payment',
+              description: 'Allow logged-in users to pay same-email guest orders with wallet balance; the backend also rejects balance payment when disabled.',
+            },
+            fly_to_cart: {
+              title: 'Fly to cart animation',
+              description: 'Play the product fly-to-cart animation when adding items to the cart.',
+            },
+            currency_format: {
+              title: 'Unified currency format',
+              description: 'Format prices by locale with symbols or currency codes; disable to restore the author price format.',
+            },
+            scroll_restoration: {
+              title: 'List scroll restoration',
+              description: 'Restore the previous position when returning to a list or switching categories; disable to use browser defaults.',
+            },
+            prism_top_actions: {
+              title: 'Top action buttons',
+              description: 'Show configured quick actions in the Prism top bar.',
+            },
+            prism_bottom_actions: {
+              title: 'Bottom custom actions',
+              description: 'Show configured custom entries in the Prism mobile bottom bar; fixed Home/Cart/Me entries are unaffected.',
+            },
+            prism_theme_transition: {
+              title: 'Theme switch iris animation',
+              description: 'Play the circular iris transition when switching light/dark theme; disable for an instant switch.',
+            },
+          },
         },
         homeAnnouncement: {
           title: 'Home Announcement',

@@ -37,6 +37,7 @@ func New(c *container.Container) Handlers {
 			userOrders,
 			users,
 			writerAdapter{payments: c.PaymentService},
+			storefrontFeatureFlagsAdapter{settings: c.SettingService},
 		),
 		Admin: paymenttransport.NewAdminHandler(
 			adminQueryAdapter{payments: c.PaymentService},

@@ -25,6 +25,7 @@ func TestDefaultSettingRegistryCoversLegacyNormalizedKeys(t *testing.T) {
 		constants.SettingKeyProductCenterCardConfig,
 		constants.SettingKeyRegistrationConfig,
 		constants.SettingKeySiteConfig,
+		constants.SettingKeyStorefrontFeatureFlags,
 		constants.SettingKeyTelegramAuthConfig,
 		constants.SettingKeyTelegramBotConfig,
 		constants.SettingKeyUpstreamSyncConfig,
