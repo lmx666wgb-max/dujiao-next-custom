@@ -341,7 +341,6 @@ import { normalizeSkuId, buildSkuDisplayText } from '../utils/sku'
 import { resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDisplay } from '../utils/publicStock'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 import { toast } from '../composables/useToast'
-import { flyToCart } from '../composables/useFlyToCart'
 import { X, Image as ImageIcon, Tag, Minus, Plus, ShoppingCart } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -784,11 +783,8 @@ const handleAddToCart = () => {
     paymentChannelIds: Array.isArray(props.product.payment_channel_ids) && props.product.payment_channel_ids.length > 0 ? props.product.payment_channel_ids : undefined,
     quantity: 1,
   }, quantity.value)
+  toast.success(t('toast.addedToCart'))
   close()
-  // 等弹层滑出后再起飞，避免购物车图标叠在正在关闭的面板上；无法播放动画时回退成普通提示
-  window.setTimeout(() => {
-    if (!flyToCart()) toast.success(t('toast.addedToCart'))
-  }, 230)
 }
 
 const handleBuyNow = () => {

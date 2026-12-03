@@ -1,12 +1,9 @@
 <template>
   <div
-    data-empty-state
-    class="text-center theme-content-in rounded-[22px] border border-dashed"
+    class="text-center theme-slide-up rounded-[22px] border border-dashed"
     :class="[
       sizeClass,
-      fillClass,
     ]"
-    :style="fillStyle"
   >
     <div class="flex justify-center" :class="iconWrapperClass">
       <slot name="icon">
@@ -45,7 +42,6 @@ import { Button } from '@/components/ui/button'
 
 type IconName = 'package' | 'cart' | 'order' | 'search' | 'inbox' | 'alert'
 type Size = 'sm' | 'md' | 'lg'
-type Fill = 'none' | 'panel' | 'page'
 
 const props = withDefaults(
   defineProps<{
@@ -56,13 +52,10 @@ const props = withDefaults(
     actionTo?: RouteLocationRaw
     actionDisabled?: boolean
     size?: Size
-    /** 空状态占位：page 撑住整页内容区，panel 撑住面板内容区，none 跟随内容 */
-    fill?: Fill
   }>(),
   {
     icon: 'inbox',
     size: 'md',
-    fill: 'none',
   },
 )
 
@@ -83,14 +76,6 @@ const sizeClass = computed(() => {
     default:
       return 'rounded-2xl p-12'
   }
-})
-
-const fillClass = computed(() => (props.fill === 'none' ? '' : 'flex flex-col justify-center'))
-
-const fillStyle = computed(() => {
-  if (props.fill === 'page') return { minHeight: 'clamp(320px, 50vh, 540px)' }
-  if (props.fill === 'panel') return { minHeight: '240px' }
-  return undefined
 })
 
 const iconWrapperClass = computed(() => (props.size === 'sm' ? 'mb-3' : 'mb-5'))

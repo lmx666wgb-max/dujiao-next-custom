@@ -12,15 +12,20 @@
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
       <StatCard :label="t('personalCenter.wallet.balanceLabel')" :value="balanceDisplay" :icon="Banknote" tone="accent" mono />
-      <StatCard :label="t('personalCenter.wallet.totalRechargedLabel')" :value="totalRechargedDisplay" :icon="ReceiptText" tone="info" mono />
-      <StatCard :label="t('personalCenter.wallet.pendingRechargeLabel')" :value="pendingRechargeDisplay" :icon="Clock" tone="warning" mono />
+      <StatCard :label="t('personalCenter.wallet.transactionsLabel')" :value="totalTransactions" :icon="ReceiptText" tone="info" mono />
+      <StatCard
+        :label="t('personalCenter.wallet.currentPageLabel')"
+        :value="t('orders.pageInfo', { page: currentPage, total: totalPages })"
+        :icon="Layers"
+        tone="neutral"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { Wallet, Banknote, ReceiptText, Clock } from 'lucide-vue-next'
+import { Wallet, Banknote, ReceiptText, Layers } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass, type PageAlert } from '../../utils/alerts'
 import PanelHeading from '../shared/PanelHeading.vue'
 import StatCard from '../shared/StatCard.vue'
@@ -30,8 +35,9 @@ import { Badge } from '@/components/ui/badge'
 defineProps<{
   alert: PageAlert | null
   balanceDisplay: string
-  totalRechargedDisplay: string
-  pendingRechargeDisplay: string
+  totalTransactions: number
+  currentPage: number
+  totalPages: number
 }>()
 
 const { t } = useI18n()

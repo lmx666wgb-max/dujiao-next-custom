@@ -4,9 +4,6 @@ import {
     Home, LayoutGrid, Newspaper, Bell, Info,
     Link2, FileText, Globe, Star, Heart, MessageCircle, Gift, Zap, Shield,
     BookOpen, Code, Phone, MapPin, Music, Camera,
-    User, Users, Crown, Building2, ShoppingCart, ShoppingBag, Package, Layers,
-    Tag, Ticket, CreditCard, Wallet, Receipt, CircleDollarSign, QrCode, Truck,
-    Image as ImageIcon, Mail, Calendar, Clock, Search, Settings, LifeBuoy,
 } from 'lucide-vue-next'
 import { useAppStore } from '../stores/app'
 import { getLocalizedText } from '../utils/resellerSiteConfig'
@@ -46,30 +43,6 @@ interface CustomNavItemRaw {
 interface NavConfigRaw {
     builtin?: Record<string, boolean>
     custom_items?: CustomNavItemRaw[]
-    /** 顶栏快捷按钮（后台「站点设置 → 顶栏按钮」写入） */
-    top_actions?: TopActionRaw[]
-}
-
-interface TopActionRaw {
-    id?: number
-    title?: Record<string, string>
-    link_type?: string
-    url?: string
-    target?: string
-    sort_order?: number
-    enabled?: boolean
-    icon?: string
-}
-
-export type TopActionDisplayMode = 'mobile' | 'desktop' | 'all'
-
-interface TopActionConfigRaw {
-    items?: TopActionRaw[]
-    display_mode?: TopActionDisplayMode
-}
-
-interface BottomActionConfigRaw {
-    items?: TopActionRaw[]
 }
 
 const builtinNavDefs: Record<string, { path: string; label: string; icon: Component }> = {
@@ -95,31 +68,6 @@ const presetIcons: Record<string, Component> = {
     map: MapPin,
     music: Music,
     camera: Camera,
-    user: User,
-    users: Users,
-    crown: Crown,
-    building: Building2,
-    cart: ShoppingCart,
-    bag: ShoppingBag,
-    package: Package,
-    layers: Layers,
-    tag: Tag,
-    ticket: Ticket,
-    card: CreditCard,
-    wallet: Wallet,
-    receipt: Receipt,
-    dollar: CircleDollarSign,
-    qrcode: QrCode,
-    truck: Truck,
-    newspaper: Newspaper,
-    image: ImageIcon,
-    mail: Mail,
-    bell: Bell,
-    calendar: Calendar,
-    clock: Clock,
-    search: Search,
-    settings: Settings,
-    support: LifeBuoy,
 }
 
 /** 绝对 URL / mailto / tel 一律当外链：塞进 <router-link :to> 会解析失败 */
@@ -138,8 +86,6 @@ export const useNavConfig = () => {
     const blogEnabled = computed(() => navConfig.value?.builtin?.blog !== false)
     const noticeEnabled = computed(() => navConfig.value?.builtin?.notice !== false)
     const aboutEnabled = computed(() => navConfig.value?.builtin?.about !== false)
-    /** 手机端首页是否展示「最新动态」卡片（后台「设置 → 导航 → 首页模块」），默认展示 */
-    const homeNewsMobileEnabled = computed(() => navConfig.value?.builtin?.home_news_mobile !== false)
 
     /** 内置导航项（博客 / 公告 / 关于），受后台开关控制 */
     const builtinNavItems = computed<NavItem[]>(() => {
@@ -177,71 +123,6 @@ export const useNavConfig = () => {
             .filter((item) => item.label && item.path)
     })
 
-    const topActionDisplayMode = computed<TopActionDisplayMode>(() => {
-        const rawConfig = (appStore.config as Record<string, unknown> | undefined)?.top_action_config as TopActionConfigRaw | undefined
-        const mode = String(rawConfig?.display_mode || 'mobile')
-        return mode === 'all' || mode === 'desktop' ? mode : 'mobile'
-    })
-
-    /** 顶栏快捷按钮（后台「站点设置 → 顶栏按钮」写入 top_action_config），未配置时给两个默认入口 */
-    const topActionItems = computed<NavItem[]>(() => {
-        const rawConfig = (appStore.config as Record<string, unknown> | undefined)?.top_action_config as TopActionConfigRaw | undefined
-        const items = rawConfig?.items
-        if (items === undefined) {
-            return [
-                { key: 'default-orders', path: '/guest/orders', label: t('navbar.guestOrders'), icon: Link2, type: 'route', target: '_self' },
-                { key: 'default-login', path: '/auth/login', label: t('navbar.login'), icon: Link2, type: 'route', target: '_self' },
-            ]
-        }
-        if (!Array.isArray(items)) return []
-        return items
-            .filter((item) => item.enabled !== false)
-            .slice()
-            .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
-            .map((item, index) => {
-                const url = String(item.url || '').trim()
-                const external = item.link_type === 'external' || isExternalUrl(url)
-                return {
-                    key: `top-action-${item.id ?? index}`,
-                    path: external || url.startsWith('/') ? url : `/${url}`,
-                    label: String(item.title?.[locale.value] || item.title?.['zh-CN'] || '').trim(),
-                    icon: Link2,
-                    type: external ? ('link' as const) : ('route' as const),
-                    target: item.target === '_blank' ? '_blank' : '_self',
-                }
-            })
-            .filter((item) => item.label && item.path)
-            .slice(0, 3)
-    })
-
-    /**
-     * Prism 手机端底部悬浮卡的自定义按钮（后台「站点设置 → 底部按钮」写入
-     * bottom_action_config）。固定入口首页/购物车/我的不在这里，最多补 2 个。
-     */
-    const bottomActionItems = computed<NavItem[]>(() => {
-        const rawConfig = (appStore.config as Record<string, unknown> | undefined)?.bottom_action_config as BottomActionConfigRaw | undefined
-        const items = rawConfig?.items
-        if (!Array.isArray(items)) return []
-        return items
-            .filter((item) => item.enabled !== false)
-            .slice()
-            .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
-            .map((item, index) => {
-                const url = String(item.url || '').trim()
-                const external = item.link_type === 'external' || isExternalUrl(url)
-                return {
-                    key: `bottom-action-${item.id ?? index}`,
-                    path: external || url.startsWith('/') ? url : `/${url}`,
-                    label: String(item.title?.[locale.value] || item.title?.['zh-CN'] || '').trim(),
-                    icon: presetIcons[String(item.icon)] || Link2,
-                    type: external ? ('link' as const) : ('route' as const),
-                    target: item.target === '_blank' ? '_blank' : '_self',
-                }
-            })
-            .filter((item) => item.label && item.path)
-            .slice(0, 2)
-    })
-
     /** 首页 + 商品 + 内置 + 自定义，供顶栏主导航使用 */
     const primaryNavItems = computed<NavItem[]>(() => {
         const items: NavItem[] = [
@@ -263,12 +144,8 @@ export const useNavConfig = () => {
         blogEnabled,
         noticeEnabled,
         aboutEnabled,
-        homeNewsMobileEnabled,
         builtinNavItems,
         customNavItems,
-        topActionItems,
-        topActionDisplayMode,
-        bottomActionItems,
         primaryNavItems,
         secondaryNavItems,
     }

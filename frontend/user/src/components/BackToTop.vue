@@ -42,9 +42,9 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 </script>
 
 <style scoped>
-/* Mobile: sit above the floating dock with 20px breathing room */
+/* Mobile: sit above bottom nav (h-14 = 3.5rem) + safe area, with breathing room */
 .back-to-top {
-  bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 2.25rem);
+  bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 1rem);
 }
 @media (min-width: 1024px) {
   .back-to-top {

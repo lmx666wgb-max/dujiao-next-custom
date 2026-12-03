@@ -2,37 +2,29 @@
   <div class="space-y-4">
     <PanelHeading :title="t('orders.title')" :description="t('orders.subtitle')" :icon="ShoppingBag">
       <template #actions>
-        <span
-          v-if="activeLoading && !activeLoaded"
-          class="h-6 w-20 animate-pulse rounded-full bg-muted"
-          aria-hidden="true"
-        ></span>
-        <Badge v-else-if="activePagination.total > 0" variant="neutral" size="sm" class="rounded-full">
-          {{ t('orders.pageInfo', { page: activePagination.page, total: activePageTotal }) }}
+        <Badge variant="neutral" size="sm" class="rounded-full">
+          {{ t('orders.pageInfo', { page: activePagination.page, total: activePagination.total_page }) }}
         </Badge>
-        <router-link to="/products" class="orders-continue-link">
-          <span>{{ t('orders.continueShopping') }}</span>
-          <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
-        </router-link>
+        <Button as-child variant="ghost" size="sm" class="rounded-full">
+          <router-link to="/products">{{ t('orders.continueShopping') }}</router-link>
+        </Button>
       </template>
     </PanelHeading>
 
-    <!-- Tab 切换：桌面端用内容宽度的紧凑分段控件，移动端保持全宽 -->
-    <div class="flex gap-1 rounded-[10px] bg-secondary p-1 md:inline-flex md:w-auto">
+    <!-- Tab 切换 -->
+    <div class="flex gap-1 rounded-full bg-secondary p-1">
       <button
         type="button"
-        class="h-9 flex-1 rounded-[8px] px-5 text-[13px] font-semibold text-center transition-colors md:min-w-[152px] md:flex-none"
-        :class="activeTab === 'product' ? 'bg-primary/10 text-primary shadow-xs' : 'text-muted-foreground hover:text-foreground'"
-        :aria-pressed="activeTab === 'product'"
+        class="flex-1 rounded-full py-2 text-sm font-semibold text-center transition-colors"
+        :class="activeTab === 'product' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
         @click="switchTab('product')"
       >
         {{ t('orders.tabs.product') }}
       </button>
       <button
         type="button"
-        class="h-9 flex-1 rounded-[8px] px-5 text-[13px] font-semibold text-center transition-colors md:min-w-[152px] md:flex-none"
-        :class="activeTab === 'recharge' ? 'bg-primary/10 text-primary shadow-xs' : 'text-muted-foreground hover:text-foreground'"
-        :aria-pressed="activeTab === 'recharge'"
+        class="flex-1 rounded-full py-2 text-sm font-semibold text-center transition-colors"
+        :class="activeTab === 'recharge' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
         @click="switchTab('recharge')"
       >
         {{ t('orders.tabs.recharge') }}
@@ -92,13 +84,12 @@
         </div>
       </div>
 
-      <div v-if="orderLoading && !orderLoaded" class="space-y-4">
+      <div v-if="orderLoading" class="space-y-4">
         <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-2xl border bg-muted"></div>
       </div>
 
       <EmptyState
         v-else-if="orders.length === 0"
-        fill="panel"
         icon="order"
         :description="hasOrderActiveFilters ? t('orders.emptyFiltered') : t('orders.empty')"
         :action-label="t('orders.emptyAction')"
@@ -198,13 +189,12 @@
         </div>
       </div>
 
-      <div v-if="rechargeLoading && !rechargeLoaded" class="space-y-4">
+      <div v-if="rechargeLoading" class="space-y-4">
         <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-2xl border bg-muted"></div>
       </div>
 
       <EmptyState
         v-else-if="rechargeOrders.length === 0"
-        fill="panel"
         icon="order"
         :description="t('orders.rechargeEmpty')"
         :action-label="t('orders.rechargeEmptyAction')"
@@ -253,14 +243,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ShoppingBag, Layers, Clock, CheckCircle2, Wallet, ArrowRight } from 'lucide-vue-next'
+import { ShoppingBag, Layers, Clock, CheckCircle2, Wallet } from 'lucide-vue-next'
 import { userOrderAPI } from '../../api'
 import { walletAPI } from '../../api/wallet'
 import { orderStatusVariant, orderStatusLabel, type BadgeTone } from '../../utils/status'
 import { debounceAsync } from '../../utils/debounce'
 import { amountToCents } from '../../utils/money'
-import { formatCurrency } from '../../utils/currency'
-import { useAppStore } from '../../stores/app'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -272,7 +260,6 @@ import PanelHeading from '../../components/shared/PanelHeading.vue'
 import StatCard from '../../components/shared/StatCard.vue'
 
 const { t } = useI18n()
-const appStore = useAppStore()
 
 
 // ========== Tab 状态 ==========
@@ -393,14 +380,6 @@ const rechargePagination = ref({ page: 1, page_size: 20, total: 0, total_page: 1
 const rechargeFilters = reactive({ rechargeNo: '', status: '' })
 const rechargeStats = ref<Record<string, number>>({})
 
-const activeLoaded = computed(() =>
-  activeTab.value === 'product' ? orderLoaded.value : rechargeLoaded.value,
-)
-const activeLoading = computed(() =>
-  activeTab.value === 'product' ? orderLoading.value : rechargeLoading.value,
-)
-const activePageTotal = computed(() => Math.max(1, activePagination.value.total_page || 1))
-
 const rechargeStatusOptions = computed(() => [
   { value: '', label: t('orders.filters.statusAll') },
   { value: 'pending', label: t('personalCenter.wallet.rechargeStatus.pending') },
@@ -485,7 +464,8 @@ const rechargeStatusVariant = (status?: string): BadgeTone => {
 // ========== 共用工具 ==========
 const formatMoney = (amount?: string, currency?: string) => {
   if (amount === null || amount === undefined || amount === '') return '-'
-  return formatCurrency(amount, currency, appStore.locale)
+  if (currency === null || currency === undefined || currency === '') return String(amount)
+  return `${amount} ${currency}`
 }
 
 const formatDiscountMoney = (amount?: string, currency?: string) => {
@@ -511,7 +491,7 @@ const formatDate = (raw?: string) => {
 }
 
 onMounted(() => {
-  loadOrders(1)
+  debouncedLoadOrders(1)
 })
 
 onUnmounted(() => {
@@ -519,43 +499,3 @@ onUnmounted(() => {
   debouncedLoadRechargeOrders.cancel()
 })
 </script>
-
-<style scoped>
-.orders-continue-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 14px;
-  border: 1px solid color-mix(in oklab, var(--ui-accent) 18%, transparent);
-  border-radius: 9999px;
-  background: var(--ui-accent-soft);
-  color: var(--ui-accent);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  text-decoration: none;
-  box-shadow: var(--ui-shadow-soft);
-  transition:
-    background-color 0.18s ease,
-    transform 0.18s ease;
-}
-
-.orders-continue-link:hover {
-  background: color-mix(in oklab, var(--ui-accent-soft) 72%, var(--ui-bg-elevated));
-}
-
-.orders-continue-link:focus-visible {
-  outline: 2px solid var(--ui-accent);
-  outline-offset: 2px;
-}
-
-.orders-continue-link svg {
-  transition: transform 0.18s ease;
-}
-
-.orders-continue-link:hover svg {
-  transform: translateX(2px);
-}
-</style>

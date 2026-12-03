@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
-export type StorefrontTemplate = 'prism' | 'classic'
+export type StorefrontTemplate = 'prism' | 'classic' | 'vault' | 'atelier'
 
 const themeKey = 'dujiao_theme'
 const templateKey = 'dj-storefront-template'

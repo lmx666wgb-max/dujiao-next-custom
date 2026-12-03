@@ -70,7 +70,7 @@
             <div class="mt-6" :class="price.tone">
               <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span class="text-[40px] font-bold leading-none tracking-tight tabular-nums" :class="!price.tone && 'text-foreground'">
-                  <span v-if="price.parts.prefix" class="mr-1 text-xl font-semibold">{{ price.parts.prefix }}</span>{{ price.parts.amount }}<span v-if="price.parts.suffix" class="ml-1.5 text-sm font-medium text-muted-foreground">{{ price.parts.suffix.trim() }}</span>
+                  {{ formatPrice(price.final, '') }}<span class="ml-1.5 text-sm font-medium text-muted-foreground">{{ siteCurrency }}</span>
                 </span>
                 <span v-if="price.original" class="theme-price-original">{{ formatPrice(price.original, siteCurrency) }}</span>
                 <Badge v-if="(selectedSku && hasSkuPromotionPrice(selectedSku)) || (!selectedSku && hasPromotionPrice(product))" variant="danger">
@@ -230,10 +230,10 @@
         </div>
 
         <div class="mt-8">
-          <button type="button" class="theme-pill-link gap-1 pl-2.5 pr-3.5" @click="goBackToList">
+          <router-link :to="backToListTo" class="theme-pill-link gap-1 pl-2.5 pr-3.5">
             <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
             {{ t('productDetail.backToProducts') }}
-          </button>
+          </router-link>
         </div>
 
         <!-- Mobile Fixed Purchase Bar -->
@@ -260,7 +260,6 @@
       <EmptyState
         v-else
         size="lg"
-        fill="page"
         icon="alert"
         :title="t('productDetail.notFound')"
       >
@@ -269,8 +268,8 @@
             <RotateCw />
             {{ t('errorBoundary.retry') }}
           </Button>
-          <Button variant="secondary" class="rounded-full h-10" @click="goBackToList">
-            {{ t('productDetail.backToProducts') }}
+          <Button variant="secondary" as-child class="rounded-full h-10">
+            <router-link :to="backToListTo">{{ t('productDetail.backToProducts') }}</router-link>
           </Button>
         </template>
       </EmptyState>
@@ -318,7 +317,7 @@ const setupMobileBarObserver = () => {
 
 // 全部业务逻辑由 useProductDetail 提供（与 vault 模板共用，保证功能一致）
 const {
-  getLocalizedText, siteCurrency, formatPrice, formatPriceParts,
+  getLocalizedText, siteCurrency, formatPrice,
   getPurchaseTypeLabel, getFulfillmentTypeLabel, getStockBadgeVariant, getStockStatusLabel,
   hasPromotionPrice, getPromotionPriceAmount, getPromotionSaveAmount,
   hasSkuPromotionPrice, getSkuPromotionSaveAmount,
@@ -335,7 +334,7 @@ const {
   quantityEffectiveLimit, quantityEffectiveMin, handleQuantityInput,
   requiresLogin, requiresSKUSelection, canPurchase, cannotPurchaseReason,
   categoryName, images,
-  goBackToList,
+  backToListTo,
   addToCart, buyNow, goLogin, loadProduct,
   canShareAffiliateLink, copyAffiliateLink, affiliateRateHint,
   mobileBarShowMemberPrice, mobileBarMemberPriceDisplay,
@@ -380,7 +379,6 @@ const price = computed(() => {
   return {
     final: resolved.final,
     original: resolved.original,
-    parts: formatPriceParts(resolved.final, siteCurrency.value),
     tone: resolved.kind ? TONE[resolved.kind] : '',
     note: resolved.kind ? (tag ? `${tag} · ${saved}` : saved) : '',
   }

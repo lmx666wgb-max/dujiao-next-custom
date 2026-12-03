@@ -7,10 +7,7 @@
     <div v-if="loading" class="rounded-xl border px-4 py-6 text-center text-sm text-muted-foreground">
       {{ t('personalCenter.security.loginLogsLoading') }}
     </div>
-    <div
-      v-else-if="logs.length === 0"
-      class="flex min-h-[128px] items-center justify-center rounded-xl border bg-secondary/20 px-4 py-6 text-center text-sm text-muted-foreground"
-    >
+    <div v-else-if="logs.length === 0" class="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
       {{ t('personalCenter.security.loginLogsEmpty') }}
     </div>
     <div v-else class="overflow-x-auto rounded-xl border">

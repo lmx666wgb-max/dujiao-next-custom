@@ -33,34 +33,34 @@ export interface FooterCustomLink {
 export interface UseFooterConfigOptions {
   /** 是否在快捷链接中包含公告入口（默认 false，保持 classic 既有展示） */
   includeNotice?: boolean
-  /** 是否在快捷链接中包含商品中心入口（默认 true；Prism 模板关闭） */
-  includeProducts?: boolean
 }
 
 export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
   const appStore = useAppStore()
   const { isListMode, blogEnabled, noticeEnabled, aboutEnabled } = useNavConfig()
-  const { includeProducts = true } = options
 
   const config = computed(() => appStore.config)
   const currentYear = new Date().getFullYear()
 
   const brandSiteName = computed(() => {
     const siteName = config.value?.brand?.site_name
-    return typeof siteName === 'string' && siteName.trim() ? siteName.trim() : '喵喵小店'
+    return typeof siteName === 'string' && siteName.trim() ? siteName.trim() : 'Dujiao-Next'
   })
 
   const brandInitial = computed(() => Array.from(brandSiteName.value)[0]?.toUpperCase() || 'D')
 
-  const brandDescription = computed(() => {
-    const raw = config.value?.brand?.site_description
-    if (typeof raw === 'string') return raw.trim()
-    return getLocalizedText(raw as Record<string, string>, appStore.locale).trim()
-  })
-
   const brandLogo = computed(() => {
     const raw = String(config.value?.brand?.site_logo || '').trim()
     return raw ? getImageUrl(raw) : ''
+  })
+
+  const brandDescription = computed(() => {
+    const desc = config.value?.brand?.site_description
+    if (desc && typeof desc === 'object') {
+      const val = (desc as Record<string, string>)[appStore.locale] || (desc as Record<string, string>)['zh-CN'] || ''
+      return typeof val === 'string' ? val.trim() : ''
+    }
+    return ''
   })
 
   const contact = computed(() => config.value?.contact as FooterContact | undefined)
@@ -71,7 +71,7 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
 
   const quickLinks = computed<FooterQuickLink[]>(() => {
     const items: FooterQuickLink[] = [{ path: '/', label: 'nav.home', icon: Home }]
-    if (includeProducts && !isListMode.value) {
+    if (!isListMode.value) {
       items.push({ path: '/products', label: 'nav.products', icon: LayoutGrid })
     }
     if (blogEnabled.value) {
@@ -104,8 +104,8 @@ export const useFooterConfig = (options: UseFooterConfigOptions = {}) => {
     currentYear,
     brandSiteName,
     brandInitial,
-    brandDescription,
     brandLogo,
+    brandDescription,
     contact,
     hasContact,
     quickLinks,

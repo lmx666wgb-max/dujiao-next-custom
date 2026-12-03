@@ -59,8 +59,8 @@
                     class="whitespace-nowrap text-[16px] font-bold leading-none tracking-[-0.02em]"
                     :class="checkoutItemHasPriceDiscount(item) ? 'text-danger' : 'text-foreground'"
                   >
-                    <span v-if="checkoutItemCurrencyParts.prefix" class="mr-0.5 text-[11px] font-semibold text-muted-foreground">{{ checkoutItemCurrencyParts.prefix }}</span>{{ checkoutItemPriceParts(item).integer }}<span class="text-xs opacity-75">{{ checkoutItemPriceParts(item).decimal }}</span>
-                    <span v-if="checkoutItemCurrencyParts.suffix" class="ml-1 text-[11px] font-semibold text-muted-foreground">{{ checkoutItemCurrencyParts.suffix.trim() }}</span>
+                    {{ checkoutItemPriceParts(item).integer }}<span class="text-xs opacity-75">{{ checkoutItemPriceParts(item).decimal }}</span>
+                    <span class="ml-1 text-[11px] font-semibold text-muted-foreground">{{ checkoutItemCurrency }}</span>
                   </p>
                   <p v-if="checkoutItemHasPriceDiscount(item)" class="mt-1 whitespace-nowrap text-[11px] text-muted-foreground">
                     <span class="line-through">{{ checkoutItemOriginalPriceParts(item).integer }}{{ checkoutItemOriginalPriceParts(item).decimal }}</span>
@@ -104,9 +104,9 @@
             </div>
 
             <template v-if="checkoutMode === 'guest'">
-              <div class="mt-4 grid grid-cols-1 gap-3" :class="guestPasswordRequired ? 'md:grid-cols-2' : ''">
+              <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
                 <Input v-model="guestEmail" type="email" class="h-11 rounded-[12px]" :placeholder="t('checkout.guestEmailPlaceholder')" />
-                <Input v-if="guestPasswordRequired" v-model="guestPassword" type="password" class="h-11 rounded-[12px]" :placeholder="t('checkout.guestPasswordPlaceholder')" />
+                <Input v-model="guestPassword" type="password" class="h-11 rounded-[12px]" :placeholder="t('checkout.guestPasswordPlaceholder')" />
               </div>
               <p v-if="guestEmail && !guestEmailValid" class="mt-2 text-xs text-destructive">{{ t('error.email_invalid') }}</p>
 
@@ -131,7 +131,7 @@
                 <p class="font-semibold text-foreground">{{ t('checkout.guestInstructions.title') }}</p>
                 <ul class="mt-1.5 list-disc space-y-1 pl-4">
                   <li>{{ t('checkout.guestInstructions.email') }}</li>
-                  <li v-if="guestPasswordRequired">{{ t('checkout.guestInstructions.password') }}</li>
+                  <li>{{ t('checkout.guestInstructions.password') }}</li>
                 </ul>
               </div>
             </template>
@@ -314,10 +314,10 @@ const {
   userAuthStore, getLocalizedText, formatPrice, getImageUrl,
   isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
   itemStockExceeded, itemStockHint,
-  checkoutItemCurrencyParts, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
+  checkoutItemCurrency, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
   manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,
   couponCode, isResellerTenant,
-  checkoutMode, guestEmail, guestPassword, guestPasswordRequired, guestEmailValid,
+  checkoutMode, guestEmail, guestPassword, guestEmailValid,
   guestCaptchaEnabled, captchaProvider, guestCaptchaPayload, guestTurnstileToken, guestTurnstileSiteKey,
   guestImageCaptchaRef, guestTurnstileRef, handleGuestCaptchaConfigStale,
   previewCurrency, previewOriginal, previewCoupon, previewPromotion, previewWholesale, previewMemberDiscount, previewTotal,

@@ -38,10 +38,10 @@
       <!-- 游客订单密码验证 -->
       <div v-else-if="showGuestAuthForm" class="atelier-card mx-auto max-w-xl rounded-[16px] bg-card p-6">
         <h2 class="text-lg font-bold">{{ t('payment.guestAuthTitle') }}</h2>
-        <p class="mt-1 text-xs text-muted-foreground">{{ guestPasswordRequired ? t('payment.guestAuthHint') : t('payment.guestAuthHintEmailOnly') }}</p>
-        <div class="mt-4 grid grid-cols-1 gap-3" :class="guestPasswordRequired ? 'sm:grid-cols-2' : ''">
+        <p class="mt-1 text-xs text-muted-foreground">{{ t('payment.guestAuthHint') }}</p>
+        <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input v-model="guestAuth.email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleGuestAuthSubmit" />
-          <Input v-if="guestPasswordRequired" v-model="guestAuth.order_password" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleGuestAuthSubmit" />
+          <Input v-model="guestAuth.order_password" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleGuestAuthSubmit" />
         </div>
         <Alert v-if="guestAuthError" variant="destructive" class="mt-4">
           <AlertDescription>{{ guestAuthError }}</AlertDescription>
@@ -466,7 +466,7 @@ const { t } = useI18n()
 const {
   loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied,
   openedPayWindow, cachedPayment, guestAuth, guestAuthError, walletLoading, useBalance,
-  backLink, showGuestAuthForm, guestPasswordRequired, walletOnlyPayment, showBalanceOption, configReady, channels,
+  backLink, showGuestAuthForm, walletOnlyPayment, showBalanceOption, configReady, channels,
   selectedChannel, selectedChannelName, cachedChannelName, resultChannelName, interactionLabel,
   paymentResultTitle, paymentGuideTitle, paymentGuideTip, showPayLink, showTelegramPayHint, payLinkOpenedTip,
   cryptoWalletAddress, cryptoPaymentDetails, hasCryptoPaymentDetails, qrUsingPayLinkFallback, showQRCode, qrImageUrl,

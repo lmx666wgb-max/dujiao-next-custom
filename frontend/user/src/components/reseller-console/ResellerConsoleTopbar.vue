@@ -15,7 +15,7 @@
         </Button>
 
         <RouterLink to="/" class="group relative hidden shrink-0 sm:block" :title="brandSiteName">
-          <img v-if="brandLogo" :src="brandLogo" :alt="brandSiteName" class="h-7 w-7 shrink-0 theme-logo-mark object-cover" />
+          <img v-if="brandLogo" :src="brandLogo" :alt="brandSiteName" class="h-7 max-w-[150px] object-contain" />
           <span v-else class="text-base font-bold text-foreground">{{ brandSiteName }}</span>
         </RouterLink>
 
@@ -35,7 +35,6 @@
 
         <Button
           type="button"
-          data-theme-toggle
           variant="ghost"
           size="icon"
           :aria-label="t('resellerConsole.common.toggleTheme')"
@@ -229,7 +228,7 @@ const currentLocaleLabel = computed(() => {
 
 const brandSiteName = computed(() => {
   const text = String(appStore.config?.brand?.site_name || '').trim()
-  return text !== '' ? text : '喵喵小店'
+  return text !== '' ? text : 'Dujiao-Next'
 })
 
 const brandLogo = computed(() => {

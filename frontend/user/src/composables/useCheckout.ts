@@ -273,6 +273,8 @@ export function useCheckout() {
   const previewMemberDiscount = computed(() => preview.value?.member_discount_amount ?? '0')
   const previewTotal = computed(() => preview.value?.total_amount ?? totalAmount.value)
   const previewTotalParts = computed(() => formatCurrencyParts(previewTotal.value, previewCurrency.value, appStore.locale))
+  // 作者原版结算页仍读取字符串币种；保留别名，避免还原 views 后断链。
+  const checkoutItemCurrency = computed(() => previewCurrency.value)
   const checkoutItemCurrencyParts = computed(() => {
     const parts = formatCurrencyParts('0', previewCurrency.value, appStore.locale)
     return { prefix: parts.prefix, suffix: parts.suffix }
@@ -1167,6 +1169,7 @@ export function useCheckout() {
     itemSkuDisplay,
     itemStockExceeded,
     itemStockHint,
+    checkoutItemCurrency,
     checkoutItemCurrencyParts,
     checkoutItemPriceParts,
     checkoutItemOriginalPriceParts,

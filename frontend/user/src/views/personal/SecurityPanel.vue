@@ -15,23 +15,7 @@
         <AlertDescription>{{ securityAlert.message }}</AlertDescription>
       </Alert>
 
-      <div
-        v-if="disabledProviders"
-        class="mb-5 flex items-center gap-3 rounded-[14px] border border-border bg-secondary/40 px-4 py-3"
-      >
-        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-card text-muted-foreground">
-          <LockKeyhole class="h-4 w-4" aria-hidden="true" />
-        </span>
-        <div class="min-w-0">
-          <p class="text-sm font-semibold text-foreground">{{ t('personalCenter.security.providersDisabledTitle') }}</p>
-          <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-            {{ t('personalCenter.security.providersDisabled', { providers: disabledProviders }) }}
-          </p>
-        </div>
-      </div>
-
       <TelegramBindingSection
-        v-if="telegramEnabled"
         :telegram-enabled="telegramEnabled"
         :telegram-bound="telegramBound"
         :loading-telegram-binding="userProfileStore.loadingTelegramBinding"
@@ -55,7 +39,6 @@
       />
 
       <GoogleBindingSection
-        v-if="googleAuthorizationEnabled"
         :google-enabled="googleAuthorizationEnabled"
         :google-bound="googleBound"
         :loading-google-binding="userProfileStore.loadingGoogleBinding"
@@ -117,7 +100,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ShieldCheck, LockKeyhole } from 'lucide-vue-next'
+import { ShieldCheck } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass, type PageAlert } from '../../utils/alerts'
 import PanelHeading from '../../components/shared/PanelHeading.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -189,12 +172,6 @@ const googleRedirectLoginURI = googleIdentityUXMode === 'redirect'
   : ''
 const googleRedirectAvailable = googleIdentityUXMode === 'popup' || googleRedirectLoginURI !== ''
 const googleAuthorizationEnabled = computed(() => googleEnabled.value && googleRedirectAvailable)
-const disabledProviders = computed(() => {
-  const names: string[] = []
-  if (!telegramEnabled.value) names.push('Telegram')
-  if (!googleAuthorizationEnabled.value) names.push('Google')
-  return names.join(' / ')
-})
 const isTelegramUrlEnv = isTelegramUrlEnvironment()
 const isTelegramMiniApp = computed(() => (telegramMiniAppStore.isMiniApp && telegramMiniAppStore.isReady) || isTelegramUrlEnv)
 const miniAppInitData = computed(() => String(telegramMiniAppStore.initData || '').trim())

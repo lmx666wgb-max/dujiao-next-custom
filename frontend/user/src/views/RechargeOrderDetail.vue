@@ -13,7 +13,6 @@
 
       <EmptyState
         v-else-if="!recharge"
-        fill="page"
         icon="alert"
         :title="t('rechargeOrder.notFound')"
         :action-label="t('errorBoundary.retry')"

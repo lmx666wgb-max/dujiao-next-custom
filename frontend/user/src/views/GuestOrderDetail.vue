@@ -14,10 +14,10 @@
       <div v-if="viewState === 'auth'"
         class="theme-float rounded-[22px] bg-card p-5 md:p-6 mb-6">
         <h2 class="text-lg font-bold mb-2">{{ t('guestOrderDetail.authTitle') }}</h2>
-        <p class="text-xs text-muted-foreground mb-4">{{ guestPasswordRequired ? t('guestOrderDetail.authHint') : t('guestOrderDetail.authHintEmailOnly') }}</p>
+        <p class="text-xs text-muted-foreground mb-4">{{ t('guestOrderDetail.authHint') }}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input v-model="auth.email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" />
-          <Input v-if="guestPasswordRequired" v-model="auth.order_password" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
+          <Input v-model="auth.order_password" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
         </div>
         <Alert v-if="authError" variant="destructive" class="mt-4">
           <AlertDescription>{{ authError }}</AlertDescription>
@@ -424,7 +424,7 @@ import { useGuestOrderDetail } from '../composables/useGuestOrderDetail'
 const { t } = useI18n()
 
 const {
-  order, authError, auth, viewState, guestPasswordRequired, handleAuthSubmit, clearAuth,
+  order, authError, auth, viewState, handleAuthSubmit, clearAuth,
   fulfillmentDownloading, handleDownloadFulfillment,
   statusLabel, statusVariant, fulfillmentTypeLabelText, fulfillmentStatusLabelText,
   formatDate, getLocalizedText, formatMoney, formatDiscountMoney, hasDiscountAmount,

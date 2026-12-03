@@ -15,7 +15,6 @@ import { resolveSkuAvailableStock, resolveSkuStockDisplay, type PublicStockDispl
 import { goBackToPreviousList, PRODUCT_LIST_ROUTE_NAMES } from '../utils/listBack'
 import { useLocalized, useProductLabels } from './useProduct'
 import { toast } from './useToast'
-import { flyToCart } from './useFlyToCart'
 import { useAffiliateProductLink } from './useAffiliateProductLink'
 
 /**
@@ -30,7 +29,7 @@ export function useProductDetail(options: { onLoaded?: () => void; flyToCart?: (
   const route = useRoute()
   const router = useRouter()
   const { t } = useI18n()
-  const flyToCartImpl = options.flyToCart ?? flyToCart
+  const flyToCartImpl = options.flyToCart ?? (() => false)
   const appStore = useAppStore()
   const cartStore = useCartStore()
   const buyNowStore = useBuyNowStore()

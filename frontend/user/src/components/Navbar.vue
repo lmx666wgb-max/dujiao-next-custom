@@ -10,7 +10,7 @@
           v-if="brandLogo"
           :src="brandLogo"
           :alt="brandSiteName"
-          class="h-8 w-8 shrink-0 theme-logo-mark object-cover"
+          class="h-8 max-w-[180px] shrink-0 object-contain"
         />
         <span class="theme-wordmark-text">{{ brandSiteName }}</span>
       </router-link>
@@ -78,7 +78,7 @@
           {{ t('navbar.logout') }}
         </Button>
         <!-- Theme Switcher -->
-        <Button data-theme-toggle variant="ghost" size="icon" class="text-muted-foreground" @click="toggleTheme">
+        <Button variant="ghost" size="icon" class="text-muted-foreground" @click="toggleTheme">
           <Sun v-if="theme === 'dark'" class="w-4 h-4" />
           <Moon v-else class="w-4 h-4" />
         </Button>
@@ -252,7 +252,7 @@ const cartCount = computed(() => cartStore.totalItems)
 
 const brandSiteName = computed(() => {
   const text = String(appStore.config?.brand?.site_name || '').trim()
-  return text !== '' ? text : '喵喵小店'
+  return text !== '' ? text : 'Dujiao-Next'
 })
 
 const brandLogo = computed(() => {
