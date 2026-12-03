@@ -2,18 +2,60 @@
   <div>
     <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <!-- 顶部搜索与 Banner/最新动态：保持原版全宽，不受下方分类栏挤压 -->
-      <section class="mx-auto max-w-[780px] text-center" :class="compactHero ? 'pb-5 pt-2 sm:pb-7' : 'pb-[18px] pt-0 sm:pb-7 sm:pt-0'">
-        <h1
-          v-if="compactHero"
-          class="at-h1 text-foreground"
-        >
-          {{ heroHeadline }}
-        </h1>
+      <section class="mx-auto" :class="compactHero ? 'max-w-[900px] pb-5 pt-2 text-left sm:pb-7' : 'max-w-[780px] pb-[18px] pt-0 text-center sm:pb-7 sm:pt-0'">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h1
+              v-if="compactHero"
+              class="at-h1 text-foreground"
+            >
+              {{ heroHeadline }}
+            </h1>
+            <p v-if="compactHero" class="mt-1.5 text-[11px] text-muted-foreground">
+              {{ displayTotal > 0 ? `${displayTotal} 件数字商品 · 即买即用` : '精选数字商品 · 即买即用' }}
+            </p>
+          </div>
+
+          <div v-if="compactHero && productCenterCard" class="flex shrink-0 justify-end">
+            <router-link
+              v-if="!productCenterCard.external"
+              :to="productCenterCard.path"
+              :class="['items-center gap-2 rounded-xl border border-border bg-card px-2 py-1.5 shadow-sm transition-transform hover:-translate-y-0.5', productCenterCard.displayClass]"
+            >
+              <img v-if="productCenterCard.image" :src="getImageUrl(productCenterCard.image)" alt="" class="h-9 w-9 shrink-0 rounded-lg object-cover" loading="lazy" />
+              <span v-else class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                <ImageIcon class="h-4 w-4" />
+              </span>
+              <span class="min-w-0 max-w-[100px]">
+                <span class="block truncate text-[11px] font-bold leading-tight text-foreground">{{ productCenterCard.title }}</span>
+                <span v-if="productCenterCard.description" class="mt-0.5 block truncate text-[9px] leading-tight text-muted-foreground">{{ productCenterCard.description }}</span>
+              </span>
+              <ChevronRight class="h-3 w-3 shrink-0 text-primary" />
+            </router-link>
+            <a
+              v-else
+              :href="productCenterCard.path"
+              :target="productCenterCard.target"
+              rel="noopener noreferrer"
+              :class="['items-center gap-2 rounded-xl border border-border bg-card px-2 py-1.5 shadow-sm transition-transform hover:-translate-y-0.5', productCenterCard.displayClass]"
+            >
+              <img v-if="productCenterCard.image" :src="getImageUrl(productCenterCard.image)" alt="" class="h-9 w-9 shrink-0 rounded-lg object-cover" loading="lazy" />
+              <span v-else class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+                <ImageIcon class="h-4 w-4" />
+              </span>
+              <span class="min-w-0 max-w-[100px]">
+                <span class="block truncate text-[11px] font-bold leading-tight text-foreground">{{ productCenterCard.title }}</span>
+                <span v-if="productCenterCard.description" class="mt-0.5 block truncate text-[9px] leading-tight text-muted-foreground">{{ productCenterCard.description }}</span>
+              </span>
+              <ChevronRight class="h-3 w-3 shrink-0 text-primary" />
+            </a>
+          </div>
+        </div>
 
         <!-- 命令面板风格大搜索输入框 -->
         <div
-          class="prism-search-hub mx-auto flex max-w-[640px] items-center gap-2.5 rounded-[16px] px-3.5 py-1.5"
-          :class="compactHero ? 'mt-4 sm:mt-6' : 'mt-4 sm:mt-7'"
+          class="prism-search-hub flex max-w-[640px] items-center gap-2.5 rounded-[16px] px-3.5 py-1.5"
+          :class="[compactHero ? 'mx-0 mt-4 sm:mt-5' : 'mx-auto mt-4 sm:mt-7']"
         >
           <Search class="h-[17px] w-[17px] shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
@@ -405,7 +447,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, LayoutGrid, List, Search, X } from 'lucide-vue-next'
+import { ChevronRight, Image as ImageIcon, LayoutGrid, List, Search, X } from 'lucide-vue-next'
 import { getImageUrl, placeholderHue } from '../../../utils/image'
 import { productAPI } from '../../../api'
 import { useLocalized } from '../../../composables/useProduct'
@@ -413,6 +455,7 @@ import { useProductList } from '../../../composables/useProductList'
 import { useProductListGroups } from '../../../composables/useProductListGroups'
 import { useContentHeightLock } from '../../../composables/useContentHeightLock'
 import { useFooterConfig } from '../../../composables/useFooterConfig'
+import { useAppStore } from '../../../stores/app'
 import PrismProductCard, { prismRowColsClass } from './PrismProductCard.vue'
 import PrismMobileCategoryDock from './PrismMobileCategoryDock.vue'
 import ProductQuickBuy from '../../../components/ProductQuickBuy.vue'
@@ -442,6 +485,7 @@ const emit = defineEmits<{
 
 const router = useRouter()
 const { t, locale } = useI18n()
+const appStore = useAppStore()
 const { brandSiteName } = useFooterConfig()
 const shelfRef = ref<HTMLElement | null>(null)
 const resultsRef = ref<HTMLElement | null>(null)
@@ -585,6 +629,37 @@ const heroHeadline = computed(() => {
   if (!props.compactHero) return brandSiteName.value
   const category = selectedCategory.value ? categoryMap.value.get(selectedCategory.value) : undefined
   return category ? getLocalizedText(category.name) : t('nav.products')
+})
+
+interface ProductCenterCardRaw {
+  enabled?: boolean
+  title?: Record<string, string>
+  description?: Record<string, string>
+  image?: string
+  link_type?: string
+  url?: string
+  target?: string
+  display_mode?: string
+}
+
+const productCenterCard = computed(() => {
+  const raw = (appStore.config as Record<string, unknown> | null | undefined)?.product_center_card_config as ProductCenterCardRaw | undefined
+  if (!raw || raw.enabled === false) return null
+  const title = String(raw.title?.[locale.value] || raw.title?.['zh-CN'] || '').trim()
+  if (!title) return null
+  const url = String(raw.url || '/products').trim()
+  const external = raw.link_type === 'external' || /^([a-z][a-z0-9+.-]*:)?\/\//i.test(url)
+  const path = external || url.startsWith('/') ? url : `/${url}`
+  const displayMode = raw.display_mode === 'desktop' || raw.display_mode === 'mobile' ? raw.display_mode : 'all'
+  return {
+    title,
+    description: String(raw.description?.[locale.value] || raw.description?.['zh-CN'] || '').trim(),
+    image: String(raw.image || '').trim(),
+    path,
+    external,
+    target: raw.target === '_blank' ? '_blank' : '_self',
+    displayClass: displayMode === 'mobile' ? 'flex lg:hidden' : displayMode === 'desktop' ? 'hidden lg:flex' : 'flex',
+  }
 })
 
 const activeGroup = computed(() => {

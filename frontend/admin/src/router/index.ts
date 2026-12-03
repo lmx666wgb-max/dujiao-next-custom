@@ -197,6 +197,12 @@ const routes = [
         meta: { permission: 'GET:/admin/settings' },
       },
       {
+        path: 'entry-config',
+        name: 'entry-config',
+        component: () => import('@/views/admin/EntryConfig.vue'),
+        meta: { permission: 'GET:/admin/settings' },
+      },
+      {
         path: 'settings/notifications',
         name: 'notifications',
         component: () => import('@/views/admin/Notifications.vue'),

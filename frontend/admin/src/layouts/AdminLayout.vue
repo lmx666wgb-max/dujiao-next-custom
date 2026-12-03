@@ -528,6 +528,12 @@ const navGroups = computed<NavGroup[]>(() => {
           permission: 'GET:/admin/settings',
         },
         {
+          label: t('admin.navItems.entryConfig'),
+          to: '/entry-config',
+          icon: SlidersHorizontal,
+          permission: 'GET:/admin/settings',
+        },
+        {
           label: t('admin.navItems.notificationCenter'),
           to: '/settings/notifications',
           icon: Bell,

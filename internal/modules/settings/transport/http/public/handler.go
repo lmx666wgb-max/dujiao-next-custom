@@ -235,6 +235,10 @@ func (h *Handler) GetConfig(c *gin.Context) {
 		data["bottom_action_config"] = bottomActions
 	}
 
+	if productCenterCard, _ := h.settings.GetByKey(constants.SettingKeyProductCenterCardConfig); productCenterCard != nil {
+		data["product_center_card_config"] = productCenterCard
+	}
+
 	if announcement, ok := h.settings.GetActiveHomeAnnouncement(); ok {
 		data["announcement"] = announcement
 	}
