@@ -11,6 +11,7 @@ import (
 func TestDefaultSettingRegistryCoversLegacyNormalizedKeys(t *testing.T) {
 	want := []string{
 		constants.SettingKeyAffiliateConfig,
+		constants.SettingKeyBottomActionConfig,
 		constants.SettingKeyCallbackRoutesConfig,
 		constants.SettingKeyDashboardConfig,
 		constants.SettingKeyGoogleAuthConfig,
@@ -57,6 +58,12 @@ func TestSettingServiceUpdateWithEffectsDescribesCacheImpact(t *testing.T) {
 			name:       "wallet config is effect only",
 			key:        constants.SettingKeyWalletConfig,
 			value:      map[string]interface{}{constants.SettingFieldWalletOnlyPayment: true},
+			wantEffect: EffectInvalidatePublicConfigCache,
+		},
+		{
+			name:       "bottom action config invalidates public cache",
+			key:        constants.SettingKeyBottomActionConfig,
+			value:      map[string]interface{}{"items": []interface{}{}},
 			wantEffect: EffectInvalidatePublicConfigCache,
 		},
 		{

@@ -55,6 +55,7 @@ interface TopActionRaw {
     target?: string
     sort_order?: number
     enabled?: boolean
+    icon?: string
 }
 
 export type TopActionDisplayMode = 'mobile' | 'desktop' | 'all'
@@ -62,6 +63,10 @@ export type TopActionDisplayMode = 'mobile' | 'desktop' | 'all'
 interface TopActionConfigRaw {
     items?: TopActionRaw[]
     display_mode?: TopActionDisplayMode
+}
+
+interface BottomActionConfigRaw {
+    items?: TopActionRaw[]
 }
 
 const builtinNavDefs: Record<string, { path: string; label: string; icon: Component }> = {
@@ -181,6 +186,34 @@ export const useNavConfig = () => {
             .slice(0, 3)
     })
 
+    /**
+     * Prism 手机端底部悬浮卡的自定义按钮（后台「站点设置 → 底部按钮」写入
+     * bottom_action_config）。固定入口首页/购物车/我的不在这里，最多补 2 个。
+     */
+    const bottomActionItems = computed<NavItem[]>(() => {
+        const rawConfig = (appStore.config as Record<string, unknown> | undefined)?.bottom_action_config as BottomActionConfigRaw | undefined
+        const items = rawConfig?.items
+        if (!Array.isArray(items)) return []
+        return items
+            .filter((item) => item.enabled !== false)
+            .slice()
+            .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+            .map((item, index) => {
+                const url = String(item.url || '').trim()
+                const external = item.link_type === 'external' || isExternalUrl(url)
+                return {
+                    key: `bottom-action-${item.id ?? index}`,
+                    path: external || url.startsWith('/') ? url : `/${url}`,
+                    label: String(item.title?.[locale.value] || item.title?.['zh-CN'] || '').trim(),
+                    icon: presetIcons[String(item.icon)] || Link2,
+                    type: external ? ('link' as const) : ('route' as const),
+                    target: item.target === '_blank' ? '_blank' : '_self',
+                }
+            })
+            .filter((item) => item.label && item.path)
+            .slice(0, 2)
+    })
+
     /** 首页 + 商品 + 内置 + 自定义，供顶栏主导航使用 */
     const primaryNavItems = computed<NavItem[]>(() => {
         const items: NavItem[] = [
@@ -207,6 +240,7 @@ export const useNavConfig = () => {
         customNavItems,
         topActionItems,
         topActionDisplayMode,
+        bottomActionItems,
         primaryNavItems,
         secondaryNavItems,
     }

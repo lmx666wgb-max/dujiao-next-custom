@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
@@ -22,6 +22,7 @@ import SettingsCaptchaTab from './components/SettingsCaptchaTab.vue'
 import SettingsOrderEmailTemplateTab from './components/SettingsOrderEmailTemplateTab.vue'
 import SettingsNavigationTab from './components/SettingsNavigationTab.vue'
 import SettingsTopActionsTab from './components/SettingsTopActionsTab.vue'
+import SettingsBottomActionsTab from './components/SettingsBottomActionsTab.vue'
 import SettingsHomeAnnouncementTab from './components/SettingsHomeAnnouncementTab.vue'
 import SettingsUpstreamSyncTab from './components/SettingsUpstreamSyncTab.vue'
 
@@ -32,6 +33,7 @@ const captchaTabRef = ref<InstanceType<typeof SettingsCaptchaTab>>()
 const orderEmailTemplateTabRef = ref<InstanceType<typeof SettingsOrderEmailTemplateTab>>()
 const navigationTabRef = ref<InstanceType<typeof SettingsNavigationTab>>()
 const topActionsTabRef = ref<InstanceType<typeof SettingsTopActionsTab>>()
+const bottomActionsTabRef = ref<InstanceType<typeof SettingsBottomActionsTab>>()
 const homeAnnouncementTabRef = ref<InstanceType<typeof SettingsHomeAnnouncementTab>>()
 const upstreamSyncTabRef = ref<InstanceType<typeof SettingsUpstreamSyncTab>>()
 const siteIconPickerRef = ref<InstanceType<typeof MediaPicker> | null>(null)
@@ -80,6 +82,9 @@ const tabs = computed(() => [
   { label: t('admin.settings.tabs.template'), value: 'template' },
   { label: t('admin.settings.tabs.navigation'), value: 'navigation' },
   { label: '顶栏按钮', value: 'top_actions' },
+  ...(form.storefront_template === 'prism'
+    ? [{ label: '底部按钮', value: 'bottom_actions' }]
+    : []),
   { label: t('admin.settings.tabs.about'), value: 'about' },
   { label: t('admin.settings.tabs.legal'), value: 'legal' },
   { label: t('admin.settings.tabs.homeAnnouncement'), value: 'home_announcement' },
@@ -235,6 +240,13 @@ const handleStorefrontTemplateChange = (value: unknown) => {
     form.template_mode = 'card'
   }
 }
+
+// 「底部按钮」只属于 Prism；切到其他模板时页签隐藏，若正停在该页则回到模板页。
+watch(() => form.storefront_template, (next) => {
+  if (next !== 'prism' && currentTab.value === 'bottom_actions') {
+    currentTab.value = 'template'
+  }
+})
 
 const smtpData = reactive({
   enabled: false,
@@ -813,6 +825,10 @@ const saveSettings = async () => {
     await topActionsTabRef.value?.save()
     return
   }
+  if (currentTab.value === 'bottom_actions') {
+    await bottomActionsTabRef.value?.save()
+    return
+  }
   if (currentTab.value === 'navigation') {
     await navigationTabRef.value?.save()
     return
@@ -871,7 +887,7 @@ onMounted(() => {
             {{ lang.name }}
           </button>
         </div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="loading || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || topActionsTabRef?.submitting || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
+        <Button size="sm" class="w-full sm:w-auto" :disabled="loading || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || topActionsTabRef?.submitting || bottomActionsTabRef?.submitting || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
           <span v-if="loading" class="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
           {{ loading ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
         </Button>
@@ -1534,6 +1550,10 @@ onMounted(() => {
 
       <TabsContent value="top_actions" :forceMount="true" v-show="currentTab === 'top_actions'" class="mt-0">
         <SettingsTopActionsTab ref="topActionsTabRef" :current-lang="currentLang" @saved="fetchSettings" />
+      </TabsContent>
+
+      <TabsContent v-if="form.storefront_template === 'prism'" value="bottom_actions" :forceMount="true" v-show="currentTab === 'bottom_actions'" class="mt-0">
+        <SettingsBottomActionsTab ref="bottomActionsTabRef" :current-lang="currentLang" @saved="fetchSettings" />
       </TabsContent>
 
       <TabsContent value="telegram" :forceMount="true" v-show="currentTab === 'telegram'" class="space-y-6 mt-0">

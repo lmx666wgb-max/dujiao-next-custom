@@ -59,6 +59,10 @@ var defaultSettingRegistry = MustNewRegistry(
 		Effects:   []Effect{EffectInvalidatePublicConfigCache},
 	},
 	Definition{
+		Key:     constants.SettingKeyBottomActionConfig,
+		Effects: []Effect{EffectInvalidatePublicConfigCache},
+	},
+	Definition{
 		Key:       constants.SettingKeyRegistrationConfig,
 		Normalize: func(value jsonmap.JSON) jsonmap.JSON { return normalizeRegistrationSetting(value) },
 		Effects:   []Effect{EffectInvalidatePublicConfigCache},

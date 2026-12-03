@@ -487,8 +487,9 @@ const (
 	SettingFieldStorefrontTemplate     = "storefront_template"
 	SettingFieldPaymentExpireMinutes   = "payment_expire_minutes"
 
-	SettingKeyNavConfig       = "nav_config"
-	SettingKeyTopActionConfig = "top_action_config"
+	SettingKeyNavConfig          = "nav_config"
+	SettingKeyTopActionConfig    = "top_action_config"
+	SettingKeyBottomActionConfig = "bottom_action_config"
 
 	SettingKeyWalletConfig        = "wallet_config"
 	SettingFieldWalletOnlyPayment = "wallet_only_payment"

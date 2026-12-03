@@ -35,7 +35,7 @@
             class="relative hidden min-w-0 flex-1 items-center gap-0.5 overflow-hidden lg:flex"
             :aria-label="t('nav.home')"
           >
-            <template v-for="(item, index) in primaryNavItems" :key="item.key">
+            <template v-for="(item, index) in desktopNavItems" :key="item.key">
               <RouterLink
                 v-if="item.type === 'route'"
                 v-show="index < navVisibleCount"
@@ -497,7 +497,7 @@
     </footer>
 
     <BackToTop />
-    <MobileBottomNav v-if="route.name !== 'product-detail'" floating />
+    <MobileBottomNav v-if="route.name !== 'product-detail'" floating :custom-items="bottomActionItems" />
   </div>
 </template>
 
@@ -541,7 +541,7 @@ const appStore = useAppStore()
 const cartStore = useCartStore()
 const userAuthStore = useUserAuthStore()
 const { theme, toggleTheme } = useTheme()
-const { isListMode, primaryNavItems, secondaryNavItems, topActionItems, topActionDisplayMode } = useNavConfig()
+const { isListMode, primaryNavItems, secondaryNavItems, topActionItems, topActionDisplayMode, bottomActionItems } = useNavConfig()
 const {
   currentYear,
   brandSiteName,
@@ -558,16 +558,18 @@ const langOpen = ref(false)
 const cartBounce = ref(false)
 
 /* 桌面端导航：空间够就全show，不够就把末尾几项收进「更多」 */
+/* Prism 桌面端不单独露出「商品中心」，首页本身就是目录入口；手机端抽屉/其他模板不受影响 */
+const desktopNavItems = computed(() => primaryNavItems.value.filter((item) => item.key !== 'products'))
 const navRowRef = ref<HTMLElement | null>(null)
 const navMoreBtnRef = ref<HTMLElement | null>(null)
 const navMoreOpen = ref(false)
 const { visibleCount: navVisibleCount, remeasure: remeasureNav } = useOverflowCollapse({
   rowRef: navRowRef,
-  count: computed(() => primaryNavItems.value.length),
+  count: computed(() => desktopNavItems.value.length),
   moreRef: navMoreBtnRef,
   fallbackReserve: 74,
 })
-const navHiddenItems = computed(() => primaryNavItems.value.slice(navVisibleCount.value))
+const navHiddenItems = computed(() => desktopNavItems.value.slice(navVisibleCount.value))
 const isHomePath = (path: string) =>
   path === '/' || path === '/categories' || path.startsWith('/categories/') || path === '/products' || path.startsWith('/products/')
 const isNavItemActive = (item: NavItem) =>

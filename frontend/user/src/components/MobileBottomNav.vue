@@ -1,56 +1,81 @@
 <template>
   <nav :class="rootClasses">
     <div :class="barClasses">
-      <router-link
-        v-for="item in navItems"
-        :key="item.path"
-        :to="item.path"
-        :id="floatingCart(item) ? 'cart-fab' : undefined"
-        :aria-label="t(item.label)"
-        :class="itemClasses(item)"
-      >
-        <!-- Home -->
-        <Home v-if="item.icon === 'home'" :class="iconClasses(item)" />
-        <!-- Products -->
-        <LayoutGrid v-else-if="item.icon === 'products'" :class="iconClasses(item)" />
-        <!-- Cart -->
-        <template v-else-if="item.icon === 'cart'">
-          <div class="relative">
-            <Check v-if="landed" :class="iconClasses(item)" />
-            <ShoppingCart v-else :class="iconClasses(item)" />
-            <span v-if="cartCount > 0 && !useFloating" :class="badgeClasses">
-              {{ cartCount > 99 ? '99+' : cartCount }}
-            </span>
-          </div>
-          <span v-if="cartCount > 0 && useFloating && !flying" :key="badgeKey" :class="badgeClasses">
-            {{ cartCount > 99 ? '99+' : cartCount }}
-          </span>
-          <span
-            v-if="landed && useFloating"
-            :key="'ripple' + badgeKey"
-            class="cart-land-ripple pointer-events-none absolute inset-0 rounded-full"
-            aria-hidden="true"
+      <template v-for="item in navItems" :key="item.key">
+        <router-link
+          v-if="item.type === 'route'"
+          :to="item.path"
+          :id="floatingCart(item) ? 'cart-fab' : undefined"
+          :aria-label="displayLabel(item)"
+          :class="itemClasses(item)"
+        >
+          <MobileBottomNavIcon
+            :icon-key="item.iconKey"
+            :icon="item.icon"
+            :use-floating="useFloating"
+            :cart-count="cartCount"
+            :landed="landed"
+            :flying="flying"
+            :badge-key="badgeKey"
           />
-        </template>
-        <!-- Me -->
-        <User v-else-if="item.icon === 'me'" :class="iconClasses(item)" />
-        <span :class="floatingCart(item) ? 'sr-only' : ''">{{ t(item.label) }}</span>
-      </router-link>
+          <span :class="labelClasses(item)">{{ displayLabel(item) }}</span>
+        </router-link>
+        <a
+          v-else
+          :href="item.path"
+          :target="item.target"
+          rel="noopener noreferrer"
+          :aria-label="displayLabel(item)"
+          :class="itemClasses(item)"
+        >
+          <MobileBottomNavIcon
+            :icon-key="item.iconKey"
+            :icon="item.icon"
+            :use-floating="useFloating"
+            :cart-count="cartCount"
+            :landed="landed"
+            :flying="flying"
+            :badge-key="badgeKey"
+          />
+          <span :class="labelClasses(item)">{{ displayLabel(item) }}</span>
+        </a>
+      </template>
     </div>
   </nav>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Check, Home, LayoutGrid, ShoppingCart, User } from 'lucide-vue-next'
 import { useCartStore } from '../stores/cart'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useAppStore } from '../stores/app'
 import { trackFlySource } from '../composables/useFlyToCart'
+import type { NavItem } from '../composables/useNavConfig'
+import MobileBottomNavIcon from './MobileBottomNavIcon.vue'
 
-const props = withDefaults(defineProps<{ floating?: boolean }>(), { floating: false })
+type IconKey = 'home' | 'products' | 'cart' | 'me'
+
+interface BottomNavItem {
+  key: string
+  path: string
+  label: string
+  labelKey?: string
+  iconKey?: IconKey
+  icon?: Component
+  type: 'route' | 'link'
+  target: string
+}
+
+const props = withDefaults(defineProps<{
+  floating?: boolean
+  /** Prism 手机端自定义底部按钮，最多 2 个；其他模板不传，保持原样 */
+  customItems?: NavItem[]
+}>(), {
+  floating: false,
+  customItems: () => [],
+})
 
 const route = useRoute()
 const { t } = useI18n()
@@ -61,18 +86,41 @@ const appStore = useAppStore()
 const cartCount = computed(() => cartStore.totalItems)
 const isListMode = computed(() => appStore.config?.template_mode === 'list')
 
-const navItems = computed(() => {
-  const items = [
-    { path: '/', icon: 'home', label: 'bottomNav.home' },
-    ...(!isListMode.value && !props.floating ? [{ path: '/products', icon: 'products', label: 'bottomNav.products' }] : []),
-    { path: '/cart', icon: 'cart', label: 'bottomNav.cart' },
-    { path: userAuthStore.isAuthenticated ? '/me' : '/auth/login', icon: 'me', label: 'bottomNav.me' },
+const navItems = computed<BottomNavItem[]>(() => {
+  const items: BottomNavItem[] = [
+    { key: 'home', path: '/', label: '', labelKey: 'bottomNav.home', iconKey: 'home', type: 'route', target: '_self' },
+    ...(!isListMode.value && !props.floating
+      ? [{ key: 'products', path: '/products', label: '', labelKey: 'bottomNav.products', iconKey: 'products' as const, type: 'route' as const, target: '_self' }]
+      : []),
+    { key: 'cart', path: '/cart', label: '', labelKey: 'bottomNav.cart', iconKey: 'cart', type: 'route', target: '_self' },
+    {
+      key: 'me',
+      path: userAuthStore.isAuthenticated ? '/me' : '/auth/login',
+      label: '',
+      labelKey: 'bottomNav.me',
+      iconKey: 'me',
+      type: 'route',
+      target: '_self',
+    },
   ]
+
+  if (!props.floating) return items
+
+  const customItems = props.customItems.slice(0, 2).map((item) => ({
+    key: item.key,
+    path: item.path,
+    label: item.label,
+    icon: item.icon,
+    type: item.type,
+    target: item.target,
+  }))
+  if (customItems[0]) items.splice(1, 0, customItems[0])
+  if (customItems[1]) items.splice(items.length - 1, 0, customItems[1])
   return items
 })
 
-// Prism 悬浮卡固定 3 个入口（商品入口已移除）；其他模板 4 项时回落贴边栏，避免凸起按钮偏心。
-const useFloating = computed(() => props.floating && navItems.value.length === 3)
+// Prism 悬浮卡支持 3～5 个入口；无论数量多少都保持同一张悬浮卡片，不回落贴边栏。
+const useFloating = computed(() => props.floating && navItems.value.length >= 3 && navItems.value.length <= 5)
 
 const rootClasses = computed(() =>
   useFloating.value
@@ -86,21 +134,22 @@ const barClasses = computed(() =>
     : 'flex items-stretch h-14',
 )
 
-const isActive = (path: string) => {
-  if (path === '/') return route.path === '/'
-  return route.path.startsWith(path)
+const isActive = (item: BottomNavItem) => {
+  if (item.type === 'link') return false
+  if (item.path === '/') return route.path === '/'
+  return route.path.startsWith(item.path)
 }
 
-const floatingCart = (item: { icon: string }) => useFloating.value && item.icon === 'cart'
+const floatingCart = (item: { iconKey?: IconKey }) => useFloating.value && item.iconKey === 'cart'
 
-function itemClasses(item: { path: string; icon: string }) {
+function itemClasses(item: BottomNavItem) {
   if (!useFloating.value) {
     return [
       'flex-1 flex flex-col items-center justify-center gap-0.5 text-xs transition-colors min-h-[44px]',
-      isActive(item.path) ? 'text-foreground font-semibold' : 'text-muted-foreground',
+      isActive(item) ? 'text-foreground font-semibold' : 'text-muted-foreground',
     ]
   }
-  if (item.icon === 'cart') {
+  if (item.iconKey === 'cart') {
     return [
       'relative flex-none w-16 h-16 -mt-7 rounded-full text-white flex flex-col items-center justify-center',
       landed.value
@@ -110,20 +159,15 @@ function itemClasses(item: { path: string; icon: string }) {
     ]
   }
   return [
-    'flex-1 flex flex-col items-center justify-center gap-0.5 h-[46px] rounded-2xl text-[11px] transition-colors min-h-[44px]',
-    isActive(item.path) ? 'text-primary font-semibold' : 'text-muted-foreground',
+    'flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 h-[46px] rounded-2xl text-[11px] transition-colors min-h-[44px]',
+    isActive(item) ? 'text-primary font-semibold' : 'text-muted-foreground',
   ]
 }
 
-function iconClasses(item: { icon: string }) {
-  return floatingCart(item) ? 'w-6 h-6' : 'w-5 h-5'
-}
+const displayLabel = (item: BottomNavItem) => item.labelKey ? t(item.labelKey) : item.label
 
-const badgeClasses = computed(() =>
-  useFloating.value
-    ? 'cart-badge-pop absolute -top-1 -right-1 z-10 min-w-[20px] h-5 px-1.5 rounded-full bg-[linear-gradient(145deg,#ff7b72,#f43f5e)] text-white text-[11px] font-extrabold leading-5 text-center tabular-nums ring-[2.5px] ring-background shadow-[0_6px_12px_-4px_rgba(244,63,94,0.5)]'
-    : 'absolute -top-1.5 -right-2.5 bg-foreground text-background font-bold text-[10px] min-w-[16px] h-4 flex items-center justify-center rounded-full px-1',
-)
+const labelClasses = (item: BottomNavItem) =>
+  item.iconKey === 'cart' ? 'sr-only' : 'w-full truncate text-center leading-none'
 
 // 加购成功落地反馈：按钮变绿打勾 1.2s，角标弹一下
 const landed = ref(false)
@@ -167,25 +211,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@keyframes cartBadgePop {
-  0% {
-    transform: scale(0.2);
-    opacity: 0;
-  }
-  55% {
-    transform: scale(1.18);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-.cart-badge-pop {
-  animation: cartBadgePop 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
 @keyframes cartFabLand {
   0% {
     transform: scale(1);
@@ -205,26 +230,7 @@ onBeforeUnmount(() => {
   animation: cartFabLand 0.5s ease-out;
 }
 
-/* 飞入落地：一圈绿光从按钮边缘扩散开，做出「融入」的感觉 */
-@keyframes cartLandRipple {
-  0% {
-    transform: scale(0.86);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(1.75);
-    opacity: 0;
-  }
-}
-
-.cart-land-ripple {
-  border: 2px solid rgba(52, 211, 153, 0.85);
-  animation: cartLandRipple 0.62s ease-out forwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .cart-land-ripple,
-  .cart-badge-pop,
   .cart-fab-land {
     animation: none;
   }

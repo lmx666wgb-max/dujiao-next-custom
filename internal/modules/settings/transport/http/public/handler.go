@@ -231,6 +231,10 @@ func (h *Handler) GetConfig(c *gin.Context) {
 		data["top_action_config"] = topActions
 	}
 
+	if bottomActions, _ := h.settings.GetByKey(constants.SettingKeyBottomActionConfig); bottomActions != nil {
+		data["bottom_action_config"] = bottomActions
+	}
+
 	if announcement, ok := h.settings.GetActiveHomeAnnouncement(); ok {
 		data["announcement"] = announcement
 	}
