@@ -7,6 +7,9 @@
   "scripts": {
     "dev": "vite",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:update": "playwright test --update-snapshots",
+    "test:e2e:report": "playwright show-report tests/e2e/report",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview"
   },
@@ -36,6 +39,7 @@
   },
   "devDependencies": {
     "@intlify/unplugin-vue-i18n": "^11.2.4",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "^4.1.18",
     "@tailwindcss/typography": "^0.5.19",
     "@types/node": "^24.10.1",
