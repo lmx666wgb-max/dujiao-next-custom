@@ -16,6 +16,7 @@ dist-ssr
 test-results/
 playwright-report/
 tests/e2e/report/
+tests/e2e/.auth/
 
 # Editor directories and files
 .vscode/*

@@ -35,7 +35,17 @@ export default defineConfig({
   },
   projects: [
     {
+      name: 'setup',
+      testMatch: /auth\.setup\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: browserChannel as 'chrome',
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
       name: 'desktop',
+      dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
         channel: browserChannel as 'chrome',
@@ -44,6 +54,7 @@ export default defineConfig({
     },
     {
       name: 'mobile',
+      dependencies: ['setup'],
       use: {
         ...devices['iPhone 13'],
         browserName: 'chromium',

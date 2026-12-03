@@ -264,7 +264,7 @@ import { useI18n } from 'vue-i18n'
 import { Bell, ShoppingCart } from 'lucide-vue-next'
 import { getFirstImageUrl, getImageUrl, placeholderHue } from '../../../utils/image'
 import { useLocalized, useProductLabels } from '../../../composables/useProduct'
-import { useArrivalReminder } from '../../../composables/useArrivalReminder'
+import { useArrivalReminder } from '../../../features/arrival-reminder/useArrivalReminder'
 import { useAppStore } from '../../../stores/app'
 import { formatCurrencyParts } from '../../../utils/currency'
 

@@ -1,8 +1,11 @@
 import { test, expect } from '@playwright/test'
 import { expectNoPageErrors, openStorefront } from './helpers'
+import { authFile } from './auth-state'
 
 const email = process.env.E2E_USER_EMAIL
 const password = process.env.E2E_USER_PASSWORD
+
+test.use({ storageState: authFile })
 
 test.describe('登录态个人中心', () => {
   test.skip(!email || !password, '需要 E2E_USER_EMAIL / E2E_USER_PASSWORD')
@@ -11,12 +14,7 @@ test.describe('登录态个人中心', () => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
 
-    await openStorefront(page, '/auth/login', 'prism')
-    await page.locator('input[type="email"]').fill(email!)
-    await page.locator('input[type="password"]').fill(password!)
-    await page.locator('button[type="submit"]').click()
-
-    await page.waitForURL(/\/me/, { timeout: 20_000 })
+    await openStorefront(page, '/me', 'prism')
     await expect(page.locator('body')).toHaveClass(/prism-tokens/)
     await expect(page.locator('.at-pc-panels')).toBeVisible()
 

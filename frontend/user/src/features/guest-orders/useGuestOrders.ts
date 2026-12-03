@@ -1,0 +1,191 @@
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { guestOrderAPI } from '@/api'
+import { orderStatusVariant, orderStatusLabel } from '@/utils/status'
+import { debounceAsync } from '@/utils/debounce'
+import { formatCurrency } from '@/utils/currency'
+import { getLocalizedText } from '@/utils/resellerSiteConfig'
+import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '@/utils/guestOrderAuth'
+import { useAppStore } from '@/stores/app'
+
+export interface GuestLookupItem {
+  title?: Record<string, string>
+  quantity?: number
+}
+
+export interface GuestLookupOrder {
+  order_no: string
+  status: string
+  currency: string
+  total_amount: string
+  created_at: string
+  items?: GuestLookupItem[]
+  detail_access: 'guest' | 'login'
+  can_pay?: boolean
+}
+
+/**
+ * Prism 本地游客订单查询/列表逻辑。
+ *
+ * 作者共享层仍保留 `composables/useGuestOrders` 给 classic / vault 使用；
+ * Prism 只改这里，避免两边字段和展示规则互相牵连。
+ */
+export function useGuestOrders() {
+  const { t } = useI18n()
+  const appStore = useAppStore()
+
+  const savedAuth = ref<{ email: string; order_password: string }>({ email: '', order_password: '' })
+  const email = ref('')
+  const orderPassword = ref('')
+  const orderNo = ref('')
+  const guestPasswordRequired = computed(() => Boolean(appStore.config?.guest_order_password_required))
+  const loading = ref(false)
+  const error = ref('')
+  const orders = ref<GuestLookupOrder[]>([])
+
+  const loadSavedAuth = () => {
+    savedAuth.value = loadGuestOrderAuth()
+    email.value = savedAuth.value.email
+    orderPassword.value = savedAuth.value.order_password
+  }
+
+  const hasSavedAuth = computed(() => Boolean(savedAuth.value.email && (!guestPasswordRequired.value || savedAuth.value.order_password)))
+
+  const persistAuth = () => {
+    const payload = {
+      email: email.value,
+      order_password: orderPassword.value,
+    }
+    saveGuestOrderAuth(payload)
+    savedAuth.value = payload
+  }
+
+  const clearSaved = () => {
+    clearGuestOrderAuth()
+    savedAuth.value = { email: '', order_password: '' }
+    email.value = ''
+    orderPassword.value = ''
+    orderNo.value = ''
+    orders.value = []
+    error.value = ''
+  }
+
+  const handleSearch = async () => {
+    error.value = ''
+    if (!email.value.trim() || (guestPasswordRequired.value && !orderPassword.value.trim())) {
+      error.value = guestPasswordRequired.value ? t('guestOrders.errors.missing') : t('guestOrders.errors.missingEmail')
+      return
+    }
+    persistAuth()
+    await debouncedLoadOrders()
+  }
+
+  const loadOrders = async () => {
+    loading.value = true
+    try {
+      const response = await guestOrderAPI.list({
+        email: email.value,
+        order_password: orderPassword.value,
+        order_no: orderNo.value || undefined,
+        page: 1,
+        page_size: 3,
+      })
+      orders.value = response.data.data || []
+      if (orderNo.value && orders.value.length === 0) {
+        error.value = t('guestOrders.errors.notFound')
+      }
+    } catch (err: any) {
+      orders.value = []
+      error.value = err.message || t('guestOrders.errors.searchFailed')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const debouncedLoadOrders = debounceAsync(loadOrders, 300)
+
+  const emptyMessage = computed(() => {
+    if (orderNo.value) {
+      return t('guestOrders.emptyOrderNo')
+    }
+    return t('guestOrders.empty')
+  })
+
+  const statusLabel = (status: string) => orderStatusLabel(t, status)
+  const statusVariant = (status: string) => orderStatusVariant(status)
+
+  // vault 模板：BadgeTone → vault pill 类名（classic 不使用）
+  const statusPillClass = (status?: string) => {
+    const map: Record<string, string> = {
+      success: 'pill-done',
+      warning: 'pill-low',
+      danger: 'pill-sale',
+      info: 'pill-stock',
+      accent: 'pill-sale',
+      neutral: 'pill-out',
+    }
+    return map[orderStatusVariant(status)] || 'pill-out'
+  }
+
+  const formatMoney = (amount?: string, currency?: string) => {
+    if (amount === null || amount === undefined || amount === '') return '-'
+    return formatCurrency(amount, currency, appStore.locale)
+  }
+
+  const orderItems = (order: GuestLookupOrder) => order.items || []
+  const visibleOrderItems = (order: GuestLookupOrder) => orderItems(order).slice(0, 3)
+  const hiddenItemCount = (order: GuestLookupOrder) => Math.max(0, orderItems(order).length - 3)
+  const itemTitle = (item: GuestLookupItem) => getLocalizedText(item.title, appStore.locale) || t('guestOrders.itemFallback')
+
+  const requiresLogin = (order: GuestLookupOrder) => order.detail_access === 'login'
+  const canGuestPay = (order: GuestLookupOrder) => order.can_pay === true
+  const loginLink = (order: GuestLookupOrder) => ({
+    name: 'user-login',
+    query: { redirect: `/orders/${order.order_no}` },
+  })
+
+  const formatDate = (raw?: string) => {
+    if (!raw) return ''
+    const date = new Date(raw)
+    if (Number.isNaN(date.getTime())) return raw
+    return date.toLocaleString(appStore.locale)
+  }
+
+  onMounted(() => {
+    loadSavedAuth()
+    if (hasSavedAuth.value) {
+      debouncedLoadOrders()
+    }
+  })
+
+  onUnmounted(() => {
+    debouncedLoadOrders.cancel()
+  })
+
+  return {
+    savedAuth,
+    email,
+    orderPassword,
+    orderNo,
+    loading,
+    error,
+    orders,
+    hasSavedAuth,
+    guestPasswordRequired,
+    clearSaved,
+    handleSearch,
+    emptyMessage,
+    statusLabel,
+    statusVariant,
+    statusPillClass,
+    formatMoney,
+    orderItems,
+    visibleOrderItems,
+    hiddenItemCount,
+    itemTitle,
+    requiresLogin,
+    canGuestPay,
+    loginLink,
+    formatDate,
+  }
+}

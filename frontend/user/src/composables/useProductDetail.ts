@@ -26,10 +26,11 @@ import { useAffiliateProductLink } from './useAffiliateProductLink'
  * 视图专属的移动端购买条（IntersectionObserver + DOM ref）仍留在各视图中，
  * 通过 options.onLoaded 在商品加载完成后回调以初始化。
  */
-export function useProductDetail(options: { onLoaded?: () => void } = {}) {
+export function useProductDetail(options: { onLoaded?: () => void; flyToCart?: () => boolean } = {}) {
   const route = useRoute()
   const router = useRouter()
   const { t } = useI18n()
+  const flyToCartImpl = options.flyToCart ?? flyToCart
   const appStore = useAppStore()
   const cartStore = useCartStore()
   const buyNowStore = useBuyNowStore()
@@ -486,7 +487,7 @@ export function useProductDetail(options: { onLoaded?: () => void } = {}) {
       return
     }
     cartStore.addItem(buildItemPayload(sku), quantity.value)
-    if (!flyToCart()) toast.success(t('toast.addedToCart'))
+    if (!flyToCartImpl()) toast.success(t('toast.addedToCart'))
   }
 
   const buyNow = () => {

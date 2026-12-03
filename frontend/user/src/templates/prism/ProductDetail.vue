@@ -599,7 +599,8 @@ import { processHtmlForDisplay } from '../../utils/content'
 import { resolveDetailPrice } from '../../utils/detailPrice'
 import { formatCurrencyParts } from '../../utils/currency'
 import { useProductDetail } from '../../composables/useProductDetail'
-import { useArrivalReminder } from '../../composables/useArrivalReminder'
+import { useArrivalReminder } from '../../features/arrival-reminder/useArrivalReminder'
+import { flyToCart as prismFlyToCart } from '../../features/fly-to-cart/useFlyToCart'
 import PrismProductStage from './components/PrismProductStage.vue'
 import PrismPrice from './components/PrismPrice.vue'
 import PrismProductBar from './components/PrismProductBar.vue'
@@ -654,7 +655,7 @@ const {
   mobileBarShowSkuPromotionPrice, mobileBarSkuPromotionPriceDisplay,
   mobileBarShowSkuPrice, mobileBarSkuPriceDisplay,
   mobileBarShowProductPromotionPrice, mobileBarProductPromotionPriceDisplay, mobileBarProductPriceDisplay,
-} = useProductDetail({ onLoaded: () => setupMobileBarObserver() })
+} = useProductDetail({ onLoaded: () => setupMobileBarObserver(), flyToCart: prismFlyToCart })
 
 const { isSubscribed, isToggling, ensureStatus, toggle: toggleArrival } = useArrivalReminder()
 const isOutOfStock = computed(() => product.value?.stock_status === 'out_of_stock' || Boolean(product.value?.is_sold_out))

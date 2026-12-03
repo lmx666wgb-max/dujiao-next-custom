@@ -121,7 +121,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import PrismOrderBody from './components/PrismOrderBody.vue'
 import PrismEmptyState from './components/PrismEmptyState.vue'
-import { useGuestOrderDetail } from '../../composables/useGuestOrderDetail'
+import { useGuestOrderDetail } from '../../features/guest-orders/useGuestOrderDetail'
 import { usePageSeo } from '../../composables/usePageSeo'
 
 const { t } = useI18n()

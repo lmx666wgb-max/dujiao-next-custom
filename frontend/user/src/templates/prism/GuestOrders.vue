@@ -127,7 +127,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import PrismEmptyState from './components/PrismEmptyState.vue'
-import { useGuestOrders } from '../../composables/useGuestOrders'
+import { useGuestOrders } from '../../features/guest-orders/useGuestOrders'
 import { usePageSeo } from '../../composables/usePageSeo'
 
 const { t } = useI18n()

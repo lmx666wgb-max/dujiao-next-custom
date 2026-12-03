@@ -15,6 +15,12 @@ import { refreshCartStockSnapshots, cartItemPurchaseLimit as itemPurchaseLimit, 
 import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
+import {
+  isGuestPasswordRequired as resolveGuestPasswordRequired,
+  isGuestPasswordValid,
+  resolvePaymentBlock,
+  validateGuestPassword,
+} from '../features/guest-checkout/guestCheckoutPolicy'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useLocalized, useProductLabels } from './useProduct'
@@ -146,16 +152,19 @@ export function useCheckout() {
     return expectedOnlinePayCents.value > 0
   })
 
-  const paymentBlocked = computed(() => {
-    if (walletOnlyPayment.value) return expectedOnlinePayCents.value > 0
-    return requiresOnlineChannel.value && paymentChannels.value.length === 0
-  })
+  const paymentBlock = computed(() => resolvePaymentBlock({
+    walletOnlyPayment: walletOnlyPayment.value,
+    expectedOnlinePayCents: expectedOnlinePayCents.value,
+    requiresOnlineChannel: requiresOnlineChannel.value,
+    paymentChannelCount: paymentChannels.value.length,
+  }))
+
+  const paymentBlocked = computed(() => paymentBlock.value !== null)
 
   const paymentBlockedReason = computed(() => {
-    if (walletOnlyPayment.value && expectedOnlinePayCents.value > 0) {
-      return t('payment.walletInsufficientHint')
-    }
-    return t('checkout.noPaymentChannelsHint')
+    return paymentBlock.value === 'walletInsufficient'
+      ? t('payment.walletInsufficientHint')
+      : t('checkout.noPaymentChannelsHint')
   })
 
   const channelLimitMeta = (channel?: any) => {
@@ -301,9 +310,8 @@ export function useCheckout() {
   const checkoutMode = ref<'guest' | 'member'>('guest')
   const guestEmail = ref('')
   const guestPassword = ref('')
-  const guestPasswordRequired = computed(() => Boolean(appStore.config?.guest_order_password_required))
-  const GUEST_PASSWORD_MIN_LENGTH = 6
-  const guestPasswordValid = computed(() => !guestPasswordRequired.value || guestPassword.value.trim().length >= GUEST_PASSWORD_MIN_LENGTH)
+  const guestPasswordRequired = computed(() => resolveGuestPasswordRequired(appStore.config))
+  const guestPasswordValid = computed(() => isGuestPasswordValid(guestPassword.value, guestPasswordRequired.value))
   const guestCaptchaPayload = ref<CaptchaPayload>({})
   const guestTurnstileToken = ref('')
   const guestImageCaptchaRef = ref<InstanceType<typeof ImageCaptcha> | null>(null)
@@ -659,8 +667,9 @@ export function useCheckout() {
     if (checkoutMode.value !== 'guest') return t('checkout.errors.loginOrGuest')
     if (!guestEmail.value.trim()) return guestPasswordRequired.value ? t('checkout.errors.missingGuest') : t('checkout.errors.missingGuestEmail')
     if (!guestEmailValid.value) return t('error.email_invalid')
-    if (guestPasswordRequired.value && !guestPassword.value.trim()) return t('checkout.errors.missingGuest')
-    if (guestPasswordRequired.value && !guestPasswordValid.value) return t('checkout.errors.guestPasswordTooShort')
+    const guestPasswordIssue = validateGuestPassword(guestPassword.value, guestPasswordRequired.value)
+    if (guestPasswordIssue === 'missing') return t('checkout.errors.missingGuest')
+    if (guestPasswordIssue === 'tooShort') return t('checkout.errors.guestPasswordTooShort')
     if (guestCaptchaEnabled.value) {
       if (captchaProvider.value === 'image' && (!guestCaptchaPayload.value.captcha_id || !guestCaptchaPayload.value.captcha_code)) {
         return t('auth.common.captchaRequired')

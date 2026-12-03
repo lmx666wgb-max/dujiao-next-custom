@@ -40,6 +40,9 @@ for (const template of templates) {
           // 手机端固定底栏在 fullPage 截图中会被拼到页面中部，用视口截图更接近真实首屏。
           fullPage: test.info().project.name !== 'mobile',
           maxDiffPixelRatio: 0.02,
+          // 首页 Banner 每 5 秒自动轮播，截图时可能停在不同帧，视觉基线只比对轮播以外的布局。
+          mask: template === 'prism' && item.name === 'home' ? [page.locator('.prism-bento-banner')] : [],
+          maskColor: '#f3f0ff',
         })
       })
     }

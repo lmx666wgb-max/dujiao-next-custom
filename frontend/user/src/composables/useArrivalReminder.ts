@@ -8,7 +8,7 @@ import { toast } from './useToast'
 /** 全局共享的订阅状态：列表里同一商品可能同时出现在多个分组/卡片中 */
 const subscribedProductIds = reactive(new Set<number>())
 const pendingStatusIds = new Set<number>()
-const pendingToggleIds = new Set<number>()
+const pendingToggleIds = reactive(new Set<number>())
 let statusFlushTimer: number | null = null
 
 const normalizeId = (value: unknown) => {

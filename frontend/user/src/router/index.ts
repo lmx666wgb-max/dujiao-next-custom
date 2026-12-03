@@ -7,8 +7,8 @@ import { captureAffiliateFromRoute } from '../utils/affiliate'
 import { templateView } from '../templates/registry'
 import { GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH } from '../utils/googleRedirect'
 import { waitForListScrollSignal } from '../utils/listScrollSignal'
-import { waitPageCommit } from '../composables/pageScrollCommit'
-import { captureListAnchor, readListAnchor, waitForListAnchor, waitForStableAnchor, alignToAnchor, LIST_ANCHOR_ROUTES } from '../utils/listAnchor'
+import { waitPageCommit } from '../features/scroll-restoration/pageScrollCommit'
+import { captureListAnchor, readListAnchor, waitForListAnchor, waitForStableAnchor, alignToAnchor, LIST_ANCHOR_ROUTES } from '../features/scroll-restoration/listAnchor'
 
 type RouteComponentLoader = () => Promise<unknown>
 
