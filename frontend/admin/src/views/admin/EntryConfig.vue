@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
+  ChevronsUpDown,
   ExternalLink,
   Home,
   Image as ImageIcon,
@@ -14,6 +15,7 @@ import {
 import { adminAPI } from '@/api/admin'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { notifyError, notifySuccess } from '@/utils/notify'
@@ -247,6 +249,13 @@ const cardTitleCount = computed(() => `${Array.from(card.title[currentLang.value
 const cardDescCount = computed(() => `${Array.from(card.description[currentLang.value] || '').length} / ${DESC_MAX}`)
 
 const bottomIcon = (key: string) => actionIconPresets.find((item) => item.key === key)?.icon || Link2
+const bottomIconLabel = (key: string) => actionIconPresets.find((item) => item.key === key)?.label || '链接'
+const iconPickerOpen = ref<number | null>(null)
+
+const selectBottomIcon = (item: BottomActionItem, key: string) => {
+  item.icon = key
+  iconPickerOpen.value = null
+}
 
 const openStorefront = () => {
   window.open('/', '_blank', 'noopener')
@@ -489,14 +498,45 @@ onMounted(fetchAll)
                 </div>
               </div>
               <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Select v-model="item.icon">
-                  <SelectTrigger class="h-8 text-xs"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem v-for="preset in actionIconPresets" :key="preset.key" :value="preset.key">
-                      {{ preset.label }}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                <Popover
+                  :open="iconPickerOpen === item.id"
+                  @update:open="(open: boolean) => (iconPickerOpen = open ? item.id : null)"
+                >
+                  <PopoverTrigger as-child>
+                    <button
+                      type="button"
+                      class="flex h-8 w-full items-center justify-between gap-1.5 rounded-md border border-input bg-background px-2 text-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      aria-label="选择图标"
+                    >
+                      <span class="flex min-w-0 items-center gap-1.5">
+                        <component :is="bottomIcon(item.icon)" class="h-3.5 w-3.5 shrink-0" :stroke-width="1.8" />
+                        <span class="truncate">{{ bottomIconLabel(item.icon) }}</span>
+                      </span>
+                      <ChevronsUpDown class="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent class="w-[316px] p-2" align="start">
+                    <div class="grid grid-cols-8 gap-1">
+                      <button
+                        v-for="preset in actionIconPresets"
+                        :key="preset.key"
+                        type="button"
+                        class="group relative flex h-8 w-8 items-center justify-center rounded-md border transition-colors"
+                        :class="item.icon === preset.key
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-transparent text-muted-foreground hover:border-primary/30 hover:bg-accent hover:text-accent-foreground'"
+                        :aria-label="preset.label"
+                        :title="preset.label"
+                        @click="selectBottomIcon(item, preset.key)"
+                      >
+                        <component :is="preset.icon" class="h-4 w-4" :stroke-width="1.75" />
+                        <span class="pointer-events-none absolute -top-7 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-white opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
+                          {{ preset.label }}
+                        </span>
+                      </button>
+                    </div>
+                  </PopoverContent>
+                </Popover>
                 <Input v-model="item.title[currentLang]" maxlength="4" placeholder="名称" class="h-8 text-xs" />
                 <Select v-model="item.link_type">
                   <SelectTrigger class="h-8 text-xs"><SelectValue /></SelectTrigger>
