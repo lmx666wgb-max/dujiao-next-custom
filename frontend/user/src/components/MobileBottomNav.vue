@@ -64,15 +64,14 @@ const isListMode = computed(() => appStore.config?.template_mode === 'list')
 const navItems = computed(() => {
   const items = [
     { path: '/', icon: 'home', label: 'bottomNav.home' },
-    ...(!isListMode.value ? [{ path: '/products', icon: 'products', label: 'bottomNav.products' }] : []),
+    ...(!isListMode.value && !props.floating ? [{ path: '/products', icon: 'products', label: 'bottomNav.products' }] : []),
     { path: '/cart', icon: 'cart', label: 'bottomNav.cart' },
     { path: userAuthStore.isAuthenticated ? '/me' : '/auth/login', icon: 'me', label: 'bottomNav.me' },
   ]
   return items
 })
 
-// 悬浮卡片形态只适用于 3 个入口（首页 / 购物车 / 我的）：购物车才能正好居中。
-// 开启「商品」tab 变 4 项时自动回落到原版贴边导航，避免凸起按钮偏心。
+// Prism 悬浮卡固定 3 个入口（商品入口已移除）；其他模板 4 项时回落贴边栏，避免凸起按钮偏心。
 const useFloating = computed(() => props.floating && navItems.value.length === 3)
 
 const rootClasses = computed(() =>

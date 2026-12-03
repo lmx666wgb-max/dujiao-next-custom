@@ -3,6 +3,7 @@
     <h1 class="sr-only">{{ pageHeading }}</h1>
     <!-- 命令搜索中枢 + Bento 精选展位（真实 Banner / 真实公告动态） + 实时商品货架 -->
     <PrismCatalog
+      :layout="isListMode ? 'list' : 'grid'"
       @category-name="seoCategoryName = $event"
     >
       <template #showcase>
@@ -205,7 +206,7 @@ const { getLocalizedText } = useLocalized()
 const appStore = useAppStore()
 const route = useRoute()
 
-const { blogEnabled, noticeEnabled, homeNewsMobileEnabled } = useNavConfig()
+const { isListMode, blogEnabled, noticeEnabled, homeNewsMobileEnabled } = useNavConfig()
 const { brandSiteName } = useFooterConfig()
 const latestSectionVisible = computed(() => blogEnabled.value || noticeEnabled.value)
 
