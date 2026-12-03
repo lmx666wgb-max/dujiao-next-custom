@@ -265,7 +265,7 @@ func TestBuildVerifyCodeContentUsesResolvedWhiteLabelBrand(t *testing.T) {
 	if !strings.Contains(body, "白标商店") || !strings.Contains(body, "https://shop.example.test") {
 		t.Fatalf("body should contain white-label brand only, got: %s", body)
 	}
-	if strings.Contains(body, "Dujiao-Next") || strings.Contains(body, "main.example.test") {
+	if strings.Contains(body, "喵喵小店") || strings.Contains(body, "main.example.test") {
 		t.Fatalf("body leaked main-site brand: %s", body)
 	}
 }

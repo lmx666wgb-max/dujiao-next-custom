@@ -399,14 +399,14 @@
           <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:justify-start">
             <span>&copy; {{ currentYear }} {{ brandSiteName }}. {{ t('footer.rights') }}</span>
             <a
-              href="https://github.com/dujiao-next"
+              href="https://github.com/lmx666wgb-max/dujiao-next-custom"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Dujiao-Next on GitHub"
+              aria-label="喵喵小店 on GitHub"
               class="inline-flex items-center gap-1 transition-colors hover:text-foreground"
             >
               <Github class="h-3.5 w-3.5" />
-              <span>Dujiao-Next</span>
+              <span>喵喵小店</span>
             </a>
           </div>
 

@@ -175,7 +175,7 @@ func (s *Service) buildEmail(reminder domain.Reminder, product contract.ProductA
 
 func (s *Service) resolveBrand() (string, string) {
 	if s.brand == nil {
-		return "Dujiao-Next", ""
+		return "喵喵小店", ""
 	}
 	siteName, siteURL, err := s.brand.GetBrand()
 	if err != nil {
@@ -183,7 +183,7 @@ func (s *Service) resolveBrand() (string, string) {
 	}
 	siteName = strings.TrimSpace(siteName)
 	if siteName == "" {
-		siteName = "Dujiao-Next"
+		siteName = "喵喵小店"
 	}
 	return siteName, strings.TrimRight(strings.TrimSpace(siteURL), "/")
 }

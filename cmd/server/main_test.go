@@ -41,9 +41,8 @@ func TestWriteStartupBannerOmitsRetiredFrontendRepositories(t *testing.T) {
 	// 用整 token 相等比较：组织地址是主仓地址的前缀，子串匹配挡不住"只剩主仓"的退化。
 	links := bannerLinks(banner)
 	for _, retained := range []string{
-		"https://github.com/dujiao-next",
-		"https://github.com/dujiao-next/dujiao-next",
-		"https://dujiao-next.com",
+		"https://github.com/lmx666wgb-max",
+		"https://github.com/lmx666wgb-max/dujiao-next-custom",
 	} {
 		if !slices.Contains(links, retained) {
 			t.Errorf("startup banner is missing retained repository: %s (got %v)", retained, links)

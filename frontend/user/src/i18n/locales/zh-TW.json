@@ -1,6 +1,6 @@
 {
   "common": {
-    "siteName": "Dujiao-Next",
+    "siteName": "喵喵小店",
     "loading": "載入中...",
     "error": "錯誤",
     "success": "成功",
@@ -196,7 +196,7 @@
   },
   "home": {
     "hero": {
-      "title": "Dujiao-Next · D&N",
+      "title": "喵喵小店 · MMXD",
       "subtitle": "專業的產品與服務提供商",
       "cta": "瀏覽商品",
       "badge": "新一代數位商店"
@@ -363,7 +363,7 @@
   },
   "about": {
     "title": "關於我們",
-    "subtitle": "了解Dujiao-Next",
+    "subtitle": "了解喵喵小店",
     "fallbackSubtitle": "了解 {site} 的故事、服務與聯絡方式。",
     "fallbackHeading": "認識 {site}",
     "fallbackBody": "{site} 是一家專注數位商品與即時交付的線上小店。我們把選品、下單和售後盡量做得簡單直接，讓你更快拿到需要的東西。",
@@ -372,7 +372,7 @@
     "fallbackService3": "遇到問題可以透過頁腳聯絡方式找到我們",
     "fallbackBrowse": "去逛商品",
     "fallbackContactHint": "需要幫助？可透過頁腳的聯絡方式找到我們。",
-    "introduction": "Dujiao-Next（D&N）是一家專業的線上工作室，致力於為客戶提供優質的產品和服務。我們以創新、專業、高效為核心價值觀，不斷追求卓越，為客戶創造價值。",
+    "introduction": "喵喵小店（MMXD）是一家專業的線上工作室，致力於為客戶提供優質的產品和服務。我們以創新、專業、高效為核心價值觀，不斷追求卓越，為客戶創造價值。",
     "ourServices": "我們的服務",
     "service1": "優質商品推薦與銷售",
     "service2": "專業的售前諮詢服務",

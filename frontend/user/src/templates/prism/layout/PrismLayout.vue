@@ -462,14 +462,14 @@
           <div class="contents lg:flex lg:items-center lg:gap-x-3">
             <span>&copy; {{ currentYear }} {{ brandSiteName }}<span class="hidden lg:inline">. {{ t('footer.rights') }}</span></span>
             <a
-              href="https://github.com/dujiao-next"
+              href="https://github.com/lmx666wgb-max/dujiao-next-custom"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Dujiao-Next on GitHub"
+              aria-label="喵喵小店 on GitHub"
               class="hidden items-center gap-1 transition-colors hover:text-foreground lg:inline-flex"
             >
               <Github class="h-3.5 w-3.5" />
-              <span>Dujiao-Next</span>
+              <span>喵喵小店</span>
             </a>
           </div>
 

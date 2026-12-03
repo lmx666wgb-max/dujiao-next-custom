@@ -1,6 +1,6 @@
 {
   "common": {
-    "siteName": "Dujiao-Next",
+    "siteName": "mmxd",
     "loading": "Loading...",
     "error": "Error",
     "success": "Success",
@@ -196,7 +196,7 @@
   },
   "home": {
     "hero": {
-      "title": "Dujiao-Next",
+      "title": "mmxd",
       "subtitle": "Professional Products and Services Provider",
       "cta": "Browse Products",
       "badge": "Next Gen Digital Store"
@@ -363,7 +363,7 @@
   },
   "about": {
     "title": "About Us",
-    "subtitle": "Learn about Dujiao-Next",
+    "subtitle": "Learn about mmxd",
     "fallbackSubtitle": "Learn about {site}, what we offer, and how to reach us.",
     "fallbackHeading": "Meet {site}",
     "fallbackBody": "{site} is a small online shop focused on digital goods and instant delivery. We keep browsing, checkout, and support as simple and direct as possible.",
@@ -372,7 +372,7 @@
     "fallbackService3": "Human support through the contact details in the footer",
     "fallbackBrowse": "Browse products",
     "fallbackContactHint": "Need help? Reach us through the contact details in the footer.",
-    "introduction": "Dujiao-Next is a professional online studio dedicated to providing high-quality products and services to our customers. Innovation, professionalism, and efficiency are our core values, and we constantly pursue excellence to create value for our customers.",
+    "introduction": "mmxd is a professional online studio dedicated to providing high-quality products and services to our customers. Innovation, professionalism, and efficiency are our core values, and we constantly pursue excellence to create value for our customers.",
     "ourServices": "Our Services",
     "service1": "Premium Product Recommendations & Sales",
     "service2": "Professional Pre-sales Consulting",
