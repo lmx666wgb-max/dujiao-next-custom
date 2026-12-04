@@ -988,7 +988,1163 @@
   }
 }
 
+/* ------------------------------------------------------------------
+   Dense List System · 2026-12
+   目标：桌面 44px 行高、手机 64px 列表、文字全部横排、列表页一屏更多数据。
+   只统一列表与页面节奏，不改变业务交互和现有纸墨配色。
+------------------------------------------------------------------- */
+:root {
+  --dense-row: 44px;
+  --dense-row-mobile: 64px;
+  --dense-head: 30px;
+  --dense-line: var(--paper-line);
+  --dense-radius: 14px;
+}
+
+.paper-main {
+  padding: 18px 24px 30px;
+}
+
+/* 全站页面标题与筛选区统一压缩，给列表让出一屏高度。 */
+.paper-main h1 {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.paper-main h1 + p,
+.paper-main h1 ~ p.text-sm {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.paper-main .rounded-xl.border.bg-card:has(input):not(:has(table)) {
+  padding: 10px 12px;
+}
+
+.paper-main .rounded-xl.border.bg-card:has(input):not(:has(table)) :is(input:not([type="checkbox"]):not([type="radio"]), [role="combobox"], button) {
+  height: 34px;
+  min-height: 34px;
+}
+
+.paper-main .rounded-xl.border.bg-card:has(input):not(:has(table)) .grid {
+  gap: 8px 10px;
+}
+
+.paper-main .rounded-xl.border.bg-card .p-6 {
+  padding: 16px;
+}
+
+.paper-main .rounded-xl.border.bg-card .p-5 {
+  padding: 14px 16px;
+}
+
+.paper-topbar {
+  min-height: 54px;
+  height: 54px;
+}
+
+.paper-sidebar nav a,
+.paper-sidebar nav button {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 12.5px;
+}
+
+.paper-main .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 16px;
+}
+
+.paper-main .space-y-5 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 14px;
+}
+
+.paper-main .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 12px;
+}
+
+.paper-main .paper-card,
+.paper-main .rounded-xl.border.bg-card {
+  border-radius: var(--dense-radius);
+}
+
+.table-shell {
+  border-radius: var(--dense-radius);
+  overflow: auto;
+}
+
+table.dense-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+table.dense-table thead th {
+  height: var(--dense-head);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--dense-line);
+  background: var(--paper-panel-2);
+  color: var(--paper-ink-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+table.dense-table tbody td {
+  height: var(--dense-row);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--dense-line);
+  color: var(--paper-ink-2);
+  font-size: 11.5px;
+  line-height: 1.35;
+  vertical-align: middle;
+  white-space: nowrap;
+  writing-mode: horizontal-tb !important;
+}
+
+/* 单元格内原本多行的说明统一压成横向一行，行高保持在 44px。 */
+table.dense-table tbody td > div + div,
+table.dense-table tbody td > div + span,
+table.dense-table tbody td > span + div {
+  display: inline;
+  margin-top: 0 !important;
+  margin-left: 5px;
+  vertical-align: middle;
+}
+
+table.dense-table tbody td > div + div::before,
+table.dense-table tbody td > span + div::before {
+  margin-right: 5px;
+  color: var(--paper-line-strong);
+  content: "·";
+}
+
+table.dense-table tbody td > .flex.flex-col {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+}
+
+table.dense-table tbody td > .space-y-1,
+table.dense-table tbody td > .space-y-1\.5,
+table.dense-table tbody td > .space-y-2 {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+}
+
+table.dense-table tbody td > .space-y-1 > :not([hidden]) ~ :not([hidden]),
+table.dense-table tbody td > .space-y-1\.5 > :not([hidden]) ~ :not([hidden]),
+table.dense-table tbody td > .space-y-2 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0;
+}
+
+table.dense-table tbody td .min-w-0 > div + div {
+  display: inline;
+  margin-top: 0 !important;
+  margin-left: 5px;
+  vertical-align: middle;
+}
+
+table.dense-table tbody td > div:not([class]) > div + div {
+  display: inline;
+  margin-top: 0 !important;
+  margin-left: 5px;
+  vertical-align: middle;
+}
+
+table.dense-table tbody td > div:not([class]) > div + div::before {
+  margin-right: 5px;
+  color: var(--paper-line-strong);
+  content: "·";
+}
+
+/* 列表缩略图和头像统一 30px，避免单个图片把整行撑到 60px。 */
+table.dense-table tbody td :is(.h-12.w-12, .h-10.w-10) {
+  width: 30px;
+  height: 30px;
+}
+
+table.dense-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+table.dense-table tbody tr:hover {
+  background: color-mix(in srgb, var(--paper-accent) 5%, transparent);
+}
+
+table.dense-table tbody tr.dense-row {
+  transition: background-color 140ms ease;
+}
+
+table.dense-table tbody tr.dense-row > td:first-child {
+  padding-left: 12px;
+}
+
+table.dense-table tbody tr.dense-row > td:last-child {
+  padding-right: 12px;
+}
+
+table.dense-table td .text-xs,
+table.dense-table td .text-sm,
+table.dense-table td .text-\[11px\],
+table.dense-table td .text-\[10px\] {
+  font-size: 10.5px;
+}
+
+table.dense-table td .text-foreground {
+  color: var(--paper-ink);
+}
+
+table.dense-table td .mt-1,
+table.dense-table td .mt-1\.5,
+table.dense-table td .mt-2 {
+  margin-top: 2px;
+}
+
+table.dense-table td .break-all,
+table.dense-table td .break-words {
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: normal;
+}
+
+table.dense-table td > .flex,
+table.dense-table td > div {
+  min-width: 0;
+}
+
+table.dense-table td .flex-wrap {
+  flex-wrap: nowrap;
+}
+
+table.dense-table td:last-child .flex-wrap,
+table.dense-table td:last-child > .flex {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+table.dense-table td .rounded-full {
+  padding: 1px 6px;
+  font-size: 9.5px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+table.dense-table td button {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+table.dense-table td button:has(> svg) {
+  padding: 0;
+}
+
+table.dense-table td img {
+  max-width: 34px;
+  max-height: 34px;
+  object-fit: cover;
+}
+
+table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 2px;
+}
+
+@media (min-width: 768px) {
+  table.dense-table thead th:first-child,
+  table.dense-table tbody tr.dense-row > td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: hsl(var(--card));
+  }
+
+  table.dense-table thead th:first-child {
+    z-index: 4;
+    background: var(--paper-panel-2);
+  }
+
+  table.dense-table thead th:last-child,
+  table.dense-table tbody tr.dense-row > td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    background: hsl(var(--card));
+    box-shadow: -1px 0 0 var(--dense-line);
+  }
+
+  table.dense-table thead th:last-child {
+    z-index: 4;
+    background: var(--paper-panel-2);
+  }
+
+  table.dense-table tbody tr.dense-row:hover > td:first-child,
+  table.dense-table tbody tr.dense-row:hover > td:last-child {
+    background: color-mix(in srgb, var(--paper-accent) 5%, hsl(var(--card)));
+  }
+}
+
+/* 手机端：所有标准表格自动变成两列字段列表，不再横向裁切页面。 */
+@media (max-width: 767px) {
+  .paper-main {
+    padding: 10px 12px calc(62px + env(safe-area-inset-bottom) + 12px);
+  }
+
+  .paper-main .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 12px;
+  }
+
+  .paper-topbar {
+    height: 52px;
+    min-height: 52px;
+  }
+
+  .table-shell {
+    border: 1px solid var(--paper-line);
+    border-radius: 14px;
+    background: hsl(var(--card));
+    overflow: visible;
+  }
+
+  table.dense-table {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  table.dense-table thead {
+    display: none;
+  }
+
+  table.dense-table tbody {
+    display: block;
+  }
+
+  table.dense-table tbody tr.dense-row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 10px;
+    min-height: var(--dense-row-mobile);
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--dense-line);
+  }
+
+  table.dense-table tbody tr.dense-row:last-child {
+    border-bottom: 0;
+  }
+
+  table.dense-table tbody tr.dense-row > td {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: baseline;
+    height: auto;
+    min-width: 0 !important;
+    max-width: calc(50% - 5px);
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    font-size: 10.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  table.dense-table tbody tr.dense-row > td::before {
+    display: inline;
+    flex: none;
+    margin-right: 3px;
+    margin-bottom: 0;
+    color: var(--paper-ink-3);
+    content: attr(data-label);
+    font-family: var(--font-mono);
+    font-size: 7px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  table.dense-table tbody tr.dense-row > td[data-label=""]::before {
+    display: none;
+  }
+
+  table.dense-table tbody tr.dense-row > td:has([data-slot="checkbox"]) {
+    position: absolute;
+    top: 9px;
+    right: 12px;
+    width: 18px;
+  }
+
+  table.dense-table tbody tr.dense-row > td:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    flex: 0 0 100%;
+    align-items: center;
+    justify-content: flex-end;
+    max-width: 100%;
+    gap: 6px;
+    padding-top: 5px;
+    border-top: 1px solid var(--dense-line);
+  }
+
+  table.dense-table tbody tr.dense-row > td:last-child::before {
+    margin-right: auto;
+    margin-bottom: 0;
+  }
+
+  table.dense-table tbody tr.dense-row > td button {
+    height: 30px;
+    min-height: 30px;
+  }
+
+  table.dense-table tr.dense-span-row,
+  table.dense-table tr.dense-span-row > td {
+    display: block;
+    width: 100%;
+    border: 0;
+  }
+
+  table.dense-table tr.dense-span-row > td {
+    padding: 0;
+  }
+}
+
+/* 支付渠道：手续费策略从三段大卡片压成一行开关。 */
+.fee-policy-card {
+  padding: 10px 12px !important;
+}
+
+.fee-policy-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.9fr) minmax(240px, 1.4fr) minmax(240px, 1.4fr) auto;
+  gap: 14px;
+  align-items: center;
+}
+
+.fee-policy-grid > div {
+  border-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.fee-policy-grid h2 {
+  font-size: 14px;
+}
+
+.fee-policy-grid p {
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+@media (max-width: 767px) {
+  .fee-policy-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .fee-policy-grid > div:not(:first-child) {
+    border-top: 1px solid var(--paper-line) !important;
+    padding-top: 10px !important;
+  }
+}
+
+/* 卡密库存：批次从整块纵向卡片收成横向筛选条，库存表直接上台。 */
+.batch-card {
+  padding: 10px 12px !important;
+}
+
+.batch-card > div:first-child {
+  margin-bottom: 8px;
+}
+
+.batch-card > div:first-child h2 {
+  font-size: 14px;
+}
+
+.card-secrets-guide {
+  padding: 12px 16px !important;
+}
+
+.card-secrets-guide > div {
+  display: flex;
+  max-width: none !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  text-align: left !important;
+}
+
+.card-secrets-guide > div > .h-16.w-16 {
+  width: 34px;
+  height: 34px;
+}
+
+.card-secrets-guide h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.card-secrets-guide p {
+  margin: 0;
+  font-size: 11px;
+}
+
+.card-secrets-guide > div > p {
+  flex: 1 1 320px;
+}
+
+.card-secrets-guide > div > div:last-child {
+  flex: 0 1 auto;
+  gap: 20px;
+  margin-left: auto;
+  padding-top: 0;
+}
+
+.card-secrets-guide > div > div:last-child p.text-xs {
+  display: none;
+}
+
+.batch-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.batch-strip-scroll {
+  display: contents;
+}
+
+.batch-chip {
+  width: 220px !important;
+  min-width: 220px;
+  margin-top: 0 !important;
+  padding: 6px 10px !important;
+  border-radius: 10px !important;
+}
+
+.batch-chip .mt-3 {
+  margin-top: 4px;
+}
+
+.batch-chip > p {
+  display: none;
+}
+
+.batch-chip .line-clamp-2 {
+  display: none;
+}
+
+.batch-chip .text-sm {
+  font-size: 11.5px;
+}
+
+.batch-chip .text-xs,
+.batch-chip .text-\[11px\] {
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+@media (max-width: 767px) {
+  .batch-chip {
+    width: 180px !important;
+    min-width: 180px;
+  }
+}
+
+/* 分销概览：压缩 KPI 卡，让明细表进入首屏。 */
+.reseller-ops {
+  gap: 16px !important;
+}
+
+.reseller-ops > section {
+  gap: 8px !important;
+}
+
+.reseller-kpi {
+  gap: 0 !important;
+  min-height: 0;
+  padding: 0 !important;
+}
+
+.reseller-kpi > div:first-child {
+  padding: 9px 12px 0 !important;
+}
+
+.reseller-kpi > div:last-child {
+  padding: 2px 12px 9px !important;
+}
+
+.reseller-kpi .text-2xl {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+/* 采购单：从卡片改为连续行，桌面一屏 12 行以上。 */
+.procurement-list {
+  overflow: hidden;
+  border: 1px solid var(--paper-line);
+  border-radius: 14px;
+  background: hsl(var(--card));
+}
+
+.procurement-head {
+  grid-template-columns: minmax(240px, 1.7fr) minmax(130px, 1fr) minmax(120px, 0.9fr) 90px 90px 90px 54px 104px;
+  gap: 10px;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--dense-line);
+  background: var(--paper-panel-2);
+  color: var(--paper-ink-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.procurement-row {
+  border-bottom: 1px solid var(--dense-line);
+  transition: background-color 140ms ease;
+}
+
+.procurement-row:last-child {
+  border-bottom: 0;
+}
+
+.procurement-row:hover {
+  background: color-mix(in srgb, var(--paper-accent) 5%, transparent);
+}
+
+.procurement-row.is-error {
+  background: color-mix(in srgb, var(--paper-bad) 4%, transparent);
+}
+
+.procurement-row-main {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) minmax(120px, 1fr) minmax(110px, 0.9fr) 104px 108px 100px 50px 100px;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px 12px;
+}
+
+.procurement-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.35;
+}
+
+@media (min-width: 768px) {
+  .procurement-cost {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+}
+
+.procurement-label {
+  color: var(--paper-ink-3);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 767px) {
+  .procurement-row-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+    padding: 8px 12px;
+  }
+
+  .procurement-row-main > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .procurement-row-main > :last-child {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    border-top: 1px solid var(--dense-line);
+    padding-top: 6px;
+  }
+
+  .procurement-stats {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .procurement-stats > * {
+    min-width: 102px;
+    padding: 8px 10px !important;
+  }
+
+  .procurement-stats .text-2xl {
+    margin-top: 2px;
+    font-size: 18px;
+  }
+
+  .procurement-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .procurement-filters > div {
+    width: auto !important;
+  }
+
+  .procurement-filters > div:nth-child(5),
+  .procurement-filters > button {
+    grid-column: 1 / -1;
+  }
+
+  .procurement-date-range {
+    flex-direction: row !important;
+    align-items: center;
+  }
+
+  .procurement-date-range input {
+    min-width: 0;
+  }
+
+  .product-map-row > div:first-child {
+    display: grid;
+    grid-template-columns: 16px 14px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+
+  .product-map-row > div:first-child > div:last-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    padding-top: 4px;
+  }
+
+  .product-map-row > div:first-child > div:nth-child(3) {
+    min-width: 0;
+  }
+
+  .card-secrets-guide {
+    padding: 8px 12px !important;
+  }
+
+  .card-secrets-guide > div {
+    gap: 6px;
+  }
+
+  .card-secrets-guide > div > .h-16.w-16,
+  .card-secrets-guide > div > div:last-child {
+    display: none;
+  }
+
+  .card-secrets-guide h2 {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .card-secrets-guide > div > p {
+    display: none;
+  }
+
+  .batch-card {
+    padding: 10px 12px !important;
+  }
+
+  .batch-card > div:first-child {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px !important;
+  }
+
+  .batch-card > div:first-child h2 {
+    font-size: 14px;
+  }
+
+  .batch-card > div:first-child p {
+    display: none;
+  }
+
+  .batch-card > div:first-child button {
+    width: auto;
+    height: 26px;
+    margin-left: auto;
+    padding: 0 10px;
+    font-size: 10px;
+  }
+
+  .batch-strip {
+    align-items: center;
+  }
+
+  .batch-strip > div:last-child {
+    padding: 8px !important;
+    font-size: 10px;
+  }
+
+  .batch-chip {
+    height: 44px;
+    padding: 4px 8px !important;
+  }
+
+  .card-secrets-filter {
+    padding: 10px 12px !important;
+  }
+
+  .card-secrets-filter .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .card-secrets-filter .grid > div:first-child {
+    flex-direction: row;
+    grid-column: 1 / -1;
+    gap: 6px;
+  }
+
+  .card-secrets-filter .grid > div:first-child input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .card-secrets-filter .grid > div:first-child button {
+    width: auto;
+  }
+
+  .card-secrets-filter .grid > div:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .card-secrets-filter .grid > div:last-child button {
+    height: 32px;
+  }
+
+  .card-secrets-filter > .mt-3 {
+    margin-top: 6px;
+  }
+
+  .card-secrets-filter > .mt-3 > p:first-child {
+    display: none;
+  }
+
+  .fee-policy-card {
+    padding: 10px 12px !important;
+  }
+
+  .fee-policy-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+
+  .fee-policy-grid > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .fee-policy-grid > div:first-child p {
+    display: none;
+  }
+
+  .fee-policy-grid > div:nth-child(2),
+  .fee-policy-grid > div:nth-child(3) {
+    align-items: center;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .fee-policy-grid > div:nth-child(2) p,
+  .fee-policy-grid > div:nth-child(3) p {
+    display: none;
+  }
+
+  .fee-policy-grid > div:nth-child(2) label,
+  .fee-policy-grid > div:nth-child(3) label {
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: normal;
+  }
+
+  .fee-policy-grid > div:last-child {
+    grid-column: 1 / -1;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .fee-policy-grid > div:last-child button {
+    width: 100%;
+    height: 30px;
+  }
+
+  .affiliate-overview {
+    gap: 12px !important;
+  }
+
+  .affiliate-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .affiliate-stat {
+    padding: 10px 12px !important;
+  }
+
+  .affiliate-stat > .text-sm {
+    font-size: 10px;
+  }
+
+  .affiliate-stat > .text-2xl {
+    margin-top: 4px;
+    font-size: 18px;
+    line-height: 1.2;
+  }
+
+  .affiliate-stat > .text-xs {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 4px;
+    font-size: 9px;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .filter-grid-2 {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 8px !important;
+  }
+
+  .filter-grid-2 > * {
+    width: auto !important;
+    min-width: 0;
+  }
+
+  .filter-grid-2 > .filter-span-2 {
+    grid-column: 1 / -1;
+  }
+
+  .filter-grid-2 > button {
+    width: 100%;
+  }
+
+  .filter-grid-2 > .hidden {
+    display: none !important;
+  }
+
+  .paper-main .flex.flex-col.gap-3.sm\:flex-row.sm\:flex-wrap.sm\:items-center {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 8px !important;
+  }
+
+  .paper-main .flex.flex-col.gap-3.sm\:flex-row.sm\:flex-wrap.sm\:items-center > * {
+    width: auto !important;
+    min-width: 0;
+  }
+
+  .paper-main .flex.flex-col.gap-3.sm\:flex-row.sm\:flex-wrap.sm\:items-center > button {
+    width: 100%;
+  }
+
+  .paper-main .flex.flex-col.gap-3.sm\:flex-row.sm\:flex-wrap.sm\:items-center > .hidden {
+    display: none !important;
+  }
+
+  .paper-main .flex.flex-col.gap-3.sm\:flex-row.sm\:flex-wrap.sm\:items-center > div:has(input[type="datetime-local"]) {
+    grid-column: 1 / -1;
+  }
+
+  .reseller-ops .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .reseller-filters > div:first-child,
+  .reseller-filters > button {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 商品映射：把原来的独立卡片压成一张连续表格式列表。 */
+.product-map-list {
+  overflow: hidden;
+  border: 1px solid var(--paper-line);
+  border-radius: 14px;
+  background: hsl(var(--card));
+}
+
+.product-map-row {
+  border-bottom: 1px solid var(--dense-line);
+}
+
+.product-map-row:last-of-type {
+  border-bottom: 0;
+}
+
+@media (max-width: 767px) {
+  .product-map-row .mt-1 {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .product-map-row .mt-1 > span:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+/* 重点列表页使用更紧凑的定制手机列表（商品 / 用户 / 优惠券）。 */
+.mobile-dense-list {
+  overflow: hidden;
+  border: 1px solid var(--paper-line);
+  border-radius: 14px;
+  background: hsl(var(--card));
+}
+
+.mobile-dense-row {
+  position: relative;
+  min-height: var(--dense-row-mobile);
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--dense-line);
+}
+
+.mobile-dense-row:last-child {
+  border-bottom: 0;
+}
+
+.mobile-dense-row:active {
+  background: color-mix(in srgb, var(--paper-accent) 5%, transparent);
+}
+
+.mobile-dense-title {
+  overflow: hidden;
+  color: var(--paper-ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-dense-meta {
+  overflow: hidden;
+  color: var(--paper-ink-3);
+  font-size: 9.5px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-dense-money {
+  flex: none;
+  color: var(--paper-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.mobile-dense-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--paper-ink-2);
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mobile-dense-status::before {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--paper-ink-3);
+  content: "";
+}
+
+.mobile-dense-status.ok {
+  color: var(--paper-ok);
+}
+
+.mobile-dense-status.ok::before {
+  background: var(--paper-ok);
+}
+
+.mobile-dense-status.warn {
+  color: var(--paper-warn);
+}
+
+.mobile-dense-status.warn::before {
+  background: var(--paper-warn);
+}
+
+.mobile-dense-status.bad {
+  color: var(--paper-bad);
+}
+
+.mobile-dense-status.bad::before {
+  background: var(--paper-bad);
+}
+
+.mobile-dense-status.info {
+  color: var(--paper-info);
+}
+
+.mobile-dense-status.info::before {
+  background: var(--paper-info);
+}
+
+.mobile-dense-status.mute {
+  color: var(--paper-ink-3);
+}
+
+/* 页面进入只做一次 4px 轻移，不给每行列表加 fade-up。 */
+@keyframes paper-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.paper-main > div > div > * {
+  animation: paper-page-in 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .paper-main > div > div > * {
+    animation: none;
+  }
+
   *,
   *::before,
   *::after {

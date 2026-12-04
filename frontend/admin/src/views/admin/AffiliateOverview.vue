@@ -64,7 +64,7 @@ onMounted(fetchOverview)
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="affiliate-overview space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-semibold">{{ t('admin.affiliatesOverview.title') }}</h1>
@@ -80,8 +80,8 @@ onMounted(fetchOverview)
       {{ t('admin.affiliatesOverview.loadFailed') }}
     </div>
     <template v-else>
-      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div v-for="card in stats" :key="card.label" class="rounded-xl border border-border bg-card p-5 shadow-sm">
+      <div class="affiliate-stats grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div v-for="card in stats" :key="card.label" class="affiliate-stat rounded-xl border border-border bg-card p-5 shadow-sm">
           <div class="text-sm text-muted-foreground">{{ card.label }}</div>
           <div class="mt-3 text-2xl font-semibold" :class="card.tone">{{ card.value }}</div>
           <div class="mt-2 text-xs leading-5 text-muted-foreground">{{ card.hint }}</div>

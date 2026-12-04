@@ -802,7 +802,7 @@ onBeforeUnmount(() => {
       <!-- Desktop sidebar -->
       <aside
         class="paper-sidebar hidden md:flex flex-col sticky top-0 h-screen overflow-y-auto transition-all duration-300"
-        :class="sidebarCollapsed ? 'w-16' : 'w-[232px]'"
+        :class="sidebarCollapsed ? 'w-16' : 'w-[208px]'"
       >
         <div class="py-5" :class="sidebarCollapsed ? 'px-2' : 'px-4'">
           <div v-if="!sidebarCollapsed" class="flex items-center gap-3">

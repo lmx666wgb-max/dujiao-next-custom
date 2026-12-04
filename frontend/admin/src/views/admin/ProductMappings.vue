@@ -743,7 +743,7 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
 
     <!-- Filter -->
     <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="filter-grid-2 flex flex-wrap items-center gap-3">
         <Select v-model="filters.connection_id" @update:modelValue="handleFilterChange">
           <SelectTrigger class="h-9 w-full sm:w-[220px]">
             <SelectValue :placeholder="t('productMappings.filter.connectionPlaceholder')" />
@@ -802,14 +802,14 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
     </div>
 
     <!-- Mapping list -->
-    <div class="space-y-3">
-      <div v-if="loading" class="rounded-xl border border-border bg-card overflow-hidden">
+    <div class="product-map-list space-y-0">
+      <div v-if="loading" class="border-b border-border bg-card overflow-hidden">
         <TableSkeleton :columns="5" :rows="5" />
       </div>
-      <div v-else-if="mappings.length === 0" class="rounded-xl border border-border bg-card px-6 py-12 text-center text-muted-foreground">
+      <div v-else-if="mappings.length === 0" class="bg-card px-6 py-10 text-center text-muted-foreground">
         {{ t('productMappings.empty') }}
       </div>
-      <div v-if="!loading && mappings.length > 0" class="flex items-center gap-2 px-1">
+      <div v-if="!loading && mappings.length > 0" class="flex items-center gap-2 border-b border-border bg-muted/20 px-3 py-2">
         <Checkbox :model-value="allMappingsSelected ? true : (selectedMappingIds.size > 0 ? 'indeterminate' : false)" @update:model-value="toggleAllMappings" />
         <span class="text-xs text-muted-foreground">{{ t('productMappings.batch.selectAll') }}</span>
       </div>
@@ -817,12 +817,12 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
       <div
         v-for="mapping in mappings"
         :key="mapping.id"
-        class="rounded-xl border border-border bg-card overflow-hidden transition-shadow"
-        :class="expandedMappingId === mapping.id ? 'shadow-md ring-1 ring-primary/20' : 'shadow-sm'"
+        class="product-map-row overflow-hidden bg-card transition-colors"
+        :class="expandedMappingId === mapping.id ? 'bg-primary/[0.03]' : ''"
       >
         <!-- Collapsed row -->
         <div
-          class="flex flex-col gap-3 px-5 py-4 cursor-pointer transition-colors hover:bg-muted/20 sm:flex-row sm:items-center sm:gap-4"
+          class="flex flex-col gap-2 px-3 py-2 cursor-pointer transition-colors hover:bg-muted/20 md:flex-row md:items-center md:gap-3"
           @click="toggleMappingExpand(mapping)"
         >
           <!-- Checkbox -->
@@ -840,46 +840,46 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
 
           <!-- Product info -->
           <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="break-words text-sm font-medium text-foreground sm:truncate">{{ getLocalProductTitle(mapping) }}</span>
+            <div class="flex min-w-0 items-center gap-2 overflow-hidden">
+              <span class="truncate text-[12.5px] font-semibold text-foreground">{{ getLocalProductTitle(mapping) }}</span>
               <span class="shrink-0 text-[10px] font-mono text-muted-foreground">#{{ mapping.local_product_id }}</span>
               <span
-                class="shrink-0 inline-flex rounded-full border px-2 py-0.5 text-[10px]"
+                class="shrink-0 inline-flex rounded-full border px-1.5 py-0 text-[9.5px]"
                 :class="mapping.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'"
               >
                 {{ mapping.is_active ? t('productMappings.status.active') : t('productMappings.status.inactive') }}
               </span>
               <span
                 v-if="mapping.upstream_status === 'inactive'"
-                class="shrink-0 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] text-amber-700"
+                class="shrink-0 inline-flex rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0 text-[9.5px] text-amber-700"
               >
                 {{ t('productMappings.upstreamStatus.inactive') }}
               </span>
               <span
                 v-else-if="mapping.upstream_status === 'deleted'"
-                class="shrink-0 inline-flex rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] text-red-700"
+                class="shrink-0 inline-flex rounded-full border border-red-200 bg-red-50 px-1.5 py-0 text-[9.5px] text-red-700"
               >
                 {{ t('productMappings.upstreamStatus.deleted') }}
               </span>
             </div>
-            <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span>{{ t('productMappings.columns.connection') }}: <span class="text-foreground">{{ getConnectionName(mapping.connection_id) }}</span></span>
-              <span>{{ t('productMappings.detail.upstreamId') }}: <span class="font-mono text-foreground">{{ mapping.upstream_product_id }}</span></span>
-              <span>{{ t('productMappings.detail.localPrice') }}: <span class="font-mono text-foreground">{{ getLocalPriceRange(mapping) }}</span></span>
-              <span>SKU: <span class="text-foreground">{{ getLocalSkuCount(mapping) }}</span></span>
-              <span>{{ t('productMappings.columns.lastSynced') }}: {{ formatTime((mapping.last_synced_at ?? mapping.last_sync_at) as string | undefined) }}</span>
+            <div class="mt-1 flex items-center gap-x-3 overflow-hidden text-[10px] text-muted-foreground">
+              <span class="shrink-0">{{ t('productMappings.columns.connection') }}: <span class="text-foreground">{{ getConnectionName(mapping.connection_id) }}</span></span>
+              <span class="shrink-0">{{ t('productMappings.detail.upstreamId') }}: <span class="font-mono text-foreground">{{ mapping.upstream_product_id }}</span></span>
+              <span class="shrink-0">{{ t('productMappings.detail.localPrice') }}: <span class="font-mono text-foreground">{{ getLocalPriceRange(mapping) }}</span></span>
+              <span class="shrink-0">SKU: <span class="text-foreground">{{ getLocalSkuCount(mapping) }}</span></span>
+              <span class="truncate">{{ t('productMappings.columns.lastSynced') }}: {{ formatTime((mapping.last_synced_at ?? mapping.last_sync_at) as string | undefined) }}</span>
             </div>
           </div>
 
           <!-- Actions -->
-          <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-2 shrink-0" @click.stop>
-            <Button size="sm" variant="outline" class="w-full sm:w-auto" :disabled="syncingId === mapping.id" @click="handleSync(mapping)">
+          <div class="flex w-full shrink-0 items-center gap-1.5 md:w-auto" @click.stop>
+            <Button size="sm" variant="outline" class="h-7 w-full px-2 text-[10.5px] md:w-auto" :disabled="syncingId === mapping.id" @click="handleSync(mapping)">
               {{ syncingId === mapping.id ? t('productMappings.actions.syncing') : t('productMappings.actions.sync') }}
             </Button>
-            <Button size="sm" variant="outline" class="w-full sm:w-auto" @click="handleToggleStatus(mapping)">
+            <Button size="sm" variant="outline" class="h-7 w-full px-2 text-[10.5px] md:w-auto" @click="handleToggleStatus(mapping)">
               {{ mapping.is_active ? t('productMappings.actions.disable') : t('productMappings.actions.enable') }}
             </Button>
-            <Button size="sm" variant="destructive" class="w-full sm:w-auto" @click="handleDelete(mapping)">{{ t('admin.common.delete') }}</Button>
+            <Button size="sm" variant="destructive" class="h-7 w-full px-2 text-[10.5px] md:w-auto" @click="handleDelete(mapping)">{{ t('admin.common.delete') }}</Button>
           </div>
         </div>
 

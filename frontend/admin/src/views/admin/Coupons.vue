@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { adminAPI } from '@/api/admin'
 import type { AdminCoupon, AdminMemberLevel, AdminProduct, AdminProductSKU } from '@/api/types'
-import IdCell from '@/components/IdCell.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -18,7 +17,7 @@ import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MultiSelect } from '@/components/ui/multi-select'
-import { formatDate, getLocalizedText } from '@/utils/format'
+import { getLocalizedText } from '@/utils/format'
 import { formatSkuDisplayLabel } from '@/utils/sku'
 import { notifyError } from '@/utils/notify'
 import { confirmAction } from '@/utils/confirm'
@@ -29,7 +28,7 @@ const { refreshing, refreshList } = useListRefresh()
 const coupons = ref<AdminCoupon[]>([])
 const pagination = ref({
   page: 1,
-  page_size: 20,
+  page_size: 15,
   total: 0,
   total_page: 1,
 })
@@ -460,7 +459,7 @@ const changePage = (page: number) => {
   fetchCoupons(page)
 }
 
-const pageSizeOptions = [10, 20, 50, 100]
+const pageSizeOptions = [15, 30, 50, 100]
 
 const changePageSize = (size: number) => {
   if (size === pagination.value.page_size) return
@@ -587,27 +586,40 @@ const formatScopeSKUs = (raw?: unknown) => {
   return ids.map((id) => `#${id}`).join(', ')
 }
 
-const formatPaymentRoles = (raw: unknown) => {
-  const roles = normalizePaymentRoles(raw)
-  if (!roles.length) return '-'
-  const labels: Record<string, string> = {
-    guest: t('admin.coupons.paymentRoles.guest'),
-    member: t('admin.coupons.paymentRoles.member'),
-  }
-  return roles.map((role) => labels[role] || role).join(', ')
+const formatCouponValue = (coupon: any) =>
+  coupon.type === 'percent' ? `${coupon.value}%` : String(coupon.value ?? '-')
+
+const formatCouponScope = (coupon: any) => {
+  const scope = formatScope(coupon.scope_ref_ids)
+  const skus = formatScopeSKUs(coupon.scope_sku_ids)
+  if (!scope && !skus) return '全部商品'
+  return [scope, skus ? `SKU ${skus}` : ''].filter(Boolean).join(' · ')
 }
 
-const formatMemberLevels = (raw: unknown) => {
-  const levelIDs = normalizeMemberLevels(raw)
-  if (!levelIDs.length) return '-'
-  return levelIDs
-    .map((levelID) => {
-      const target = memberLevels.value.find((item) => Number(item.id) === levelID)
-      if (!target) return `#${levelID}`
-      return getLocalizedText(target.name) || `#${levelID}`
-    })
-    .join(', ')
+const formatCouponThreshold = (coupon: any) => {
+  const parts: string[] = []
+  if (coupon.min_amount) parts.push(`满 ${coupon.min_amount}`)
+  if (coupon.max_discount) parts.push(`上限 ${coupon.max_discount}`)
+  return parts.length ? parts.join(' · ') : '无门槛'
 }
+
+const formatCouponUsage = (coupon: any) => {
+  const parts: string[] = []
+  if (coupon.usage_limit) parts.push(`总 ${coupon.usage_limit}`)
+  if (coupon.per_user_limit) parts.push(`人 ${coupon.per_user_limit}`)
+  return parts.length ? parts.join(' · ') : '不限'
+}
+
+const formatShortDay = (raw?: string) => {
+  if (!raw) return '-'
+  const date = new Date(raw)
+  if (Number.isNaN(date.getTime())) return raw
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+const formatCouponPeriod = (coupon: any) =>
+  `${formatShortDay(coupon.starts_at)} → ${formatShortDay(coupon.ends_at)}`
 
 onMounted(async () => {
   applyRouteFilter()
@@ -659,9 +671,12 @@ watch(
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.coupons.title') }}</h1>
-      <Button size="sm" class="w-full gap-2 sm:w-auto" @click="openCreateModal">
+    <div class="flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <h1 class="text-[22px] font-semibold leading-tight">{{ t('admin.coupons.title') }}</h1>
+        <p class="mt-1 hidden truncate text-[11px] text-muted-foreground md:block">共 {{ pagination.total }} 张券 · 门槛、范围、有效期压成单行</p>
+      </div>
+      <Button size="sm" class="w-auto shrink-0 gap-2" @click="openCreateModal">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
@@ -669,12 +684,12 @@ watch(
       </Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div class="w-full md:w-48">
+    <div class="rounded-xl border border-border bg-card p-3 shadow-sm">
+      <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div class="col-span-2 w-full md:w-48">
           <Input v-model="filters.code" :placeholder="t('admin.coupons.filterCode')" @update:modelValue="debouncedSearch" />
         </div>
-        <div class="flex w-full flex-col gap-2 md:w-72 sm:flex-row sm:items-center">
+        <div class="hidden w-full flex-col gap-2 md:flex md:w-72 sm:flex-row sm:items-center">
           <Input
             v-model="scopeFilterKeyword"
             :placeholder="t('admin.coupons.filterScopeSearchPlaceholder')"
@@ -690,7 +705,7 @@ watch(
             {{ productOptionsLoading ? t('admin.common.loading') : t('admin.coupons.filterScopeSearchAction') }}
           </Button>
         </div>
-        <div class="w-full md:w-60">
+        <div class="hidden w-full md:block md:w-60">
           <Select v-model="filters.scopeRefId" @update:modelValue="handleScopeFilterChange">
             <SelectTrigger class="h-9 w-full">
               <SelectValue :placeholder="t('admin.coupons.filterScope')" />
@@ -707,7 +722,7 @@ watch(
             </SelectContent>
           </Select>
         </div>
-        <div class="w-full md:w-48">
+        <div class="col-span-1 w-full md:w-48">
           <Select v-model="filters.isActive" @update:modelValue="handleSearch">
             <SelectTrigger class="h-9 w-full">
             <SelectValue :placeholder="t('admin.coupons.filterStatusAll')" />
@@ -720,88 +735,93 @@ watch(
           </Select>
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
+        <Button size="sm" class="col-span-1 w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[920px]">
+    <div class="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
+      <Table class="min-w-[980px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
-            <TableHead class="px-6 py-3">{{ t('admin.coupons.table.id') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.code') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.type') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.value') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.scope') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.limits') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.period') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.coupons.table.status') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3 text-right">{{ t('admin.coupons.table.action') }}</TableHead>
+            <TableHead class="min-w-[130px] px-3 py-2">{{ t('admin.coupons.table.code') }}</TableHead>
+            <TableHead class="px-3 py-2">{{ t('admin.coupons.table.value') }}</TableHead>
+            <TableHead class="min-w-[180px] px-3 py-2">{{ t('admin.coupons.table.scope') }}</TableHead>
+            <TableHead class="min-w-[140px] px-3 py-2">{{ t('admin.coupons.table.limits') }}</TableHead>
+            <TableHead class="min-w-[100px] px-3 py-2">使用限制</TableHead>
+            <TableHead class="min-w-[120px] px-3 py-2">{{ t('admin.coupons.table.period') }}</TableHead>
+            <TableHead class="px-3 py-2">{{ t('admin.coupons.table.status') }}</TableHead>
+            <TableHead class="px-3 py-2 text-right">{{ t('admin.coupons.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
           <TableRow v-if="loading">
-            <TableCell :colspan="9" class="p-0">
-              <TableSkeleton :columns="9" :rows="5" />
-            </TableCell>
+            <TableCell :colspan="8" class="p-0"><TableSkeleton :columns="8" :rows="5" /></TableCell>
           </TableRow>
           <TableRow v-else-if="coupons.length === 0">
-            <TableCell colspan="9" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.coupons.empty') }}</TableCell>
+            <TableCell colspan="8" class="px-6 py-10 text-center text-muted-foreground">{{ t('admin.coupons.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="coupon in coupons" :key="coupon.id" class="hover:bg-muted/30">
-            <TableCell class="px-6 py-4">
-              <IdCell :value="coupon.id" />
-            </TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4">
-              <div class="break-all font-medium text-foreground">{{ coupon.code }}</div>
-            </TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground">{{ discountTypeLabel(coupon.type) }}</TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-foreground font-mono">{{ coupon.value }}</TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground">
-              <div class="break-words">{{ formatScope(coupon.scope_ref_ids) }}</div>
-              <div v-if="formatScopeSKUs(coupon.scope_sku_ids)" class="break-words">
-                {{ t('admin.coupons.modal.scopeSkuList') }}：{{ formatScopeSKUs(coupon.scope_sku_ids) }}
+            <TableCell class="min-w-[150px] px-3 py-2">
+              <div class="flex items-center gap-1.5">
+                <span class="truncate font-mono text-[11px] font-semibold text-foreground" :title="coupon.code">{{ coupon.code }}</span>
+                <span class="shrink-0 rounded border border-border px-1 py-0.5 text-[8.5px] leading-none text-muted-foreground">{{ discountTypeLabel(coupon.type) }}</span>
               </div>
             </TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground">
-              <div class="break-words">{{ t('admin.coupons.limit.minAmount') }}：{{ coupon.min_amount || '-' }}</div>
-              <div class="break-words">{{ t('admin.coupons.limit.maxDiscount') }}：{{ coupon.max_discount || '-' }}</div>
-              <div class="break-words">{{ t('admin.coupons.limit.usageLimit') }}：{{ coupon.usage_limit || '-' }}</div>
-              <div class="break-words">{{ t('admin.coupons.limit.perUserLimit') }}：{{ coupon.per_user_limit || '-' }}</div>
-              <div class="break-words">{{ t('admin.coupons.limit.paymentRoles') }}：{{ formatPaymentRoles(coupon.payment_roles) }}</div>
-              <div class="break-words">{{ t('admin.coupons.limit.memberLevels') }}：{{ formatMemberLevels(coupon.member_levels) }}</div>
+            <TableCell class="px-3 py-2 font-mono text-[11px] font-semibold text-foreground">{{ formatCouponValue(coupon) }}</TableCell>
+            <TableCell class="min-w-[180px] px-3 py-2"><span class="block max-w-[240px] truncate text-[10.5px] text-muted-foreground" :title="formatCouponScope(coupon)">{{ formatCouponScope(coupon) }}</span></TableCell>
+            <TableCell class="min-w-[140px] px-3 py-2"><span class="block max-w-[180px] truncate text-[10.5px] text-muted-foreground">{{ formatCouponThreshold(coupon) }}</span></TableCell>
+            <TableCell class="min-w-[100px] px-3 py-2 text-[10.5px] text-muted-foreground">{{ formatCouponUsage(coupon) }}</TableCell>
+            <TableCell class="min-w-[120px] px-3 py-2 font-mono text-[10px] text-muted-foreground">{{ formatCouponPeriod(coupon) }}</TableCell>
+            <TableCell class="px-3 py-2">
+              <span class="mobile-dense-status" :class="coupon.is_active ? 'ok' : 'mute'">{{ coupon.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}</span>
             </TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground">
-              <div class="break-words">{{ t('admin.coupons.period.startsAt') }}：{{ formatDate(coupon.starts_at) || '-' }}</div>
-              <div class="break-words">{{ t('admin.coupons.period.endsAt') }}：{{ formatDate(coupon.ends_at) || '-' }}</div>
-            </TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4">
-              <span
-                class="inline-flex rounded-full border px-2.5 py-1 text-xs"
-                :class="coupon.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'"
-              >
-                {{ coupon.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}
-              </span>
-            </TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-right">
+            <TableCell class="px-3 py-2 text-right">
               <div class="flex items-center justify-end gap-2">
-                <Button size="sm" variant="outline" @click="openEditModal(coupon)">{{ t('admin.coupons.actions.edit') }}</Button>
-                <Button size="sm" variant="destructive" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</Button>
+                <button type="button" class="text-[10.5px] font-semibold text-[var(--paper-accent)] hover:underline" @click="openEditModal(coupon)">{{ t('admin.coupons.actions.edit') }}</button>
+                <button type="button" class="text-[10.5px] font-semibold text-destructive hover:underline" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
               </div>
             </TableCell>
           </TableRow>
         </TableBody>
       </Table>
+      <div class="border-t border-[var(--paper-line)]">
+        <ListPagination :page="pagination.page" :total-page="pagination.total_page" :total="pagination.total" :page-size="pagination.page_size" :page-size-options="pageSizeOptions" @change-page="changePage" @change-page-size="changePageSize" />
+      </div>
+    </div>
 
-      <ListPagination
-        :page="pagination.page"
-        :total-page="pagination.total_page"
-        :total="pagination.total"
-        :page-size="pagination.page_size"
-        :page-size-options="pageSizeOptions"
-        @change-page="changePage"
-        @change-page-size="changePageSize"
-      />
+    <div class="md:hidden">
+      <div class="mobile-dense-list">
+        <template v-if="loading">
+          <div v-for="index in 5" :key="`coupon-mobile-skeleton-${index}`" class="mobile-dense-row">
+            <div class="paper-skeleton h-3 w-2/3" />
+            <div class="paper-skeleton mt-2 h-3 w-1/2" />
+          </div>
+        </template>
+        <div v-else-if="coupons.length === 0" class="px-4 py-10 text-center text-sm text-muted-foreground">{{ t('admin.coupons.empty') }}</div>
+        <template v-else>
+          <article v-for="coupon in coupons" :key="`coupon-mobile-${coupon.id}`" class="mobile-dense-row">
+            <div class="flex min-w-0 items-center gap-2">
+              <span class="mobile-dense-title min-w-0 font-mono">{{ coupon.code }}</span>
+              <span class="mobile-dense-status" :class="coupon.is_active ? 'ok' : 'mute'">{{ coupon.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}</span>
+              <span class="mobile-dense-money ml-auto">{{ formatCouponValue(coupon) }}</span>
+            </div>
+            <div class="mt-0.5 flex items-center justify-between gap-2">
+              <span class="mobile-dense-meta min-w-0">{{ discountTypeLabel(coupon.type) }} · {{ formatCouponThreshold(coupon) }} · {{ formatCouponUsage(coupon) }}</span>
+            </div>
+            <div class="mt-0.5 flex items-center justify-between gap-2">
+              <span class="mobile-dense-meta min-w-0">{{ formatCouponScope(coupon) }}</span>
+              <span class="mobile-dense-meta shrink-0 font-mono">{{ formatCouponPeriod(coupon) }}</span>
+            </div>
+            <div class="mt-1 flex items-center justify-end gap-3">
+              <button type="button" class="text-[10px] font-semibold text-[var(--paper-accent)]" @click="openEditModal(coupon)">{{ t('admin.coupons.actions.edit') }}</button>
+              <button type="button" class="text-[10px] font-semibold text-destructive" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
+            </div>
+          </article>
+        </template>
+      </div>
+      <div class="mt-2 overflow-hidden rounded-xl border border-border bg-card">
+        <ListPagination :page="pagination.page" :total-page="pagination.total_page" :total="pagination.total" :page-size="pagination.page_size" :page-size-options="pageSizeOptions" @change-page="changePage" @change-page-size="changePageSize" />
+      </div>
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(value) => { if (!value) closeModal() }">

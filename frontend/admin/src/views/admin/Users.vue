@@ -4,8 +4,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import type { AdminUser, AdminMemberLevel } from '@/api/types'
-import IdCell from '@/components/IdCell.vue'
-import { userStatusClass, userStatusLabel } from '@/utils/status'
+import { userStatusLabel } from '@/utils/status'
 import { formatDate, formatMoney, getLocalizedText, toRFC3339 } from '@/utils/format'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -29,7 +28,7 @@ const users = ref<AdminUser[]>([])
 const selectedIds = ref<number[]>([])
 const pagination = ref({
   page: 1,
-  page_size: 20,
+  page_size: 15,
   total: 0,
   total_page: 1,
 })
@@ -206,7 +205,7 @@ const changePage = (page: number) => {
   fetchUsers(page)
 }
 
-const pageSizeOptions = [10, 20, 50, 100]
+const pageSizeOptions = [15, 30, 50, 100]
 
 const changePageSize = (size: number) => {
   if (size === pagination.value.page_size) return
@@ -258,18 +257,7 @@ const handleSubmit = async () => {
   }
 }
 
-const statusClass = (status: string) => userStatusClass(status)
 const statusLabel = (status: string) => userStatusLabel(t, status)
-
-const formatLocale = (raw?: string) => {
-  if (!raw) return '-'
-  const map: Record<string, string> = {
-    'zh-CN': t('admin.common.lang.zhCN'),
-    'zh-TW': t('admin.common.lang.zhTW'),
-    'en-US': t('admin.common.lang.enUS'),
-  }
-  return map[raw] || raw
-}
 
 onMounted(() => {
   fetchSiteCurrency()
@@ -280,19 +268,22 @@ onMounted(() => {
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.users.title') }}</h1>
+    <div class="flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <h1 class="text-[22px] font-semibold leading-tight">{{ t('admin.users.title') }}</h1>
+        <p class="mt-1 hidden truncate text-[11px] text-muted-foreground md:block">共 {{ pagination.total }} 位用户 · 邮箱、状态、余额、累计消费全部单行</p>
+      </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <div class="w-full md:w-32">
+    <div class="rounded-xl border border-border bg-card p-3 shadow-sm">
+      <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div class="hidden w-full md:block md:w-32">
           <Input v-model="filters.userId" :placeholder="t('admin.users.filterUserId')" @update:modelValue="debouncedSearch" />
         </div>
-        <div class="w-full md:w-64">
+        <div class="col-span-2 w-full md:w-64">
           <Input v-model="filters.keyword" :placeholder="t('admin.users.filterKeyword')" @update:modelValue="debouncedSearch" />
         </div>
-        <div class="w-full md:w-40">
+        <div class="col-span-2 w-full md:w-40">
           <Select v-model="filters.status" @update:modelValue="handleSearch">
             <SelectTrigger class="h-9 w-full">
             <SelectValue :placeholder="t('admin.users.filterStatusAll')" />
@@ -304,7 +295,7 @@ onMounted(() => {
           </SelectContent>
         </Select>
         </div>
-        <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
+        <div class="hidden w-full flex-col gap-2 md:flex md:w-auto md:flex-row md:flex-wrap md:items-center">
           <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.users.filterCreatedRange') }}</span>
           <Input
             v-model="filters.createdFrom"
@@ -322,7 +313,7 @@ onMounted(() => {
             @update:modelValue="handleSearch"
           />
         </div>
-        <div class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center">
+        <div class="hidden w-full flex-col gap-2 md:flex md:w-auto md:flex-row md:flex-wrap md:items-center">
           <span class="text-xs text-muted-foreground whitespace-nowrap">{{ t('admin.users.filterLastLoginRange') }}</span>
           <Input
             v-model="filters.lastLoginFrom"
@@ -341,148 +332,163 @@ onMounted(() => {
           />
         </div>
         <div class="hidden flex-1 sm:block"></div>
-        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+        <div class="col-span-2 flex w-full flex-row gap-2 sm:w-auto">
           <Button size="sm" variant="outline" class="w-full sm:w-auto" @click="resetFilters">{{ t('admin.common.reset') }}</Button>
           <Button size="sm" class="w-full sm:w-auto" :disabled="refreshing" @click="refresh">{{ t('admin.common.refresh') }}</Button>
         </div>
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[1020px]">
+    <div class="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
+      <Table class="min-w-[980px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
-            <TableHead class="px-6 py-3">
+            <TableHead class="w-9 px-3 py-2">
               <Checkbox :model-value="allSelected" @update:model-value="toggleSelectAll" />
             </TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.users.table.id') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[140px]">{{ t('admin.users.table.email') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[160px]">{{ t('admin.users.table.nickname') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.users.table.status') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.users.table.locale') }}</TableHead>
+            <TableHead class="min-w-[240px] px-3 py-2">{{ t('admin.users.table.email') }}</TableHead>
+            <TableHead class="px-3 py-2">{{ t('admin.users.table.status') }}</TableHead>
             <TableHead
-              class="px-6 py-3"
+              class="px-3 py-2"
               :aria-sort="sort.by === 'wallet_balance' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 uppercase transition-colors hover:text-foreground"
-                @click="toggleSort('wallet_balance')"
-              >
+              <button type="button" class="inline-flex items-center gap-1 uppercase transition-colors hover:text-foreground" @click="toggleSort('wallet_balance')">
                 {{ t('admin.users.table.walletBalance') }}
-                <ArrowUp v-if="sort.by === 'wallet_balance' && sort.order === 'asc'" class="h-3.5 w-3.5" />
-                <ArrowDown v-else-if="sort.by === 'wallet_balance' && sort.order === 'desc'" class="h-3.5 w-3.5" />
-                <ChevronsUpDown v-else class="h-3.5 w-3.5 opacity-40" />
+                <ArrowUp v-if="sort.by === 'wallet_balance' && sort.order === 'asc'" class="h-3 w-3" />
+                <ArrowDown v-else-if="sort.by === 'wallet_balance' && sort.order === 'desc'" class="h-3 w-3" />
+                <ChevronsUpDown v-else class="h-3 w-3 opacity-40" />
               </button>
             </TableHead>
-            <TableHead class="px-6 py-3 min-w-[140px]">{{ t('admin.users.table.memberLevel') }}</TableHead>
+            <TableHead class="px-3 py-2">累计消费</TableHead>
+            <TableHead class="min-w-[110px] px-3 py-2">{{ t('admin.users.table.memberLevel') }}</TableHead>
             <TableHead
-              class="px-6 py-3"
+              class="px-3 py-2"
               :aria-sort="sort.by === 'created_at' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
             >
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 uppercase transition-colors hover:text-foreground"
-                @click="toggleSort('created_at')"
-              >
+              <button type="button" class="inline-flex items-center gap-1 uppercase transition-colors hover:text-foreground" @click="toggleSort('created_at')">
                 {{ t('admin.users.table.createdAt') }}
-                <ArrowUp v-if="sort.by === 'created_at' && sort.order === 'asc'" class="h-3.5 w-3.5" />
-                <ArrowDown v-else-if="sort.by === 'created_at' && sort.order === 'desc'" class="h-3.5 w-3.5" />
-                <ChevronsUpDown v-else class="h-3.5 w-3.5 opacity-40" />
+                <ArrowUp v-if="sort.by === 'created_at' && sort.order === 'asc'" class="h-3 w-3" />
+                <ArrowDown v-else-if="sort.by === 'created_at' && sort.order === 'desc'" class="h-3 w-3" />
+                <ChevronsUpDown v-else class="h-3 w-3 opacity-40" />
               </button>
             </TableHead>
-            <TableHead
-              class="px-6 py-3"
-              :aria-sort="sort.by === 'last_login_at' ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'"
-            >
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 uppercase transition-colors hover:text-foreground"
-                @click="toggleSort('last_login_at')"
-              >
-                {{ t('admin.users.table.lastLoginAt') }}
-                <ArrowUp v-if="sort.by === 'last_login_at' && sort.order === 'asc'" class="h-3.5 w-3.5" />
-                <ArrowDown v-else-if="sort.by === 'last_login_at' && sort.order === 'desc'" class="h-3.5 w-3.5" />
-                <ChevronsUpDown v-else class="h-3.5 w-3.5 opacity-40" />
-              </button>
-            </TableHead>
-            <TableHead class="px-6 py-3 min-w-[120px]">{{ t('admin.users.table.adminNote') }}</TableHead>
-            <TableHead class="px-6 py-3 min-w-[140px] text-right">{{ t('admin.users.table.action') }}</TableHead>
+            <TableHead class="px-3 py-2 text-right">{{ t('admin.users.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
           <TableRow v-if="loading">
-            <TableCell :colspan="12" class="p-0">
-              <TableSkeleton :columns="10" :rows="5" />
+            <TableCell :colspan="8" class="p-0">
+              <TableSkeleton :columns="8" :rows="5" />
             </TableCell>
           </TableRow>
           <TableRow v-else-if="users.length === 0">
-            <TableCell colspan="12" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.users.empty') }}</TableCell>
+            <TableCell colspan="8" class="px-6 py-10 text-center text-muted-foreground">{{ t('admin.users.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="user in users" :key="user.id" class="hover:bg-muted/30">
-            <TableCell class="px-6 py-4">
+            <TableCell class="w-9 px-3 py-2">
               <Checkbox :model-value="selectedIds.includes(user.id)" @update:model-value="(v) => toggleUserSelected(user.id, v)" />
             </TableCell>
-            <TableCell class="px-6 py-4">
-              <IdCell :value="user.id" />
+            <TableCell class="min-w-[320px] px-3 py-2">
+              <div class="flex min-w-0 items-center gap-2.5">
+                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--paper-line)] bg-[var(--paper-panel-2)] text-[10px] font-semibold text-[var(--paper-ink-2)]">
+                  {{ (user.display_name || user.email || '?').slice(0, 1).toUpperCase() }}
+                </span>
+                <div class="flex min-w-0 items-baseline gap-1.5">
+                  <span class="max-w-[38%] truncate text-[12px] font-medium text-foreground">{{ user.display_name || user.email.split('@')[0] }}</span>
+                  <span class="max-w-[58%] truncate font-mono text-[9.5px] text-muted-foreground">· {{ user.email }}</span>
+                </div>
+              </div>
             </TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-foreground break-all">{{ user.email }}</TableCell>
-            <TableCell class="min-w-[160px] px-6 py-4 text-muted-foreground break-words">{{ user.display_name || '-' }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(user.status)">
-                {{ statusLabel(user.status) }}
-              </span>
+            <TableCell class="px-3 py-2">
+              <span class="mobile-dense-status" :class="user.status === 'active' ? 'ok' : 'bad'">{{ statusLabel(user.status) }}</span>
             </TableCell>
-            <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatLocale(user.locale) }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs font-mono text-foreground">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-xs text-foreground break-words">{{ getMemberLevelLabel(user) }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(user.created_at) }}</TableCell>
-            <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ formatDate(user.last_login_at) }}</TableCell>
-            <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground truncate max-w-[200px]" :title="(user.admin_note as string) || ''">{{ (user.admin_note as string) || '-' }}</TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-right">
-              <div class="flex flex-wrap items-center justify-end gap-2">
-                <Button as-child size="sm" variant="outline">
-                  <router-link :to="userDetailLink(user.id)">{{ t('admin.users.actions.detail') }}</router-link>
-                </Button>
-                <Button size="sm" variant="outline" @click="openEditModal(user)">
-                  {{ t('admin.users.actions.edit') }}
-                </Button>
+            <TableCell class="px-3 py-2 font-mono text-[11px] text-foreground">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
+            <TableCell class="px-3 py-2 font-mono text-[10.5px] text-muted-foreground">{{ formatMoney(user.total_spent, siteCurrency) }}</TableCell>
+            <TableCell class="min-w-[110px] px-3 py-2"><span class="block max-w-[140px] truncate text-[10.5px] text-muted-foreground">{{ getMemberLevelLabel(user) }}</span></TableCell>
+            <TableCell class="px-3 py-2 font-mono text-[10px] text-muted-foreground">{{ formatDate(user.created_at) }}</TableCell>
+            <TableCell class="px-3 py-2 text-right">
+              <div class="flex items-center justify-end gap-2">
+                <router-link :to="userDetailLink(user.id)" class="text-[10.5px] font-semibold text-[var(--paper-accent)] hover:underline">{{ t('admin.users.actions.detail') }}</router-link>
+                <button type="button" class="text-[10.5px] font-semibold text-muted-foreground hover:text-foreground" @click="openEditModal(user)">{{ t('admin.users.actions.edit') }}</button>
               </div>
             </TableCell>
           </TableRow>
         </TableBody>
       </Table>
 
-      <ListPagination
-        :page="pagination.page"
-        :total-page="pagination.total_page"
-        :total="pagination.total"
-        :page-size="pagination.page_size"
-        :page-size-options="pageSizeOptions"
-        @change-page="changePage"
-        @change-page-size="changePageSize"
-      >
-        <template #actions>
-          <div v-if="selectedIds.length > 0" class="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              class="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-              @click="batchUpdateStatus('active')"
-            >
-              {{ t('admin.users.batch.enable') }}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              class="border-destructive/40 text-destructive hover:bg-destructive/10"
-              @click="batchUpdateStatus('disabled')"
-            >
-              {{ t('admin.users.batch.disable') }}
-            </Button>
+      <div class="border-t border-[var(--paper-line)]">
+        <ListPagination
+          :page="pagination.page"
+          :total-page="pagination.total_page"
+          :total="pagination.total"
+          :page-size="pagination.page_size"
+          :page-size-options="pageSizeOptions"
+          @change-page="changePage"
+          @change-page-size="changePageSize"
+        >
+          <template #actions>
+            <div v-if="selectedIds.length > 0" class="flex items-center gap-2">
+              <Button size="sm" variant="outline" class="border-emerald-200 text-emerald-700 hover:bg-emerald-50" @click="batchUpdateStatus('active')">{{ t('admin.users.batch.enable') }}</Button>
+              <Button size="sm" variant="outline" class="border-destructive/40 text-destructive hover:bg-destructive/10" @click="batchUpdateStatus('disabled')">{{ t('admin.users.batch.disable') }}</Button>
+            </div>
+          </template>
+        </ListPagination>
+      </div>
+    </div>
+
+    <div class="md:hidden">
+      <div class="mobile-dense-list">
+        <template v-if="loading">
+          <div v-for="index in 5" :key="`user-mobile-skeleton-${index}`" class="mobile-dense-row">
+            <div class="paper-skeleton h-3 w-2/3" />
+            <div class="paper-skeleton mt-2 h-3 w-1/2" />
           </div>
         </template>
-      </ListPagination>
+        <div v-else-if="users.length === 0" class="px-4 py-10 text-center text-sm text-muted-foreground">{{ t('admin.users.empty') }}</div>
+        <template v-else>
+          <article v-for="user in users" :key="`user-mobile-${user.id}`" class="mobile-dense-row">
+            <div class="flex min-w-0 items-center gap-2">
+              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--paper-line)] bg-[var(--paper-panel-2)] text-[11px] font-semibold text-[var(--paper-ink-2)]">
+                {{ (user.display_name || user.email || '?').slice(0, 1).toUpperCase() }}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex min-w-0 items-center gap-2">
+                  <span class="mobile-dense-title min-w-0">{{ user.display_name || user.email.split('@')[0] }}</span>
+                  <span class="mobile-dense-status" :class="user.status === 'active' ? 'ok' : 'bad'">{{ statusLabel(user.status) }}</span>
+                </div>
+                <div class="mobile-dense-meta mt-0.5">{{ user.email }}</div>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <router-link :to="userDetailLink(user.id)" class="text-[10px] font-semibold text-[var(--paper-accent)]">{{ t('admin.users.actions.detail') }}</router-link>
+                <button type="button" class="text-[10px] font-semibold text-muted-foreground" @click="openEditModal(user)">{{ t('admin.users.actions.edit') }}</button>
+              </div>
+            </div>
+            <div class="mt-1 flex items-center justify-between gap-2">
+              <span class="mobile-dense-meta min-w-0">累计 {{ formatMoney(user.total_spent, siteCurrency) }} · {{ getMemberLevelLabel(user) }}</span>
+              <span class="mobile-dense-money">{{ formatMoney(user.wallet_balance, siteCurrency) }}</span>
+            </div>
+            <div class="mobile-dense-meta mt-0.5">注册 {{ formatDate(user.created_at) || '-' }}</div>
+          </article>
+        </template>
+      </div>
+      <div class="mt-2 overflow-hidden rounded-xl border border-border bg-card">
+        <ListPagination
+          :page="pagination.page"
+          :total-page="pagination.total_page"
+          :total="pagination.total"
+          :page-size="pagination.page_size"
+          :page-size-options="pageSizeOptions"
+          @change-page="changePage"
+          @change-page-size="changePageSize"
+        >
+          <template #actions>
+            <div v-if="selectedIds.length > 0" class="flex items-center gap-2">
+              <Button size="sm" variant="outline" class="border-emerald-200 text-emerald-700 hover:bg-emerald-50" @click="batchUpdateStatus('active')">{{ t('admin.users.batch.enable') }}</Button>
+              <Button size="sm" variant="outline" class="border-destructive/40 text-destructive hover:bg-destructive/10" @click="batchUpdateStatus('disabled')">{{ t('admin.users.batch.disable') }}</Button>
+            </div>
+          </template>
+        </ListPagination>
+      </div>
     </div>
 
     <Dialog v-model:open="showModal" @update:open="(value) => { if (!value) closeModal() }">

@@ -137,14 +137,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="reseller-ops space-y-6">
     <div class="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
       <div>
         <h1 class="text-2xl font-semibold tracking-normal">{{ t('admin.resellerOperations.title') }}</h1>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('admin.resellerOperations.subtitle') }}</p>
       </div>
       <div class="rounded-xl border border-border bg-card p-3 shadow-sm">
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[150px_190px_190px_auto] lg:items-end">
+        <div class="reseller-filters grid gap-3 sm:grid-cols-2 lg:grid-cols-[150px_190px_190px_auto] lg:items-end">
           <div>
             <div class="mb-1 text-xs text-muted-foreground">{{ t('admin.resellerOperations.filters.range') }}</div>
             <Select v-model="filters.range">
@@ -185,7 +185,7 @@ onMounted(() => {
         <span v-if="overview" class="font-mono text-xs text-muted-foreground">{{ formatResellerOperationsPeriod(overview.from, overview.to) }}</span>
       </div>
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card v-for="item in lifecycleKpis" :key="item.label" class="rounded-lg">
+        <Card v-for="item in lifecycleKpis" :key="item.label" class="reseller-kpi rounded-lg">
           <CardHeader class="pb-2">
             <CardTitle class="text-xs font-medium text-muted-foreground">{{ item.label }}</CardTitle>
           </CardHeader>
@@ -199,7 +199,7 @@ onMounted(() => {
     <section class="space-y-3">
       <h2 class="text-base font-semibold">{{ t('admin.resellerOperations.sections.orders') }}</h2>
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card v-for="item in orderKpis" :key="item.label" class="rounded-lg">
+        <Card v-for="item in orderKpis" :key="item.label" class="reseller-kpi rounded-lg">
           <CardHeader class="pb-2">
             <CardTitle class="text-xs font-medium text-muted-foreground">{{ item.label }}</CardTitle>
           </CardHeader>

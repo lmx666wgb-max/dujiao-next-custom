@@ -287,8 +287,8 @@ watch(
       </Button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-5 shadow-sm">
-      <div class="flex flex-col gap-5">
+    <div class="fee-policy-card rounded-xl border border-border bg-card p-5 shadow-sm">
+      <div class="fee-policy-grid">
         <div>
           <h2 class="font-semibold text-foreground">{{ t('admin.paymentChannels.feePolicy.title') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.paymentChannels.feePolicy.subtitle') }}</p>
@@ -316,7 +316,7 @@ watch(
     </div>
 
     <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+      <div class="filter-grid-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="w-full md:w-56">
           <Select v-model="filters.providerType" @update:modelValue="handleSearch">
             <SelectTrigger class="h-9 w-full">
@@ -406,8 +406,11 @@ watch(
               </div>
             </TableCell>
             <TableCell class="min-w-[220px] px-6 py-4 text-xs text-muted-foreground">
-              <div class="break-words">{{ providerTypeLabel(channel.provider_type) }}</div>
-              <div class="break-words text-muted-foreground">{{ resolveChannelTypeDisplay(channel) }}</div>
+              <div class="flex items-center gap-1.5 whitespace-nowrap">
+                <span class="max-w-[120px] truncate">{{ providerTypeLabel(channel.provider_type) }}</span>
+                <span class="text-[var(--paper-line-strong)]">·</span>
+                <span class="max-w-[120px] truncate">{{ resolveChannelTypeDisplay(channel) }}</span>
+              </div>
             </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ interactionModeLabel(channel.interaction_mode) }}</TableCell>
             <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground">{{ formatFeeRate(channel) }}</TableCell>

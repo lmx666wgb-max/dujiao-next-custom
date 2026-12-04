@@ -731,7 +731,7 @@ onMounted(async () => {
       </Button>
     </div>
 
-    <div v-if="!currentProductId" class="rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 p-8">
+    <div v-if="!currentProductId" class="card-secrets-guide rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 p-8">
       <div class="mx-auto max-w-lg space-y-4 text-center">
         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
           <PackagePlus class="h-8 w-8 text-primary" />
@@ -757,7 +757,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div class="card-secrets-filter rounded-xl border border-border bg-card p-4 shadow-sm">
       <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
         <div class="flex flex-col gap-2 md:col-span-4 sm:flex-row sm:items-center">
           <Input
@@ -859,7 +859,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div class="rounded-xl border border-border bg-card p-5">
+    <div class="batch-card rounded-xl border border-border bg-card p-5">
       <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-lg font-semibold text-foreground">{{ t('admin.cardSecrets.batchesTitle') }}</h2>
@@ -868,10 +868,10 @@ onMounted(async () => {
         <Button size="sm" variant="outline" :disabled="refreshing" @click="refreshBatches">{{ t('admin.common.refresh') }}</Button>
       </div>
 
-      <div class="space-y-3">
+      <div class="batch-strip">
         <button
           type="button"
-          class="w-full rounded-xl border px-4 py-3 text-left transition hover:border-primary/40 hover:bg-primary/5"
+          class="batch-chip w-full rounded-xl border px-4 py-3 text-left transition hover:border-primary/40 hover:bg-primary/5"
           :class="!currentBatchId ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-background'"
           @click="filterByBatch(null)"
         >
@@ -882,7 +882,7 @@ onMounted(async () => {
           <p class="mt-2 text-xs text-muted-foreground">{{ t('admin.cardSecrets.batch.navigatorAllDesc') }}</p>
         </button>
 
-        <div class="max-h-[20rem] space-y-3 overflow-y-auto pr-1">
+        <div class="batch-strip-scroll max-h-[20rem] space-y-3 overflow-y-auto pr-1">
           <div v-if="batchesLoading" class="space-y-3">
             <div v-for="index in 4" :key="index" class="animate-pulse rounded-xl border border-border bg-muted/30 p-4">
               <div class="h-4 w-1/2 rounded bg-muted" />
@@ -897,7 +897,7 @@ onMounted(async () => {
             v-for="batch in batches"
             :key="batch.id"
             type="button"
-            class="w-full rounded-xl border px-4 py-3 text-left transition hover:border-primary/40 hover:bg-primary/5"
+            class="batch-chip w-full rounded-xl border px-4 py-3 text-left transition hover:border-primary/40 hover:bg-primary/5"
             :class="currentBatchId === Number(batch.id || 0) ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-background'"
             @click="filterByBatch(batch)"
           >

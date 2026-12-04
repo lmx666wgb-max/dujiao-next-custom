@@ -434,7 +434,7 @@ onMounted(() => {
     </div>
 
     <!-- Stats Cards -->
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div class="procurement-stats grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       <button
         type="button"
         class="rounded-xl border bg-card p-4 text-left transition-all hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -491,7 +491,7 @@ onMounted(() => {
     </div>
 
     <!-- Filters -->
-    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+    <div class="procurement-filters flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
       <div class="w-full sm:w-auto">
         <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('procurement.columns.status') }}</label>
         <Select v-model="filters.status" @update:model-value="handleSearch">
@@ -529,7 +529,7 @@ onMounted(() => {
       </div>
       <div class="w-full sm:w-auto">
         <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('procurement.filters.dateRange') }}</label>
-        <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+        <div class="procurement-date-range flex flex-col gap-1.5 sm:flex-row sm:items-center">
           <Input v-model="filters.created_from" type="datetime-local" class="h-9 w-full sm:w-44" @change="handleSearch" />
           <span class="hidden text-xs text-muted-foreground sm:inline">—</span>
           <Input v-model="filters.created_to" type="datetime-local" class="h-9 w-full sm:w-44" @change="handleSearch" />
@@ -538,122 +538,119 @@ onMounted(() => {
       <Button size="sm" class="h-9 w-full sm:w-auto" @click="handleSearch">{{ t('procurement.filters.search') }}</Button>
     </div>
 
-    <!-- Order Cards -->
-    <div class="space-y-3">
-      <div v-if="loading" class="rounded-xl border border-border bg-card overflow-hidden">
+    <!-- Order list -->
+    <div class="procurement-list">
+      <div v-if="loading" class="border-b border-border bg-card overflow-hidden">
         <TableSkeleton :columns="6" :rows="5" />
       </div>
-      <div v-else-if="orders.length === 0" class="rounded-xl border border-border bg-card p-12 text-center text-muted-foreground">
+      <div v-else-if="orders.length === 0" class="bg-card px-6 py-10 text-center text-muted-foreground">
         {{ t('procurement.empty') }}
+      </div>
+
+      <div v-if="!loading && orders.length > 0" class="procurement-head hidden md:grid">
+        <span>{{ t('procurement.columns.id') }}</span>
+        <span>{{ t('procurement.columns.localOrderNo') }}</span>
+        <span>{{ t('procurement.columns.upstreamOrderNo') }}</span>
+        <span class="text-right">{{ t('procurement.columns.localSellAmount') }}</span>
+        <span class="text-right">{{ t('procurement.columns.localCost') }}</span>
+        <span class="text-right">{{ t('procurement.detail.profit') }}</span>
+        <span class="text-center">{{ t('procurement.columns.retryCount') }}</span>
+        <span class="text-right">{{ t('procurement.columns.actions') }}</span>
       </div>
 
       <div
         v-for="order in orders"
         :key="order.id"
-        class="group cursor-pointer rounded-xl border border-border bg-card transition-all hover:shadow-md"
-        :class="{ 'border-red-200 bg-red-50/30': order.status === 'failed' || order.status === 'rejected' }"
+        class="procurement-row group cursor-pointer"
+        :class="{ 'is-error': order.status === 'failed' || order.status === 'rejected' }"
         @click="openDetail(order)"
       >
-        <div class="p-4">
-          <!-- Top row: status + ID + time -->
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div class="flex min-w-0 items-start gap-3">
-              <div
-                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border"
-                :class="statusBadgeClass(order.status)"
-              >
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path :d="statusIcon(order.status)" />
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="break-words text-sm font-semibold text-foreground">{{ getOrderTitle(order) }}</span>
-                  <span
-                    class="inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium"
-                    :class="statusBadgeClass(order.status)"
-                  >
-                    {{ t('procurement.status.' + order.status) }}
-                  </span>
-                </div>
-                <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span class="font-mono">#{{ order.id }}</span>
-                  <span class="break-words">{{ order.connection?.name || '-' }}</span>
-                  <span>{{ relativeTime(order.created_at) }}</span>
-                </div>
-              </div>
+        <div class="procurement-row-main">
+          <div class="flex min-w-0 items-center gap-2">
+            <div
+              class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border"
+              :class="statusBadgeClass(order.status)"
+            >
+              <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path :d="statusIcon(order.status)" />
+              </svg>
             </div>
-            <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end" @click.stop>
-              <Button
-                v-if="canRetry(order.status)"
-                size="sm"
-                variant="outline"
-                class="h-7 text-xs"
-                :disabled="retryingId === order.id"
-                @click="handleRetry(order)"
-              >
-                {{ t('procurement.actions.retry') }}
-              </Button>
-              <Button
-                v-if="canCancel(order.status)"
-                size="sm"
-                variant="ghost"
-                class="h-7 text-xs text-muted-foreground hover:text-red-600"
-                :disabled="cancelingId === order.id"
-                @click="handleCancel(order)"
-              >
-                {{ t('procurement.actions.cancel') }}
-              </Button>
+            <div class="min-w-0">
+              <div class="flex min-w-0 items-center gap-1.5">
+                <span class="truncate text-[12px] font-semibold text-foreground">{{ getOrderTitle(order) }}</span>
+                <span class="shrink-0 rounded-full border px-1.5 py-0 text-[9px] font-medium" :class="statusBadgeClass(order.status)">
+                  {{ t('procurement.status.' + order.status) }}
+                </span>
+              </div>
+              <div class="truncate text-[9.5px] text-muted-foreground">
+                #{{ order.id }} · {{ order.connection?.name || '-' }} · {{ relativeTime(order.created_at) }}
+              </div>
             </div>
           </div>
 
-          <!-- Info row -->
-          <div class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs md:grid-cols-4 lg:grid-cols-6">
-            <div>
-              <span class="text-muted-foreground">{{ t('procurement.columns.localOrderNo') }}</span>
-              <div class="mt-0.5 break-all font-mono text-foreground">{{ order.local_order_no || '-' }}</div>
-              <div v-if="order.parent_order_no" class="mt-0.5 text-[10px] text-muted-foreground">
-                {{ t('procurement.columns.parentOrderNo') }}: <span class="font-mono">{{ order.parent_order_no }}</span>
-              </div>
-            </div>
-            <div>
-              <span class="text-muted-foreground">{{ t('procurement.columns.upstreamOrderNo') }}</span>
-              <div class="mt-0.5 break-all font-mono text-foreground">{{ order.upstream_order_no || '-' }}</div>
-            </div>
-            <div>
-              <span class="text-muted-foreground">{{ t('procurement.columns.localSellAmount') }}</span>
-              <div class="mt-0.5 font-medium text-foreground">{{ formatMoney(order.local_sell_amount, order.currency) }}</div>
-            </div>
-            <div>
-              <span class="text-muted-foreground">{{ t('procurement.columns.upstreamAmount') }}</span>
-              <div class="mt-0.5 font-medium text-foreground">{{ order.upstream_amount && String(order.upstream_amount) !== '0.00' ? formatMoney(order.upstream_amount, order.upstream_currency || order.currency) : '-' }}</div>
-            </div>
-            <div v-if="localCostAmount(order) !== null">
-              <span class="text-muted-foreground">{{ t('procurement.columns.localCost') }}</span>
-              <div class="mt-0.5 font-medium text-foreground">{{ formatMoney(localCostAmount(order)!, order.currency) }}</div>
-            </div>
-            <div>
-              <span class="text-muted-foreground">{{ t('procurement.detail.profit') }}</span>
-              <div class="mt-0.5 font-medium" :class="profitClass(order)">
-                {{ profitAmount(order) !== null ? formatMoney(profitAmount(order)!, order.currency) : '-' }}
-              </div>
-            </div>
-            <div>
-              <span class="text-muted-foreground">{{ t('procurement.columns.retryCount') }}</span>
-              <div class="mt-0.5 text-foreground">{{ order.retry_count ?? 0 }}</div>
-            </div>
+          <div class="procurement-cell">
+            <span class="procurement-label md:hidden">{{ t('procurement.columns.localOrderNo') }}</span>
+            <span class="truncate font-mono text-[10.5px] text-foreground">{{ order.local_order_no || '-' }}</span>
+            <span v-if="order.parent_order_no" class="truncate text-[9px] text-muted-foreground">母单 {{ order.parent_order_no }}</span>
           </div>
 
-          <!-- Error message -->
-          <div
-            v-if="order.error_message"
-            class="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2"
-          >
-            <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <span class="break-words text-xs text-red-700">{{ order.error_message }}</span>
+          <div class="procurement-cell">
+            <span class="procurement-label md:hidden">{{ t('procurement.columns.upstreamOrderNo') }}</span>
+            <span class="truncate font-mono text-[10.5px] text-foreground">{{ order.upstream_order_no || '-' }}</span>
           </div>
+
+          <div class="procurement-cell md:text-right">
+            <span class="procurement-label md:hidden">{{ t('procurement.columns.localSellAmount') }}</span>
+            <span class="font-mono text-[11px] font-semibold text-foreground">{{ formatMoney(order.local_sell_amount, order.currency) }}</span>
+          </div>
+
+          <div class="procurement-cell procurement-cost md:items-end md:text-right">
+            <span class="procurement-label md:hidden">{{ t('procurement.columns.localCost') }}</span>
+            <span class="font-mono text-[10.5px] text-foreground">{{ localCostAmount(order) !== null ? formatMoney(localCostAmount(order)!, order.currency) : '-' }}</span>
+            <span class="truncate text-[9px] text-muted-foreground">上游 {{ order.upstream_amount && String(order.upstream_amount) !== '0.00' ? formatMoney(order.upstream_amount, order.upstream_currency || order.currency) : '-' }}</span>
+          </div>
+
+          <div class="procurement-cell md:items-end md:text-right">
+            <span class="procurement-label md:hidden">{{ t('procurement.detail.profit') }}</span>
+            <span class="font-mono text-[11px] font-semibold" :class="profitClass(order)">
+              {{ profitAmount(order) !== null ? formatMoney(profitAmount(order)!, order.currency) : '-' }}
+            </span>
+          </div>
+
+          <div class="procurement-cell md:items-center md:text-center">
+            <span class="procurement-label md:hidden">{{ t('procurement.columns.retryCount') }}</span>
+            <span class="font-mono text-[11px] text-foreground">{{ order.retry_count ?? 0 }}</span>
+          </div>
+
+          <div class="flex items-center justify-end gap-1" @click.stop>
+            <Button
+              v-if="canRetry(order.status)"
+              size="sm"
+              variant="outline"
+              class="h-6 px-2 text-[10px]"
+              :disabled="retryingId === order.id"
+              @click="handleRetry(order)"
+            >
+              {{ t('procurement.actions.retry') }}
+            </Button>
+            <Button
+              v-if="canCancel(order.status)"
+              size="sm"
+              variant="ghost"
+              class="h-6 px-2 text-[10px] text-muted-foreground hover:text-red-600"
+              :disabled="cancelingId === order.id"
+              @click="handleCancel(order)"
+            >
+              {{ t('procurement.actions.cancel') }}
+            </Button>
+          </div>
+        </div>
+
+        <div v-if="order.error_message" class="flex items-center gap-1.5 border-t border-red-200 bg-red-50 px-3 py-1 text-[10px] text-red-700">
+          <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <span class="truncate">{{ order.error_message }}</span>
         </div>
       </div>
     </div>
