@@ -4,9 +4,9 @@ package version
 // Example: go build -ldflags "-X github.com/dujiao-next/internal/version.Version=v1.2.3"
 //
 // 版本号规则：核心 3 段跟随上游底座，自定义发布序号放在预发布段。
-// 上游 1.6.1 的自定义版记作 v1.6.1-1，下一次自定义发布是 v1.6.1-2；
+// 上游 1.6.1 的自定义版从 v1.6.1-1 开始，当前发布 v1.6.1-2；
 // 上游升到 1.6.2 后重新从 v1.6.2-1 开始。这样既跟随上游，又不会和上游标签撞名。
-var Version = "v1.6.1-1"
+var Version = "v1.6.1-2"
 
 // BuildType 标识二进制来源。CI 正式发布（goreleaser / Dockerfile）注入 "release"，
 // 本地 go build / go run 保持默认 "source"。
