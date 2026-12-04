@@ -59,16 +59,16 @@ const changePageSize = (value: unknown) => {
     class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--paper-line)] bg-[color-mix(in_srgb,var(--paper-panel-2)_45%,transparent)] px-4 py-3.5 md:px-6"
   >
     <div class="flex items-center gap-3">
-      <span class="text-xs text-muted-foreground">
+      <span class="text-ui-xs text-muted-foreground">
         {{ t('admin.common.pageInfo', { total, page, totalPage }) }}
       </span>
       <slot name="actions" />
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <div v-if="normalizedPageSizeOptions.length > 0" class="flex items-center gap-2">
-        <span class="text-xs text-muted-foreground">{{ t('admin.common.pageSize') }}</span>
+        <span class="text-ui-xs text-muted-foreground">{{ t('admin.common.pageSize') }}</span>
         <Select :model-value="pageSizeValue" @update:modelValue="changePageSize">
-          <SelectTrigger class="paper-input h-8 w-[92px] text-xs">
+          <SelectTrigger class="paper-input h-8 w-[92px] text-ui-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -84,7 +84,7 @@ const changePageSize = (value: unknown) => {
           type="number"
           min="1"
           :max="totalPage"
-          class="paper-input h-8 w-20 text-xs"
+          class="paper-input h-8 w-20 text-ui-xs"
           :placeholder="t('admin.common.jumpPlaceholder')"
         />
         <Button variant="outline" size="sm" class="h-8" @click="jumpToPage">

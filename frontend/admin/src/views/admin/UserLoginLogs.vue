@@ -120,7 +120,7 @@ onMounted(() => {
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.userLoginLogs.title') }}</h1>
+      <h1 class="text-ui-2xl font-semibold">{{ t('admin.userLoginLogs.title') }}</h1>
     </div>
 
     <div class="rounded-xl border border-border bg-card p-4 shadow-sm">

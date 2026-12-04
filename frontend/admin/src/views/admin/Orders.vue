@@ -353,9 +353,9 @@ watch(
   <div class="space-y-5 md:space-y-6">
     <header class="flex flex-row items-start justify-between gap-3">
       <div class="min-w-0">
-        <div class="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">ORDERS / FULFILLMENT</div>
+        <div class="text-ui-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">ORDERS / FULFILLMENT</div>
         <div class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 class="text-2xl font-semibold tracking-tight text-foreground md:text-[28px]">{{ t('admin.orders.title') }}</h1>
+          <h1 class="text-ui-2xl font-semibold tracking-tight text-foreground md:text-ui-2xl">{{ t('admin.orders.title') }}</h1>
           <span class="text-sm text-muted-foreground">{{ t('admin.orders.summary', { count: pagination.total }) }}</span>
         </div>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.orders.lastSynced', { time: lastSyncedLabel }) }}</p>
@@ -412,7 +412,7 @@ watch(
           <Button variant="outline" class="paper-input col-span-2 h-11 gap-2 sm:col-span-1 md:h-10" @click="openAdvancedFilters">
             <SlidersHorizontal class="h-4 w-4" />
             {{ t('admin.orders.advancedFilters') }}
-            <span v-if="activeFilterCount" class="paper-accent-bg inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] leading-5">{{ activeFilterCount }}</span>
+            <span v-if="activeFilterCount" class="paper-accent-bg inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-ui-xs leading-5">{{ activeFilterCount }}</span>
           </Button>
         </div>
       </div>
@@ -425,7 +425,7 @@ watch(
 
     <div class="paper-table-wrap relative hidden overflow-x-auto md:block">
       <Table class="min-w-[900px]">
-        <TableHeader class="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+        <TableHeader class="text-ui-xs uppercase tracking-[0.08em] text-muted-foreground">
           <TableRow>
             <TableHead class="min-w-[160px] px-3 py-2">{{ t('admin.orders.table.orderNo') }}</TableHead>
             <TableHead class="min-w-[200px] px-3 py-2">{{ t('admin.orders.table.items') }}</TableHead>
@@ -452,29 +452,29 @@ watch(
           <TableRow v-for="order in orders" :key="order.id" class="hover:bg-muted/30">
             <TableCell class="min-w-[160px] px-3 py-2">
               <div class="flex items-center gap-1.5">
-                <span class="paper-mono truncate text-[11px] font-medium text-foreground">{{ order.order_no }}</span>
+                <span class="paper-mono truncate text-ui-xs font-medium text-foreground">{{ order.order_no }}</span>
                 <button type="button" class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--paper-line)] text-muted-foreground transition-colors hover:border-[var(--paper-line-strong)] hover:text-foreground" :title="t('admin.common.copy')" @click="handleCopyOrderNo(order.order_no)">
                   <Copy class="h-3 w-3" />
                 </button>
               </div>
             </TableCell>
             <TableCell class="min-w-[200px] px-3 py-2">
-              <div class="flex min-w-0 items-center gap-1 text-[11px] text-foreground">
+              <div class="flex min-w-0 items-center gap-1 text-ui-xs text-foreground">
                 <span class="truncate">{{ orderItemTitle(order) }}</span>
-                <span v-if="orderItemExtra(order)" class="shrink-0 text-[9.5px] text-muted-foreground">+{{ orderItemExtra(order) }}</span>
+                <span v-if="orderItemExtra(order)" class="shrink-0 text-ui-xs text-muted-foreground">+{{ orderItemExtra(order) }}</span>
               </div>
             </TableCell>
             <TableCell class="min-w-[210px] px-3 py-2">
-              <div class="truncate text-[11px] text-muted-foreground" :title="orderUserLabel(order)">{{ orderUserLabel(order) }}</div>
+              <div class="truncate text-ui-xs text-muted-foreground" :title="orderUserLabel(order)">{{ orderUserLabel(order) }}</div>
             </TableCell>
-            <TableCell class="paper-mono whitespace-nowrap px-3 py-2 text-right text-[11px] font-semibold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
+            <TableCell class="paper-mono whitespace-nowrap px-3 py-2 text-right text-ui-xs font-semibold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
             <TableCell class="px-3 py-2">
               <span class="mobile-dense-status" :class="orderStatusTone(order.status)">{{ statusLabel(order.status) }}</span>
             </TableCell>
-            <TableCell class="whitespace-nowrap px-3 py-2 font-mono text-[10px] text-muted-foreground">{{ formatOrderDay(order.created_at) }}</TableCell>
+            <TableCell class="whitespace-nowrap px-3 py-2 font-mono text-ui-xs text-muted-foreground">{{ formatOrderDay(order.created_at) }}</TableCell>
             <TableCell class="px-3 py-2 text-right">
               <div class="flex items-center justify-end gap-1.5">
-                <button type="button" class="text-[10.5px] font-semibold text-[var(--paper-accent)] hover:underline" @click="openDetail(order)">{{ t('admin.orders.view') }}</button>
+                <button type="button" class="text-ui-xs font-semibold text-[var(--paper-accent)] hover:underline" @click="openDetail(order)">{{ t('admin.orders.view') }}</button>
                 <Popover :open="actionMenu === order.id" @update:open="(value) => { actionMenu = value ? order.id : null }">
                   <PopoverTrigger as-child>
                     <Button size="xs" variant="ghost" class="h-6 w-6 p-0" :title="t('admin.orders.table.action')">
@@ -489,7 +489,7 @@ watch(
                       <Button v-if="order.status === 'delivered'" variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; markCompleted(order)">{{ t('admin.orders.markCompleted') }}</Button>
                     </div>
                     <div v-if="canUpdateStatus(order)" class="mt-1.5 border-t border-[var(--paper-line)] pt-2">
-                      <div class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{{ t('admin.orders.update') }}</div>
+                      <div class="px-2 pb-1.5 text-ui-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{{ t('admin.orders.update') }}</div>
                       <div class="flex items-center gap-1.5 px-1">
                         <Select v-model="statusEdits[order.id]">
                           <SelectTrigger class="paper-input h-9 flex-1 text-xs"><SelectValue :placeholder="t('admin.orders.filterStatusAll')" /></SelectTrigger>

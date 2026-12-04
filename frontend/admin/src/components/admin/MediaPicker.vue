@@ -306,14 +306,14 @@ defineExpose({ openPicker })
           <div class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
             <button
               type="button"
-              class="w-[calc(100%-12px)] truncate rounded-md bg-white/90 px-2 py-1 text-[11px] font-medium text-foreground shadow-sm hover:bg-white"
+              class="w-[calc(100%-12px)] truncate rounded-md bg-white/90 px-2 py-1 text-ui-xs font-medium text-foreground shadow-sm hover:bg-white"
               @click.stop="openPicker"
             >
               {{ t('admin.mediaPicker.changeImage') }}
             </button>
             <button
               type="button"
-              class="rounded-md bg-destructive/90 px-2.5 py-1 text-[11px] font-medium text-destructive-foreground shadow-sm hover:bg-destructive"
+              class="rounded-md bg-destructive/90 px-2.5 py-1 text-ui-xs font-medium text-destructive-foreground shadow-sm hover:bg-destructive"
               @click.stop="removeImage(img)"
             >
               &times;
@@ -430,14 +430,14 @@ defineExpose({ openPicker })
               <img :src="getImageUrl(item.path)" :alt="item.name" class="h-full w-full object-contain transition-transform group-hover:scale-105" loading="lazy" />
               <!-- Check badge -->
               <Transition name="check">
-                <div v-if="isSelected(item.path)" class="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground shadow">
+                <div v-if="isSelected(item.path)" class="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-ui-xs text-primary-foreground shadow">
                   &#10003;
                 </div>
               </Transition>
             </div>
             <div class="px-2 py-1.5">
               <p class="truncate text-xs font-medium leading-tight" :title="item.name">{{ item.name }}</p>
-              <p v-if="item.width && item.height" class="mt-0.5 text-[10px] text-muted-foreground">{{ item.width }}&times;{{ item.height }}</p>
+              <p v-if="item.width && item.height" class="mt-0.5 text-ui-xs text-muted-foreground">{{ item.width }}&times;{{ item.height }}</p>
             </div>
           </div>
         </div>

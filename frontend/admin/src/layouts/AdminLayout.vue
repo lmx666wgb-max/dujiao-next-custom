@@ -896,7 +896,7 @@ onBeforeUnmount(() => {
         </nav>
         <!-- Collapse toggle button -->
         <div class="border-t border-border">
-          <div v-if="!sidebarCollapsed" class="px-6 py-3 text-[11px] text-muted-foreground space-y-1">
+          <div v-if="!sidebarCollapsed" class="px-6 py-3 text-ui-xs text-muted-foreground space-y-1">
             <p>© {{ new Date().getFullYear() }} 喵喵小店 <span v-if="appVersion" class="text-muted-foreground">{{ appVersion }}</span></p>
             <a
               href="https://github.com/lmx666wgb-max/dujiao-next-custom"
@@ -1030,7 +1030,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </div>
-          <div class="px-6 py-4 border-t border-border text-[11px] text-muted-foreground space-y-1">
+          <div class="px-6 py-4 border-t border-border text-ui-xs text-muted-foreground space-y-1">
             <p>© {{ new Date().getFullYear() }} 喵喵小店 <span v-if="appVersion" class="text-muted-foreground">{{ appVersion }}</span></p>
           </div>
         </SheetContent>

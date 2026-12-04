@@ -544,8 +544,8 @@ watch(
     <div class="space-y-2.5">
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <h1 class="text-[22px] font-semibold leading-tight">{{ t('admin.products.title') }}</h1>
-          <p class="mt-1 hidden truncate text-[11px] text-muted-foreground md:block">{{ t('admin.products.total', { count: pagination.total }) }}</p>
+          <h1 class="text-ui-2xl font-semibold leading-tight">{{ t('admin.products.title') }}</h1>
+          <p class="mt-1 hidden truncate text-ui-xs text-muted-foreground md:block">{{ t('admin.products.total', { count: pagination.total }) }}</p>
         </div>
         <Button class="w-auto shrink-0" @click="openCreateModal">{{ t('admin.products.create') }}</Button>
       </div>
@@ -738,16 +738,16 @@ watch(
             </TableCell>
             <TableCell class="min-w-[260px] px-3 py-2">
               <div class="flex min-w-0 items-center gap-2.5">
-                <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40 text-[8px] text-muted-foreground">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40 text-ui-xs text-muted-foreground">
                   <img v-if="getFirstImageUrl(product.images)" :src="getFirstImageUrl(product.images)" class="h-full w-full object-cover" />
                   <span v-else>{{ t('admin.common.noImage') }}</span>
                 </div>
                 <div class="flex min-w-0 items-center gap-1.5">
-                  <span class="max-w-[44%] truncate text-[12px] font-medium text-foreground">{{ getLocalizedText(product.title) }}</span>
-                  <span class="shrink-0 rounded-full border border-border px-1.5 py-px text-[9px] text-muted-foreground">
+                  <span class="max-w-[44%] truncate text-ui-xs font-medium text-foreground">{{ getLocalizedText(product.title) }}</span>
+                  <span class="shrink-0 rounded-full border border-border px-1.5 py-px text-ui-xs text-muted-foreground">
                     {{ product.fulfillment_type === 'auto' ? t('admin.products.fulfillmentType.auto') : t('admin.products.fulfillmentType.manual') }}
                   </span>
-                  <span class="max-w-[44%] truncate font-mono text-[9.5px] text-muted-foreground">· {{ product.slug }}</span>
+                  <span class="max-w-[44%] truncate font-mono text-ui-xs text-muted-foreground">· {{ product.slug }}</span>
                 </div>
               </div>
             </TableCell>
@@ -757,7 +757,7 @@ watch(
                   :modelValue="String(product.category_id || '')"
                   @update:modelValue="(val) => saveCategory(product, val)"
                 >
-                  <SelectTrigger class="h-7 w-full text-[10px]">
+                  <SelectTrigger class="h-7 w-full text-ui-xs">
                     <SelectValue :placeholder="t('admin.products.uncategorized')" />
                   </SelectTrigger>
                   <SelectContent>
@@ -776,16 +776,16 @@ watch(
               <button
                 v-else
                 type="button"
-                class="max-w-[140px] truncate rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                class="max-w-[140px] truncate rounded-full border border-border px-2 py-0.5 text-ui-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
                 :title="t('admin.common.clickToEdit')"
                 @click="startEditCategory(product)"
               >
                 {{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }}
               </button>
             </TableCell>
-            <TableCell class="px-3 py-2 font-mono text-[11px] text-foreground">
+            <TableCell class="px-3 py-2 font-mono text-ui-xs text-foreground">
               {{ formatPrice(product.price_amount, siteCurrency) }}
-              <span v-if="formatWholesaleSummary(product)" class="ml-1 rounded-full bg-muted/70 px-1.5 py-px text-[9px] text-emerald-600 dark:text-emerald-400">批</span>
+              <span v-if="formatWholesaleSummary(product)" class="ml-1 rounded-full bg-muted/70 px-1.5 py-px text-ui-xs text-emerald-600 dark:text-emerald-400">批</span>
             </TableCell>
             <TableCell class="w-[98px] px-3 py-2">
               <span class="stock-pill" :class="productStockClass(product)">
@@ -793,17 +793,17 @@ watch(
                 <b class="stock-pill-value">{{ productStockValueText(product) }}</b>
               </span>
             </TableCell>
-            <TableCell class="px-3 py-2 font-mono text-[11px] text-muted-foreground">{{ productSoldValue(product).toLocaleString() }}</TableCell>
+            <TableCell class="px-3 py-2 font-mono text-ui-xs text-muted-foreground">{{ productSoldValue(product).toLocaleString() }}</TableCell>
             <TableCell class="px-3 py-2">
-              <button type="button" class="inline-flex items-center gap-1 text-[10px] font-semibold" :class="product.is_active ? 'text-[var(--paper-ok)]' : 'text-[var(--paper-ink-3)]'" :title="product.is_active ? t('admin.products.status.clickToDeactivate') : t('admin.products.status.clickToActivate')" @click="toggleStatus(product)">
+              <button type="button" class="inline-flex items-center gap-1 text-ui-xs font-semibold" :class="product.is_active ? 'text-[var(--paper-ok)]' : 'text-[var(--paper-ink-3)]'" :title="product.is_active ? t('admin.products.status.clickToDeactivate') : t('admin.products.status.clickToActivate')" @click="toggleStatus(product)">
                 <span class="state-dot" :class="product.is_active ? 'ok' : ''"></span>
                 {{ productStatusText(product) }}
               </button>
             </TableCell>
-            <TableCell class="px-3 py-2 font-mono text-[10px] text-muted-foreground">{{ formatDenseDate(product.updated_at) }}</TableCell>
+            <TableCell class="px-3 py-2 font-mono text-ui-xs text-muted-foreground">{{ formatDenseDate(product.updated_at) }}</TableCell>
             <TableCell class="px-3 py-2 text-right">
               <div class="flex items-center justify-end gap-1.5">
-                <button type="button" class="text-[10.5px] font-semibold text-[var(--paper-accent)] hover:underline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</button>
+                <button type="button" class="text-ui-xs font-semibold text-[var(--paper-accent)] hover:underline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</button>
                 <Popover :open="desktopActionMenu === product.id" @update:open="(value) => { desktopActionMenu = value ? product.id : null; if (value) mobileActionMenu = null }">
                   <PopoverTrigger as-child>
                     <button type="button" class="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[var(--paper-line)] text-muted-foreground transition-colors hover:border-[var(--paper-line-strong)] hover:text-foreground" :title="t('admin.products.table.action')">
@@ -857,7 +857,7 @@ watch(
         <template v-else>
           <article v-for="product in products" :key="`product-mobile-${product.id}`" class="mobile-dense-row">
           <div class="flex min-w-0 items-start gap-2.5">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 text-[8px] text-muted-foreground">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40 text-ui-xs text-muted-foreground">
               <img v-if="getFirstImageUrl(product.images)" :src="getFirstImageUrl(product.images)" class="h-full w-full object-cover" />
               <span v-else>{{ t('admin.common.noImage') }}</span>
             </div>

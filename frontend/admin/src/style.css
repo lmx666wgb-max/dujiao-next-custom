@@ -25,6 +25,30 @@
     --input: 43 18% 84%;
     --ring: 173 73% 22%;
     --radius: 0.75rem;
+
+    /* UI type scale: 9 steps only. Chinese copy never below 12px. */
+    --text-ui-2xs: 11px;
+    --text-ui-xs: 12px;
+    --text-ui-sm: 13px;
+    --text-ui-md: 14px;
+    --text-ui-lg: 16px;
+    --text-ui-xl: 20px;
+    --text-ui-2xl: 24px;
+    --text-ui-3xl: 28px;
+    --text-ui-4xl: 32px;
+    --leading-ui-2xs: 1.35;
+    --leading-ui-xs: 1.45;
+    --leading-ui-sm: 1.45;
+    --leading-ui-md: 1.5;
+    --leading-ui-lg: 1.4;
+    --leading-ui-xl: 1.3;
+    --leading-ui-2xl: 1.25;
+    --leading-ui-3xl: 1.2;
+    --leading-ui-4xl: 1.15;
+    --control-sm: 32px;
+    --control-md: 36px;
+    --control-lg: 40px;
+    --touch-target: 44px;
     --chart-1: 173 73% 22%;
     --chart-2: 16 55% 47%;
     --chart-3: 227 37% 40%;
@@ -323,13 +347,13 @@
   border-radius: 10px;
   background: var(--paper-accent);
   color: var(--paper-on-accent);
-  font-size: 13px;
+  font-size: var(--text-ui-sm);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .paper-brand-name {
-  font-size: 13px;
+  font-size: var(--text-ui-sm);
   font-weight: 750;
   line-height: 1.1;
   color: var(--paper-ink);
@@ -338,7 +362,7 @@
 .paper-brand-sub {
   margin-top: 2px;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--text-ui-2xs);
   letter-spacing: 0.14em;
   color: var(--paper-ink-3);
 }
@@ -381,7 +405,7 @@
 
 .paper-overline {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--text-ui-2xs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--paper-ink-3);
@@ -431,7 +455,7 @@
   gap: 4px;
   padding: 0 8px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: var(--text-ui-xs);
   font-weight: 650;
   color: var(--paper-ink-3);
   white-space: nowrap;
@@ -688,7 +712,7 @@
     width: 30px;
     height: 30px;
     border-radius: 9px;
-    font-size: 11px;
+    font-size: var(--text-ui-xs);
   }
 
   .paper-main {
@@ -718,7 +742,7 @@
     justify-content: center;
     gap: 2px;
     color: var(--paper-ink-3);
-    font-size: 10px;
+    font-size: var(--text-ui-xs);
     line-height: 1;
   }
 
@@ -791,7 +815,7 @@
   align-items: center;
   gap: 7px;
   color: var(--paper-ink-3);
-  font-size: 10px;
+  font-size: var(--text-ui-xs);
   line-height: 1.25;
 }
 
@@ -799,7 +823,7 @@
   flex: none;
   color: var(--paper-ink);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-ui-xs);
   font-weight: 650;
   letter-spacing: -0.02em;
 }
@@ -859,7 +883,7 @@
   border-radius: 999px;
   padding: 5px 10px;
   color: var(--paper-ink-3);
-  font-size: 10px;
+  font-size: var(--text-ui-xs);
   font-weight: 600;
   white-space: nowrap;
   transition: color 150ms ease, background 150ms ease, box-shadow 150ms ease;
@@ -903,7 +927,7 @@
   border-radius: 999px;
   padding: 2px 7px;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--text-ui-2xs);
   font-weight: 600;
   letter-spacing: 0.02em;
   background: var(--paper-panel-2);
@@ -980,11 +1004,11 @@
   }
 
   .paper-health-label {
-    font-size: 9px;
+    font-size: var(--text-ui-xs);
   }
 
   .paper-health-value {
-    font-size: 10px;
+    font-size: var(--text-ui-xs);
   }
 }
 
@@ -994,9 +1018,9 @@
    只统一列表与页面节奏，不改变业务交互和现有纸墨配色。
 ------------------------------------------------------------------- */
 :root {
-  --dense-row: 44px;
+  --dense-row: 46px;
   --dense-row-mobile: 64px;
-  --dense-head: 30px;
+  --dense-head: 34px;
   --dense-line: var(--paper-line);
   --dense-radius: 14px;
 }
@@ -1007,7 +1031,7 @@
 
 /* 全站页面标题与筛选区统一压缩，给列表让出一屏高度。 */
 .paper-main h1 {
-  font-size: 22px;
+  font-size: var(--text-ui-2xl);
   line-height: 1.2;
   letter-spacing: -0.025em;
 }
@@ -1015,7 +1039,7 @@
 .paper-main h1 + p,
 .paper-main h1 ~ p.text-sm {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--text-ui-xs);
   line-height: 1.45;
 }
 
@@ -1049,7 +1073,7 @@
 .paper-sidebar nav button {
   padding-top: 6px;
   padding-bottom: 6px;
-  font-size: 12.5px;
+  font-size: var(--text-ui-sm);
 }
 
 .paper-main .space-y-6 > :not([hidden]) ~ :not([hidden]) {
@@ -1086,7 +1110,7 @@ table.dense-table thead th {
   background: var(--paper-panel-2);
   color: var(--paper-ink-3);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--text-ui-xs);
   font-weight: 650;
   letter-spacing: 0.07em;
   line-height: 1.2;
@@ -1096,17 +1120,17 @@ table.dense-table thead th {
 
 table.dense-table tbody td {
   height: var(--dense-row);
-  padding: 6px 10px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--dense-line);
   color: var(--paper-ink-2);
-  font-size: 11.5px;
-  line-height: 1.35;
+  font-size: var(--text-ui-sm);
+  line-height: 1.45;
   vertical-align: middle;
   white-space: nowrap;
   writing-mode: horizontal-tb !important;
 }
 
-/* 单元格内原本多行的说明统一压成横向一行，行高保持在 44px。 */
+/* 单元格内原本多行的说明统一压成横向一行，行高保持在 46px。 */
 table.dense-table tbody td > div + div,
 table.dense-table tbody td > div + span,
 table.dense-table tbody td > span + div {
@@ -1194,8 +1218,10 @@ table.dense-table tbody tr.dense-row > td:last-child {
 table.dense-table td .text-xs,
 table.dense-table td .text-sm,
 table.dense-table td .text-\[11px\],
-table.dense-table td .text-\[10px\] {
-  font-size: 10.5px;
+table.dense-table td .text-\[10px\],
+table.dense-table td .text-ui-xs,
+table.dense-table td .text-ui-sm {
+  font-size: inherit;
 }
 
 table.dense-table td .text-foreground {
@@ -1235,17 +1261,17 @@ table.dense-table td:last-child > .flex {
 
 table.dense-table td .rounded-full {
   padding: 1px 6px;
-  font-size: 9.5px;
+  font-size: var(--text-ui-xs);
   line-height: 1.45;
   white-space: nowrap;
 }
 
 table.dense-table td button {
-  height: 26px;
-  min-height: 26px;
-  padding: 0 8px;
+  height: var(--control-sm);
+  min-height: var(--control-sm);
+  padding: 0 10px;
   border-radius: 7px;
-  font-size: 10.5px;
+  font-size: var(--text-ui-xs);
   white-space: nowrap;
 }
 
@@ -1358,7 +1384,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     padding: 0;
     border: 0;
     overflow: hidden;
-    font-size: 10.5px;
+    font-size: var(--text-ui-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -1371,7 +1397,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     color: var(--paper-ink-3);
     content: attr(data-label);
     font-family: var(--font-mono);
-    font-size: 7px;
+    font-size: var(--text-ui-xs);
     font-weight: 600;
     letter-spacing: 0.04em;
     line-height: 1.2;
@@ -1407,8 +1433,12 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   }
 
   table.dense-table tbody tr.dense-row > td button {
-    height: 30px;
-    min-height: 30px;
+    height: var(--touch-target);
+    min-height: var(--touch-target);
+  }
+
+  table.dense-table tbody tr.dense-row > td button:has(> svg) {
+    min-width: var(--touch-target);
   }
 
   table.dense-table tr.dense-span-row,
@@ -1441,12 +1471,12 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 }
 
 .fee-policy-grid h2 {
-  font-size: 14px;
+  font-size: var(--text-ui-md);
 }
 
 .fee-policy-grid p {
   margin-top: 2px;
-  font-size: 10.5px;
+  font-size: var(--text-ui-xs);
   line-height: 1.4;
 }
 
@@ -1472,7 +1502,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 }
 
 .batch-card > div:first-child h2 {
-  font-size: 14px;
+  font-size: var(--text-ui-md);
 }
 
 .card-secrets-guide {
@@ -1495,12 +1525,12 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 
 .card-secrets-guide h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-ui-lg);
 }
 
 .card-secrets-guide p {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--text-ui-xs);
 }
 
 .card-secrets-guide > div > p {
@@ -1550,12 +1580,12 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 }
 
 .batch-chip .text-sm {
-  font-size: 11.5px;
+  font-size: var(--text-ui-xs);
 }
 
 .batch-chip .text-xs,
 .batch-chip .text-\[11px\] {
-  font-size: 9.5px;
+  font-size: var(--text-ui-xs);
   line-height: 1.45;
 }
 
@@ -1590,7 +1620,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 }
 
 .reseller-kpi .text-2xl {
-  font-size: 20px;
+  font-size: var(--text-ui-xl);
   line-height: 1.2;
 }
 
@@ -1612,7 +1642,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   background: var(--paper-panel-2);
   color: var(--paper-ink-3);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--text-ui-xs);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1665,7 +1695,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 .procurement-label {
   color: var(--paper-ink-3);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--text-ui-2xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -1702,7 +1732,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 
   .procurement-stats .text-2xl {
     margin-top: 2px;
-    font-size: 18px;
+    font-size: var(--text-ui-lg);
   }
 
   .procurement-filters {
@@ -1761,7 +1791,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   }
 
   .card-secrets-guide h2 {
-    font-size: 13px;
+    font-size: var(--text-ui-sm);
     white-space: nowrap;
   }
 
@@ -1781,7 +1811,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   }
 
   .batch-card > div:first-child h2 {
-    font-size: 14px;
+    font-size: var(--text-ui-md);
   }
 
   .batch-card > div:first-child p {
@@ -1793,7 +1823,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     height: 26px;
     margin-left: auto;
     padding: 0 10px;
-    font-size: 10px;
+    font-size: var(--text-ui-xs);
   }
 
   .batch-strip {
@@ -1802,7 +1832,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 
   .batch-strip > div:last-child {
     padding: 8px !important;
-    font-size: 10px;
+    font-size: var(--text-ui-xs);
   }
 
   .batch-chip {
@@ -1882,7 +1912,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 
   .fee-policy-grid > div:nth-child(2) label,
   .fee-policy-grid > div:nth-child(3) label {
-    font-size: 11px;
+    font-size: var(--text-ui-xs);
     line-height: 1.3;
     white-space: normal;
   }
@@ -1912,12 +1942,12 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   }
 
   .affiliate-stat > .text-sm {
-    font-size: 10px;
+    font-size: var(--text-ui-xs);
   }
 
   .affiliate-stat > .text-2xl {
     margin-top: 4px;
-    font-size: 18px;
+    font-size: var(--text-ui-lg);
     line-height: 1.2;
   }
 
@@ -1925,7 +1955,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     display: -webkit-box;
     overflow: hidden;
     margin-top: 4px;
-    font-size: 9px;
+    font-size: var(--text-ui-xs);
     line-height: 1.35;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -2043,7 +2073,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 .mobile-dense-title {
   overflow: hidden;
   color: var(--paper-ink);
-  font-size: 12.5px;
+  font-size: var(--text-ui-sm);
   font-weight: 650;
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -2053,7 +2083,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 .mobile-dense-meta {
   overflow: hidden;
   color: var(--paper-ink-3);
-  font-size: 9.5px;
+  font-size: var(--text-ui-xs);
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2063,7 +2093,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   flex: none;
   color: var(--paper-ink);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-ui-sm);
   font-weight: 650;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -2090,26 +2120,26 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 }
 
 .stock-pill-label {
-  font-size: 11.5px;
+  font-size: var(--text-ui-xs);
   font-weight: 700;
   letter-spacing: 0;
 }
 
 .stock-pill-value {
   font-family: var(--font-mono);
-  font-size: 14.5px;
+  font-size: var(--text-ui-md);
   font-weight: 800;
   line-height: 1;
 }
 
 .stock-pill.mute .stock-pill-label {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-ui-sm);
 }
 
 .stock-pill.mute .stock-pill-value {
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: var(--text-ui-xs);
   font-weight: 650;
   opacity: 0.72;
 }
@@ -2139,7 +2169,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   background: color-mix(in srgb, var(--paper-warn) 8%, var(--paper-panel));
   color: var(--paper-warn);
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: var(--text-ui-xs);
   font-weight: 650;
   line-height: 1;
   white-space: nowrap;
@@ -2163,13 +2193,13 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   background: var(--paper-warn);
   color: var(--paper-panel);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-ui-xs);
   font-weight: 800;
 }
 
 .stock-alert-title {
   color: var(--paper-ink);
-  font-size: 13px;
+  font-size: var(--text-ui-sm);
   font-weight: 750;
 }
 
@@ -2182,7 +2212,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 .stock-alert-need b {
   margin-right: 2px;
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: var(--text-ui-md);
   font-weight: 800;
 }
 
@@ -2190,19 +2220,19 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   padding-left: 7px;
   border-left: 1px solid color-mix(in srgb, var(--paper-warn) 26%, transparent);
   color: var(--paper-bad);
-  font-size: 11px;
+  font-size: var(--text-ui-xs);
 }
 
 .stock-alert-zero b {
   margin-right: 2px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--text-ui-sm);
   font-weight: 800;
 }
 
 .stock-alert-go {
   color: var(--paper-warn);
-  font-size: 10.5px;
+  font-size: var(--text-ui-xs);
   font-weight: 750;
   margin-left: 2px;
 }
@@ -2219,7 +2249,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   border-radius: 999px;
   background: var(--paper-panel-2);
   color: var(--paper-ink-3);
-  font-size: 10.5px;
+  font-size: var(--text-ui-xs);
   font-weight: 750;
   line-height: 1;
   white-space: nowrap;
@@ -2244,31 +2274,31 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     height: 28px;
     padding: 0 7px;
     gap: 5px;
-    font-size: 10.5px;
+    font-size: var(--text-ui-xs);
     margin-top: 2px;
   }
 
   .stock-alert-icon {
     width: 16px;
     height: 16px;
-    font-size: 10px;
+    font-size: var(--text-ui-xs);
   }
 
   .stock-alert-title {
-    font-size: 11.5px;
+    font-size: var(--text-ui-xs);
   }
 
   .stock-alert-need b {
-    font-size: 12px;
+    font-size: var(--text-ui-xs);
   }
 
   .stock-alert-zero {
     padding-left: 5px;
-    font-size: 10px;
+    font-size: var(--text-ui-xs);
   }
 
   .stock-alert-zero b {
-    font-size: 11.5px;
+    font-size: var(--text-ui-xs);
   }
 
   .stock-alert-go {
@@ -2282,7 +2312,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   align-items: center;
   gap: 4px;
   color: var(--paper-ink-2);
-  font-size: 9.5px;
+  font-size: var(--text-ui-xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2330,6 +2360,68 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 .mobile-dense-status.mute {
   color: var(--paper-ink-3);
 }
+
+/* Type scale utilities. */
+.text-ui-2xs {
+  font-size: var(--text-ui-2xs);
+  line-height: var(--leading-ui-2xs);
+}
+
+.text-ui-xs {
+  font-size: var(--text-ui-xs);
+  line-height: var(--leading-ui-xs);
+}
+
+.text-ui-sm {
+  font-size: var(--text-ui-sm);
+  line-height: var(--leading-ui-sm);
+}
+
+.text-ui-md {
+  font-size: var(--text-ui-md);
+  line-height: var(--leading-ui-md);
+}
+
+.text-ui-lg {
+  font-size: var(--text-ui-lg);
+  line-height: var(--leading-ui-lg);
+}
+
+.text-ui-xl {
+  font-size: var(--text-ui-xl);
+  line-height: var(--leading-ui-xl);
+}
+
+.text-ui-2xl {
+  font-size: var(--text-ui-2xl);
+  line-height: var(--leading-ui-2xl);
+}
+
+.text-ui-3xl {
+  font-size: var(--text-ui-3xl);
+  line-height: var(--leading-ui-3xl);
+}
+
+.text-ui-4xl {
+  font-size: var(--text-ui-4xl);
+  line-height: var(--leading-ui-4xl);
+}
+
+/* Expand a small icon button to a 44px touch target without changing its visual size. */
+.touch-target {
+  position: relative;
+}
+
+.touch-target::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--touch-target));
+  height: max(100%, var(--touch-target));
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
 
 /* 页面进入只做一次 4px 轻移，不给每行列表加 fade-up。 */
 @keyframes paper-page-in {

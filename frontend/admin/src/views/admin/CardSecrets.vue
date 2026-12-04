@@ -722,7 +722,7 @@ onMounted(async () => {
 <template>
   <div class="space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <h1 class="text-2xl font-semibold">{{ t('admin.cardSecrets.title') }}</h1>
+      <h1 class="text-ui-2xl font-semibold">{{ t('admin.cardSecrets.title') }}</h1>
       <Button class="w-full sm:w-auto" as-child>
         <RouterLink to="/card-secret-imports">
           <Upload class="mr-2 h-4 w-4" />
@@ -906,11 +906,11 @@ onMounted(async () => {
                 <p class="text-sm font-medium text-foreground">{{ batch.batch_no || `#${batch.id}` }}</p>
                 <p class="text-xs text-muted-foreground">#{{ batch.id }} · {{ batchSkuLabel(batch) }}</p>
               </div>
-              <span class="rounded-full bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+              <span class="rounded-full bg-muted px-2 py-1 text-ui-xs text-muted-foreground">
                 {{ batch.total_count }}
               </span>
             </div>
-            <div class="mt-3 flex flex-wrap gap-2 text-[11px]">
+            <div class="mt-3 flex flex-wrap gap-2 text-ui-xs">
               <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-700">
                 {{ t('admin.cardSecrets.stats.available') }} {{ batch.available_count }}
               </span>
@@ -922,7 +922,7 @@ onMounted(async () => {
               </span>
             </div>
             <p v-if="batch.note" class="mt-3 line-clamp-2 text-xs text-muted-foreground">{{ batch.note }}</p>
-            <p class="mt-3 text-[11px] text-muted-foreground">{{ formatDate(batch.created_at) }}</p>
+            <p class="mt-3 text-ui-xs text-muted-foreground">{{ formatDate(batch.created_at) }}</p>
           </button>
         </div>
       </div>
@@ -1124,7 +1124,7 @@ onMounted(async () => {
                       #{{ secret.order_id }}
                     </a>
                     <span v-else class="text-muted-foreground">-</span>
-                    <span v-if="secret.status === 'used'" class="text-[11px] text-muted-foreground">
+                    <span v-if="secret.status === 'used'" class="text-ui-xs text-muted-foreground">
                       {{ t('admin.cardSecrets.listTable.usedOrderHint') }}
                     </span>
                   </div>
