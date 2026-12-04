@@ -40,7 +40,6 @@ const duplicatingProductId = ref<number | null>(null)
 const desktopActionMenu = ref<number | null>(null)
 const mobileActionMenu = ref<number | null>(null)
 const mobileFiltersOpen = ref(false)
-const editingCategoryId = ref<number | null>(null)
 
 const products = ref<AdminProduct[]>([])
 const categories = ref<AdminCategory[]>([])
@@ -311,11 +310,6 @@ const getProductCategoryLabel = (category?: AdminCategory) => {
   return buildAdminCategoryPath(category, categoryMap.value, (item) => getLocalizedText(item.name))
 }
 
-const categoryOptions = computed(() => flattenAdminCategories(categories.value).map((item) => ({
-  ...item,
-  selectable: isAdminProductCategorySelectable(item.category, categoryChildCountMap.value),
-})))
-
 const fetchSiteCurrency = async () => {
   try {
     const response = await adminAPI.getSettings({ key: 'site_config' })
@@ -472,25 +466,7 @@ const toggleStatus = async (product: AdminProduct) => {
 }
 
 const startEditCategory = (product: AdminProduct) => {
-  editingCategoryId.value = product.id
-}
-
-const saveCategory = async (product: AdminProduct, newCategoryId: unknown) => {
-  editingCategoryId.value = null
-  const numId = Number(newCategoryId)
-  if (!numId || numId === product.category_id) return
-  const oldCategoryId = product.category_id
-  const oldCategory = product.category
-  try {
-    product.category_id = numId
-    product.category = orderedCategories.value.find((c) => c.id === numId)
-    await adminAPI.patchProduct(product.id, { category_id: numId })
-  } catch (err: any) {
-    product.category_id = oldCategoryId
-    product.category = oldCategory
-    if (isNotifiedError(err)) return
-    notifyError(t('admin.products.errors.updateFailed', { message: err?.message || '' }))
-  }
+  openEditById(product.id)
 }
 
 onMounted(() => {
@@ -752,31 +728,9 @@ watch(
               </div>
             </TableCell>
             <TableCell class="min-w-[110px] px-3 py-2">
-              <div v-if="editingCategoryId === product.id" class="w-[130px]">
-                <Select
-                  :modelValue="String(product.category_id || '')"
-                  @update:modelValue="(val) => saveCategory(product, val)"
-                >
-                  <SelectTrigger class="h-7 w-full text-ui-xs">
-                    <SelectValue :placeholder="t('admin.products.uncategorized')" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem
-                      v-for="item in categoryOptions"
-                      :key="item.category.id"
-                      :value="String(item.category.id)"
-                      :disabled="!item.selectable"
-                      :class="item.depth > 0 ? 'pl-6' : ''"
-                    >
-                      {{ item.depth > 0 ? getLocalizedText(item.category.name) : getProductCategoryLabel(item.category) }}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
               <button
-                v-else
                 type="button"
-                class="max-w-[140px] truncate rounded-full border border-border px-2 py-0.5 text-ui-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                class="inline-flex max-w-[140px] items-center truncate rounded-full border border-border bg-muted/20 px-2 py-0.5 text-ui-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
                 :title="t('admin.common.clickToEdit')"
                 @click="startEditCategory(product)"
               >
@@ -806,7 +760,7 @@ watch(
                 <button type="button" class="text-ui-xs font-semibold text-[var(--paper-accent)] hover:underline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</button>
                 <Popover :open="desktopActionMenu === product.id" @update:open="(value) => { desktopActionMenu = value ? product.id : null; if (value) mobileActionMenu = null }">
                   <PopoverTrigger as-child>
-                    <button type="button" class="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[var(--paper-line)] text-muted-foreground transition-colors hover:border-[var(--paper-line-strong)] hover:text-foreground" :title="t('admin.products.table.action')">
+                    <button type="button" class="touch-target inline-flex h-6 w-6 items-center justify-center rounded-md border border-[var(--paper-line)] text-muted-foreground transition-colors hover:border-[var(--paper-line-strong)] hover:text-foreground" :title="t('admin.products.table.action')">
                       <MoreHorizontal class="h-3.5 w-3.5" />
                     </button>
                   </PopoverTrigger>
@@ -867,7 +821,7 @@ watch(
                 <span class="mobile-dense-status" :class="productStatusClass(product)">{{ productStatusText(product) }}</span>
                 <Popover :open="mobileActionMenu === product.id" @update:open="(value) => { mobileActionMenu = value ? product.id : null; if (value) desktopActionMenu = null }">
                   <PopoverTrigger as-child>
-                    <button type="button" class="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground">
+                    <button type="button" class="touch-target ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground">
                       <MoreHorizontal class="h-4 w-4" />
                     </button>
                   </PopoverTrigger>

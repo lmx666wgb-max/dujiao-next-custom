@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onBeforeUnmount } from 'vue'
+import { ref, watch, onBeforeUnmount, nextTick } from 'vue'
 import { useEditor, EditorContent, VueNodeViewRenderer } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
@@ -13,6 +13,8 @@ import { TableCell } from '@tiptap/extension-table-cell'
 import { TableHeader } from '@tiptap/extension-table-header'
 import { TableRow } from '@tiptap/extension-table-row'
 import MediaPicker from '@/components/admin/MediaPicker.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { getImageUrl } from '@/utils/image'
 import { processHtmlForDisplay, processHtmlForStorage } from '@/utils/content'
 import { useI18n } from 'vue-i18n'
@@ -51,6 +53,13 @@ const handleMediaSelected = (value: string | string[]) => {
 const { t } = useI18n()
 const showColorPicker = ref(false)
 const currentColor = ref('#0f766e')
+const showLinkPopover = ref(false)
+const linkUrl = ref('')
+const linkText = ref('')
+const linkNewTab = ref(true)
+const linkPopoverStyle = ref({ top: '0px', left: '0px' })
+const linkPopoverInDialog = ref(false)
+const linkTeleportTarget = ref<string | HTMLElement>('body')
 
 const presetColors = [
   '#ffffff',
@@ -166,11 +175,81 @@ const handleSourceInput = (event: Event) => {
   emit('update:modelValue', target.value)
 }
 
-const addLink = () => {
-  const url = window.prompt(t('admin.richEditor.enterLinkUrl'))
-  if (url && editor.value) {
-    editor.value.chain().focus().setLink({ href: url }).run()
+const normalizeLinkUrl = (value: string) => {
+  const url = value.trim()
+  if (!url || /^(javascript|data):/i.test(url)) return ''
+  if (/^(https?:\/\/|mailto:|tel:|#|\/)/i.test(url)) return url
+  return `https://${url}`
+}
+
+const openLinkPopover = (event: MouseEvent) => {
+  if (!editor.value) return
+  const attrs = editor.value.getAttributes('link')
+  const { from, to } = editor.value.state.selection
+  linkUrl.value = attrs.href || ''
+  linkText.value = editor.value.state.doc.textBetween(from, to, ' ')
+  linkNewTab.value = attrs.target !== '_self'
+  if (!showLinkPopover.value) {
+    const trigger = event.currentTarget as HTMLElement
+    const rect = trigger.getBoundingClientRect()
+    const dialog = trigger.closest<HTMLElement>('[role="dialog"]')
+    const panelWidth = Math.min(320, window.innerWidth - 24)
+    if (dialog) {
+      const dialogRect = dialog.getBoundingClientRect()
+      linkPopoverInDialog.value = true
+      linkTeleportTarget.value = dialog
+      linkPopoverStyle.value = {
+        top: `${Math.max(12, Math.min(rect.bottom - dialogRect.top + 8, dialogRect.height - 320))}px`,
+        left: `${Math.max(12, Math.min(rect.left - dialogRect.left, dialogRect.width - panelWidth - 12))}px`,
+      }
+    } else {
+      linkPopoverInDialog.value = false
+      linkTeleportTarget.value = 'body'
+      linkPopoverStyle.value = {
+        top: `${Math.min(rect.bottom + 8, window.innerHeight - 320)}px`,
+        left: `${Math.max(12, Math.min(rect.left, window.innerWidth - panelWidth - 12))}px`,
+      }
+    }
   }
+  showLinkPopover.value = !showLinkPopover.value
+  showColorPicker.value = false
+  if (showLinkPopover.value) {
+    nextTick(() => {
+      document.querySelector<HTMLInputElement>('.link-popover-panel input[type="url"]')?.focus()
+    })
+  }
+}
+
+const applyLink = () => {
+  if (!editor.value) return
+  const href = normalizeLinkUrl(linkUrl.value)
+  if (!href) return
+  const text = linkText.value.trim()
+  const { from, to } = editor.value.state.selection
+  const selectedText = editor.value.state.doc.textBetween(from, to, ' ')
+  const attrs: { href: string; target?: string | null; rel?: string | null } = { href }
+  if (linkNewTab.value) {
+    attrs.target = '_blank'
+    attrs.rel = 'noopener noreferrer'
+  } else {
+    attrs.target = null
+    attrs.rel = null
+  }
+  const chain = editor.value.chain().focus()
+  if (text && text !== selectedText) {
+    if (!editor.value.state.selection.empty) chain.deleteSelection()
+    chain.insertContent({ type: 'text', text, marks: [{ type: 'link', attrs }] }).run()
+  } else if (selectedText) {
+    chain.extendMarkRange('link').setLink(attrs).run()
+  } else {
+    chain.insertContent({ type: 'text', text: text || href, marks: [{ type: 'link', attrs }] }).run()
+  }
+  showLinkPopover.value = false
+}
+
+const removeLink = () => {
+  editor.value?.chain().focus().extendMarkRange('link').unsetLink().run()
+  showLinkPopover.value = false
 }
 
 const setColor = (color: string) => {
@@ -185,12 +264,15 @@ const handleClickOutside = (event: MouseEvent) => {
   if (!target.closest('.color-picker-container')) {
     showColorPicker.value = false
   }
+  if (!target.closest('.link-popover-container') && !target.closest('.link-popover-panel')) {
+    showLinkPopover.value = false
+  }
 }
 
 watch(
-  () => showColorPicker.value,
-  (value) => {
-    if (value) {
+  [showColorPicker, showLinkPopover],
+  ([colorOpen, linkOpen]) => {
+    if (colorOpen || linkOpen) {
       document.addEventListener('click', handleClickOutside)
     } else {
       document.removeEventListener('click', handleClickOutside)
@@ -199,6 +281,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside)
   editor.value?.destroy()
 })
 </script>
@@ -259,11 +342,52 @@ onBeforeUnmount(() => {
 
       <div class="toolbar-divider"></div>
 
-      <button type="button" class="toolbar-btn" :title="t('admin.richEditor.insertLink')" :class="{ 'is-active': editor.isActive('link') }" @click="addLink">
-        <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
-          <path d="M12.586 4.586a2 2 0 112.828 2.828l-3 3a2 2 0 01-2.828 0 1 1 0 00-1.414 1.414 4 4 0 005.656 0l3-3a4 4 0 00-5.656-5.656l-1.5 1.5a1 1 0 101.414 1.414l1.5-1.5zm-5 5a2 2 0 012.828 0 1 1 0 101.414-1.414 4 4 0 00-5.656 0l-3 3a4 4 0 105.656 5.656l1.5-1.5a1 1 0 10-1.414-1.414l-1.5 1.5a2 2 0 11-2.828-2.828l3-3z" />
-        </svg>
-      </button>
+      <div class="relative link-popover-container">
+        <button type="button" class="toolbar-btn" :title="t('admin.richEditor.insertLink')" :class="{ 'is-active': editor.isActive('link') }" @click.stop="openLinkPopover($event)">
+          <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M12.586 4.586a2 2 0 112.828 2.828l-3 3a2 2 0 01-2.828 0 1 1 0 00-1.414 1.414 4 4 0 005.656 0l3-3a4 4 0 00-5.656-5.656l-1.5 1.5a1 1 0 101.414 1.414l1.5-1.5zm-5 5a2 2 0 012.828 0 1 1 0 101.414-1.414 4 4 0 00-5.656 0l-3 3a4 4 0 105.656 5.656l1.5-1.5a1 1 0 10-1.414-1.414l-1.5 1.5a2 2 0 11-2.828-2.828l3-3z" />
+          </svg>
+        </button>
+      </div>
+
+      <Teleport :to="linkTeleportTarget">
+        <div
+          v-if="showLinkPopover"
+          class="link-popover-panel pointer-events-auto z-[100] w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-background p-3 shadow-xl"
+          :class="linkPopoverInDialog ? 'absolute' : 'fixed'"
+          :style="linkPopoverStyle"
+          @click.stop
+          @keydown.esc.prevent="showLinkPopover = false"
+        >
+          <div class="space-y-3">
+            <div>
+              <label class="mb-1 block text-ui-xs font-medium text-muted-foreground">{{ t('admin.richEditor.linkUrl') }}</label>
+              <Input v-model="linkUrl" type="url" class="h-11 text-ui-sm sm:h-8" :placeholder="t('admin.richEditor.linkUrlPlaceholder')" @keydown.enter.prevent="applyLink" />
+            </div>
+            <div>
+              <label class="mb-1 block text-ui-xs font-medium text-muted-foreground">{{ t('admin.richEditor.linkText') }}</label>
+              <Input v-model="linkText" class="h-11 text-ui-sm sm:h-8" :placeholder="t('admin.richEditor.linkTextPlaceholder')" @keydown.enter.prevent="applyLink" />
+            </div>
+            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-ui-xs text-muted-foreground sm:min-h-8">
+              <input v-model="linkNewTab" type="checkbox" class="h-4 w-4 rounded border-border accent-primary" />
+              {{ t('admin.richEditor.linkNewTab') }}
+            </label>
+            <div class="flex items-center justify-between gap-2 border-t border-border pt-2">
+              <Button type="button" variant="ghost" size="sm" class="h-11 px-2 text-ui-xs text-muted-foreground sm:h-8" @click="removeLink">
+                {{ t('admin.richEditor.linkRemove') }}
+              </Button>
+              <div class="flex gap-2">
+                <Button type="button" variant="outline" size="sm" class="h-11 px-3 text-ui-xs sm:h-8" @click="showLinkPopover = false">
+                  {{ t('admin.common.cancel') }}
+                </Button>
+                <Button type="button" size="sm" class="h-11 px-3 text-ui-xs sm:h-8" :disabled="!linkUrl.trim()" @click="applyLink">
+                  {{ t('admin.richEditor.linkApply') }}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Teleport>
 
       <button type="button" class="toolbar-btn" :title="t('admin.richEditor.uploadImage')" @click="openMediaPicker">
         <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
@@ -398,7 +522,8 @@ onBeforeUnmount(() => {
 }
 
 .toolbar-btn {
-  @apply shrink-0 rounded-lg p-1.5 text-muted-foreground transition-all hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 sm:p-2;
+  @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-lg p-0 text-muted-foreground transition-all hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30 sm:h-8 sm:w-8;
+  font-size: var(--text-ui-sm);
 }
 
 .toolbar-btn.is-active {

@@ -1323,7 +1323,7 @@ watch(
             <div class="flex flex-wrap gap-2 mb-2">
               <span v-for="(tag, index) in form.tags" :key="index" class="rounded-lg border border-border px-3 py-1 text-ui-xs text-muted-foreground flex items-center gap-1">
                 {{ tag }}
-                <button type="button" class="hover:text-foreground" @click="removeTag(index)">x</button>
+                <button type="button" class="touch-target -mr-1 inline-flex h-6 w-6 items-center justify-center rounded text-ui-xs hover:bg-muted hover:text-foreground" @click="removeTag(index)">&times;</button>
               </span>
             </div>
             <div class="flex flex-col gap-2 sm:flex-row">

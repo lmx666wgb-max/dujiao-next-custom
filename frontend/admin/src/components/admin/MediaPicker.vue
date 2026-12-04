@@ -303,17 +303,17 @@ defineExpose({ openPicker })
         >
           <img :src="getImageUrl(img)" class="h-full w-full object-contain" />
           <!-- Hover overlay -->
-          <div class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+          <div class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/35 opacity-100 transition-opacity sm:bg-black/50 sm:opacity-0 sm:group-hover:opacity-100">
             <button
               type="button"
-              class="w-[calc(100%-12px)] truncate rounded-md bg-white/90 px-2 py-1 text-ui-xs font-medium text-foreground shadow-sm hover:bg-white"
+              class="flex h-11 w-[calc(100%-12px)] items-center justify-center truncate rounded-md bg-white/90 px-2 text-ui-xs font-medium text-gray-900 shadow-sm hover:bg-white sm:h-7"
               @click.stop="openPicker"
             >
               {{ t('admin.mediaPicker.changeImage') }}
             </button>
             <button
               type="button"
-              class="rounded-md bg-destructive/90 px-2.5 py-1 text-ui-xs font-medium text-destructive-foreground shadow-sm hover:bg-destructive"
+              class="flex h-11 w-11 items-center justify-center rounded-md bg-destructive/90 px-2 text-ui-md font-medium text-destructive-foreground shadow-sm hover:bg-destructive sm:h-7 sm:w-8 sm:text-ui-xs"
               @click.stop="removeImage(img)"
             >
               &times;
@@ -334,7 +334,7 @@ defineExpose({ openPicker })
       <div class="mt-3 flex items-center gap-2 border-t border-border pt-3">
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent"
+          class="inline-flex h-11 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-ui-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent sm:h-8"
           @click.stop="openPicker"
         >
           <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" /></svg>
@@ -342,7 +342,7 @@ defineExpose({ openPicker })
         </button>
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          class="inline-flex h-11 items-center gap-1.5 text-ui-xs text-muted-foreground transition-colors hover:text-foreground sm:h-8"
           @click.stop="triggerDirectUpload"
         >
           <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg>
@@ -356,11 +356,11 @@ defineExpose({ openPicker })
       <div class="mb-3 rounded-full bg-muted p-3">
         <svg class="h-6 w-6 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" /></svg>
       </div>
-      <p class="text-sm text-muted-foreground">{{ t('admin.mediaPicker.uploadHint') }}</p>
+      <p class="text-ui-sm text-muted-foreground">{{ t('admin.mediaPicker.uploadHint') }}</p>
       <div class="mt-3 flex items-center gap-2">
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent"
+          class="inline-flex h-11 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-ui-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent sm:h-8"
           @click.stop="openPicker"
         >
           {{ t('admin.mediaPicker.selectFromLibrary') }}
@@ -376,17 +376,17 @@ defineExpose({ openPicker })
 
   <!-- ═══ Picker Dialog ═══ -->
   <Dialog v-model:open="open">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-5xl p-0" @interact-outside="(e: Event) => e.preventDefault()">
+    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-5xl p-0" tabindex="-1" @keydown.esc.stop.prevent="open = false" @interact-outside="(e: Event) => e.preventDefault()">
       <div class="px-6 pt-6">
         <DialogHeader>
-          <DialogTitle class="text-lg">{{ t('admin.mediaPicker.title') }}</DialogTitle>
+          <DialogTitle class="text-ui-xl">{{ t('admin.mediaPicker.title') }}</DialogTitle>
         </DialogHeader>
 
         <!-- Tabs -->
         <div class="mt-4 flex gap-1 border-b border-border">
           <button
             type="button"
-            class="-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition-colors"
+            class="-mb-px border-b-2 px-4 py-2.5 text-ui-sm font-medium transition-colors"
             :class="activeTab === 'library' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
             @click="activeTab = 'library'"
           >
@@ -394,7 +394,7 @@ defineExpose({ openPicker })
           </button>
           <button
             type="button"
-            class="-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition-colors"
+            class="-mb-px border-b-2 px-4 py-2.5 text-ui-sm font-medium transition-colors"
             :class="activeTab === 'upload' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'"
             @click="activeTab = 'upload'"
           >
@@ -416,7 +416,7 @@ defineExpose({ openPicker })
         </div>
         <div v-else-if="mediaItems.length === 0" class="flex flex-col items-center justify-center py-16 text-muted-foreground">
           <svg class="mb-3 h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" /></svg>
-          <p class="text-sm">{{ t('admin.mediaPicker.empty') }}</p>
+          <p class="text-ui-sm">{{ t('admin.mediaPicker.empty') }}</p>
         </div>
         <div v-else class="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
           <div
@@ -436,7 +436,7 @@ defineExpose({ openPicker })
               </Transition>
             </div>
             <div class="px-2 py-1.5">
-              <p class="truncate text-xs font-medium leading-tight" :title="item.name">{{ item.name }}</p>
+              <p class="truncate text-ui-xs font-medium leading-tight" :title="item.name">{{ item.name }}</p>
               <p v-if="item.width && item.height" class="mt-0.5 text-ui-xs text-muted-foreground">{{ item.width }}&times;{{ item.height }}</p>
             </div>
           </div>
@@ -467,11 +467,11 @@ defineExpose({ openPicker })
           <div class="mb-4 rounded-full bg-muted p-4">
             <svg class="h-8 w-8 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg>
           </div>
-          <p class="text-sm font-medium text-foreground">{{ t('admin.mediaPicker.uploadHint') }}</p>
-          <p class="mt-1 text-xs text-muted-foreground">PNG, JPG, GIF, WebP, SVG</p>
+          <p class="text-ui-sm font-medium text-foreground">{{ t('admin.mediaPicker.uploadHint') }}</p>
+          <p class="mt-1 text-ui-xs text-muted-foreground">PNG, JPG, GIF, WebP, SVG</p>
           <div v-if="uploading" class="mt-4 flex items-center gap-2">
             <div class="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
-            <span v-if="uploadProgress.total > 1" class="text-xs text-muted-foreground">{{ t('admin.media.uploadProgress', uploadProgress) }}</span>
+            <span v-if="uploadProgress.total > 1" class="text-ui-xs text-muted-foreground">{{ t('admin.media.uploadProgress', uploadProgress) }}</span>
           </div>
         </div>
         <input ref="dialogFileInput" type="file" class="hidden" accept="image/*" :multiple="multiple" @change="handleDialogUpload" />
@@ -479,12 +479,12 @@ defineExpose({ openPicker })
 
       <!-- Footer -->
       <div class="flex items-center justify-between border-t border-border px-6 py-4">
-        <span class="text-sm text-muted-foreground">
+        <span class="text-ui-sm text-muted-foreground">
           <template v-if="selected.size > 0">{{ t('admin.mediaPicker.selected', { count: selected.size }) }}</template>
         </span>
         <div class="flex gap-2">
-          <Button variant="outline" size="sm" @click="open = false">{{ t('admin.mediaPicker.cancel') }}</Button>
-          <Button size="sm" :disabled="selected.size === 0" @click="confirmSelection">{{ t('admin.mediaPicker.confirm') }}</Button>
+          <Button variant="outline" size="sm" class="h-11 px-4 text-ui-sm sm:h-8 sm:px-3" @click="open = false">{{ t('admin.mediaPicker.cancel') }}</Button>
+          <Button size="sm" class="h-11 px-4 text-ui-sm sm:h-8 sm:px-3" :disabled="selected.size === 0" @click="confirmSelection">{{ t('admin.mediaPicker.confirm') }}</Button>
         </div>
       </div>
     </DialogScrollContent>
