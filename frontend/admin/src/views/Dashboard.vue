@@ -545,12 +545,12 @@ onMounted(() => {
         </div>
         <p class="mt-1 text-xs text-muted-foreground md:text-sm">{{ t('admin.dashboard.subtitle') }}</p>
       </div>
-      <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      <div class="flex flex-wrap items-center gap-2">
         <span class="hidden items-center gap-1.5 rounded-full border border-border bg-card/70 px-2.5 py-1 text-[10px] text-muted-foreground md:inline-flex">
           <span class="state-dot ok"></span>
           {{ t('admin.dashboard.realtime') }}
         </span>
-        <div class="w-full sm:w-[150px]">
+        <div class="w-[140px] sm:w-[150px]">
           <Select v-model="filters.range" @update:modelValue="handleRangeChange">
             <SelectTrigger class="h-9">
               <SelectValue :placeholder="t('admin.dashboard.filters.range')" />
@@ -578,7 +578,7 @@ onMounted(() => {
           :placeholder="t('admin.dashboard.filters.to')"
           @update:modelValue="handleCustomRangeChange"
         />
-        <Button size="sm" variant="outline" class="h-9 w-full sm:w-auto" :disabled="loadingOverview || loadingTrends || loadingRankings" @click="refreshDashboard">
+        <Button size="sm" variant="outline" class="h-9 w-auto" :disabled="loadingOverview || loadingTrends || loadingRankings" @click="refreshDashboard">
           {{ t('admin.dashboard.actions.refreshNow') }}
         </Button>
       </div>
@@ -588,16 +588,16 @@ onMounted(() => {
       {{ dashboardError }}
     </div>
 
-    <div class="grid gap-4 xl:grid-cols-4 [&>*]:min-w-0">
-      <Card class="paper-hero min-w-0 overflow-hidden xl:col-span-2">
-        <CardContent class="relative p-5 md:p-6">
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 [&>*]:min-w-0">
+      <Card class="paper-hero col-span-2 min-w-0 overflow-hidden xl:col-span-2">
+        <CardContent class="relative p-4 md:p-6">
           <div class="flex items-start justify-between gap-4">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="paper-overline">{{ t('admin.dashboard.kpi.gmvPaid') }}</span>
                 <span class="paper-badge">{{ activeRangeLabel }}</span>
               </div>
-              <div class="mt-2 text-[34px] font-bold leading-none tracking-[-0.045em] md:text-[44px]">
+              <div class="mt-2 text-[32px] font-bold leading-none tracking-[-0.045em] md:text-[44px]">
                 {{ formatMoney(overview?.kpi.gmv_paid, overview?.currency) }}
               </div>
               <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] text-muted-foreground">
@@ -618,7 +618,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="heroLinePath" class="mt-4 h-12 w-full md:h-14">
+          <div v-if="heroLinePath" class="mt-3 h-10 w-full md:mt-4 md:h-14">
             <svg :viewBox="`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`" preserveAspectRatio="none" class="h-full w-full" aria-hidden="true">
               <defs>
                 <linearGradient id="dashboardHeroArea" x1="0" y1="0" x2="0" y2="1">
@@ -631,7 +631,7 @@ onMounted(() => {
             </svg>
           </div>
 
-          <div class="mt-4 grid grid-cols-3 divide-x divide-[var(--paper-line)] border-t border-[var(--paper-line)] pt-3">
+          <div class="mt-4 hidden grid-cols-3 divide-x divide-[var(--paper-line)] border-t border-[var(--paper-line)] pt-3 md:grid">
             <div class="pr-3">
               <div class="paper-overline">{{ t('admin.dashboard.kpi.paymentFee') }}</div>
               <div class="paper-mono mt-1 text-[11px] font-semibold">{{ formatMoney(overview?.kpi.payment_fee, overview?.currency) }}</div>
@@ -649,11 +649,11 @@ onMounted(() => {
       </Card>
 
       <Card class="paper-kpi paper-kpi-warm min-w-0">
-        <CardContent class="flex h-full flex-col p-5">
+        <CardContent class="flex h-full flex-col p-4 md:p-5">
           <div class="paper-overline">ORDERS / {{ activeRangeLabel }}</div>
-          <div class="mt-2 text-[31px] font-bold leading-none tracking-[-0.04em]">{{ overview?.kpi.orders_total ?? '—' }}</div>
+          <div class="mt-2 text-[26px] font-bold leading-none tracking-[-0.04em] md:text-[31px]">{{ overview?.kpi.orders_total ?? '—' }}</div>
           <div class="mt-1 text-[10px] text-muted-foreground">{{ t('admin.dashboard.kpi.paidOrders') }}: {{ overview?.kpi.paid_orders ?? '—' }}</div>
-          <div class="mt-auto pt-6">
+          <div class="mt-auto pt-3 md:pt-6">
             <div class="flex items-center justify-between text-[10px]">
               <span class="text-muted-foreground">{{ t('admin.dashboard.kpi.paidOrders') }}</span>
               <span class="paper-mono font-semibold">{{ Math.round(orderProgress) }}%</span>
@@ -666,11 +666,11 @@ onMounted(() => {
       </Card>
 
       <Card class="paper-kpi paper-kpi-cool min-w-0">
-        <CardContent class="flex h-full flex-col p-5">
+        <CardContent class="flex h-full flex-col p-4 md:p-5">
           <div class="paper-overline">PROFIT / {{ activeRangeLabel }}</div>
-          <div class="mt-2 text-[31px] font-bold leading-none tracking-[-0.04em]">{{ formatMoney(overview?.kpi.total_profit, overview?.currency) }}</div>
+          <div class="mt-2 text-[26px] font-bold leading-none tracking-[-0.04em] md:text-[31px]">{{ formatMoney(overview?.kpi.total_profit, overview?.currency) }}</div>
           <div class="mt-1 text-[10px] text-muted-foreground">{{ t('admin.dashboard.kpi.profitMargin') }}: {{ overview?.kpi.profit_margin ?? '—' }}%</div>
-          <div class="mt-auto pt-6">
+          <div class="mt-auto pt-3 md:pt-6">
             <div class="flex items-center justify-between text-[10px]">
               <span class="text-muted-foreground">{{ t('admin.dashboard.kpi.profitMargin') }}</span>
               <span class="paper-mono font-semibold">{{ overview?.kpi.profit_margin ?? '—' }}%</span>

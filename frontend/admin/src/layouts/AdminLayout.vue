@@ -47,6 +47,7 @@ import {
   BadgeDollarSign,
   Bell,
   ImageIcon,
+  Palette,
 } from 'lucide-vue-next'
 import { Menu } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
@@ -126,12 +127,14 @@ const updateCheckOpen = ref(false)
 const navSearch = ref('')
 const expandedGroups = ref<Record<string, boolean>>(readExpandedGroups())
 const mobileNavOpen = ref(false)
+const appearanceOpen = ref(false)
 const sidebarCollapsed = ref(false)
 const sidebarUserToggled = ref(false) // tracks if user manually toggled
 
 // Close mobile nav on route change
 watch(() => route.path, () => {
   mobileNavOpen.value = false
+  appearanceOpen.value = false
 })
 
 const navGroups = computed<NavGroup[]>(() => {
@@ -603,6 +606,16 @@ watch(
 const normalizedSearch = computed(() => navSearch.value.trim().toLowerCase())
 const dashboardNavLabel = computed(() => t('admin.navItems.dashboard'))
 
+const mobileTabs = computed(() => {
+  const tabs: Array<{ to: string; label: string; icon: any; permission?: string }> = [
+    { to: '/', label: dashboardNavLabel.value, icon: LayoutDashboard },
+    { to: '/orders', label: t('admin.navItems.orderList'), icon: ListOrdered, permission: 'GET:/admin/orders' },
+    { to: '/products', label: t('admin.navItems.productList'), icon: Boxes, permission: 'GET:/admin/products' },
+    { to: '/settings', label: t('admin.navItems.siteSettings'), icon: SlidersHorizontal, permission: 'GET:/admin/settings' },
+  ]
+  return tabs.filter((tab) => !tab.permission || authStore.hasPermission(tab.permission))
+})
+
 const showDashboardNav = computed(() => {
   const keyword = normalizedSearch.value
   if (!keyword) {
@@ -987,7 +1000,7 @@ onBeforeUnmount(() => {
                   @click="applyTheme('light')"
                 >
                   <Sun class="h-3 w-3" aria-hidden="true" />
-                  <span>纸质</span>
+                  <span>{{ t('admin.layout.themePaper') }}</span>
                 </button>
                 <button
                   type="button"
@@ -997,10 +1010,10 @@ onBeforeUnmount(() => {
                   @click="applyTheme('dark')"
                 >
                   <Moon class="h-3 w-3" aria-hidden="true" />
-                  <span>曜黑</span>
+                  <span>{{ t('admin.layout.themeInk') }}</span>
                 </button>
               </div>
-              <div class="paper-accent-dots" role="group" aria-label="强调色">
+              <div class="paper-accent-dots" role="group" :aria-label="t('admin.layout.accent')">
                 <button
                   v-for="option in accentOptions"
                   :key="`mobile-${option.value}`"
@@ -1029,6 +1042,10 @@ onBeforeUnmount(() => {
             <Button size="icon-sm" variant="ghost" class="md:hidden" :title="t('admin.layout.openMenu')" :aria-label="t('admin.layout.openMenu')" @click="mobileNavOpen = true">
               <Menu class="h-5 w-5" aria-hidden="true" />
             </Button>
+            <div class="flex items-center gap-2 md:hidden">
+              <div class="paper-brand-mark">{{ brandInitial }}</div>
+              <span class="hidden truncate text-sm font-semibold text-foreground min-[430px]:inline">{{ t('admin.brand') }}</span>
+            </div>
             <Button
               size="icon-sm"
               variant="ghost"
@@ -1041,7 +1058,17 @@ onBeforeUnmount(() => {
             </Button>
             <div class="text-sm text-muted-foreground hidden sm:block">{{ t('admin.layout.workspace') }}</div>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5 md:gap-2">
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              class="md:hidden"
+              :title="t('admin.layout.appearance')"
+              :aria-label="t('admin.layout.appearance')"
+              @click="appearanceOpen = true"
+            >
+              <Palette class="h-4 w-4" />
+            </Button>
             <Select
               :model-value="locale"
               @update:modelValue="(value) => { if (value) applyLocale(String(value)) }"
@@ -1066,7 +1093,7 @@ onBeforeUnmount(() => {
                   @click="applyTheme('light')"
                 >
                   <Sun class="h-3 w-3" aria-hidden="true" />
-                  <span>纸质</span>
+                  <span>{{ t('admin.layout.themePaper') }}</span>
                 </button>
                 <button
                   type="button"
@@ -1077,10 +1104,10 @@ onBeforeUnmount(() => {
                   @click="applyTheme('dark')"
                 >
                   <Moon class="h-3 w-3" aria-hidden="true" />
-                  <span>曜黑</span>
+                  <span>{{ t('admin.layout.themeInk') }}</span>
                 </button>
               </div>
-              <div class="paper-accent-dots" role="group" aria-label="强调色">
+              <div class="paper-accent-dots" role="group" :aria-label="t('admin.layout.accent')">
                 <button
                   v-for="option in accentOptions"
                   :key="option.value"
@@ -1099,12 +1126,13 @@ onBeforeUnmount(() => {
             <Button
               size="icon-sm"
               variant="outline"
+              class="hidden md:inline-flex"
               :title="t('admin.updateCheck.button')"
               @click="updateCheckOpen = true"
             >
               <RefreshCw class="h-4 w-4" />
             </Button>
-            <a v-if="siteUrl" :href="siteUrl" target="_blank" rel="noopener noreferrer">
+            <a v-if="siteUrl" :href="siteUrl" target="_blank" rel="noopener noreferrer" class="hidden md:inline-flex">
               <Button size="icon-sm" variant="outline" :title="t('admin.layout.homePage')">
                 <Home class="h-4 w-4" />
               </Button>
@@ -1122,6 +1150,78 @@ onBeforeUnmount(() => {
         </main>
       </div>
     </div>
+
+    <nav class="paper-tabbar md:hidden" :aria-label="t('admin.layout.navigation')">
+      <RouterLink
+        v-for="tab in mobileTabs"
+        :key="`mobile-tab-${tab.to}`"
+        :to="tab.to"
+        class="paper-tab"
+        :class="{ on: isItemActive(tab.to) }"
+      >
+        <span class="paper-tab-icon">
+          <component :is="tab.icon" class="h-4 w-4" />
+        </span>
+        <span class="truncate">{{ tab.label }}</span>
+      </RouterLink>
+    </nav>
+
+    <Sheet v-model:open="appearanceOpen">
+      <SheetContent side="bottom" class="paper-appearance-sheet p-0">
+        <SheetTitle class="sr-only">{{ t('admin.layout.appearance') }}</SheetTitle>
+        <div class="paper-sheet-handle" />
+        <div class="px-5 pb-5 pt-3">
+          <div>
+            <div class="text-base font-semibold text-foreground">{{ t('admin.layout.appearance') }}</div>
+            <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.layout.appearanceHint') }}</p>
+          </div>
+          <div class="mt-4 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              class="paper-theme-preview"
+              :class="{ on: !isDark }"
+              :aria-pressed="!isDark"
+              @click="applyTheme('light')"
+            >
+              <span class="paper-theme-mini light">
+                <span /><span /><span />
+              </span>
+              <span class="text-xs font-medium">纸质</span>
+            </button>
+            <button
+              type="button"
+              class="paper-theme-preview"
+              :class="{ on: isDark }"
+              :aria-pressed="isDark"
+              @click="applyTheme('dark')"
+            >
+              <span class="paper-theme-mini dark">
+                <span /><span /><span />
+              </span>
+              <span class="text-xs font-medium">曜黑</span>
+            </button>
+          </div>
+          <div class="mt-4">
+            <div class="paper-overline mb-2">{{ t('admin.layout.accent') }}</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                v-for="option in accentOptions"
+                :key="`appearance-accent-${option.value}`"
+                type="button"
+                class="paper-accent-option"
+                :class="{ on: accent === option.value }"
+                :aria-pressed="accent === option.value"
+                @click="applyAccent(option.value)"
+              >
+                <span class="paper-accent-dot" :style="{ background: option.swatch }" />
+                <span class="text-xs font-medium">{{ option.label }}</span>
+              </button>
+            </div>
+          </div>
+          <Button class="mt-5 h-10 w-full" @click="appearanceOpen = false">{{ t('admin.layout.done') }}</Button>
+        </div>
+      </SheetContent>
+    </Sheet>
 
     <SystemUpdateDialog v-model:open="updateCheckOpen" />
   </div>

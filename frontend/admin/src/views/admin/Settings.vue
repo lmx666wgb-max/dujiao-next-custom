@@ -902,8 +902,8 @@ onMounted(() => {
     </div>
 
     <Tabs v-model="currentTab" class="flex flex-col gap-6">
-      <TabsList class="h-auto flex-wrap gap-1">
-        <TabsTrigger v-for="tab in tabs" :key="tab.value" :value="tab.value">{{ tab.label }}</TabsTrigger>
+      <TabsList class="h-auto w-full flex-nowrap justify-start gap-1 overflow-x-auto md:flex-wrap">
+        <TabsTrigger v-for="tab in tabs" :key="tab.value" :value="tab.value" class="shrink-0">{{ tab.label }}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="basic" :forceMount="true" v-show="currentTab === 'basic'" class="space-y-6 mt-0">

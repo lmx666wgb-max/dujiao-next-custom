@@ -641,11 +641,13 @@ watch(
 
 <template>
   <Sheet :open="modelValue" @update:open="(value) => { if (!value) handleClose() }">
-    <SheetContent side="right" class="w-[calc(100vw-1rem)] max-w-3xl overflow-y-auto overscroll-contain p-0 sm:max-w-3xl">
-      <SheetHeader class="sticky top-0 z-20 border-b border-[var(--paper-line)] bg-card px-4 py-4 pr-12 text-left sm:px-6">
+    <SheetContent side="right" class="flex w-[calc(100vw-1rem)] max-w-3xl flex-col overflow-hidden p-0 max-md:inset-y-auto max-md:bottom-0 max-md:left-0 max-md:h-[92vh] max-md:w-full max-md:max-w-none max-md:rounded-t-[26px] max-md:border-l-0 max-md:border-t sm:max-w-3xl [&>button]:z-30 [&>button]:flex [&>button]:h-8 [&>button]:w-8 [&>button]:items-center [&>button]:justify-center [&>button]:p-0">
+      <div class="paper-sheet-handle shrink-0 md:hidden" />
+      <SheetHeader class="shrink-0 border-b border-[var(--paper-line)] bg-card px-4 py-4 pr-12 text-left sm:px-6">
         <SheetTitle class="text-base font-semibold">{{ t('admin.orders.detailTitle') }}</SheetTitle>
         <p v-if="selectedOrder" class="paper-mono mt-0.5 truncate text-xs text-muted-foreground">{{ selectedOrder.order_no }}</p>
       </SheetHeader>
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div class="space-y-6 px-4 py-4 sm:px-6 sm:py-5">
         <div v-if="detailLoading" class="paper-skeleton h-32"></div>
         <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
@@ -1325,6 +1327,7 @@ watch(
             </div>
           </div>
         </div>
+      </div>
       </div>
     </SheetContent>
   </Sheet>
