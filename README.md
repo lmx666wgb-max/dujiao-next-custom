@@ -48,11 +48,11 @@
 ### 1. 获取代码
 
 ```bash
-git clone -b custom ssh://git@ssh.github.com:443/lmx666wgb-max/dujiao-next-custom.git
+git clone -b custom https://github.com/lmx666wgb-max/dujiao-next-custom.git
 cd dujiao-next-custom
 ```
 
-如果服务器使用只读部署密钥，请先把公钥添加到仓库的部署密钥，不要复用本地写权限密钥。
+仓库是公开的，用 HTTPS 克隆不需要任何账号或密钥。如果服务器坚持走 SSH，地址为 `git@github.com:lmx666wgb-max/dujiao-next-custom.git`，此时需要把只读公钥加到仓库的 Deploy keys，不要复用有写权限的密钥。
 
 ### 2. 准备配置
 
