@@ -108,6 +108,15 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const authStore = useAdminAuthStore()
 const isDark = ref(false)
+type AccentKey = 'jade' | 'indigo' | 'clay' | 'amber'
+const accent = ref<AccentKey>('jade')
+const accentOptions: Array<{ value: AccentKey; label: string; swatch: string }> = [
+  { value: 'jade', label: '松墨', swatch: '#0f6259' },
+  { value: 'indigo', label: '靛青', swatch: '#40518c' },
+  { value: 'clay', label: '赤陶', swatch: '#a65438' },
+  { value: 'amber', label: '琥珀', swatch: '#87570d' },
+]
+const brandInitial = computed(() => t('admin.brand').trim().slice(0, 1) || 'D')
 const appVersion = ref('')
 const siteUrl = ref('')
 
@@ -686,6 +695,7 @@ const isItemActive = (to: string) => {
 const applyTheme = (theme: 'light' | 'dark') => {
   isDark.value = theme === 'dark'
   const root = document.documentElement
+  root.dataset.mode = theme
   if (theme === 'dark') {
     root.classList.add('dark')
   } else {
@@ -694,8 +704,10 @@ const applyTheme = (theme: 'light' | 'dark') => {
   localStorage.setItem('admin_theme', theme)
 }
 
-const toggleTheme = () => {
-  applyTheme(isDark.value ? 'light' : 'dark')
+const applyAccent = (value: AccentKey) => {
+  accent.value = value
+  document.documentElement.dataset.accent = value
+  localStorage.setItem('admin_accent', value)
 }
 
 const applyLocale = (value: string) => {
@@ -728,6 +740,11 @@ onMounted(() => {
   } else {
     const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches
     applyTheme(prefersDark ? 'dark' : 'light')
+  }
+
+  const savedAccent = localStorage.getItem('admin_accent')
+  if (savedAccent && accentOptions.some((item) => item.value === savedAccent)) {
+    applyAccent(savedAccent as AccentKey)
   }
 
   const savedLocale = localStorage.getItem('admin_locale')
@@ -767,24 +784,27 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-background text-foreground">
+  <div class="paper-shell text-foreground">
     <div class="flex min-h-screen">
       <!-- Desktop sidebar -->
       <aside
-        class="hidden md:flex border-r border-border bg-card flex-col sticky top-0 h-screen overflow-y-auto transition-all duration-300"
-        :class="sidebarCollapsed ? 'w-16' : 'w-64'"
+        class="paper-sidebar hidden md:flex flex-col sticky top-0 h-screen overflow-y-auto transition-all duration-300"
+        :class="sidebarCollapsed ? 'w-16' : 'w-[232px]'"
       >
-        <div class="py-6" :class="sidebarCollapsed ? 'px-2' : 'px-6'">
-          <div v-if="!sidebarCollapsed" class="text-xl font-semibold tracking-tight">
-            {{ t('admin.brand') }}
+        <div class="py-5" :class="sidebarCollapsed ? 'px-2' : 'px-4'">
+          <div v-if="!sidebarCollapsed" class="flex items-center gap-3">
+            <div class="paper-brand-mark">{{ brandInitial }}</div>
+            <div class="min-w-0">
+              <div class="paper-brand-name truncate">{{ t('admin.brand') }}</div>
+              <div class="paper-brand-sub truncate">{{ t('admin.layout.controlRoom') }}</div>
+            </div>
           </div>
-          <div v-if="!sidebarCollapsed" class="text-xs text-muted-foreground mt-1">{{ t('admin.layout.controlRoom') }}</div>
-          <div v-if="sidebarCollapsed" class="text-lg font-semibold tracking-tight text-center">D&J</div>
+          <div v-else class="paper-brand-mark mx-auto">{{ brandInitial }}</div>
         </div>
-        <div v-if="!sidebarCollapsed" class="px-3 pb-2">
+        <div v-if="!sidebarCollapsed" class="px-3 pb-3">
           <Input
             v-model="navSearch"
-            class="h-8 text-xs"
+            class="paper-input h-8 text-xs"
             :placeholder="t('admin.navSearch.placeholder')"
           />
         </div>
@@ -795,7 +815,7 @@ onBeforeUnmount(() => {
               v-if="showDashboardNav"
               to="/"
               class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors"
-              :class="isItemActive('/') ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
+              :class="isItemActive('/') ? 'paper-nav-active' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
             >
               <LayoutDashboard class="h-4 w-4 shrink-0" />
               <span>{{ dashboardNavLabel }}</span>
@@ -828,7 +848,7 @@ onBeforeUnmount(() => {
                   :key="`${group.id}-${item.to}`"
                   :to="item.to"
                   class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors"
-                  :class="isItemActive(item.to) ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'"
+                  :class="isItemActive(item.to) ? 'paper-nav-active' : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'"
                 >
                   <component v-if="item.icon" :is="item.icon" class="h-3.5 w-3.5 shrink-0" />
                   <span class="truncate">{{ item.label }}</span>
@@ -841,7 +861,7 @@ onBeforeUnmount(() => {
             <RouterLink
               to="/"
               class="flex items-center justify-center rounded-lg p-2 transition-colors"
-              :class="isItemActive('/') ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
+              :class="isItemActive('/') ? 'paper-nav-active' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
               :title="dashboardNavLabel"
             >
               <LayoutDashboard class="h-4 w-4 shrink-0" />
@@ -853,7 +873,7 @@ onBeforeUnmount(() => {
                 :key="`collapsed-${group.id}-${item.to}`"
                 :to="item.to"
                 class="flex items-center justify-center rounded-lg p-2 transition-colors"
-                :class="isItemActive(item.to) ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
+                :class="isItemActive(item.to) ? 'paper-nav-active' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
                 :title="item.label"
               >
                 <component v-if="item.icon" :is="item.icon" class="h-4 w-4 shrink-0" />
@@ -893,16 +913,19 @@ onBeforeUnmount(() => {
       <Sheet v-model:open="mobileNavOpen">
         <SheetContent side="left" class="w-72 p-0 flex flex-col">
           <SheetTitle class="sr-only">{{ t('admin.layout.navigation') }}</SheetTitle>
-          <div class="px-6 py-6">
-            <div class="text-xl font-semibold tracking-tight">
-              {{ t('admin.brand') }}
+          <div class="px-4 py-5">
+            <div class="flex items-center gap-3">
+              <div class="paper-brand-mark">{{ brandInitial }}</div>
+              <div class="min-w-0">
+                <div class="paper-brand-name truncate">{{ t('admin.brand') }}</div>
+                <div class="paper-brand-sub truncate">{{ t('admin.layout.controlRoom') }}</div>
+              </div>
             </div>
-            <div class="text-xs text-muted-foreground mt-1">{{ t('admin.layout.controlRoom') }}</div>
           </div>
-          <div class="px-3 pb-2">
+          <div class="px-3 pb-3">
             <Input
               v-model="navSearch"
-              class="h-8 text-xs"
+              class="paper-input h-8 text-xs"
               :placeholder="t('admin.navSearch.placeholder')"
             />
           </div>
@@ -911,7 +934,7 @@ onBeforeUnmount(() => {
               v-if="showDashboardNav"
               to="/"
               class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors"
-              :class="isItemActive('/') ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
+              :class="isItemActive('/') ? 'paper-nav-active' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/70'"
             >
               <LayoutDashboard class="h-4 w-4 shrink-0" />
               <span>{{ dashboardNavLabel }}</span>
@@ -944,7 +967,7 @@ onBeforeUnmount(() => {
                   :key="`mobile-${group.id}-${item.to}`"
                   :to="item.to"
                   class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors"
-                  :class="isItemActive(item.to) ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'"
+                  :class="isItemActive(item.to) ? 'paper-nav-active' : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'"
                 >
                   <component v-if="item.icon" :is="item.icon" class="h-3.5 w-3.5 shrink-0" />
                   <span class="truncate">{{ item.label }}</span>
@@ -952,6 +975,48 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </nav>
+          <div class="mx-4 mb-3 rounded-xl border border-border bg-card/60 px-3 py-3">
+            <div class="paper-overline mb-2">外观</div>
+            <div class="flex items-center justify-between gap-3">
+              <div class="paper-theme-seg" role="group" aria-label="外观主题">
+                <button
+                  type="button"
+                  class="paper-theme-btn"
+                  :class="{ on: !isDark }"
+                  :aria-pressed="!isDark"
+                  @click="applyTheme('light')"
+                >
+                  <Sun class="h-3 w-3" aria-hidden="true" />
+                  <span>纸质</span>
+                </button>
+                <button
+                  type="button"
+                  class="paper-theme-btn"
+                  :class="{ on: isDark }"
+                  :aria-pressed="isDark"
+                  @click="applyTheme('dark')"
+                >
+                  <Moon class="h-3 w-3" aria-hidden="true" />
+                  <span>曜黑</span>
+                </button>
+              </div>
+              <div class="paper-accent-dots" role="group" aria-label="强调色">
+                <button
+                  v-for="option in accentOptions"
+                  :key="`mobile-${option.value}`"
+                  type="button"
+                  class="paper-accent-dot"
+                  :class="{ on: accent === option.value }"
+                  :data-accent-set="option.value"
+                  :style="{ background: option.swatch }"
+                  :title="option.label"
+                  :aria-label="option.label"
+                  :aria-pressed="accent === option.value"
+                  @click="applyAccent(option.value)"
+                />
+              </div>
+            </div>
+          </div>
           <div class="px-6 py-4 border-t border-border text-[11px] text-muted-foreground space-y-1">
             <p>© {{ new Date().getFullYear() }} 喵喵小店 <span v-if="appVersion" class="text-muted-foreground">{{ appVersion }}</span></p>
           </div>
@@ -959,7 +1024,7 @@ onBeforeUnmount(() => {
       </Sheet>
 
       <div class="flex-1 flex flex-col min-w-0">
-        <header class="flex items-center justify-between border-b border-border bg-background px-4 md:px-8 py-3 md:py-4 gap-2">
+        <header class="paper-topbar sticky top-0 z-30 flex h-16 items-center justify-between px-4 md:px-8 gap-2">
           <div class="flex items-center gap-3">
             <Button size="icon-sm" variant="ghost" class="md:hidden" :title="t('admin.layout.openMenu')" :aria-label="t('admin.layout.openMenu')" @click="mobileNavOpen = true">
               <Menu class="h-5 w-5" aria-hidden="true" />
@@ -990,6 +1055,47 @@ onBeforeUnmount(() => {
                 <SelectItem value="en-US">{{ t('admin.common.lang.enUS') }}</SelectItem>
               </SelectContent>
             </Select>
+            <div class="paper-appearance">
+              <div class="paper-theme-seg" role="group" aria-label="外观主题">
+                <button
+                  type="button"
+                  class="paper-theme-btn"
+                  :class="{ on: !isDark }"
+                  :aria-pressed="!isDark"
+                  :title="t('admin.layout.switchToLight')"
+                  @click="applyTheme('light')"
+                >
+                  <Sun class="h-3 w-3" aria-hidden="true" />
+                  <span>纸质</span>
+                </button>
+                <button
+                  type="button"
+                  class="paper-theme-btn"
+                  :class="{ on: isDark }"
+                  :aria-pressed="isDark"
+                  :title="t('admin.layout.switchToDark')"
+                  @click="applyTheme('dark')"
+                >
+                  <Moon class="h-3 w-3" aria-hidden="true" />
+                  <span>曜黑</span>
+                </button>
+              </div>
+              <div class="paper-accent-dots" role="group" aria-label="强调色">
+                <button
+                  v-for="option in accentOptions"
+                  :key="option.value"
+                  type="button"
+                  class="paper-accent-dot"
+                  :class="{ on: accent === option.value }"
+                  :data-accent-set="option.value"
+                  :style="{ background: option.swatch }"
+                  :title="option.label"
+                  :aria-label="option.label"
+                  :aria-pressed="accent === option.value"
+                  @click="applyAccent(option.value)"
+                />
+              </div>
+            </div>
             <Button
               size="icon-sm"
               variant="outline"
@@ -997,10 +1103,6 @@ onBeforeUnmount(() => {
               @click="updateCheckOpen = true"
             >
               <RefreshCw class="h-4 w-4" />
-            </Button>
-            <Button size="icon-sm" variant="outline" :title="isDark ? t('admin.layout.switchToLight') : t('admin.layout.switchToDark')" :aria-label="isDark ? t('admin.layout.switchToLight') : t('admin.layout.switchToDark')" @click="toggleTheme">
-              <Sun v-if="isDark" class="h-4 w-4" aria-hidden="true" />
-              <Moon v-else class="h-4 w-4" aria-hidden="true" />
             </Button>
             <a v-if="siteUrl" :href="siteUrl" target="_blank" rel="noopener noreferrer">
               <Button size="icon-sm" variant="outline" :title="t('admin.layout.homePage')">
@@ -1013,7 +1115,7 @@ onBeforeUnmount(() => {
             </Button>
           </div>
         </header>
-        <main class="min-w-0 flex-1 overflow-x-hidden px-4 py-4 md:px-8 md:py-6">
+        <main class="paper-main min-w-0 flex-1 overflow-x-hidden px-4 py-5 md:px-8 md:py-7">
           <div class="min-w-0">
             <RouterView />
           </div>
