@@ -157,21 +157,23 @@ func applyStockStatusFilter(query *gorm.DB, status string, lowStockThreshold int
 
 	switch status {
 	case "low":
-		// manual: 非无限且剩余 <= 0 | auto: 可用卡密位于 [0, 低库存阈值] | upstream: 非无限且库存和 = 0
+		// 只统计在售商品，口径与仪表盘库存预警一致：
+		// manual: 非无限且剩余 <= 阈值（含 0 与 1–5）| auto: 可用卡密 <= 阈值 | upstream: 非无限且库存和 = 0
 		condition := fmt.Sprintf("("+
-			"(fulfillment_type = 'manual' AND (((%s) AND NOT (%s) AND (%s) <= 0) OR (NOT (%s) AND manual_stock_total = 0)))"+
-			" OR (fulfillment_type = 'auto' AND (%s) >= 0 AND (%s) <= ?)"+
+			"products.is_active = true AND ("+
+			"(fulfillment_type = 'manual' AND (((%s) AND NOT (%s) AND (%s) <= ?) OR (NOT (%s) AND manual_stock_total <> -1 AND manual_stock_total <= ?)))"+
+			" OR (fulfillment_type = 'auto' AND (%s) <= ?)"+
 			" OR (fulfillment_type = 'upstream' AND NOT (%s) AND (%s) = 0)"+
-			")",
+			"))",
 			manualActiveSKUExists, manualUnlimitedSKUExists, manualSKURemaining, manualActiveSKUExists,
-			autoStockCount, autoStockCount,
+			autoStockCount,
 			upstreamUnlimitedExists, upstreamStockSum,
 		)
-		return query.Where(condition, lowStockThreshold)
+		return query.Where(condition, lowStockThreshold, lowStockThreshold, lowStockThreshold)
 	case "normal":
-		// manual: 非无限且剩余 > 0 | auto: 可用卡密 > 低库存阈值 | upstream: 非无限且库存和 > 0
+		// manual: 非无限且剩余 > 阈值 | auto: 可用卡密 > 低库存阈值 | upstream: 非无限且库存和 > 0
 		condition := fmt.Sprintf("("+
-			"(fulfillment_type = 'manual' AND (((%s) AND NOT (%s) AND (%s) > 0) OR (NOT (%s) AND manual_stock_total > 0)))"+
+			"(fulfillment_type = 'manual' AND (((%s) AND NOT (%s) AND (%s) > ?) OR (NOT (%s) AND manual_stock_total > ?)))"+
 			" OR (fulfillment_type = 'auto' AND (%s) > ?)"+
 			" OR (fulfillment_type = 'upstream' AND NOT (%s) AND (%s) > 0)"+
 			")",
@@ -179,7 +181,7 @@ func applyStockStatusFilter(query *gorm.DB, status string, lowStockThreshold int
 			autoStockCount,
 			upstreamUnlimitedExists, upstreamStockSum,
 		)
-		return query.Where(condition, lowStockThreshold)
+		return query.Where(condition, lowStockThreshold, lowStockThreshold, lowStockThreshold)
 	case "unlimited":
 		// manual: 有无限 SKU | upstream: 有无限库存的映射
 		condition := fmt.Sprintf("("+

@@ -27,6 +27,7 @@ const { t, locale } = useI18n()
 const loading = ref(false)
 const searchQuery = ref('')
 const stockStatus = ref('all')
+const stockSummary = ref({ need: 0, zero: 0 })
 const statusFilter = ref('all')
 const wholesaleStatus = ref('all')
 const categoryFilter = ref('all')
@@ -81,6 +82,7 @@ const runBatch = async (ids: number[], call: (ids: number[]) => Promise<any>, re
     notifySuccess(t(resultKey, { success: data?.success_count || 0, total: ids.length }))
     selectedIds.value = new Set()
     fetchProducts()
+    fetchStockSummary()
   } catch (err: any) { notifyError(err?.response?.data?.message || err?.message) } finally { batchOperating.value = false }
 }
 
@@ -193,9 +195,24 @@ const productStockValue = (product: AdminProduct) => {
   return metrics.total
 }
 
-const productStockText = (product: AdminProduct) => {
+const productStockLabel = (product: AdminProduct) => {
   const value = productStockValue(product)
-  return value === -1 ? '∞' : String(value)
+  if (value === -1) return '∞'
+  if (value <= 0) return '缺货'
+  if (value <= 5) return '仅剩'
+  return ''
+}
+
+const productStockValueText = (product: AdminProduct) => {
+  const value = productStockValue(product)
+  if (value === -1) return '不限'
+  return String(Math.max(value, 0))
+}
+
+const productStockText = (product: AdminProduct) => {
+  const label = productStockLabel(product)
+  const value = productStockValueText(product)
+  return label ? `${label} ${value}` : value
 }
 
 const productSoldValue = (product: AdminProduct) => {
@@ -245,6 +262,32 @@ const fetchProducts = async (options: ListFetchOptions = {}) => {
   } finally {
     if (!options.preserveRows) loading.value = false
   }
+}
+
+const fetchStockSummary = async () => {
+  try {
+    const res = await adminAPI.getDashboardOverview({ range: '7d' })
+    const kpi = (res.data?.data as { kpi?: { low_stock_products?: number; out_of_stock_products?: number } } | undefined)?.kpi
+    const low = Number(kpi?.low_stock_products || 0)
+    const out = Number(kpi?.out_of_stock_products || 0)
+    stockSummary.value = { need: low + out, zero: out }
+  } catch {
+    stockSummary.value = { need: 0, zero: 0 }
+  }
+}
+
+const showLowStock = () => {
+  searchQuery.value = ''
+  stockStatus.value = 'low'
+  statusFilter.value = 'all'
+  wholesaleStatus.value = 'all'
+  categoryFilter.value = 'all'
+  pagination.page = 1
+  if (route.query.wholesale !== undefined) {
+    router.replace({ query: { ...route.query, wholesale: undefined } })
+    return
+  }
+  fetchProducts()
 }
 
 const fetchCategories = async () => {
@@ -371,6 +414,7 @@ const openEditById = (rawId: unknown) => {
 
 const handleModalSuccess = () => {
   fetchProducts()
+  fetchStockSummary()
 }
 
 const handleDelete = async (product: AdminProduct) => {
@@ -379,6 +423,7 @@ const handleDelete = async (product: AdminProduct) => {
   try {
     await adminAPI.deleteProduct(product.id)
     fetchProducts()
+    fetchStockSummary()
   } catch (err: any) {
     if (isNotifiedError(err)) return
     notifyError(t('admin.products.errors.deleteFailed', { message: err?.message || '' }))
@@ -393,6 +438,7 @@ const handleDuplicate = async (product: AdminProduct) => {
     const duplicated = res.data.data
     notifySuccess(t('admin.products.actions.duplicateSuccess'))
     await fetchProducts({ preserveRows: true })
+    fetchStockSummary()
     if (duplicated?.id) openEditById(duplicated.id)
   } catch (err: any) {
     if (isNotifiedError(err)) return
@@ -407,6 +453,7 @@ const toggleStatus = async (product: AdminProduct) => {
   try {
     product.is_active = newStatus
     await adminAPI.patchProduct(product.id, { is_active: newStatus })
+    fetchStockSummary()
     // 上架状态筛选生效时，该行已不满足筛选条件，需要重新拉取以免列表与筛选结果不符
     if (statusFilter.value !== 'all') fetchProducts({ preserveRows: true })
   } catch (err: any) {
@@ -443,6 +490,7 @@ onMounted(() => {
   fetchProducts()
   fetchCategories()
   fetchSiteCurrency()
+  fetchStockSummary()
   if (route.query.action === 'create') {
     openCreateModal()
     router.replace({ query: { ...route.query, action: undefined } })
@@ -473,12 +521,28 @@ watch(
 
 <template>
   <div class="space-y-6">
-    <div class="flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <h1 class="text-[22px] font-semibold leading-tight">{{ t('admin.products.title') }}</h1>
-        <p class="mt-1 hidden truncate text-[11px] text-muted-foreground md:block">共 {{ pagination.total }} 个商品 · 桌面 15 行/屏 · 手机 9 行/屏</p>
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="text-[22px] font-semibold leading-tight">{{ t('admin.products.title') }}</h1>
+          <p class="mt-1 hidden truncate text-[11px] text-muted-foreground md:block">{{ t('admin.products.total', { count: pagination.total }) }}</p>
+        </div>
+        <Button class="w-auto shrink-0" @click="openCreateModal">{{ t('admin.products.create') }}</Button>
       </div>
-      <Button class="w-auto shrink-0" @click="openCreateModal">{{ t('admin.products.create') }}</Button>
+
+      <button
+        v-if="stockSummary.need > 0"
+        type="button"
+        class="stock-alert-bar"
+        :title="t('admin.products.stockAlert.onlyLow')"
+        @click="showLowStock"
+      >
+        <span class="stock-alert-icon">!</span>
+        <span class="stock-alert-title">{{ t('admin.products.stockAlert.title') }}</span>
+        <span class="stock-alert-need"><b>{{ stockSummary.need }}</b>{{ t('admin.products.stockAlert.needSuffix') }}</span>
+        <span class="stock-alert-zero"><b>{{ stockSummary.zero }}</b>{{ t('admin.products.stockAlert.zeroSuffix') }}</span>
+        <span class="stock-alert-go">{{ t('admin.products.stockAlert.onlyLow') }} →</span>
+      </button>
     </div>
 
     <div class="rounded-xl border border-border bg-card p-3 shadow-sm">
@@ -632,7 +696,7 @@ watch(
             <TableHead class="min-w-[260px] px-3 py-2">{{ t('admin.products.table.name') }}</TableHead>
             <TableHead class="min-w-[110px] px-3 py-2">{{ t('admin.products.table.category') }}</TableHead>
             <TableHead class="px-3 py-2">{{ t('admin.products.table.price') }}</TableHead>
-            <TableHead class="px-3 py-2">库存</TableHead>
+            <TableHead class="w-[98px] px-3 py-2">库存</TableHead>
             <TableHead class="px-3 py-2">已售</TableHead>
             <TableHead class="px-3 py-2">{{ t('admin.products.table.status') }}</TableHead>
             <TableHead class="px-3 py-2">更新</TableHead>
@@ -703,8 +767,11 @@ watch(
               {{ formatPrice(product.price_amount, siteCurrency) }}
               <span v-if="formatWholesaleSummary(product)" class="ml-1 rounded-full bg-muted/70 px-1.5 py-px text-[9px] text-emerald-600 dark:text-emerald-400">批</span>
             </TableCell>
-            <TableCell class="px-3 py-2">
-              <span class="mobile-dense-status" :class="productStockClass(product)">{{ productStockText(product) }}</span>
+            <TableCell class="w-[98px] px-3 py-2">
+              <span class="stock-pill" :class="productStockClass(product)">
+                <span v-if="productStockLabel(product)" class="stock-pill-label">{{ productStockLabel(product) }}</span>
+                <b class="stock-pill-value">{{ productStockValueText(product) }}</b>
+              </span>
             </TableCell>
             <TableCell class="px-3 py-2 font-mono text-[11px] text-muted-foreground">{{ productSoldValue(product).toLocaleString() }}</TableCell>
             <TableCell class="px-3 py-2">
@@ -801,8 +868,11 @@ watch(
                 <span class="mobile-dense-meta min-w-0">{{ product.slug }}</span>
                 <span class="mobile-dense-money">{{ formatPrice(product.price_amount, siteCurrency) }}</span>
               </div>
-              <div class="mobile-dense-meta mt-0.5 truncate">
-                {{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }} · 库存 {{ productStockText(product) }} · 已售 {{ productSoldValue(product) }}
+              <div class="mobile-dense-meta mt-0.5 flex min-w-0 items-center gap-1 truncate">
+                <span class="min-w-0 truncate">{{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }}</span>
+                <span class="shrink-0">· 库存</span>
+                <span class="mobile-stock-pill" :class="productStockClass(product)">{{ productStockText(product) }}</span>
+                <span class="shrink-0">· 已售 {{ productSoldValue(product) }}</span>
               </div>
             </div>
           </div>

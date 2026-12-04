@@ -2069,6 +2069,213 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   white-space: nowrap;
 }
 
+/* 库存统一胶囊：正常中性灰，1–5 琥珀，0 红；异常才抢注意力。 */
+.stock-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 66px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--paper-line);
+  border-radius: 999px;
+  background: var(--paper-panel-2);
+  color: var(--paper-ink-3);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-pill-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.stock-pill-value {
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.stock-pill.mute .stock-pill-label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.stock-pill.mute .stock-pill-value {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 650;
+  opacity: 0.72;
+}
+
+.stock-pill.warn {
+  color: var(--paper-warn);
+  background: color-mix(in srgb, var(--paper-warn) 12%, transparent);
+  border-color: color-mix(in srgb, var(--paper-warn) 34%, transparent);
+}
+
+.stock-pill.bad {
+  color: var(--paper-bad);
+  background: color-mix(in srgb, var(--paper-bad) 12%, transparent);
+  border-color: color-mix(in srgb, var(--paper-bad) 30%, transparent);
+}
+
+.stock-alert-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 10px 0 7px;
+  border: 1px solid color-mix(in srgb, var(--paper-warn) 34%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--paper-warn) 8%, var(--paper-panel));
+  color: var(--paper-warn);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.stock-alert-bar:hover {
+  border-color: color-mix(in srgb, var(--paper-warn) 52%, transparent);
+  background: color-mix(in srgb, var(--paper-warn) 12%, var(--paper-panel));
+}
+
+.stock-alert-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--paper-warn);
+  color: var(--paper-panel);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.stock-alert-title {
+  color: var(--paper-ink);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.stock-alert-need,
+.stock-alert-zero {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.stock-alert-need b {
+  margin-right: 2px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.stock-alert-zero {
+  padding-left: 7px;
+  border-left: 1px solid color-mix(in srgb, var(--paper-warn) 26%, transparent);
+  color: var(--paper-bad);
+  font-size: 11px;
+}
+
+.stock-alert-zero b {
+  margin-right: 2px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.stock-alert-go {
+  color: var(--paper-warn);
+  font-size: 10.5px;
+  font-weight: 750;
+  margin-left: 2px;
+}
+
+.mobile-stock-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--paper-line);
+  border-radius: 999px;
+  background: var(--paper-panel-2);
+  color: var(--paper-ink-3);
+  font-size: 10.5px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
+}
+
+.mobile-stock-pill.warn {
+  color: var(--paper-warn);
+  background: color-mix(in srgb, var(--paper-warn) 12%, transparent);
+  border-color: color-mix(in srgb, var(--paper-warn) 30%, transparent);
+}
+
+.mobile-stock-pill.bad {
+  color: var(--paper-bad);
+  background: color-mix(in srgb, var(--paper-bad) 12%, transparent);
+  border-color: color-mix(in srgb, var(--paper-bad) 26%, transparent);
+}
+
+@media (max-width: 767px) {
+  .stock-alert-bar {
+    height: 28px;
+    padding: 0 7px;
+    gap: 5px;
+    font-size: 10.5px;
+    margin-top: 2px;
+  }
+
+  .stock-alert-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+  }
+
+  .stock-alert-title {
+    font-size: 11.5px;
+  }
+
+  .stock-alert-need b {
+    font-size: 12px;
+  }
+
+  .stock-alert-zero {
+    padding-left: 5px;
+    font-size: 10px;
+  }
+
+  .stock-alert-zero b {
+    font-size: 11.5px;
+  }
+
+  .stock-alert-go {
+    display: none;
+  }
+}
+
 .mobile-dense-status {
   display: inline-flex;
   flex: none;

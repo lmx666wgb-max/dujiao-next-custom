@@ -1690,6 +1690,13 @@ const messages = {
           normal: '库存正常',
           unlimited: '库存不限',
         },
+        total: '共 {count} 个商品',
+        stockAlert: {
+          title: '库存预警',
+          needSuffix: ' 个需补货',
+          zeroSuffix: ' 个已缺货',
+          onlyLow: '仅看需补货',
+        },
         purchaseType: {
           member: '会员购买',
           guest: '游客购买',
@@ -6529,6 +6536,13 @@ const messages = {
           normal: '庫存正常',
           unlimited: '庫存不限',
         },
+        total: '共 {count} 個商品',
+        stockAlert: {
+          title: '庫存預警',
+          needSuffix: ' 個需補貨',
+          zeroSuffix: ' 個已缺貨',
+          onlyLow: '僅看需補貨',
+        },
         purchaseType: {
           member: '會員購買',
           guest: '訪客購買',
@@ -11367,6 +11381,13 @@ const messages = {
           low: 'Low stock',
           normal: 'In stock',
           unlimited: 'Unlimited stock',
+        },
+        total: '{count} products',
+        stockAlert: {
+          title: 'Stock alert',
+          needSuffix: ' need restock',
+          zeroSuffix: ' out of stock',
+          onlyLow: 'View low stock',
         },
         purchaseType: {
           member: 'Members only',

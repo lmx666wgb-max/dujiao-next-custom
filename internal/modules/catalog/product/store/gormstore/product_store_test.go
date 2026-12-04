@@ -310,14 +310,17 @@ func TestProductStorePreloadsOnlyVisibleSKUs(t *testing.T) {
 	}
 }
 
-func TestListManualStockStatusUsesActiveSKURemaining(t *testing.T) {
+func TestListManualStockStatusUsesLowStockThreshold(t *testing.T) {
 	repo, db := setupProductStoreTest(t)
 
 	lowBySKU := createManualProduct(t, repo, "low-by-sku", 1, 0, 0)
 	createManualSKU(t, db, lowBySKU.ID, "LOW", 0, 0, 1, true)
 
+	lowBySKU3 := createManualProduct(t, repo, "low-by-sku-3", 1, 0, 0)
+	createManualSKU(t, db, lowBySKU3.ID, "LOW3", 3, 0, 0, true)
+
 	normalBySKU := createManualProduct(t, repo, "normal-by-sku", 0, 0, 0)
-	createManualSKU(t, db, normalBySKU.ID, "NORMAL", 2, 0, 0, true)
+	createManualSKU(t, db, normalBySKU.ID, "NORMAL", 6, 0, 0, true)
 
 	unlimitedBySKU := createManualProduct(t, repo, "unlimited-by-sku", 0, 0, 0)
 	createManualSKU(t, db, unlimitedBySKU.ID, "UNLIMITED", constants.ManualStockUnlimited, 0, 0, true)
@@ -325,11 +328,18 @@ func TestListManualStockStatusUsesActiveSKURemaining(t *testing.T) {
 	lowByFallback := createManualProduct(t, repo, "low-by-fallback", 0, 0, 0)
 	createManualSKU(t, db, lowByFallback.ID, "INACTIVE-LOW", 5, 0, 0, false)
 
-	normalByFallback := createManualProduct(t, repo, "normal-by-fallback", 3, 0, 0)
+	lowByFallback3 := createManualProduct(t, repo, "low-by-fallback-3", 3, 0, 0)
+
+	normalByFallback := createManualProduct(t, repo, "normal-by-fallback", 6, 0, 0)
 	createManualSKU(t, db, normalByFallback.ID, "INACTIVE-NORMAL", 0, 0, 0, false)
 
 	unlimitedByFallback := createManualProduct(t, repo, "unlimited-by-fallback", constants.ManualStockUnlimited, 0, 0)
 	createManualSKU(t, db, unlimitedByFallback.ID, "INACTIVE-UNLIMITED", 0, 0, 0, false)
+
+	inactiveLow := createManualProduct(t, repo, "inactive-low", 0, 0, 0)
+	if err := db.Model(&productdomain.Product{}).Where("id = ?", inactiveLow.ID).Update("is_active", false).Error; err != nil {
+		t.Fatalf("deactivate product fixture failed: %v", err)
+	}
 
 	checkSlugs := func(status string, expected map[string]bool) {
 		products, _, err := repo.List(productcontract.ListFilter{
@@ -354,18 +364,23 @@ func TestListManualStockStatusUsesActiveSKURemaining(t *testing.T) {
 
 	checkSlugs("low", map[string]bool{
 		lowBySKU.Slug:            true,
+		lowBySKU3.Slug:           true,
 		lowByFallback.Slug:       true,
+		lowByFallback3.Slug:      true,
 		normalBySKU.Slug:         false,
 		normalByFallback.Slug:    false,
 		unlimitedBySKU.Slug:      false,
 		unlimitedByFallback.Slug: false,
+		inactiveLow.Slug:         false,
 	})
 
 	checkSlugs("normal", map[string]bool{
 		normalBySKU.Slug:         true,
 		normalByFallback.Slug:    true,
 		lowBySKU.Slug:            false,
+		lowBySKU3.Slug:           false,
 		lowByFallback.Slug:       false,
+		lowByFallback3.Slug:      false,
 		unlimitedBySKU.Slug:      false,
 		unlimitedByFallback.Slug: false,
 	})
@@ -386,9 +401,13 @@ func TestListStockStatusAutoUsesLowStockThreshold(t *testing.T) {
 	createAutoProduct(t, repo, "auto-low-0")
 	low3 := createAutoProduct(t, repo, "auto-low-3")
 	normal6 := createAutoProduct(t, repo, "auto-normal-6")
+	inactiveLow := createAutoProduct(t, repo, "auto-inactive-low")
 
 	createAvailableCardSecrets(t, db, low3.ID, 3)
 	createAvailableCardSecrets(t, db, normal6.ID, 6)
+	if err := db.Model(&productdomain.Product{}).Where("id = ?", inactiveLow.ID).Update("is_active", false).Error; err != nil {
+		t.Fatalf("deactivate auto product fixture failed: %v", err)
+	}
 
 	checkSlugs := func(status string, expected map[string]bool) {
 		products, _, err := repo.List(productcontract.ListFilter{
@@ -414,9 +433,10 @@ func TestListStockStatusAutoUsesLowStockThreshold(t *testing.T) {
 	}
 
 	checkSlugs("low", map[string]bool{
-		"auto-low-0":    true,
-		"auto-low-3":    true,
-		"auto-normal-6": false,
+		"auto-low-0":        true,
+		"auto-low-3":        true,
+		"auto-normal-6":     false,
+		"auto-inactive-low": false,
 	})
 
 	checkSlugs("normal", map[string]bool{
