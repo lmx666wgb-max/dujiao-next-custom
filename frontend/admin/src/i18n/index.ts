@@ -1751,6 +1751,19 @@ const messages = {
         modal: {
           createTitle: '新增商品',
           editTitle: '编辑商品',
+          editHint: '按分区编辑，底部保存后生效',
+          discardTitle: '放弃未保存的修改？',
+          discardDescription: '关闭后本次修改不会保留。',
+          discardConfirm: '放弃修改',
+          discardCancel: '继续编辑',
+          sections: {
+            label: '表单分区',
+            basic: '基本信息',
+            pricing: '价格与库存',
+            delivery: '交付配置',
+            content: '内容详情',
+            publish: '上架设置',
+          },
         },
         form: {
           title: '商品名称（{lang}） *',
@@ -6597,6 +6610,19 @@ const messages = {
         modal: {
           createTitle: '新增商品',
           editTitle: '編輯商品',
+          editHint: '按分區編輯，底部儲存後生效',
+          discardTitle: '放棄未儲存的修改？',
+          discardDescription: '關閉後本次修改不會保留。',
+          discardConfirm: '放棄修改',
+          discardCancel: '繼續編輯',
+          sections: {
+            label: '表單分區',
+            basic: '基本資訊',
+            pricing: '價格與庫存',
+            delivery: '交付設定',
+            content: '內容詳情',
+            publish: '上架設定',
+          },
         },
         form: {
           title: '商品名稱（{lang}） *',
@@ -11443,6 +11469,19 @@ const messages = {
         modal: {
           createTitle: 'Add product',
           editTitle: 'Edit product',
+          editHint: 'Edit by section; changes apply after saving',
+          discardTitle: 'Discard unsaved changes?',
+          discardDescription: 'Your changes will not be kept after closing.',
+          discardConfirm: 'Discard changes',
+          discardCancel: 'Keep editing',
+          sections: {
+            label: 'Form sections',
+            basic: 'Basics',
+            pricing: 'Price & stock',
+            delivery: 'Fulfillment',
+            content: 'Content',
+            publish: 'Publishing',
+          },
         },
         form: {
           title: 'Product title ({lang}) *',
