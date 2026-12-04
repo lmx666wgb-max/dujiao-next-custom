@@ -6,7 +6,7 @@ import { adminAPI } from '@/api/admin'
 import type { AdminOrder, AdminOrderItem, AdminFulfillment, AdminProcurementOrder, AdminPayment } from '@/api/types'
 import IdCell from '@/components/IdCell.vue'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent } from '@/components/ui/card'
@@ -640,19 +640,20 @@ watch(
 </script>
 
 <template>
-  <Dialog :open="modelValue" @update:open="(value) => { if (!value) handleClose() }">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6">
-      <DialogHeader>
-        <DialogTitle>{{ t('admin.orders.detailTitle') }}</DialogTitle>
-      </DialogHeader>
-      <div class="space-y-6">
-        <div v-if="detailLoading" class="h-32 rounded-lg border border-border bg-muted/40 animate-pulse"></div>
+  <Sheet :open="modelValue" @update:open="(value) => { if (!value) handleClose() }">
+    <SheetContent side="right" class="w-[calc(100vw-1rem)] max-w-3xl overflow-y-auto overscroll-contain p-0 sm:max-w-3xl">
+      <SheetHeader class="sticky top-0 z-20 border-b border-[var(--paper-line)] bg-card px-4 py-4 pr-12 text-left sm:px-6">
+        <SheetTitle class="text-base font-semibold">{{ t('admin.orders.detailTitle') }}</SheetTitle>
+        <p v-if="selectedOrder" class="paper-mono mt-0.5 truncate text-xs text-muted-foreground">{{ selectedOrder.order_no }}</p>
+      </SheetHeader>
+      <div class="space-y-6 px-4 py-4 sm:px-6 sm:py-5">
+        <div v-if="detailLoading" class="paper-skeleton h-32"></div>
         <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {{ detailError }}
         </div>
         <div v-else-if="selectedOrder" class="space-y-6">
           <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-2 [&>*]:min-w-0">
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="paper-subcard min-w-0 shadow-none">
               <CardContent class="p-3">
                 <div class="text-xs text-muted-foreground">{{ t('admin.orders.table.id') }}</div>
                 <div class="text-foreground font-mono mt-1">
@@ -660,13 +661,13 @@ watch(
                 </div>
               </CardContent>
             </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="paper-subcard min-w-0 shadow-none">
               <CardContent class="p-3">
                 <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailOrderNo') }}</div>
                 <div class="mt-1 break-all font-mono text-foreground">{{ selectedOrder.order_no }}</div>
               </CardContent>
             </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="paper-subcard min-w-0 shadow-none">
               <CardContent class="p-3">
                 <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailUser') }}</div>
                 <div class="text-sm text-foreground break-words">
@@ -680,19 +681,19 @@ watch(
                 </div>
               </CardContent>
             </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="paper-subcard min-w-0 shadow-none">
               <CardContent class="p-3">
                 <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailStatus') }}</div>
                 <div class="text-sm text-foreground">{{ statusLabel(selectedOrder.status) }}</div>
               </CardContent>
             </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="paper-subcard min-w-0 shadow-none">
               <CardContent class="p-3">
                 <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailCreatedAt') }}</div>
                 <div class="text-sm text-foreground">{{ formatDate(selectedOrder.created_at) }}</div>
               </CardContent>
             </Card>
-            <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+            <Card class="paper-subcard min-w-0 shadow-none">
               <CardContent class="p-3">
                 <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailClientIp') }}</div>
                 <div class="break-all text-sm text-foreground">{{ selectedOrder.client_ip || '-' }}</div>
@@ -700,16 +701,16 @@ watch(
             </Card>
           </div>
 
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
+          <div class="paper-subcard p-4">
             <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.amountTitle') }}</h3>
             <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-3 [&>*]:min-w-0">
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="paper-subcard min-w-0 shadow-none">
                 <CardContent class="p-3">
                   <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountOriginal') }}</div>
                   <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.original_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="paper-subcard min-w-0 shadow-none">
                 <CardContent class="p-3">
                   <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountDiscount') }}</div>
                   <div
@@ -720,31 +721,31 @@ watch(
                   </div>
                 </CardContent>
               </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="paper-subcard min-w-0 shadow-none">
                 <CardContent class="p-3">
                   <div class="text-xs text-muted-foreground">{{ t('orderDetail.amountTotal') }}</div>
                   <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.total_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.wallet_paid_amount)" class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card v-if="hasPositiveAmount(selectedOrder.wallet_paid_amount)" class="paper-subcard min-w-0 shadow-none">
                 <CardContent class="p-3">
                   <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailWalletPaid') }}</div>
                   <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.wallet_paid_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.online_paid_amount)" class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card v-if="hasPositiveAmount(selectedOrder.online_paid_amount)" class="paper-subcard min-w-0 shadow-none">
                 <CardContent class="p-3">
                   <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailOnlinePaid') }}</div>
                   <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.online_paid_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card v-if="hasPositiveAmount(selectedOrder.refunded_amount)" class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card v-if="hasPositiveAmount(selectedOrder.refunded_amount)" class="paper-subcard min-w-0 shadow-none">
                 <CardContent class="p-3">
                   <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailRefunded') }}</div>
                   <div class="text-foreground font-mono mt-1">{{ formatMoney(selectedOrder.refunded_amount, selectedOrder.currency) }}</div>
                 </CardContent>
               </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="paper-subcard min-w-0 shadow-none">
                 <CardContent class="p-3">
                   <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailPaymentMethod') }}</div>
                   <div class="text-foreground mt-1">{{ orderPaymentMethodLabel(selectedOrder) }}</div>
@@ -753,10 +754,10 @@ watch(
             </div>
           </div>
 
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
+          <div class="paper-subcard p-4">
             <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('admin.orders.detailDiscountTitle') }}</h3>
             <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-2 [&>*]:min-w-0">
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="paper-subcard min-w-0 shadow-none">
                 <CardContent class="p-3">
                   <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailCouponDiscount') }}</div>
                   <div
@@ -767,7 +768,7 @@ watch(
                   </div>
                 </CardContent>
               </Card>
-              <Card class="min-w-0 rounded-lg border-border bg-background shadow-none">
+              <Card class="paper-subcard min-w-0 shadow-none">
                 <CardContent class="p-3">
                   <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailPromotionDiscount') }}</div>
                   <div
@@ -793,10 +794,10 @@ watch(
             </div>
           </div>
 
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
+          <div class="paper-subcard p-4">
             <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.itemsTitle') }}</h3>
             <div v-if="selectedOrder.items && selectedOrder.items.length" class="space-y-3">
-              <div v-for="item in selectedOrder.items" :key="item.id" class="flex flex-col gap-3 border-b border-border/60 pb-3 text-sm text-muted-foreground">
+              <div v-for="item in selectedOrder.items" :key="item.id" class="flex flex-col gap-3 border-b border-[var(--paper-line)]/60 pb-3 text-sm text-muted-foreground">
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div class="min-w-0">
                     <a :href="productLink(item.product_id)" target="_blank" rel="noopener" class="break-words font-medium text-primary underline-offset-4 hover:underline">
@@ -804,7 +805,7 @@ watch(
                     </a>
                     <div class="text-xs text-muted-foreground mt-1">#{{ item.product_id }}</div>
                     <div class="text-xs text-muted-foreground">{{ t('orderDetail.quantityLabel') }}：{{ item.quantity }}</div>
-                    <div class="mt-2 rounded-lg border border-border/70 bg-background/90 px-3 py-2">
+                    <div class="mt-2 rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] px-3 py-2">
                       <div class="flex flex-wrap items-center gap-2">
                         <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
                           <Package class="h-3.5 w-3.5" />
@@ -832,12 +833,12 @@ watch(
                       <span
                         v-for="(tag, index) in item.tags"
                         :key="index"
-                        class="rounded-full border border-border/70 bg-background px-2 py-0.5 text-[11px] text-muted-foreground"
+                        class="rounded-full border border-[var(--paper-line)] bg-[var(--paper-panel-2)] px-2 py-0.5 text-[11px] text-muted-foreground"
                       >
                         {{ tag }}
                       </span>
                     </div>
-                    <div v-if="manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot).length" class="mt-3 rounded-lg border border-border bg-background p-3">
+                    <div v-if="manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot).length" class="mt-3 rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] p-3">
                       <div class="text-xs font-semibold text-muted-foreground mb-2">{{ t('admin.orders.manualSubmissionTitle') }}</div>
                       <div class="space-y-1 text-xs text-muted-foreground">
                         <div v-for="row in manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot)" :key="`${item.id}-${row.key}`" class="break-words">
@@ -892,10 +893,10 @@ watch(
             <div v-else class="text-xs text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
           </div>
 
-          <div v-if="selectedOrder.children && selectedOrder.children.length" class="rounded-xl border border-border bg-muted/20 p-4">
+          <div v-if="selectedOrder.children && selectedOrder.children.length" class="paper-subcard p-4">
             <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('orderDetail.childOrdersTitle') }}</h3>
             <div class="space-y-4">
-              <div v-for="child in selectedOrder.children" :key="child.id" class="rounded-xl border border-border bg-background p-4">
+              <div v-for="child in selectedOrder.children" :key="child.id" class="rounded-xl border border-[var(--paper-line)] bg-[var(--paper-panel-2)] p-4">
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div class="min-w-0">
                     <div class="break-all text-xs text-muted-foreground">{{ t('orderDetail.childOrderNo') }}：{{ child.order_no }}</div>
@@ -913,14 +914,14 @@ watch(
                 <div class="mt-4">
                   <h4 class="text-xs font-semibold text-muted-foreground mb-2">{{ t('orderDetail.childItemsTitle') }}</h4>
                   <div v-if="child.items && child.items.length" class="space-y-3">
-                    <div v-for="item in child.items" :key="item.id" class="flex flex-col gap-3 border-b border-border/60 pb-3 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
+                    <div v-for="item in child.items" :key="item.id" class="flex flex-col gap-3 border-b border-[var(--paper-line)]/60 pb-3 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
                       <div class="min-w-0">
                         <a :href="productLink(item.product_id)" target="_blank" rel="noopener" class="break-words font-medium text-primary underline-offset-4 hover:underline">
                           {{ getLocalizedText(item.title) }}
                         </a>
                         <div class="text-xs text-muted-foreground mt-1">#{{ item.product_id }}</div>
                         <div class="text-xs text-muted-foreground">{{ t('orderDetail.quantityLabel') }}：{{ item.quantity }}</div>
-                        <div class="mt-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2">
+                        <div class="mt-2 rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] px-3 py-2">
                           <div class="flex flex-wrap items-center gap-2">
                             <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
                               <Package class="h-3.5 w-3.5" />
@@ -930,7 +931,7 @@ watch(
                           </div>
                           <div class="mt-1 break-words text-xs text-muted-foreground">{{ t('admin.orders.itemSkuSpec') }}：{{ orderItemSkuSpecText(item) }}</div>
                         </div>
-                        <div v-if="manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot).length" class="mt-3 rounded-lg border border-border bg-muted/20 p-3">
+                        <div v-if="manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot).length" class="mt-3 rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] p-3">
                           <div class="text-xs font-semibold text-muted-foreground mb-2">{{ t('admin.orders.manualSubmissionTitle') }}</div>
                           <div class="space-y-1 text-xs text-muted-foreground">
                             <div v-for="row in manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot)" :key="`${item.id}-${row.key}`" class="break-words">
@@ -984,12 +985,12 @@ watch(
                       <div class="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
                         {{ t('admin.orders.fulfillmentTruncatedHint') }}
                       </div>
-                      <div class="rounded-lg border border-border bg-muted/30 p-3 text-xs text-foreground whitespace-pre-wrap break-all max-h-48 overflow-y-auto">{{ child.fulfillment.payload }}</div>
+                      <div class="rounded-lg border border-[var(--paper-line)] bg-muted/30 p-3 text-xs text-foreground whitespace-pre-wrap break-all max-h-48 overflow-y-auto">{{ child.fulfillment.payload }}</div>
                     </div>
-                    <div v-else-if="fulfillmentDeliveryLines(child.fulfillment).length" class="mt-3 rounded-lg border border-border bg-muted/30 p-3 text-xs text-foreground space-y-1">
+                    <div v-else-if="fulfillmentDeliveryLines(child.fulfillment).length" class="mt-3 rounded-lg border border-[var(--paper-line)] bg-muted/30 p-3 text-xs text-foreground space-y-1">
                       <div v-for="(line, lineIndex) in fulfillmentDeliveryLines(child.fulfillment)" :key="`child-fulfillment-${child.id}-${lineIndex}`" class="break-all">{{ line }}</div>
                     </div>
-                    <div v-else-if="child.fulfillment.payload" class="mt-3 rounded-lg border border-border bg-muted/30 p-3 text-xs text-foreground whitespace-pre-wrap break-all">
+                    <div v-else-if="child.fulfillment.payload" class="mt-3 rounded-lg border border-[var(--paper-line)] bg-muted/30 p-3 text-xs text-foreground whitespace-pre-wrap break-all">
                       {{ child.fulfillment.payload }}
                     </div>
                   </div>
@@ -999,7 +1000,7 @@ watch(
             </div>
           </div>
 
-          <div v-if="selectedOrder.fulfillment" class="rounded-xl border border-border bg-muted/20 p-4">
+          <div v-if="selectedOrder.fulfillment" class="paper-subcard p-4">
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-sm font-semibold text-foreground">{{ t('admin.orders.detailFulfillmentTitle') }}</h3>
               <Button v-if="isFulfillmentTruncated(selectedOrder.fulfillment)" size="xs" variant="outline" :disabled="fulfillmentDownloading" @click="handleDownloadFulfillment(selectedOrder.id, selectedOrder.order_no)">
@@ -1013,12 +1014,12 @@ watch(
               <div class="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
                 {{ t('admin.orders.fulfillmentTruncatedHint') }}
               </div>
-              <div class="rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all max-h-64 overflow-y-auto">{{ selectedOrder.fulfillment.payload }}</div>
+              <div class="rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all max-h-64 overflow-y-auto">{{ selectedOrder.fulfillment.payload }}</div>
             </div>
-            <div v-else-if="fulfillmentDeliveryLines(selectedOrder.fulfillment).length" class="mt-3 rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground space-y-1">
+            <div v-else-if="fulfillmentDeliveryLines(selectedOrder.fulfillment).length" class="mt-3 rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] p-3 text-xs text-muted-foreground space-y-1">
               <div v-for="(line, lineIndex) in fulfillmentDeliveryLines(selectedOrder.fulfillment)" :key="`fulfillment-${selectedOrder.id}-${lineIndex}`" class="break-all">{{ line }}</div>
             </div>
-            <div v-else class="mt-3 rounded-lg border border-border bg-background p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all">
+            <div v-else class="mt-3 rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all">
               {{ selectedOrder.fulfillment.payload }}
             </div>
           </div>
@@ -1040,7 +1041,7 @@ watch(
                     'text-emerald-700 border-emerald-200 bg-emerald-50': ['fulfilled', 'completed'].includes(procurementOrder.status),
                     'text-orange-700 border-orange-200 bg-orange-50': procurementOrder.status === 'partially_refunded',
                     'text-red-700 border-red-200 bg-red-50': ['failed', 'rejected'].includes(procurementOrder.status),
-                    'text-muted-foreground border-border bg-muted/30': procurementOrder.status === 'canceled',
+                    'text-muted-foreground border-[var(--paper-line)] bg-muted/30': procurementOrder.status === 'canceled',
                   }"
                 >
                   {{ t('procurement.status.' + procurementOrder.status) }}
@@ -1065,7 +1066,7 @@ watch(
             </div>
           </div>
 
-          <div class="rounded-xl border border-border bg-muted/20 p-4">
+          <div class="paper-subcard p-4">
             <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('admin.orders.detailPayments') }}</h3>
             <div
               v-if="hasWalletPayment(selectedOrder) && (!selectedOrder.payments || selectedOrder.payments.length === 0)"
@@ -1130,7 +1131,7 @@ watch(
                   :key="payment.id"
                   class="flex items-start gap-3 rounded-lg border p-3 text-xs"
                   :class="[
-                    manualConfirmPaymentId === payment.id ? 'border-primary bg-primary/5' : 'border-border',
+                    manualConfirmPaymentId === payment.id ? 'border-primary bg-primary/5' : 'border-[var(--paper-line)]',
                     isManualConfirmSelectable(payment) ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
                   ]"
                 >
@@ -1198,12 +1199,12 @@ watch(
             </div>
           </div>
 
-          <div v-if="shouldShowRefundCard(selectedOrder)" class="rounded-xl border border-border bg-muted/20 p-4">
+          <div v-if="shouldShowRefundCard(selectedOrder)" class="paper-subcard p-4">
             <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('admin.orders.refundCardTitle') }}</h3>
             <div class="mb-3 text-xs text-muted-foreground">
               {{ t('admin.orders.refundableAmount') }}：{{ refundableAmountDisplay(selectedOrder) }}
             </div>
-            <div class="mb-4 inline-flex rounded-lg border border-border bg-background p-1">
+            <div class="mb-4 inline-flex rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] p-1">
               <button
                 v-if="canSelectWalletRefundTab(selectedOrder)"
                 type="button"
@@ -1274,7 +1275,7 @@ watch(
                   {{ manualRefundSubmitting ? t('admin.orders.refunding') : t('admin.orders.manualRefundSubmit') }}
                 </Button>
               </div>
-              <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-border bg-background px-3 py-2">
+              <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] px-3 py-2">
                 <Checkbox
                   v-model="manualRefundForm.paymentFeeRefunded"
                   class="mt-0.5"
@@ -1325,6 +1326,6 @@ watch(
           </div>
         </div>
       </div>
-    </DialogScrollContent>
-  </Dialog>
+    </SheetContent>
+  </Sheet>
 </template>

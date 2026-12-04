@@ -544,6 +544,10 @@
   background: hsl(var(--card));
 }
 
+.paper-table-wrap thead .sticky.right-0 {
+  background: var(--paper-panel-2);
+}
+
 .paper-input {
   border-radius: var(--radius-md);
   border-color: hsl(var(--border));
@@ -554,6 +558,12 @@
 .paper-input:focus-visible {
   box-shadow: 0 0 0 3px var(--paper-accent-soft);
   border-color: var(--paper-accent);
+}
+
+.paper-subcard {
+  border: 1px solid var(--paper-line);
+  background: color-mix(in srgb, var(--paper-panel-2) 58%, transparent);
+  border-radius: calc(var(--radius-xl) - 4px);
 }
 
 @media (max-width: 767px) {
@@ -740,6 +750,42 @@
 .paper-badge.bad {
   background: color-mix(in srgb, var(--paper-bad) 12%, hsl(var(--card)));
   color: var(--paper-bad);
+}
+
+.paper-status {
+  border-color: var(--paper-line-strong);
+  background: var(--paper-panel-2);
+  color: var(--paper-ink-2);
+}
+
+.paper-status.ok {
+  border-color: color-mix(in srgb, var(--paper-ok) 28%, transparent);
+  background: color-mix(in srgb, var(--paper-ok) 10%, hsl(var(--card)));
+  color: var(--paper-ok);
+}
+
+.paper-status.warn {
+  border-color: color-mix(in srgb, var(--paper-warn) 30%, transparent);
+  background: color-mix(in srgb, var(--paper-warn) 10%, hsl(var(--card)));
+  color: var(--paper-warn);
+}
+
+.paper-status.bad {
+  border-color: color-mix(in srgb, var(--paper-bad) 30%, transparent);
+  background: color-mix(in srgb, var(--paper-bad) 10%, hsl(var(--card)));
+  color: var(--paper-bad);
+}
+
+.paper-status.info {
+  border-color: color-mix(in srgb, var(--paper-info) 30%, transparent);
+  background: color-mix(in srgb, var(--paper-info) 10%, hsl(var(--card)));
+  color: var(--paper-info);
+}
+
+.paper-status.neutral {
+  border-color: var(--paper-line-strong);
+  background: color-mix(in srgb, var(--paper-panel-2) 72%, transparent);
+  color: var(--paper-ink-2);
 }
 
 .paper-skeleton {

@@ -56,7 +56,7 @@ const changePageSize = (value: unknown) => {
 <template>
   <div
     v-if="shouldShow"
-    class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-4"
+    class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--paper-line)] bg-[color-mix(in_srgb,var(--paper-panel-2)_45%,transparent)] px-4 py-3.5 md:px-6"
   >
     <div class="flex items-center gap-3">
       <span class="text-xs text-muted-foreground">
@@ -68,7 +68,7 @@ const changePageSize = (value: unknown) => {
       <div v-if="normalizedPageSizeOptions.length > 0" class="flex items-center gap-2">
         <span class="text-xs text-muted-foreground">{{ t('admin.common.pageSize') }}</span>
         <Select :model-value="pageSizeValue" @update:modelValue="changePageSize">
-          <SelectTrigger class="h-8 w-[92px] text-xs">
+          <SelectTrigger class="paper-input h-8 w-[92px] text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -84,7 +84,7 @@ const changePageSize = (value: unknown) => {
           type="number"
           min="1"
           :max="totalPage"
-          class="h-8 w-20"
+          class="paper-input h-8 w-20 text-xs"
           :placeholder="t('admin.common.jumpPlaceholder')"
         />
         <Button variant="outline" size="sm" class="h-8" @click="jumpToPage">
