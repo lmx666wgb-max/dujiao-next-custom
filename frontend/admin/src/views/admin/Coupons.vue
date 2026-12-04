@@ -813,8 +813,8 @@ watch(
               <span class="mobile-dense-meta shrink-0 font-mono">{{ formatCouponPeriod(coupon) }}</span>
             </div>
             <div class="mt-1 flex items-center justify-end gap-3">
-              <button type="button" class="text-ui-xs font-semibold text-[var(--paper-accent)]" @click="openEditModal(coupon)">{{ t('admin.coupons.actions.edit') }}</button>
-              <button type="button" class="text-ui-xs font-semibold text-destructive" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
+              <button type="button" class="touch-target inline-flex min-h-8 min-w-[44px] items-center justify-center text-ui-xs font-semibold text-[var(--paper-accent)]" @click="openEditModal(coupon)">{{ t('admin.coupons.actions.edit') }}</button>
+              <button type="button" class="touch-target inline-flex min-h-8 min-w-[44px] items-center justify-center text-ui-xs font-semibold text-destructive" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
             </div>
           </article>
         </template>

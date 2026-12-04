@@ -459,8 +459,8 @@ onMounted(() => {
                 <div class="mobile-dense-meta mt-0.5">{{ user.email }}</div>
               </div>
               <div class="flex shrink-0 items-center gap-2">
-                <router-link :to="userDetailLink(user.id)" class="text-ui-xs font-semibold text-[var(--paper-accent)]">{{ t('admin.users.actions.detail') }}</router-link>
-                <button type="button" class="text-ui-xs font-semibold text-muted-foreground" @click="openEditModal(user)">{{ t('admin.users.actions.edit') }}</button>
+                <router-link :to="userDetailLink(user.id)" class="touch-target inline-flex min-h-8 min-w-[44px] items-center justify-center text-ui-xs font-semibold text-[var(--paper-accent)]">{{ t('admin.users.actions.detail') }}</router-link>
+                <button type="button" class="touch-target inline-flex min-h-8 min-w-[44px] items-center justify-center text-ui-xs font-semibold text-muted-foreground" @click="openEditModal(user)">{{ t('admin.users.actions.edit') }}</button>
               </div>
             </div>
             <div class="mt-1 flex items-center justify-between gap-2">
