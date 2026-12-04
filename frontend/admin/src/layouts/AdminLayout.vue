@@ -864,7 +864,7 @@ onBeforeUnmount(() => {
         <!-- Collapse toggle button -->
         <div class="border-t border-border">
           <div v-if="!sidebarCollapsed" class="px-6 py-3 text-[11px] text-muted-foreground space-y-1">
-            <p>© {{ new Date().getFullYear() }} 喵喵小店 <span v-if="appVersion" class="text-muted-foreground/70">{{ appVersion }}</span></p>
+            <p>© {{ new Date().getFullYear() }} 喵喵小店 <span v-if="appVersion" class="text-muted-foreground">{{ appVersion }}</span></p>
             <a
               href="https://github.com/lmx666wgb-max/dujiao-next-custom"
               target="_blank"
@@ -953,7 +953,7 @@ onBeforeUnmount(() => {
             </div>
           </nav>
           <div class="px-6 py-4 border-t border-border text-[11px] text-muted-foreground space-y-1">
-            <p>© {{ new Date().getFullYear() }} 喵喵小店 <span v-if="appVersion" class="text-muted-foreground/70">{{ appVersion }}</span></p>
+            <p>© {{ new Date().getFullYear() }} 喵喵小店 <span v-if="appVersion" class="text-muted-foreground">{{ appVersion }}</span></p>
           </div>
         </SheetContent>
       </Sheet>
@@ -961,8 +961,8 @@ onBeforeUnmount(() => {
       <div class="flex-1 flex flex-col min-w-0">
         <header class="flex items-center justify-between border-b border-border bg-background px-4 md:px-8 py-3 md:py-4 gap-2">
           <div class="flex items-center gap-3">
-            <Button size="icon-sm" variant="ghost" class="md:hidden" @click="mobileNavOpen = true">
-              <Menu class="h-5 w-5" />
+            <Button size="icon-sm" variant="ghost" class="md:hidden" :title="t('admin.layout.openMenu')" :aria-label="t('admin.layout.openMenu')" @click="mobileNavOpen = true">
+              <Menu class="h-5 w-5" aria-hidden="true" />
             </Button>
             <Button
               size="icon-sm"
@@ -981,7 +981,7 @@ onBeforeUnmount(() => {
               :model-value="locale"
               @update:modelValue="(value) => { if (value) applyLocale(String(value)) }"
             >
-              <SelectTrigger class="h-8 w-[100px] md:w-[140px] text-xs">
+              <SelectTrigger class="h-8 w-[100px] md:w-[140px] text-xs" :aria-label="t('admin.layout.language')">
                 <SelectValue :placeholder="t('admin.common.lang.zhCN')" />
               </SelectTrigger>
               <SelectContent>
@@ -998,9 +998,9 @@ onBeforeUnmount(() => {
             >
               <RefreshCw class="h-4 w-4" />
             </Button>
-            <Button size="icon-sm" variant="outline" @click="toggleTheme">
-              <Sun v-if="isDark" class="h-4 w-4" />
-              <Moon v-else class="h-4 w-4" />
+            <Button size="icon-sm" variant="outline" :title="isDark ? t('admin.layout.switchToLight') : t('admin.layout.switchToDark')" :aria-label="isDark ? t('admin.layout.switchToLight') : t('admin.layout.switchToDark')" @click="toggleTheme">
+              <Sun v-if="isDark" class="h-4 w-4" aria-hidden="true" />
+              <Moon v-else class="h-4 w-4" aria-hidden="true" />
             </Button>
             <a v-if="siteUrl" :href="siteUrl" target="_blank" rel="noopener noreferrer">
               <Button size="icon-sm" variant="outline" :title="t('admin.layout.homePage')">

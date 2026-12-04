@@ -28,7 +28,9 @@
     "skuExpandAll": "Show all {n} variants",
     "skuCollapse": "Collapse variants",
     "restockTitle": "Temporarily sold out",
-    "restockHint": "We'll email you when it's back. Log in to register a restock alert."
+    "restockHint": "We'll email you when it's back. Log in to register a restock alert.",
+    "decreaseQuantity": "Decrease quantity",
+    "increaseQuantity": "Increase quantity"
   },
   "arrivalReminder": {
     "enabled": "Restock alert on. We'll email you when it's back.",

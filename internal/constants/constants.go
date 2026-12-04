@@ -548,7 +548,7 @@ const (
 	StorefrontTemplateVault   = "vault"
 	StorefrontTemplateAtelier = "atelier"
 	StorefrontTemplatePrism   = "prism"
-	StorefrontTemplateDefault = StorefrontTemplateClassic
+	StorefrontTemplateDefault = StorefrontTemplatePrism
 )
 
 // 站点语言常量

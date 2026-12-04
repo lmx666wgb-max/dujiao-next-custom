@@ -148,7 +148,9 @@
     "skuExpandAll": "展开全部 {n} 个规格",
     "skuCollapse": "收起规格",
     "restockTitle": "暂时售罄",
-    "restockHint": "补货后会通过邮件通知你；登录后可直接登记到货提醒。"
+    "restockHint": "补货后会通过邮件通知你；登录后可直接登记到货提醒。",
+    "decreaseQuantity": "减少购买数量",
+    "increaseQuantity": "增加购买数量"
   },
   "arrivalReminder": {
     "enabled": "已开启到货提醒，补货后邮件通知你",

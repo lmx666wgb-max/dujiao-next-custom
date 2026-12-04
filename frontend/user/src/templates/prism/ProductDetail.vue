@@ -277,10 +277,11 @@
                 <button
                   type="button"
                   class="grid h-8 w-8 place-items-center rounded-[7px] bg-card text-foreground shadow-2xs transition-colors hover:bg-background disabled:opacity-35"
+                  :aria-label="t('productDetail.decreaseQuantity')"
                   :disabled="quantity <= quantityEffectiveMin"
                   @click="quantity = Math.max(quantityEffectiveMin, quantity - 1)"
                 >
-                  <Minus class="h-3.5 w-3.5" :stroke-width="2.5" />
+                  <Minus class="h-3.5 w-3.5" :stroke-width="2.5" aria-hidden="true" />
                 </button>
                 <input
                   type="text"
@@ -294,10 +295,11 @@
                 <button
                   type="button"
                   class="grid h-8 w-8 place-items-center rounded-[7px] bg-card text-foreground shadow-2xs transition-colors hover:bg-background disabled:opacity-35"
+                  :aria-label="t('productDetail.increaseQuantity')"
                   :disabled="quantityEffectiveLimit !== null && quantity >= quantityEffectiveLimit"
                   @click="quantity = quantity + 1"
                 >
-                  <Plus class="h-3.5 w-3.5" :stroke-width="2.5" />
+                  <Plus class="h-3.5 w-3.5" :stroke-width="2.5" aria-hidden="true" />
                 </button>
               </div>
             </section>

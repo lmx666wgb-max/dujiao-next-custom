@@ -31,7 +31,7 @@ body.prism-tokens {
   --at-brand-soft: rgba(79, 70, 229, 0.1);
   --at-brand-glow: rgba(79, 70, 229, 0.14);
 
-  --at-emerald: #059669;
+  --at-emerald: #036f52;
   --at-emerald-soft: rgba(5, 150, 105, 0.1);
   --at-vermilion: #dc2626;
   --at-vermilion-soft: rgba(220, 38, 38, 0.1);
@@ -452,10 +452,10 @@ html.dark body.prism-tokens {
 
 /* ---------- Prism 专属：售罄 / 有货状态 ---------- */
 .prism-scope {
-  --stock-in-fg: #2f8f62;
+  --stock-in-fg: #1f6f4a;
   --stock-in-bg: rgba(47, 143, 98, 0.08);
   --stock-in-border: rgba(47, 143, 98, 0.28);
-  --stock-out-fg: #b55d50;
+  --stock-out-fg: #9e4a3d;
   --stock-out-bg: rgba(181, 93, 80, 0.08);
   --stock-out-border: rgba(181, 93, 80, 0.28);
 }

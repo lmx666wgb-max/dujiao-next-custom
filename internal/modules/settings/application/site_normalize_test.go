@@ -752,8 +752,8 @@ func TestNormalizeStorefrontTemplate(t *testing.T) {
 		raw  interface{}
 		want string
 	}{
-		{raw: nil, want: constants.StorefrontTemplateClassic},
-		{raw: "", want: constants.StorefrontTemplateClassic},
+		{raw: nil, want: constants.StorefrontTemplatePrism},
+		{raw: "", want: constants.StorefrontTemplatePrism},
 		{raw: "classic", want: constants.StorefrontTemplateClassic},
 		{raw: "vault", want: constants.StorefrontTemplateVault},
 		{raw: "  vault  ", want: constants.StorefrontTemplateVault},
@@ -761,7 +761,7 @@ func TestNormalizeStorefrontTemplate(t *testing.T) {
 		{raw: "  atelier  ", want: constants.StorefrontTemplateAtelier},
 		{raw: "prism", want: constants.StorefrontTemplatePrism},
 		{raw: "  prism  ", want: constants.StorefrontTemplatePrism},
-		{raw: "unknown", want: constants.StorefrontTemplateClassic},
+		{raw: "unknown", want: constants.StorefrontTemplatePrism},
 	}
 	for _, tc := range cases {
 		if got := normalizeStorefrontTemplate(tc.raw); got != tc.want {

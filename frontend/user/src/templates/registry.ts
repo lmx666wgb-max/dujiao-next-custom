@@ -3,7 +3,7 @@ import { useAppStore } from '../stores/app'
 /**
  * 店面模板系统（站长全局切换 · 渐进并行迁移）
  *
- * - 当前激活模板优先级：本地预览覆盖(?template=) > 站点全局配置(storefront_template) > 上次访问时的模板 > 默认 classic
+ * - 当前激活模板优先级：本地预览覆盖(?template=) > 站点全局配置(storefront_template) > 上次访问时的模板 > 默认 prism
  * - classic 沿用现有 ../views/*，vault 落在 ./vault/*，atelier 落在 ./atelier/*，prism 落在 ./prism/*；
  *   独立模板缺页时自动回退 classic，并通过各自 Layout/CSS 令牌统一整站视觉。
  */
@@ -11,7 +11,7 @@ import { useAppStore } from '../stores/app'
 export type StorefrontTemplate = 'classic' | 'vault' | 'atelier' | 'prism'
 
 export const STOREFRONT_TEMPLATES: StorefrontTemplate[] = ['classic', 'vault', 'atelier', 'prism']
-export const DEFAULT_TEMPLATE: StorefrontTemplate = 'classic'
+export const DEFAULT_TEMPLATE: StorefrontTemplate = 'prism'
 
 const OVERRIDE_KEY = 'dj-storefront-template'
 // 站点配置是异步拿到的；记住上次生效的模板，配置返回前先按它渲染，避免每次打开都先闪一下 classic 外壳

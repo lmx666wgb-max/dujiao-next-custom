@@ -231,7 +231,7 @@ const form = reactive({
   },
   scripts: [] as SiteScriptItem[],
   footer_links: [] as FooterLinkItem[],
-  storefront_template: 'classic' as 'classic' | 'vault' | 'atelier' | 'prism',
+  storefront_template: 'prism' as 'classic' | 'vault' | 'atelier' | 'prism',
   template_mode: 'card' as 'card' | 'list' | 'catalog',
 })
 
@@ -485,10 +485,10 @@ const fetchSettings = async () => {
       const rawTemplateMode = String(data.template_mode || 'card').trim()
       form.template_mode = rawTemplateMode === 'list' || rawTemplateMode === 'catalog' ? rawTemplateMode : 'card'
 
-      const rawStorefrontTemplate = String(data.storefront_template || 'classic').trim()
-      form.storefront_template = rawStorefrontTemplate === 'vault' || rawStorefrontTemplate === 'atelier' || rawStorefrontTemplate === 'prism'
+      const rawStorefrontTemplate = String(data.storefront_template || 'prism').trim()
+      form.storefront_template = rawStorefrontTemplate === 'classic' || rawStorefrontTemplate === 'vault' || rawStorefrontTemplate === 'atelier' || rawStorefrontTemplate === 'prism'
         ? rawStorefrontTemplate
-        : 'classic'
+        : 'prism'
       // Prism 只使用目录布局；旧配置 prism + card/list 在后台展示时归一为 catalog
       if (form.storefront_template === 'prism') form.template_mode = 'catalog'
     }

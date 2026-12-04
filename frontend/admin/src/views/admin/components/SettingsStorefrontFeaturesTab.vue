@@ -137,14 +137,14 @@ defineExpose({ save, restoreDefaults, submitting, loading })
                 class="rounded-full border px-2 py-0.5 text-[11px] font-medium"
                 :class="item.scope === 'prism'
                   ? 'border-primary/30 bg-primary/10 text-primary'
-                  : 'border-border bg-muted text-muted-foreground'"
+                  : 'border-border bg-muted text-foreground'"
               >
                 {{ item.scope === 'prism' ? t('admin.settings.storefrontFeatures.scopePrism') : t('admin.settings.storefrontFeatures.scopeGlobal') }}
               </span>
             </div>
             <p class="mt-1 text-sm leading-relaxed text-muted-foreground">{{ item.description }}</p>
           </div>
-          <Switch v-model="form[item.key]" :disabled="submitting" />
+          <Switch v-model="form[item.key]" :aria-label="item.title" :disabled="submitting" />
         </div>
       </div>
 

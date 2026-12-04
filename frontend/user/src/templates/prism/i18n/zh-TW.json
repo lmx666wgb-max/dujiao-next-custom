@@ -28,7 +28,9 @@
     "skuExpandAll": "展開全部 {n} 個規格",
     "skuCollapse": "收起規格",
     "restockTitle": "暫時售罄",
-    "restockHint": "補貨後會透過郵件通知你；登入後可直接登記到貨提醒。"
+    "restockHint": "補貨後會透過郵件通知你；登入後可直接登記到貨提醒。",
+    "decreaseQuantity": "減少購買數量",
+    "increaseQuantity": "增加購買數量"
   },
   "arrivalReminder": {
     "enabled": "已開啟到貨提醒，補貨後郵件通知你",
