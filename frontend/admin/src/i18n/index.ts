@@ -904,6 +904,14 @@ const messages = {
         quickActions: {
           title: '快捷入口',
         },
+        healthTitle: '经营健康',
+        healthSubtitle: '库存、用户与履约状态',
+        trendTitle: '订单与支付趋势',
+        insightTitle: '经营洞察',
+        insightProducts: '商品',
+        insightChannels: '渠道',
+        insightFunnel: '漏斗',
+        realtime: '数据实时',
         ad: {
           label: '广告',
           sponsored: '赞助',
@@ -5722,6 +5730,14 @@ const messages = {
         quickActions: {
           title: '快捷入口',
         },
+        healthTitle: '經營健康',
+        healthSubtitle: '庫存、用戶與履約狀態',
+        trendTitle: '訂單與支付趨勢',
+        insightTitle: '經營洞察',
+        insightProducts: '商品',
+        insightChannels: '渠道',
+        insightFunnel: '漏斗',
+        realtime: '數據實時',
         ad: {
           label: '廣告',
           sponsored: '贊助',
@@ -10540,6 +10556,14 @@ const messages = {
         quickActions: {
           title: 'Quick Actions',
         },
+        healthTitle: 'Business Health',
+        healthSubtitle: 'Stock, users and fulfillment',
+        trendTitle: 'Orders & Payments',
+        insightTitle: 'Business Insights',
+        insightProducts: 'Products',
+        insightChannels: 'Channels',
+        insightFunnel: 'Funnel',
+        realtime: 'Live data',
         ad: {
           label: 'Ad',
           sponsored: 'Sponsored',
