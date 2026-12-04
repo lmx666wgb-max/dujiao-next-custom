@@ -356,14 +356,14 @@ watch(
           <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             v-model="filters.orderNo"
-            class="paper-input h-9 pl-9 md:h-10"
+            class="paper-input h-11 pl-9 md:h-10"
             :placeholder="t('admin.orders.filterOrderNo')"
             @update:modelValue="debouncedSearch"
           />
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <Select v-model="filters.status" @update:modelValue="handleSearch">
-            <SelectTrigger class="paper-input h-9 w-full sm:h-10 sm:w-40">
+            <SelectTrigger class="paper-input h-11 w-full md:h-10 sm:w-40">
               <SelectValue :placeholder="t('admin.orders.filterStatusAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -380,7 +380,7 @@ watch(
             </SelectContent>
           </Select>
           <Select v-model="filters.sortBy" @update:modelValue="handleSearch">
-            <SelectTrigger class="paper-input h-9 w-full sm:h-10 sm:w-44">
+            <SelectTrigger class="paper-input h-11 w-full md:h-10 sm:w-44">
               <SelectValue :placeholder="t('admin.orders.sortDefault')" />
             </SelectTrigger>
             <SelectContent>
@@ -393,7 +393,7 @@ watch(
               <SelectItem value="total_amount_asc">{{ t('admin.orders.sortAmountAsc') }}</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" class="paper-input col-span-2 h-9 gap-2 sm:col-span-1 sm:h-10" @click="openAdvancedFilters">
+          <Button variant="outline" class="paper-input col-span-2 h-11 gap-2 sm:col-span-1 md:h-10" @click="openAdvancedFilters">
             <SlidersHorizontal class="h-4 w-4" />
             {{ t('admin.orders.advancedFilters') }}
             <span v-if="activeFilterCount" class="paper-accent-bg inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] leading-5">{{ activeFilterCount }}</span>
@@ -512,7 +512,7 @@ watch(
                     <div class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{{ t('admin.orders.update') }}</div>
                     <div class="flex items-center gap-1.5 px-1">
                       <Select v-model="statusEdits[order.id]">
-                        <SelectTrigger class="paper-input h-8 flex-1 text-xs">
+                        <SelectTrigger class="paper-input h-11 flex-1 text-xs">
                           <SelectValue :placeholder="t('admin.orders.filterStatusAll')" />
                         </SelectTrigger>
                         <SelectContent>
@@ -587,22 +587,22 @@ watch(
           <div class="paper-mono shrink-0 text-sm font-semibold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</div>
         </div>
         <div class="mt-2.5 flex flex-wrap items-center justify-end gap-1.5 border-t border-[var(--paper-line)] pt-2">
-          <Button v-if="canCreateFulfillment(order)" size="xs" variant="secondary" @click="openFulfillment(order)">
+          <Button v-if="canCreateFulfillment(order)" size="xs" variant="secondary" class="h-11 px-3" @click="openFulfillment(order)">
             {{ t('admin.orders.fulfillmentCreate') }}
           </Button>
-          <Button v-if="order.status === 'delivered'" size="xs" variant="outline" @click="markCompleted(order)">
+          <Button v-if="order.status === 'delivered'" size="xs" variant="outline" class="h-11 px-3" @click="markCompleted(order)">
             {{ t('admin.orders.markCompleted') }}
           </Button>
-          <Button v-if="canUpdateStatus(order)" size="xs" variant="ghost" @click="toggleStatusEditor(order)">
+          <Button v-if="canUpdateStatus(order)" size="xs" variant="ghost" class="h-11 px-3" @click="toggleStatusEditor(order)">
             {{ t('admin.orders.update') }}
           </Button>
-          <Button size="xs" variant="outline" @click="openDetail(order)">
+          <Button size="xs" variant="outline" class="h-11 px-3" @click="openDetail(order)">
             {{ t('admin.orders.view') }}
           </Button>
         </div>
         <div v-if="canUpdateStatus(order) && expandedStatus[order.id]" class="mt-2 flex items-center gap-1.5">
           <Select v-model="statusEdits[order.id]">
-            <SelectTrigger class="paper-input h-8 flex-1 text-xs">
+            <SelectTrigger class="paper-input h-11 flex-1 text-xs">
               <SelectValue :placeholder="t('admin.orders.filterStatusAll')" />
             </SelectTrigger>
             <SelectContent>
@@ -617,7 +617,7 @@ watch(
               <SelectItem value="refunded">{{ t('order.status.refunded') }}</SelectItem>
             </SelectContent>
           </Select>
-          <Button size="xs" variant="outline" @click="updateStatus(order)">
+          <Button size="xs" variant="outline" class="h-11 px-3" @click="updateStatus(order)">
             {{ t('admin.common.save') }}
           </Button>
         </div>
@@ -668,8 +668,8 @@ watch(
           </div>
         </div>
         <div class="flex shrink-0 gap-2 border-t border-[var(--paper-line)] bg-card px-5 py-4">
-          <Button variant="outline" class="flex-1" @click="resetAdvancedFilters">{{ t('admin.orders.resetFilters') }}</Button>
-          <Button class="flex-1" @click="applyAdvancedFilters">{{ t('admin.orders.applyFilters') }}</Button>
+          <Button variant="outline" class="h-11 flex-1 md:h-10" @click="resetAdvancedFilters">{{ t('admin.orders.resetFilters') }}</Button>
+          <Button class="h-11 flex-1 md:h-10" @click="applyAdvancedFilters">{{ t('admin.orders.applyFilters') }}</Button>
         </div>
       </SheetContent>
     </Sheet>

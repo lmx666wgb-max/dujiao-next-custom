@@ -991,7 +991,7 @@ onBeforeUnmount(() => {
           <div class="mx-4 mb-3 rounded-xl border border-border bg-card/60 px-3 py-3">
             <div class="paper-overline mb-2">外观</div>
             <div class="flex items-center justify-between gap-3">
-              <div class="paper-theme-seg" role="group" aria-label="外观主题">
+              <div class="paper-theme-seg" role="group" :aria-label="t('admin.layout.appearance')">
                 <button
                   type="button"
                   class="paper-theme-btn"
@@ -1083,7 +1083,7 @@ onBeforeUnmount(() => {
               </SelectContent>
             </Select>
             <div class="paper-appearance">
-              <div class="paper-theme-seg" role="group" aria-label="外观主题">
+              <div class="paper-theme-seg" role="group" :aria-label="t('admin.layout.appearance')">
                 <button
                   type="button"
                   class="paper-theme-btn"
