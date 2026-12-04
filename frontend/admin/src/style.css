@@ -405,7 +405,7 @@
 
 .paper-overline {
   font-family: var(--font-mono);
-  font-size: var(--text-ui-2xs);
+  font-size: var(--text-ui-xs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--paper-ink-3);
@@ -927,7 +927,7 @@
   border-radius: 999px;
   padding: 2px 7px;
   font-family: var(--font-mono);
-  font-size: var(--text-ui-2xs);
+  font-size: var(--text-ui-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
   background: var(--paper-panel-2);
@@ -1695,7 +1695,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 .procurement-label {
   color: var(--paper-ink-3);
   font-family: var(--font-mono);
-  font-size: var(--text-ui-2xs);
+  font-size: var(--text-ui-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }

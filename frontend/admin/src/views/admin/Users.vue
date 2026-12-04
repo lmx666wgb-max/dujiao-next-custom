@@ -271,7 +271,7 @@ onMounted(() => {
     <div class="flex items-center justify-between gap-3">
       <div class="min-w-0">
         <h1 class="text-[22px] font-semibold leading-tight">{{ t('admin.users.title') }}</h1>
-        <p class="mt-1 hidden truncate text-[11px] text-muted-foreground md:block">共 {{ pagination.total }} 位用户 · 邮箱、状态、余额、累计消费全部单行</p>
+        <p class="mt-1 hidden truncate text-ui-xs text-muted-foreground md:block">共 {{ pagination.total }} 位用户 · 邮箱、状态、余额、累计消费全部单行</p>
       </div>
     </div>
 
@@ -390,26 +390,26 @@ onMounted(() => {
             </TableCell>
             <TableCell class="min-w-[320px] px-3 py-2">
               <div class="flex min-w-0 items-center gap-2.5">
-                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--paper-line)] bg-[var(--paper-panel-2)] text-[10px] font-semibold text-[var(--paper-ink-2)]">
+                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[var(--paper-line)] bg-[var(--paper-panel-2)] text-ui-xs font-semibold text-[var(--paper-ink-2)]">
                   {{ (user.display_name || user.email || '?').slice(0, 1).toUpperCase() }}
                 </span>
                 <div class="flex min-w-0 items-baseline gap-1.5">
                   <span class="max-w-[38%] truncate text-[12px] font-medium text-foreground">{{ user.display_name || user.email.split('@')[0] }}</span>
-                  <span class="max-w-[58%] truncate font-mono text-[9.5px] text-muted-foreground">· {{ user.email }}</span>
+                  <span class="max-w-[58%] truncate font-mono text-ui-xs text-muted-foreground">· {{ user.email }}</span>
                 </div>
               </div>
             </TableCell>
             <TableCell class="px-3 py-2">
               <span class="mobile-dense-status" :class="user.status === 'active' ? 'ok' : 'bad'">{{ statusLabel(user.status) }}</span>
             </TableCell>
-            <TableCell class="px-3 py-2 font-mono text-[11px] text-foreground">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
-            <TableCell class="px-3 py-2 font-mono text-[10.5px] text-muted-foreground">{{ formatMoney(user.total_spent, siteCurrency) }}</TableCell>
-            <TableCell class="min-w-[110px] px-3 py-2"><span class="block max-w-[140px] truncate text-[10.5px] text-muted-foreground">{{ getMemberLevelLabel(user) }}</span></TableCell>
-            <TableCell class="px-3 py-2 font-mono text-[10px] text-muted-foreground">{{ formatDate(user.created_at) }}</TableCell>
+            <TableCell class="px-3 py-2 font-mono text-ui-xs text-foreground">{{ formatMoney(user.wallet_balance, siteCurrency) }}</TableCell>
+            <TableCell class="px-3 py-2 font-mono text-ui-xs text-muted-foreground">{{ formatMoney(user.total_spent, siteCurrency) }}</TableCell>
+            <TableCell class="min-w-[110px] px-3 py-2"><span class="block max-w-[140px] truncate text-ui-xs text-muted-foreground">{{ getMemberLevelLabel(user) }}</span></TableCell>
+            <TableCell class="px-3 py-2 font-mono text-ui-xs text-muted-foreground">{{ formatDate(user.created_at) }}</TableCell>
             <TableCell class="px-3 py-2 text-right">
               <div class="flex items-center justify-end gap-2">
-                <router-link :to="userDetailLink(user.id)" class="text-[10.5px] font-semibold text-[var(--paper-accent)] hover:underline">{{ t('admin.users.actions.detail') }}</router-link>
-                <button type="button" class="text-[10.5px] font-semibold text-muted-foreground hover:text-foreground" @click="openEditModal(user)">{{ t('admin.users.actions.edit') }}</button>
+                <router-link :to="userDetailLink(user.id)" class="text-ui-xs font-semibold text-[var(--paper-accent)] hover:underline">{{ t('admin.users.actions.detail') }}</router-link>
+                <button type="button" class="text-ui-xs font-semibold text-muted-foreground hover:text-foreground" @click="openEditModal(user)">{{ t('admin.users.actions.edit') }}</button>
               </div>
             </TableCell>
           </TableRow>
@@ -448,7 +448,7 @@ onMounted(() => {
         <template v-else>
           <article v-for="user in users" :key="`user-mobile-${user.id}`" class="mobile-dense-row">
             <div class="flex min-w-0 items-center gap-2">
-              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--paper-line)] bg-[var(--paper-panel-2)] text-[11px] font-semibold text-[var(--paper-ink-2)]">
+              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[var(--paper-line)] bg-[var(--paper-panel-2)] text-ui-xs font-semibold text-[var(--paper-ink-2)]">
                 {{ (user.display_name || user.email || '?').slice(0, 1).toUpperCase() }}
               </span>
               <div class="min-w-0 flex-1">
@@ -459,8 +459,8 @@ onMounted(() => {
                 <div class="mobile-dense-meta mt-0.5">{{ user.email }}</div>
               </div>
               <div class="flex shrink-0 items-center gap-2">
-                <router-link :to="userDetailLink(user.id)" class="text-[10px] font-semibold text-[var(--paper-accent)]">{{ t('admin.users.actions.detail') }}</router-link>
-                <button type="button" class="text-[10px] font-semibold text-muted-foreground" @click="openEditModal(user)">{{ t('admin.users.actions.edit') }}</button>
+                <router-link :to="userDetailLink(user.id)" class="text-ui-xs font-semibold text-[var(--paper-accent)]">{{ t('admin.users.actions.detail') }}</router-link>
+                <button type="button" class="text-ui-xs font-semibold text-muted-foreground" @click="openEditModal(user)">{{ t('admin.users.actions.edit') }}</button>
               </div>
             </div>
             <div class="mt-1 flex items-center justify-between gap-2">

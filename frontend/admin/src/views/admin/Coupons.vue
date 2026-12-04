@@ -674,7 +674,7 @@ watch(
     <div class="flex items-center justify-between gap-3">
       <div class="min-w-0">
         <h1 class="text-[22px] font-semibold leading-tight">{{ t('admin.coupons.title') }}</h1>
-        <p class="mt-1 hidden truncate text-[11px] text-muted-foreground md:block">共 {{ pagination.total }} 张券 · 门槛、范围、有效期压成单行</p>
+        <p class="mt-1 hidden truncate text-ui-xs text-muted-foreground md:block">共 {{ pagination.total }} 张券 · 门槛、范围、有效期压成单行</p>
       </div>
       <Button size="sm" class="w-auto shrink-0 gap-2" @click="openCreateModal">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -763,22 +763,22 @@ watch(
           <TableRow v-for="coupon in coupons" :key="coupon.id" class="hover:bg-muted/30">
             <TableCell class="min-w-[150px] px-3 py-2">
               <div class="flex items-center gap-1.5">
-                <span class="truncate font-mono text-[11px] font-semibold text-foreground" :title="coupon.code">{{ coupon.code }}</span>
-                <span class="shrink-0 rounded border border-border px-1 py-0.5 text-[8.5px] leading-none text-muted-foreground">{{ discountTypeLabel(coupon.type) }}</span>
+                <span class="truncate font-mono text-ui-xs font-semibold text-foreground" :title="coupon.code">{{ coupon.code }}</span>
+                <span class="shrink-0 rounded border border-border px-1 py-0.5 text-ui-xs leading-none text-muted-foreground">{{ discountTypeLabel(coupon.type) }}</span>
               </div>
             </TableCell>
-            <TableCell class="px-3 py-2 font-mono text-[11px] font-semibold text-foreground">{{ formatCouponValue(coupon) }}</TableCell>
-            <TableCell class="min-w-[180px] px-3 py-2"><span class="block max-w-[240px] truncate text-[10.5px] text-muted-foreground" :title="formatCouponScope(coupon)">{{ formatCouponScope(coupon) }}</span></TableCell>
-            <TableCell class="min-w-[140px] px-3 py-2"><span class="block max-w-[180px] truncate text-[10.5px] text-muted-foreground">{{ formatCouponThreshold(coupon) }}</span></TableCell>
-            <TableCell class="min-w-[100px] px-3 py-2 text-[10.5px] text-muted-foreground">{{ formatCouponUsage(coupon) }}</TableCell>
-            <TableCell class="min-w-[120px] px-3 py-2 font-mono text-[10px] text-muted-foreground">{{ formatCouponPeriod(coupon) }}</TableCell>
+            <TableCell class="px-3 py-2 font-mono text-ui-xs font-semibold text-foreground">{{ formatCouponValue(coupon) }}</TableCell>
+            <TableCell class="min-w-[180px] px-3 py-2"><span class="block max-w-[240px] truncate text-ui-xs text-muted-foreground" :title="formatCouponScope(coupon)">{{ formatCouponScope(coupon) }}</span></TableCell>
+            <TableCell class="min-w-[140px] px-3 py-2"><span class="block max-w-[180px] truncate text-ui-xs text-muted-foreground">{{ formatCouponThreshold(coupon) }}</span></TableCell>
+            <TableCell class="min-w-[100px] px-3 py-2 text-ui-xs text-muted-foreground">{{ formatCouponUsage(coupon) }}</TableCell>
+            <TableCell class="min-w-[120px] px-3 py-2 font-mono text-ui-xs text-muted-foreground">{{ formatCouponPeriod(coupon) }}</TableCell>
             <TableCell class="px-3 py-2">
               <span class="mobile-dense-status" :class="coupon.is_active ? 'ok' : 'mute'">{{ coupon.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}</span>
             </TableCell>
             <TableCell class="px-3 py-2 text-right">
               <div class="flex items-center justify-end gap-2">
-                <button type="button" class="text-[10.5px] font-semibold text-[var(--paper-accent)] hover:underline" @click="openEditModal(coupon)">{{ t('admin.coupons.actions.edit') }}</button>
-                <button type="button" class="text-[10.5px] font-semibold text-destructive hover:underline" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
+                <button type="button" class="text-ui-xs font-semibold text-[var(--paper-accent)] hover:underline" @click="openEditModal(coupon)">{{ t('admin.coupons.actions.edit') }}</button>
+                <button type="button" class="text-ui-xs font-semibold text-destructive hover:underline" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
               </div>
             </TableCell>
           </TableRow>
@@ -813,8 +813,8 @@ watch(
               <span class="mobile-dense-meta shrink-0 font-mono">{{ formatCouponPeriod(coupon) }}</span>
             </div>
             <div class="mt-1 flex items-center justify-end gap-3">
-              <button type="button" class="text-[10px] font-semibold text-[var(--paper-accent)]" @click="openEditModal(coupon)">{{ t('admin.coupons.actions.edit') }}</button>
-              <button type="button" class="text-[10px] font-semibold text-destructive" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
+              <button type="button" class="text-ui-xs font-semibold text-[var(--paper-accent)]" @click="openEditModal(coupon)">{{ t('admin.coupons.actions.edit') }}</button>
+              <button type="button" class="text-ui-xs font-semibold text-destructive" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
             </div>
           </article>
         </template>

@@ -348,11 +348,11 @@ onMounted(fetchAll)
             <p class="mt-1 text-xs text-muted-foreground">直接改名称和跳转，预览会实时同步。</p>
           </div>
           <div class="flex shrink-0 items-center gap-2">
-            <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+            <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-ui-xs font-medium text-emerald-700">
               {{ topPreviewItems.length }} 个
             </span>
             <Select v-model="top.display_mode">
-              <SelectTrigger class="h-7 w-[88px] text-[11px]">
+              <SelectTrigger class="h-7 w-[88px] text-ui-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -366,29 +366,29 @@ onMounted(fetchAll)
 
         <div class="p-4">
           <div class="relative overflow-hidden rounded-lg border border-border bg-muted/20 px-3 pb-3 pt-6">
-            <span class="absolute left-3 top-2 inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <span class="absolute left-3 top-2 inline-flex items-center gap-1.5 text-ui-xs text-muted-foreground">
               <span class="h-1 w-1 rounded-full bg-emerald-500"></span>实时预览
             </span>
             <div class="mx-auto flex max-w-[520px] items-center justify-between gap-2 rounded-full border border-border bg-card px-3 py-2 shadow-sm">
               <div class="flex min-w-0 items-center gap-2">
                 <img v-if="siteLogo" :src="getImageUrl(siteLogo)" alt="" class="h-6 w-6 rounded-md object-cover" />
-                <span v-else class="grid h-6 w-6 place-items-center rounded-md bg-muted text-[10px] font-bold">喵</span>
+                <span v-else class="grid h-6 w-6 place-items-center rounded-md bg-muted text-ui-xs font-bold">喵</span>
                 <span class="truncate text-xs font-semibold">{{ siteName }}</span>
               </div>
               <div class="flex shrink-0 items-center gap-1">
                 <span
                   v-for="(item, index) in topPreviewItems"
                   :key="item.id"
-                  class="max-w-[82px] truncate rounded-full border px-2.5 py-1 text-[10px] font-medium"
+                  class="max-w-[82px] truncate rounded-full border px-2.5 py-1 text-ui-xs font-medium"
                   :class="item.url.includes('/auth/login') || index === 1 ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-muted-foreground'"
                 >
                   {{ tr(item.title) }}
                 </span>
                 <span class="grid h-6 w-6 place-items-center rounded-full text-muted-foreground">
-                  <span class="text-[10px]">◐</span>
+                  <span class="text-ui-xs">◐</span>
                 </span>
                 <span class="grid h-6 w-6 place-items-center rounded-full text-muted-foreground">
-                  <span class="text-[10px]">☰</span>
+                  <span class="text-ui-xs">☰</span>
                 </span>
               </div>
             </div>
@@ -397,7 +397,7 @@ onMounted(fetchAll)
           <div class="mt-3 space-y-2">
             <div v-for="(item, index) in top.items" :key="item.id" class="rounded-lg border border-border p-3">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-medium text-muted-foreground">按钮 {{ index + 1 }}</span>
+                <span class="text-ui-xs font-medium text-muted-foreground">按钮 {{ index + 1 }}</span>
                 <div class="flex items-center gap-2">
                   <Switch v-model="item.enabled" />
                   <button class="text-muted-foreground transition-colors hover:text-destructive" @click="removeTop(index)">
@@ -435,14 +435,14 @@ onMounted(fetchAll)
           </div>
 
           <button
-            class="mt-2 flex h-8 w-full items-center justify-between rounded-md border border-dashed border-border px-2.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-50"
+            class="mt-2 flex h-8 w-full items-center justify-between rounded-md border border-dashed border-border px-2.5 text-ui-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-50"
             :disabled="top.items.length >= MAX_TOP_ITEMS"
             @click="addTop"
           >
             <span class="inline-flex items-center gap-1"><Plus class="h-3 w-3" />添加顶栏按钮</span>
-            <span class="text-[10px] text-muted-foreground/70">还可添加 {{ Math.max(0, MAX_TOP_ITEMS - top.items.length) }} 个</span>
+            <span class="text-ui-xs text-muted-foreground/70">还可添加 {{ Math.max(0, MAX_TOP_ITEMS - top.items.length) }} 个</span>
           </button>
-          <p class="mt-2 text-[10px] text-muted-foreground">显示设备在右上角切换；登录 / 注册按钮自动使用实心主色。</p>
+          <p class="mt-2 text-ui-xs text-muted-foreground">显示设备在右上角切换；登录 / 注册按钮自动使用实心主色。</p>
         </div>
       </section>
 
@@ -452,22 +452,22 @@ onMounted(fetchAll)
             <h2 class="text-base font-semibold">底部按钮</h2>
             <p class="mt-1 text-xs text-muted-foreground">和前台一致的悬浮底栏，改名称会同步变化。</p>
           </div>
-          <span class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+          <span class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-ui-xs font-medium text-emerald-700">
             5 个入口
           </span>
         </div>
 
         <div class="p-4">
           <div class="relative overflow-hidden rounded-lg border border-border bg-muted/20 px-3 pb-3 pt-7">
-            <span class="absolute left-3 top-2 inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <span class="absolute left-3 top-2 inline-flex items-center gap-1.5 text-ui-xs text-muted-foreground">
               <span class="h-1 w-1 rounded-full bg-emerald-500"></span>实时预览
             </span>
             <div class="mx-auto flex w-full max-w-[370px] items-center rounded-[26px] border border-border bg-card/95 px-1.5 py-1.5 shadow-[0_20px_34px_-18px_rgba(15,23,42,0.35)]">
-              <div class="flex h-[46px] flex-1 flex-col items-center justify-center gap-0.5 text-[9px] text-muted-foreground">
+              <div class="flex h-[46px] flex-1 flex-col items-center justify-center gap-0.5 text-ui-xs text-muted-foreground">
                 <Home class="h-4 w-4" :stroke-width="1.7" />
                 <span>首页</span>
               </div>
-              <div v-for="item in bottomPreviewItems.slice(0, 1)" :key="item.id" class="flex h-[46px] flex-1 flex-col items-center justify-center gap-0.5 text-[9px] text-muted-foreground">
+              <div v-for="item in bottomPreviewItems.slice(0, 1)" :key="item.id" class="flex h-[46px] flex-1 flex-col items-center justify-center gap-0.5 text-ui-xs text-muted-foreground">
                 <component :is="bottomIcon(item.icon)" class="h-4 w-4" :stroke-width="1.7" />
                 <span class="truncate">{{ tr(item.title) }}</span>
               </div>
@@ -475,11 +475,11 @@ onMounted(fetchAll)
                 <ShoppingCart class="h-5 w-5" :stroke-width="1.9" />
                 <span class="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full border-2 border-background bg-zinc-900 text-[8px] font-bold text-white">2</span>
               </div>
-              <div v-for="item in bottomPreviewItems.slice(1, 2)" :key="item.id" class="flex h-[46px] flex-1 flex-col items-center justify-center gap-0.5 text-[9px] text-muted-foreground">
+              <div v-for="item in bottomPreviewItems.slice(1, 2)" :key="item.id" class="flex h-[46px] flex-1 flex-col items-center justify-center gap-0.5 text-ui-xs text-muted-foreground">
                 <component :is="bottomIcon(item.icon)" class="h-4 w-4" :stroke-width="1.7" />
                 <span class="truncate">{{ tr(item.title) }}</span>
               </div>
-              <div class="flex h-[46px] flex-1 flex-col items-center justify-center gap-0.5 text-[9px] text-muted-foreground">
+              <div class="flex h-[46px] flex-1 flex-col items-center justify-center gap-0.5 text-ui-xs text-muted-foreground">
                 <User class="h-4 w-4" :stroke-width="1.7" />
                 <span>我的</span>
               </div>
@@ -489,7 +489,7 @@ onMounted(fetchAll)
           <div class="mt-3 space-y-2">
             <div v-for="(item, index) in bottom.items" :key="item.id" class="rounded-lg border border-border p-3">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-medium text-muted-foreground">自定义入口 {{ index + 1 }}</span>
+                <span class="text-ui-xs font-medium text-muted-foreground">自定义入口 {{ index + 1 }}</span>
                 <div class="flex items-center gap-2">
                   <Switch v-model="item.enabled" />
                   <button class="text-muted-foreground transition-colors hover:text-destructive" @click="removeBottom(index)">
@@ -530,7 +530,7 @@ onMounted(fetchAll)
                         @click="selectBottomIcon(item, preset.key)"
                       >
                         <component :is="preset.icon" class="h-4 w-4" :stroke-width="1.75" />
-                        <span class="pointer-events-none absolute -top-7 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-white opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
+                        <span class="pointer-events-none absolute -top-7 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded bg-zinc-900 px-1.5 py-0.5 text-ui-xs font-medium text-white opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
                           {{ preset.label }}
                         </span>
                       </button>
@@ -565,19 +565,19 @@ onMounted(fetchAll)
             </div>
           </div>
 
-          <div class="mt-2 flex items-center gap-2 text-[10px] text-muted-foreground">
+          <div class="mt-2 flex items-center gap-2 text-ui-xs text-muted-foreground">
             <span class="rounded bg-muted px-1.5 py-0.5">固定</span>
             <span>首页</span><span>购物车</span><span>我的</span>
           </div>
           <button
-            class="mt-2 flex h-8 w-full items-center justify-between rounded-md border border-dashed border-border px-2.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-50"
+            class="mt-2 flex h-8 w-full items-center justify-between rounded-md border border-dashed border-border px-2.5 text-ui-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-50"
             :disabled="bottom.items.length >= MAX_BOTTOM_ITEMS"
             @click="addBottom"
           >
             <span class="inline-flex items-center gap-1"><Plus class="h-3 w-3" />添加底部按钮</span>
-            <span class="text-[10px] text-muted-foreground/70">还可添加 {{ Math.max(0, MAX_BOTTOM_ITEMS - bottom.items.length) }} 个</span>
+            <span class="text-ui-xs text-muted-foreground/70">还可添加 {{ Math.max(0, MAX_BOTTOM_ITEMS - bottom.items.length) }} 个</span>
           </button>
-          <p class="mt-2 text-[10px] text-muted-foreground">购物车为主色悬浮按钮，不显示文字；4 个入口时第 1 个在首页旁，5 个入口时左右对称。</p>
+          <p class="mt-2 text-ui-xs text-muted-foreground">购物车为主色悬浮按钮，不显示文字；4 个入口时第 1 个在首页旁，5 个入口时左右对称。</p>
         </div>
       </section>
 
@@ -587,7 +587,7 @@ onMounted(fetchAll)
             <h2 class="text-base font-semibold">商品中心小卡片</h2>
             <p class="mt-1 text-xs text-muted-foreground">直接改图、标题、描述和跳转；左侧就是编辑后的真实效果。</p>
           </div>
-          <span class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+          <span class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-ui-xs font-medium text-emerald-700">
             {{ card.enabled ? '已启用 · 双端' : '已关闭' }}
           </span>
         </div>
@@ -595,42 +595,42 @@ onMounted(fetchAll)
         <div class="grid gap-4 p-4 lg:grid-cols-[1.05fr_0.95fr]">
           <div class="min-w-0">
             <div class="relative overflow-hidden rounded-lg border border-border bg-muted/20 px-3 pb-3 pt-7">
-              <span class="absolute left-3 top-2 inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              <span class="absolute left-3 top-2 inline-flex items-center gap-1.5 text-ui-xs text-muted-foreground">
                 <span class="h-1 w-1 rounded-full bg-emerald-500"></span>实时预览 · 标题右侧
               </span>
               <div class="absolute right-3 top-2 flex gap-1">
-                <span class="rounded border border-border bg-card px-1.5 py-0.5 text-[9px] text-muted-foreground">手机</span>
-                <span class="rounded border border-border bg-card px-1.5 py-0.5 text-[9px] text-muted-foreground">电脑</span>
+                <span class="rounded border border-border bg-card px-1.5 py-0.5 text-ui-xs text-muted-foreground">手机</span>
+                <span class="rounded border border-border bg-card px-1.5 py-0.5 text-ui-xs text-muted-foreground">电脑</span>
               </div>
 
               <div class="mx-auto max-w-[560px] rounded-xl bg-slate-100 p-4">
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
                     <h3 class="text-2xl font-bold tracking-tight text-slate-900">商品中心</h3>
-                    <p class="mt-1 text-[10px] text-slate-500">82 件数字商品 · 即买即用</p>
+                    <p class="mt-1 text-ui-xs text-slate-500">82 件数字商品 · 即买即用</p>
                   </div>
                   <div v-if="card.enabled" class="flex min-w-0 max-w-[150px] shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-2 py-1.5 shadow-sm">
                     <img v-if="cardImage" :src="cardImage" alt="" class="h-9 w-9 shrink-0 rounded-lg object-cover" />
                     <span v-else class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><ImageIcon class="h-4 w-4" /></span>
                     <div class="min-w-0">
-                      <p class="truncate text-[11px] font-bold text-foreground">{{ cardTitle || '卡片标题' }}</p>
-                      <p class="mt-0.5 truncate text-[9px] text-muted-foreground">{{ cardDescription || '卡片描述' }}</p>
+                      <p class="truncate text-ui-xs font-bold text-foreground">{{ cardTitle || '卡片标题' }}</p>
+                      <p class="mt-0.5 truncate text-ui-xs text-muted-foreground">{{ cardDescription || '卡片描述' }}</p>
                     </div>
                   </div>
-                  <div v-else class="flex h-[52px] min-w-[124px] shrink-0 items-center justify-center rounded-xl border border-dashed border-border bg-card text-[10px] text-muted-foreground">
+                  <div v-else class="flex h-[52px] min-w-[124px] shrink-0 items-center justify-center rounded-xl border border-dashed border-border bg-card text-ui-xs text-muted-foreground">
                     卡片已关闭
                   </div>
                 </div>
 
-                <div class="mt-3 flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-[10px] text-muted-foreground shadow-[0_0_0_3px_rgba(79,70,229,0.06)]">
+                <div class="mt-3 flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-ui-xs text-muted-foreground shadow-[0_0_0_3px_rgba(79,70,229,0.06)]">
                   <span class="text-[12px]">⌕</span>
                   搜索商品名称
                 </div>
                 <div class="mt-2 flex flex-wrap gap-1.5">
-                  <span class="rounded-full bg-indigo-600 px-2 py-1 text-[9px] text-white">全部 82</span>
-                  <span class="rounded-full border border-border bg-card px-2 py-1 text-[9px] text-muted-foreground">云服务</span>
-                  <span class="rounded-full border border-border bg-card px-2 py-1 text-[9px] text-muted-foreground">会员专区</span>
-                  <span class="rounded-full border border-border bg-card px-2 py-1 text-[9px] text-muted-foreground">工具软件</span>
+                  <span class="rounded-full bg-indigo-600 px-2 py-1 text-ui-xs text-white">全部 82</span>
+                  <span class="rounded-full border border-border bg-card px-2 py-1 text-ui-xs text-muted-foreground">云服务</span>
+                  <span class="rounded-full border border-border bg-card px-2 py-1 text-ui-xs text-muted-foreground">会员专区</span>
+                  <span class="rounded-full border border-border bg-card px-2 py-1 text-ui-xs text-muted-foreground">工具软件</span>
                 </div>
                 <div class="mt-3 overflow-hidden rounded-lg border border-border bg-card">
                   <div v-for="i in 2" :key="i" class="flex items-center gap-2 border-b border-border/60 px-2 py-2 last:border-b-0">
@@ -641,7 +641,7 @@ onMounted(fetchAll)
                 </div>
               </div>
             </div>
-            <p class="mt-2 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <p class="mt-2 flex items-center gap-1.5 text-ui-xs text-muted-foreground">
               <span class="h-1 w-1 rounded-full bg-emerald-500"></span>
               标题、描述超出上限时，前台会省略，不会撑破卡片。
             </p>
@@ -650,74 +650,74 @@ onMounted(fetchAll)
           <div class="min-w-0 rounded-lg border border-border p-3">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-xs font-semibold">卡片内容</h3>
-              <span class="inline-flex items-center gap-1.5 text-[10px] text-emerald-600">
+              <span class="inline-flex items-center gap-1.5 text-ui-xs text-emerald-600">
                 <span class="h-1 w-1 rounded-full bg-current"></span>输入即同步
               </span>
             </div>
 
             <div class="mt-3 space-y-3">
               <div class="flex items-start gap-3">
-                <span class="w-12 shrink-0 pt-1 text-[11px] text-muted-foreground">图片</span>
+                <span class="w-12 shrink-0 pt-1 text-ui-xs text-muted-foreground">图片</span>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
                     <div class="h-11 w-11 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
                       <img v-if="cardImage" :src="cardImage" alt="" class="h-full w-full object-cover" />
                       <span v-else class="grid h-full w-full place-items-center text-muted-foreground"><ImageIcon class="h-4 w-4" /></span>
                     </div>
-                    <Button variant="outline" size="sm" class="h-7 px-2 text-[11px]" @click="cardImagePickerRef?.openPicker()">更换图片</Button>
-                    <button v-if="card.image" class="text-[10px] text-muted-foreground hover:text-foreground" @click="card.image = ''">移除</button>
+                    <Button variant="outline" size="sm" class="h-7 px-2 text-ui-xs" @click="cardImagePickerRef?.openPicker()">更换图片</Button>
+                    <button v-if="card.image" class="text-ui-xs text-muted-foreground hover:text-foreground" @click="card.image = ''">移除</button>
                   </div>
-                  <p class="mt-1 text-[9px] text-muted-foreground">建议 1:1，JPG / PNG / WebP，≤2MB</p>
+                  <p class="mt-1 text-ui-xs text-muted-foreground">建议 1:1，JPG / PNG / WebP，≤2MB</p>
                 </div>
               </div>
 
               <div class="flex items-start gap-3">
-                <span class="w-12 shrink-0 pt-2 text-[11px] text-muted-foreground">标题<span class="text-destructive">*</span></span>
+                <span class="w-12 shrink-0 pt-2 text-ui-xs text-muted-foreground">标题<span class="text-destructive">*</span></span>
                 <div class="min-w-0 flex-1">
                   <div class="flex h-8 items-center rounded-md border border-input bg-background px-2">
                     <input v-model="card.title[currentLang]" maxlength="12" class="min-w-0 flex-1 border-0 bg-transparent text-xs outline-none" placeholder="例如：今日推荐" />
-                    <span class="shrink-0 font-mono text-[9px] text-muted-foreground">{{ cardTitleCount }}</span>
+                    <span class="shrink-0 font-mono text-ui-xs text-muted-foreground">{{ cardTitleCount }}</span>
                   </div>
-                  <p class="mt-1 text-[9px] text-muted-foreground">最多 12 个字，超出会在卡片中省略。</p>
+                  <p class="mt-1 text-ui-xs text-muted-foreground">最多 12 个字，超出会在卡片中省略。</p>
                 </div>
               </div>
 
               <div class="flex items-start gap-3">
-                <span class="w-12 shrink-0 pt-2 text-[11px] text-muted-foreground">描述</span>
+                <span class="w-12 shrink-0 pt-2 text-ui-xs text-muted-foreground">描述</span>
                 <div class="min-w-0 flex-1">
                   <div class="flex h-8 items-center rounded-md border border-input bg-background px-2">
                     <input v-model="card.description[currentLang]" maxlength="24" class="min-w-0 flex-1 border-0 bg-transparent text-xs outline-none" placeholder="例如：今天上新 6 款" />
-                    <span class="shrink-0 font-mono text-[9px] text-muted-foreground">{{ cardDescCount }}</span>
+                    <span class="shrink-0 font-mono text-ui-xs text-muted-foreground">{{ cardDescCount }}</span>
                   </div>
-                  <p class="mt-1 text-[9px] text-muted-foreground">最多 24 个字，建议一行。</p>
+                  <p class="mt-1 text-ui-xs text-muted-foreground">最多 24 个字，建议一行。</p>
                 </div>
               </div>
 
               <div class="flex items-start gap-3">
-                <span class="w-12 shrink-0 pt-2 text-[11px] text-muted-foreground">显示设备</span>
+                <span class="w-12 shrink-0 pt-2 text-ui-xs text-muted-foreground">显示设备</span>
                 <div class="min-w-0">
                   <div class="inline-flex rounded-md border border-border bg-muted/40 p-0.5">
                     <button
                       v-for="option in displayOptions"
                       :key="option.value"
                       type="button"
-                      class="h-7 rounded px-2 text-[10px] transition-colors"
+                      class="h-7 rounded px-2 text-ui-xs transition-colors"
                       :class="card.display_mode === option.value ? 'bg-background font-medium text-foreground shadow-sm' : 'text-muted-foreground'"
                       @click="setCardDisplay(option.value)"
                     >
                       {{ option.label }}
                     </button>
                   </div>
-                  <p class="mt-1 text-[9px] text-muted-foreground">默认双端显示；只隐藏一端时，另一端布局不变。</p>
+                  <p class="mt-1 text-ui-xs text-muted-foreground">默认双端显示；只隐藏一端时，另一端布局不变。</p>
                 </div>
               </div>
 
               <div class="flex items-start gap-3">
-                <span class="w-12 shrink-0 pt-2 text-[11px] text-muted-foreground">跳转目标</span>
+                <span class="w-12 shrink-0 pt-2 text-ui-xs text-muted-foreground">跳转目标</span>
                 <div class="min-w-0 flex-1">
                   <div class="inline-flex rounded-md border border-border bg-muted/40 p-0.5">
-                    <button type="button" class="h-7 rounded px-2 text-[10px]" :class="card.link_type === 'internal' ? 'bg-background font-medium text-foreground shadow-sm' : 'text-muted-foreground'" @click="card.link_type = 'internal'">内置页面</button>
-                    <button type="button" class="h-7 rounded px-2 text-[10px]" :class="card.link_type === 'external' ? 'bg-background font-medium text-foreground shadow-sm' : 'text-muted-foreground'" @click="card.link_type = 'external'">自定义链接</button>
+                    <button type="button" class="h-7 rounded px-2 text-ui-xs" :class="card.link_type === 'internal' ? 'bg-background font-medium text-foreground shadow-sm' : 'text-muted-foreground'" @click="card.link_type = 'internal'">内置页面</button>
+                    <button type="button" class="h-7 rounded px-2 text-ui-xs" :class="card.link_type === 'external' ? 'bg-background font-medium text-foreground shadow-sm' : 'text-muted-foreground'" @click="card.link_type = 'external'">自定义链接</button>
                   </div>
                   <div class="mt-1.5 flex gap-1.5">
                     <Select v-if="card.link_type === 'internal'" v-model="card.url">
@@ -740,8 +740,8 @@ onMounted(fetchAll)
 
               <div class="flex items-center justify-between gap-3 border-t border-border pt-3">
                 <div>
-                  <p class="text-[11px] font-medium">在商品中心显示</p>
-                  <p class="mt-1 text-[9px] text-muted-foreground">关闭后不展示，配置保留。</p>
+                  <p class="text-ui-xs font-medium">在商品中心显示</p>
+                  <p class="mt-1 text-ui-xs text-muted-foreground">关闭后不展示，配置保留。</p>
                 </div>
                 <Switch v-model="card.enabled" />
               </div>
@@ -751,7 +751,7 @@ onMounted(fetchAll)
       </section>
     </div>
 
-    <div class="flex flex-col gap-2 border-t border-border pt-3 text-[10px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-col gap-2 border-t border-border pt-3 text-ui-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
       <span class="inline-flex items-center gap-1.5"><span class="h-1 w-1 rounded-full bg-emerald-500"></span>所有修改都会在预览中实时同步；点击右上角“保存更改”后正式生效。</span>
       <span>Prism · 入口配置</span>
     </div>

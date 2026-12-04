@@ -578,11 +578,11 @@ onMounted(() => {
             <div class="min-w-0">
               <div class="flex min-w-0 items-center gap-1.5">
                 <span class="truncate text-[12px] font-semibold text-foreground">{{ getOrderTitle(order) }}</span>
-                <span class="shrink-0 rounded-full border px-1.5 py-0 text-[9px] font-medium" :class="statusBadgeClass(order.status)">
+                <span class="shrink-0 rounded-full border px-1.5 py-0 text-ui-xs font-medium" :class="statusBadgeClass(order.status)">
                   {{ t('procurement.status.' + order.status) }}
                 </span>
               </div>
-              <div class="truncate text-[9.5px] text-muted-foreground">
+              <div class="truncate text-ui-xs text-muted-foreground">
                 #{{ order.id }} · {{ order.connection?.name || '-' }} · {{ relativeTime(order.created_at) }}
               </div>
             </div>
@@ -590,36 +590,36 @@ onMounted(() => {
 
           <div class="procurement-cell">
             <span class="procurement-label md:hidden">{{ t('procurement.columns.localOrderNo') }}</span>
-            <span class="truncate font-mono text-[10.5px] text-foreground">{{ order.local_order_no || '-' }}</span>
-            <span v-if="order.parent_order_no" class="truncate text-[9px] text-muted-foreground">母单 {{ order.parent_order_no }}</span>
+            <span class="truncate font-mono text-ui-xs text-foreground">{{ order.local_order_no || '-' }}</span>
+            <span v-if="order.parent_order_no" class="truncate text-ui-xs text-muted-foreground">母单 {{ order.parent_order_no }}</span>
           </div>
 
           <div class="procurement-cell">
             <span class="procurement-label md:hidden">{{ t('procurement.columns.upstreamOrderNo') }}</span>
-            <span class="truncate font-mono text-[10.5px] text-foreground">{{ order.upstream_order_no || '-' }}</span>
+            <span class="truncate font-mono text-ui-xs text-foreground">{{ order.upstream_order_no || '-' }}</span>
           </div>
 
           <div class="procurement-cell md:text-right">
             <span class="procurement-label md:hidden">{{ t('procurement.columns.localSellAmount') }}</span>
-            <span class="font-mono text-[11px] font-semibold text-foreground">{{ formatMoney(order.local_sell_amount, order.currency) }}</span>
+            <span class="font-mono text-ui-xs font-semibold text-foreground">{{ formatMoney(order.local_sell_amount, order.currency) }}</span>
           </div>
 
           <div class="procurement-cell procurement-cost md:items-end md:text-right">
             <span class="procurement-label md:hidden">{{ t('procurement.columns.localCost') }}</span>
-            <span class="font-mono text-[10.5px] text-foreground">{{ localCostAmount(order) !== null ? formatMoney(localCostAmount(order)!, order.currency) : '-' }}</span>
-            <span class="truncate text-[9px] text-muted-foreground">上游 {{ order.upstream_amount && String(order.upstream_amount) !== '0.00' ? formatMoney(order.upstream_amount, order.upstream_currency || order.currency) : '-' }}</span>
+            <span class="font-mono text-ui-xs text-foreground">{{ localCostAmount(order) !== null ? formatMoney(localCostAmount(order)!, order.currency) : '-' }}</span>
+            <span class="truncate text-ui-xs text-muted-foreground">上游 {{ order.upstream_amount && String(order.upstream_amount) !== '0.00' ? formatMoney(order.upstream_amount, order.upstream_currency || order.currency) : '-' }}</span>
           </div>
 
           <div class="procurement-cell md:items-end md:text-right">
             <span class="procurement-label md:hidden">{{ t('procurement.detail.profit') }}</span>
-            <span class="font-mono text-[11px] font-semibold" :class="profitClass(order)">
+            <span class="font-mono text-ui-xs font-semibold" :class="profitClass(order)">
               {{ profitAmount(order) !== null ? formatMoney(profitAmount(order)!, order.currency) : '-' }}
             </span>
           </div>
 
           <div class="procurement-cell md:items-center md:text-center">
             <span class="procurement-label md:hidden">{{ t('procurement.columns.retryCount') }}</span>
-            <span class="font-mono text-[11px] text-foreground">{{ order.retry_count ?? 0 }}</span>
+            <span class="font-mono text-ui-xs text-foreground">{{ order.retry_count ?? 0 }}</span>
           </div>
 
           <div class="flex items-center justify-end gap-1" @click.stop>
@@ -627,7 +627,7 @@ onMounted(() => {
               v-if="canRetry(order.status)"
               size="sm"
               variant="outline"
-              class="h-6 px-2 text-[10px]"
+              class="h-6 px-2 text-ui-xs"
               :disabled="retryingId === order.id"
               @click="handleRetry(order)"
             >
@@ -637,7 +637,7 @@ onMounted(() => {
               v-if="canCancel(order.status)"
               size="sm"
               variant="ghost"
-              class="h-6 px-2 text-[10px] text-muted-foreground hover:text-red-600"
+              class="h-6 px-2 text-ui-xs text-muted-foreground hover:text-red-600"
               :disabled="cancelingId === order.id"
               @click="handleCancel(order)"
             >
@@ -646,7 +646,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-if="order.error_message" class="flex items-center gap-1.5 border-t border-red-200 bg-red-50 px-3 py-1 text-[10px] text-red-700">
+        <div v-if="order.error_message" class="flex items-center gap-1.5 border-t border-red-200 bg-red-50 px-3 py-1 text-ui-xs text-red-700">
           <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>

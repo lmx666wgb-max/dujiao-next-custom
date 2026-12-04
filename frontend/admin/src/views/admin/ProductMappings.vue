@@ -842,27 +842,27 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
           <div class="min-w-0 flex-1">
             <div class="flex min-w-0 items-center gap-2 overflow-hidden">
               <span class="truncate text-[12.5px] font-semibold text-foreground">{{ getLocalProductTitle(mapping) }}</span>
-              <span class="shrink-0 text-[10px] font-mono text-muted-foreground">#{{ mapping.local_product_id }}</span>
+              <span class="shrink-0 text-ui-xs font-mono text-muted-foreground">#{{ mapping.local_product_id }}</span>
               <span
-                class="shrink-0 inline-flex rounded-full border px-1.5 py-0 text-[9.5px]"
+                class="shrink-0 inline-flex rounded-full border px-1.5 py-0 text-ui-xs"
                 :class="mapping.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'"
               >
                 {{ mapping.is_active ? t('productMappings.status.active') : t('productMappings.status.inactive') }}
               </span>
               <span
                 v-if="mapping.upstream_status === 'inactive'"
-                class="shrink-0 inline-flex rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0 text-[9.5px] text-amber-700"
+                class="shrink-0 inline-flex rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0 text-ui-xs text-amber-700"
               >
                 {{ t('productMappings.upstreamStatus.inactive') }}
               </span>
               <span
                 v-else-if="mapping.upstream_status === 'deleted'"
-                class="shrink-0 inline-flex rounded-full border border-red-200 bg-red-50 px-1.5 py-0 text-[9.5px] text-red-700"
+                class="shrink-0 inline-flex rounded-full border border-red-200 bg-red-50 px-1.5 py-0 text-ui-xs text-red-700"
               >
                 {{ t('productMappings.upstreamStatus.deleted') }}
               </span>
             </div>
-            <div class="mt-1 flex items-center gap-x-3 overflow-hidden text-[10px] text-muted-foreground">
+            <div class="mt-1 flex items-center gap-x-3 overflow-hidden text-ui-xs text-muted-foreground">
               <span class="shrink-0">{{ t('productMappings.columns.connection') }}: <span class="text-foreground">{{ getConnectionName(mapping.connection_id) }}</span></span>
               <span class="shrink-0">{{ t('productMappings.detail.upstreamId') }}: <span class="font-mono text-foreground">{{ mapping.upstream_product_id }}</span></span>
               <span class="shrink-0">{{ t('productMappings.detail.localPrice') }}: <span class="font-mono text-foreground">{{ getLocalPriceRange(mapping) }}</span></span>
@@ -873,13 +873,13 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
 
           <!-- Actions -->
           <div class="flex w-full shrink-0 items-center gap-1.5 md:w-auto" @click.stop>
-            <Button size="sm" variant="outline" class="h-7 w-full px-2 text-[10.5px] md:w-auto" :disabled="syncingId === mapping.id" @click="handleSync(mapping)">
+            <Button size="sm" variant="outline" class="h-7 w-full px-2 text-ui-xs md:w-auto" :disabled="syncingId === mapping.id" @click="handleSync(mapping)">
               {{ syncingId === mapping.id ? t('productMappings.actions.syncing') : t('productMappings.actions.sync') }}
             </Button>
-            <Button size="sm" variant="outline" class="h-7 w-full px-2 text-[10.5px] md:w-auto" @click="handleToggleStatus(mapping)">
+            <Button size="sm" variant="outline" class="h-7 w-full px-2 text-ui-xs md:w-auto" @click="handleToggleStatus(mapping)">
               {{ mapping.is_active ? t('productMappings.actions.disable') : t('productMappings.actions.enable') }}
             </Button>
-            <Button size="sm" variant="destructive" class="h-7 w-full px-2 text-[10.5px] md:w-auto" @click="handleDelete(mapping)">{{ t('admin.common.delete') }}</Button>
+            <Button size="sm" variant="destructive" class="h-7 w-full min-w-[44px] px-2 text-ui-xs md:w-auto" @click="handleDelete(mapping)">{{ t('admin.common.delete') }}</Button>
           </div>
         </div>
 
@@ -925,7 +925,7 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
                     <td class="min-w-[120px] px-3 py-2.5 text-right font-mono">
                       <template v-if="skuMappingByLocalId[sku.id]">
                         <span class="text-foreground">{{ skuMappingByLocalId[sku.id]?.upstream_price }}</span>
-                        <span v-if="getConnectionExchangeRate(mapping.connection_id) !== 1" class="ml-0.5 text-[10px] text-muted-foreground">&times;{{ getConnectionExchangeRate(mapping.connection_id) }}</span>
+                        <span v-if="getConnectionExchangeRate(mapping.connection_id) !== 1" class="ml-0.5 text-ui-xs text-muted-foreground">&times;{{ getConnectionExchangeRate(mapping.connection_id) }}</span>
                       </template>
                       <span v-else class="text-muted-foreground">-</span>
                     </td>
@@ -939,7 +939,7 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
                       <template v-if="skuMappingByLocalId[sku.id]">
                         <span
                           v-if="Number(sku.price_amount) !== toLocalCurrency(Number(skuMappingByLocalId[sku.id]?.upstream_price), mapping.connection_id)"
-                          class="inline-flex rounded-full px-1.5 py-0.5 text-[10px] font-medium border"
+                          class="inline-flex rounded-full px-1.5 py-0.5 text-ui-xs font-medium border"
                           :class="Number(sku.price_amount) > toLocalCurrency(Number(skuMappingByLocalId[sku.id]?.upstream_price), mapping.connection_id) ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-red-700 bg-red-50 border-red-200'"
                         >
                           {{ Number(sku.price_amount) > toLocalCurrency(Number(skuMappingByLocalId[sku.id]?.upstream_price), mapping.connection_id) ? '+' : '' }}{{ (Number(sku.price_amount) - toLocalCurrency(Number(skuMappingByLocalId[sku.id]?.upstream_price), mapping.connection_id)).toFixed(2) }}
@@ -951,7 +951,7 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
                     <td class="px-3 py-2.5 text-center">
                       <template v-if="skuMappingByLocalId[sku.id]">
                         <span
-                          class="inline-flex rounded-full px-1.5 py-0.5 text-[10px]"
+                          class="inline-flex rounded-full px-1.5 py-0.5 text-ui-xs"
                           :class="(skuMappingByLocalId[sku.id]?.upstream_stock ?? 0) !== 0
                             ? 'text-emerald-700 bg-emerald-50'
                             : 'text-red-600 bg-red-50'"
@@ -1110,8 +1110,8 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
                       <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2">
                           <span class="break-words text-sm text-foreground sm:truncate">{{ getLocalizedText(product.title) }}</span>
-                          <span class="shrink-0 text-[10px] font-mono text-muted-foreground">#{{ product.id }}</span>
-                          <span v-if="mappedUpstreamIds.has(product.id)" class="shrink-0 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] text-amber-700">
+                          <span class="shrink-0 text-ui-xs font-mono text-muted-foreground">#{{ product.id }}</span>
+                          <span v-if="mappedUpstreamIds.has(product.id)" class="shrink-0 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-ui-xs text-amber-700">
                             {{ t('productMappings.import.alreadyMapped') }}
                           </span>
                         </div>
@@ -1161,11 +1161,11 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-wrap items-center gap-2">
                         <span class="break-words text-sm font-medium text-foreground sm:truncate">{{ getLocalizedText(product.title) }}</span>
-                        <span class="shrink-0 text-[10px] font-mono text-muted-foreground">#{{ product.id }}</span>
-                        <span class="shrink-0 inline-flex rounded-full border px-2 py-0.5 text-[10px]" :class="product.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'">
+                        <span class="shrink-0 text-ui-xs font-mono text-muted-foreground">#{{ product.id }}</span>
+                        <span class="shrink-0 inline-flex rounded-full border px-2 py-0.5 text-ui-xs" :class="product.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'">
                           {{ product.is_active ? t('productMappings.status.active') : t('productMappings.status.inactive') }}
                         </span>
-                        <span v-if="mappedUpstreamIds.has(product.id)" class="shrink-0 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] text-amber-700">
+                        <span v-if="mappedUpstreamIds.has(product.id)" class="shrink-0 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-ui-xs text-amber-700">
                           {{ t('productMappings.import.alreadyMapped') }}
                         </span>
                       </div>
@@ -1195,7 +1195,7 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
                           </div>
                           <div class="py-1.5 text-right font-mono text-foreground">{{ formatMoney(sku.price_amount, product.currency) }}</div>
                           <div class="py-1.5 text-center">
-                            <span class="inline-flex rounded-full px-1.5 py-0.5 text-[10px]" :class="isSkuAvailable(sku.stock_status) ? 'text-emerald-700 bg-emerald-50' : 'text-red-600 bg-red-50'">
+                            <span class="inline-flex rounded-full px-1.5 py-0.5 text-ui-xs" :class="isSkuAvailable(sku.stock_status) ? 'text-emerald-700 bg-emerald-50' : 'text-red-600 bg-red-50'">
                               {{ isSkuAvailable(sku.stock_status) ? t('productMappings.import.inStock') : t('productMappings.import.outOfStock') }}
                             </span>
                           </div>

@@ -546,7 +546,7 @@ onMounted(() => {
         <p class="mt-1 text-xs text-muted-foreground md:text-sm">{{ t('admin.dashboard.subtitle') }}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <span class="hidden items-center gap-1.5 rounded-full border border-border bg-card/70 px-2.5 py-1 text-[10px] text-muted-foreground md:inline-flex">
+        <span class="hidden items-center gap-1.5 rounded-full border border-border bg-card/70 px-2.5 py-1 text-ui-xs text-muted-foreground md:inline-flex">
           <span class="state-dot ok"></span>
           {{ t('admin.dashboard.realtime') }}
         </span>
@@ -600,7 +600,7 @@ onMounted(() => {
               <div class="mt-2 text-[32px] font-bold leading-none tracking-[-0.045em] md:text-[44px]">
                 {{ formatMoney(overview?.kpi.gmv_paid, overview?.currency) }}
               </div>
-              <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] text-muted-foreground">
+              <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-ui-xs text-muted-foreground">
                 <span>
                   {{ t('admin.dashboard.kpi.paymentSuccessRate') }}
                   <b class="ml-0.5 font-mono font-semibold text-[var(--paper-accent)]">{{ overview?.kpi.payment_success_rate ?? '—' }}%</b>
@@ -610,11 +610,11 @@ onMounted(() => {
               </div>
             </div>
             <div class="hidden shrink-0 flex-col items-end gap-1.5 sm:flex">
-              <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--paper-line)] bg-card/70 px-2 py-1 text-[9px] font-medium text-muted-foreground">
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--paper-line)] bg-card/70 px-2 py-1 text-ui-xs font-medium text-muted-foreground">
                 <span class="state-dot ok"></span>
                 {{ t('admin.dashboard.realtime') }}
               </span>
-              <span class="paper-mono text-[9px] text-muted-foreground">{{ periodLabel }}</span>
+              <span class="paper-mono text-ui-xs text-muted-foreground">{{ periodLabel }}</span>
             </div>
           </div>
 
@@ -634,15 +634,15 @@ onMounted(() => {
           <div class="mt-4 hidden grid-cols-3 divide-x divide-[var(--paper-line)] border-t border-[var(--paper-line)] pt-3 md:grid">
             <div class="pr-3">
               <div class="paper-overline">{{ t('admin.dashboard.kpi.paymentFee') }}</div>
-              <div class="paper-mono mt-1 text-[11px] font-semibold">{{ formatMoney(overview?.kpi.payment_fee, overview?.currency) }}</div>
+              <div class="paper-mono mt-1 text-ui-xs font-semibold">{{ formatMoney(overview?.kpi.payment_fee, overview?.currency) }}</div>
             </div>
             <div class="px-3">
               <div class="paper-overline">{{ t('admin.dashboard.kpi.totalCost') }}</div>
-              <div class="paper-mono mt-1 text-[11px] font-semibold">{{ formatMoney(overview?.kpi.total_cost, overview?.currency) }}</div>
+              <div class="paper-mono mt-1 text-ui-xs font-semibold">{{ formatMoney(overview?.kpi.total_cost, overview?.currency) }}</div>
             </div>
             <div class="pl-3">
               <div class="paper-overline">{{ t('admin.dashboard.kpi.totalUserBalance') }}</div>
-              <div class="paper-mono mt-1 text-[11px] font-semibold">{{ formatMoney(overview?.kpi.total_user_balance, overview?.currency) }}</div>
+              <div class="paper-mono mt-1 text-ui-xs font-semibold">{{ formatMoney(overview?.kpi.total_user_balance, overview?.currency) }}</div>
             </div>
           </div>
         </CardContent>
@@ -652,9 +652,9 @@ onMounted(() => {
         <CardContent class="flex h-full flex-col p-4 md:p-5">
           <div class="paper-overline">ORDERS / {{ activeRangeLabel }}</div>
           <div class="mt-2 text-[26px] font-bold leading-none tracking-[-0.04em] md:text-[31px]">{{ overview?.kpi.orders_total ?? '—' }}</div>
-          <div class="mt-1 text-[10px] text-muted-foreground">{{ t('admin.dashboard.kpi.paidOrders') }}: {{ overview?.kpi.paid_orders ?? '—' }}</div>
+          <div class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.dashboard.kpi.paidOrders') }}: {{ overview?.kpi.paid_orders ?? '—' }}</div>
           <div class="mt-auto pt-3 md:pt-6">
-            <div class="flex items-center justify-between text-[10px]">
+            <div class="flex items-center justify-between text-ui-xs">
               <span class="text-muted-foreground">{{ t('admin.dashboard.kpi.paidOrders') }}</span>
               <span class="paper-mono font-semibold">{{ Math.round(orderProgress) }}%</span>
             </div>
@@ -669,9 +669,9 @@ onMounted(() => {
         <CardContent class="flex h-full flex-col p-4 md:p-5">
           <div class="paper-overline">PROFIT / {{ activeRangeLabel }}</div>
           <div class="mt-2 text-[26px] font-bold leading-none tracking-[-0.04em] md:text-[31px]">{{ formatMoney(overview?.kpi.total_profit, overview?.currency) }}</div>
-          <div class="mt-1 text-[10px] text-muted-foreground">{{ t('admin.dashboard.kpi.profitMargin') }}: {{ overview?.kpi.profit_margin ?? '—' }}%</div>
+          <div class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.dashboard.kpi.profitMargin') }}: {{ overview?.kpi.profit_margin ?? '—' }}%</div>
           <div class="mt-auto pt-3 md:pt-6">
-            <div class="flex items-center justify-between text-[10px]">
+            <div class="flex items-center justify-between text-ui-xs">
               <span class="text-muted-foreground">{{ t('admin.dashboard.kpi.profitMargin') }}</span>
               <span class="paper-mono font-semibold">{{ overview?.kpi.profit_margin ?? '—' }}%</span>
             </div>
@@ -688,7 +688,7 @@ onMounted(() => {
         <CardHeader class="flex flex-row items-start justify-between gap-3 p-5 pb-2">
           <div class="min-w-0">
             <CardTitle class="text-sm">{{ t('admin.dashboard.trendTitle') }}</CardTitle>
-            <p class="paper-mono mt-1 text-[9px] text-muted-foreground">{{ periodLabel }} · {{ activeRangeLabel }}</p>
+            <p class="paper-mono mt-1 text-ui-xs text-muted-foreground">{{ periodLabel }} · {{ activeRangeLabel }}</p>
           </div>
           <span class="paper-badge shrink-0">{{ t('admin.dashboard.realtime') }}</span>
         </CardHeader>
@@ -702,10 +702,10 @@ onMounted(() => {
             <div class="paper-chart-box">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <div class="text-[11px] font-semibold">{{ t('admin.dashboard.trends.orderTitle') }}</div>
+                  <div class="text-ui-xs font-semibold">{{ t('admin.dashboard.trends.orderTitle') }}</div>
                   <div class="paper-mono mt-0.5 text-[8px] text-muted-foreground">{{ trendTotals.orders }} / {{ trendTotals.paid }}</div>
                 </div>
-                <div class="flex flex-col items-end gap-1 text-[9px] text-muted-foreground">
+                <div class="flex flex-col items-end gap-1 text-ui-xs text-muted-foreground">
                   <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-[var(--paper-accent)]"></span>{{ t('admin.dashboard.trends.ordersTotal') }}</span>
                   <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-[var(--paper-accent-2)]"></span>{{ t('admin.dashboard.trends.ordersPaid') }}</span>
                 </div>
@@ -731,10 +731,10 @@ onMounted(() => {
             <div class="paper-chart-box">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <div class="text-[11px] font-semibold">{{ t('admin.dashboard.trends.paymentTitle') }}</div>
+                  <div class="text-ui-xs font-semibold">{{ t('admin.dashboard.trends.paymentTitle') }}</div>
                   <div class="paper-mono mt-0.5 text-[8px] text-muted-foreground">{{ trendTotals.success }} / {{ trendTotals.failed }}</div>
                 </div>
-                <div class="flex flex-col items-end gap-1 text-[9px] text-muted-foreground">
+                <div class="flex flex-col items-end gap-1 text-ui-xs text-muted-foreground">
                   <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-[var(--paper-accent)]"></span>{{ t('admin.dashboard.trends.paymentsSuccess') }}</span>
                   <span class="inline-flex items-center gap-1"><span class="h-1.5 w-1.5 rounded-full bg-[var(--paper-bad)]"></span>{{ t('admin.dashboard.trends.paymentsFailed') }}</span>
                 </div>
@@ -764,9 +764,9 @@ onMounted(() => {
         <CardHeader class="p-5 pb-2">
           <div class="flex items-center justify-between gap-2">
             <CardTitle class="text-sm">{{ t('admin.dashboard.healthTitle') }}</CardTitle>
-            <span class="inline-flex items-center gap-1.5 text-[9px] text-muted-foreground"><span class="state-dot ok"></span>{{ t('admin.dashboard.realtime') }}</span>
+            <span class="inline-flex items-center gap-1.5 text-ui-xs text-muted-foreground"><span class="state-dot ok"></span>{{ t('admin.dashboard.realtime') }}</span>
           </div>
-          <p class="mt-1 text-[10px] text-muted-foreground">{{ t('admin.dashboard.healthSubtitle') }}</p>
+          <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.dashboard.healthSubtitle') }}</p>
         </CardHeader>
         <CardContent class="p-5 pt-2">
           <div class="paper-health-grid">
@@ -792,7 +792,7 @@ onMounted(() => {
         <CardHeader class="flex flex-col gap-3 p-5 pb-2 sm:flex-row sm:items-center sm:justify-between">
           <div class="min-w-0">
             <CardTitle class="text-sm">{{ t('admin.dashboard.insightTitle') }}</CardTitle>
-            <p class="paper-mono mt-1 text-[9px] text-muted-foreground">{{ periodLabel }}</p>
+            <p class="paper-mono mt-1 text-ui-xs text-muted-foreground">{{ periodLabel }}</p>
           </div>
           <div class="paper-insight-tabs">
             <button
@@ -813,18 +813,18 @@ onMounted(() => {
             <div v-else-if="!rankings || rankings.top_products.length === 0" class="py-10 text-center text-xs text-muted-foreground">{{ t('admin.dashboard.rankings.empty') }}</div>
             <div v-else class="space-y-2">
               <div v-for="(item, index) in rankings.top_products" :key="`${item.product_id}-${item.sku_id || 0}`" class="flex items-start gap-3 rounded-xl border border-[var(--paper-line)] bg-[var(--paper-panel-2)]/40 px-3 py-2.5">
-                <span class="paper-mono mt-0.5 w-5 shrink-0 text-[9px] text-muted-foreground">{{ String(index + 1).padStart(2, '0') }}</span>
+                <span class="paper-mono mt-0.5 w-5 shrink-0 text-ui-xs text-muted-foreground">{{ String(index + 1).padStart(2, '0') }}</span>
                 <div class="min-w-0 flex-1">
                   <div class="truncate text-xs font-semibold">{{ item.title }}</div>
-                  <div v-if="rankingSkuLabel(item)" class="mt-0.5 truncate text-[9px] text-muted-foreground">{{ t('admin.dashboard.rankings.skuLabel') }} · {{ rankingSkuLabel(item) }}</div>
-                  <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[9px] text-muted-foreground">
+                  <div v-if="rankingSkuLabel(item)" class="mt-0.5 truncate text-ui-xs text-muted-foreground">{{ t('admin.dashboard.rankings.skuLabel') }} · {{ rankingSkuLabel(item) }}</div>
+                  <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-ui-xs text-muted-foreground">
                     <span>{{ t('admin.dashboard.rankings.paidOrders') }} {{ item.paid_orders }}</span>
                     <span>{{ t('admin.dashboard.rankings.quantity') }} {{ item.quantity }}</span>
                   </div>
                 </div>
                 <div class="shrink-0 text-right">
                   <div class="paper-mono text-xs font-semibold">{{ formatMoney(item.paid_amount, overview?.currency) }}</div>
-                  <div class="mt-0.5 text-[9px] text-muted-foreground">{{ t('admin.dashboard.rankings.profit') }} {{ formatMoney(item.profit, overview?.currency) }}</div>
+                  <div class="mt-0.5 text-ui-xs text-muted-foreground">{{ t('admin.dashboard.rankings.profit') }} {{ formatMoney(item.profit, overview?.currency) }}</div>
                 </div>
               </div>
             </div>
@@ -835,17 +835,17 @@ onMounted(() => {
             <div v-else-if="!rankings || rankings.top_channels.length === 0" class="py-10 text-center text-xs text-muted-foreground">{{ t('admin.dashboard.rankings.empty') }}</div>
             <div v-else class="space-y-2">
               <div v-for="(item, index) in rankings.top_channels" :key="`${item.channel_id}-${item.channel_type}`" class="flex items-start gap-3 rounded-xl border border-[var(--paper-line)] bg-[var(--paper-panel-2)]/40 px-3 py-2.5">
-                <span class="paper-mono mt-0.5 w-5 shrink-0 text-[9px] text-muted-foreground">{{ String(index + 1).padStart(2, '0') }}</span>
+                <span class="paper-mono mt-0.5 w-5 shrink-0 text-ui-xs text-muted-foreground">{{ String(index + 1).padStart(2, '0') }}</span>
                 <div class="min-w-0 flex-1">
                   <div class="truncate text-xs font-semibold">{{ channelLabel(item) }}</div>
-                  <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[9px] text-muted-foreground">
+                  <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-ui-xs text-muted-foreground">
                     <span>{{ t('admin.dashboard.rankings.successCount') }} {{ item.success_count }}</span>
                     <span>{{ t('admin.dashboard.rankings.failedCount') }} {{ item.failed_count }}</span>
                   </div>
                 </div>
                 <div class="shrink-0 text-right">
                   <div class="paper-mono text-xs font-semibold">{{ formatMoney(item.success_amount, overview?.currency) }}</div>
-                  <div class="mt-0.5 text-[9px] text-[var(--paper-ok)]">{{ item.success_rate }}%</div>
+                  <div class="mt-0.5 text-ui-xs text-[var(--paper-ok)]">{{ item.success_rate }}%</div>
                 </div>
               </div>
             </div>
@@ -855,7 +855,7 @@ onMounted(() => {
             <div v-if="!overview" class="paper-skeleton h-44"></div>
             <div v-else class="space-y-3">
               <div v-for="item in funnelSteps" :key="item.key" class="space-y-1">
-                <div class="flex items-center justify-between text-[10px] text-muted-foreground">
+                <div class="flex items-center justify-between text-ui-xs text-muted-foreground">
                   <span>{{ item.label }}</span>
                   <span class="paper-mono font-semibold text-foreground">{{ item.value }}</span>
                 </div>
@@ -863,7 +863,7 @@ onMounted(() => {
                   <div class="h-full rounded-full bg-[var(--paper-accent)]/75 transition-[width] duration-500" :style="{ width: funnelWidth(item.value) }"></div>
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2 border-t border-[var(--paper-line)] pt-3 text-[10px]">
+              <div class="grid grid-cols-2 gap-2 border-t border-[var(--paper-line)] pt-3 text-ui-xs">
                 <div class="rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)]/50 px-3 py-2">
                   <div class="text-muted-foreground">{{ t('admin.dashboard.funnel.paymentConversionRate') }}</div>
                   <div class="paper-mono mt-1 text-sm font-semibold">{{ overview.funnel.payment_conversion_rate }}%</div>
@@ -884,7 +884,7 @@ onMounted(() => {
             <CardTitle class="text-sm">{{ t('admin.dashboard.alerts.title') }}</CardTitle>
             <span class="paper-badge" v-if="overview?.alerts?.length || inventoryAlerts.length">{{ (overview?.alerts?.length || 0) + inventoryAlerts.length }}</span>
           </div>
-          <p class="mt-1 text-[10px] text-muted-foreground">{{ t('admin.dashboard.healthSubtitle') }}</p>
+          <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.dashboard.healthSubtitle') }}</p>
         </CardHeader>
         <CardContent class="max-h-[460px] space-y-2 overflow-y-auto p-5 pt-2">
           <div v-if="overview && overview.alerts.filter(a => a.type !== 'out_of_stock_products' && a.type !== 'low_stock_products').length > 0" class="space-y-2">
@@ -896,7 +896,7 @@ onMounted(() => {
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="font-medium">{{ alertLabel(alert.type) }}</span>
-                <span class="paper-mono text-[10px]">{{ alert.value }}</span>
+                <span class="paper-mono text-ui-xs">{{ alert.value }}</span>
               </div>
             </div>
           </div>
@@ -914,13 +914,13 @@ onMounted(() => {
                   <router-link :to="{ path: '/products', query: { product_id: item.product_id } }" class="block truncate font-medium text-[var(--paper-accent)] underline-offset-4 hover:underline">
                     {{ getLocalizedText(item.product_title) }}
                   </router-link>
-                  <div v-if="skuSpecLabel(item)" class="mt-0.5 truncate text-[9px] text-muted-foreground">
+                  <div v-if="skuSpecLabel(item)" class="mt-0.5 truncate text-ui-xs text-muted-foreground">
                     {{ t('admin.dashboard.inventoryAlerts.skuSpec', { spec: skuSpecLabel(item) }) }}
                     <span v-if="item.sku_code" class="ml-1">({{ item.sku_code }})</span>
                   </div>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
-                  <span class="paper-mono text-[10px] text-muted-foreground">{{ item.available_stock }}</span>
+                  <span class="paper-mono text-ui-xs text-muted-foreground">{{ item.available_stock }}</span>
                   <span class="paper-badge" :class="inventoryAlertBadgeClass(item)">{{ inventoryAlertLabel(item) }}</span>
                 </div>
               </div>
