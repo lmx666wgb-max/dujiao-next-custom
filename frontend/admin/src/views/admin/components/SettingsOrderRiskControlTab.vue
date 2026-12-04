@@ -204,7 +204,7 @@ onMounted(loadConfig)
           </div>
         </div>
         <div class="flex items-center gap-3 rounded-full border bg-background px-4 py-2">
-          <span class="text-xs font-medium" :class="form.enabled ? 'text-emerald-600' : 'text-muted-foreground'">
+          <span class="text-xs font-medium" :class="form.enabled ? 'text-status-ok-fg' : 'text-muted-foreground'">
             {{ form.enabled ? t('admin.settings.orderRiskControl.statusEnabled') : t('admin.settings.orderRiskControl.statusDisabled') }}
           </span>
           <Switch v-model="form.enabled" />
@@ -212,15 +212,15 @@ onMounted(loadConfig)
       </div>
     </section>
 
-    <section v-show="form.enabled" class="overflow-hidden rounded-xl border border-amber-200/70 bg-card shadow-sm dark:border-amber-900/60">
-      <div class="border-b border-amber-200/70 bg-amber-50/70 p-5 dark:border-amber-900/60 dark:bg-amber-950/20">
+    <section v-show="form.enabled" class="overflow-hidden rounded-xl border border-status-warn-border bg-card shadow-sm dark:border-status-warn-border">
+      <div class="border-b border-status-warn-border bg-status-warn-bg p-5 dark:border-status-warn-border dark:bg-status-warn-bg">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div class="flex items-start gap-3">
-            <div class="rounded-lg bg-amber-500 p-2 text-white shadow-sm"><Network class="h-5 w-5" /></div>
+            <div class="rounded-lg bg-amber-700 p-2 text-white shadow-sm"><Network class="h-5 w-5" /></div>
             <div>
               <div class="flex items-center gap-2">
                 <h3 class="text-base font-semibold">{{ t('admin.settings.orderRiskControl.guest.title') }}</h3>
-                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                <span class="rounded-full bg-status-warn-bg px-2 py-0.5 text-[11px] font-semibold text-status-warn-fg dark:bg-status-warn-bg dark:text-status-warn-fg">
                   {{ t('admin.settings.orderRiskControl.guest.priority') }}
                 </span>
               </div>
@@ -267,7 +267,7 @@ onMounted(loadConfig)
         <div class="rounded-lg border p-4">
           <div class="mb-4 flex items-center justify-between gap-4">
             <div class="flex items-center gap-2">
-              <Gauge class="h-4 w-4 text-amber-600" />
+              <Gauge class="h-4 w-4 text-status-warn-fg" />
               <div>
                 <Label>{{ t('admin.settings.orderRiskControl.guest.rateLimitTitle') }}</Label>
                 <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.orderRiskControl.guest.rateLimitHint') }}</p>
@@ -285,7 +285,7 @@ onMounted(loadConfig)
     </section>
 
     <section v-show="form.enabled" class="overflow-hidden rounded-xl border bg-card">
-      <div class="border-b bg-sky-50/50 p-5 dark:bg-sky-950/10">
+      <div class="border-b bg-status-info-bg p-5 dark:bg-status-info-bg">
         <div class="flex items-start justify-between gap-4">
           <div class="flex items-start gap-3">
             <div class="rounded-lg bg-sky-600 p-2 text-white shadow-sm"><UserRound class="h-5 w-5" /></div>

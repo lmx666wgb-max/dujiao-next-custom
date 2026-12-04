@@ -700,9 +700,9 @@ const cardSecretStatusLabel = (status: string) => {
 const cardSecretStatusClass = (status: string) => {
   switch (status) {
     case 'available':
-      return 'text-emerald-700 border-emerald-200 bg-emerald-50'
+      return 'text-status-ok-fg border-status-ok-border bg-status-ok-bg'
     case 'reserved':
-      return 'text-amber-700 border-amber-200 bg-amber-50'
+      return 'text-status-warn-fg border-status-warn-border bg-status-warn-bg'
     case 'used':
       return 'text-muted-foreground border-border bg-muted/30'
     default:
@@ -836,9 +836,9 @@ onMounted(async () => {
           <template v-else-if="stats">
             <strong class="font-semibold text-foreground">{{ t('admin.cardSecrets.statsTitle') }}：</strong>
             {{ t('admin.cardSecrets.stats.available') }}
-            (<span class="font-mono text-emerald-700">{{ stats.available }}</span>) /
+            (<span class="font-mono text-status-ok-fg">{{ stats.available }}</span>) /
             {{ t('admin.cardSecrets.stats.reserved') }}
-            (<span class="font-mono text-amber-700">{{ stats.reserved }}</span>) /
+            (<span class="font-mono text-status-warn-fg">{{ stats.reserved }}</span>) /
             {{ t('admin.cardSecrets.stats.used') }}
             (<span class="font-mono text-foreground">{{ stats.used }}</span>) /
             {{ t('admin.cardSecrets.stats.total') }}
@@ -911,10 +911,10 @@ onMounted(async () => {
               </span>
             </div>
             <div class="mt-3 flex flex-wrap gap-2 text-ui-xs">
-              <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-700">
+              <span class="rounded-full border border-status-ok-border bg-status-ok-bg px-2 py-1 text-status-ok-fg">
                 {{ t('admin.cardSecrets.stats.available') }} {{ batch.available_count }}
               </span>
-              <span class="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-amber-700">
+              <span class="rounded-full border border-status-warn-border bg-status-warn-bg px-2 py-1 text-status-warn-fg">
                 {{ t('admin.cardSecrets.stats.reserved') }} {{ batch.reserved_count }}
               </span>
               <span class="rounded-full border border-border bg-muted/40 px-2 py-1 text-muted-foreground">
@@ -1026,7 +1026,7 @@ onMounted(async () => {
                   <Button
                     size="sm"
                     variant="outline"
-                    class="border-destructive/40 text-destructive hover:bg-destructive/10"
+                    class="border-danger-border text-danger-fg hover:bg-danger-hover"
                     :disabled="batchActionLoading || !hasActionableScope"
                     @click="deleteSecretsInScope"
                   >
@@ -1048,10 +1048,10 @@ onMounted(async () => {
               </span>
             </div>
 
-            <div v-if="batchActionError" class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+            <div v-if="batchActionError" class="mt-3 rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
               {{ batchActionError }}
             </div>
-            <div v-if="batchActionSuccess" class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+            <div v-if="batchActionSuccess" class="mt-3 rounded-lg border border-status-ok-border bg-status-ok-bg p-3 text-sm text-status-ok-fg">
               {{ batchActionSuccess }}
             </div>
           </div>

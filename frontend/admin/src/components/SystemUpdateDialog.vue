@@ -381,7 +381,7 @@ onBeforeUnmount(stopPolling)
           <span>{{ t('admin.updateCheck.checking') }}</span>
         </div>
 
-        <div v-else-if="checkError" class="flex items-start gap-2 text-destructive">
+        <div v-else-if="checkError" class="flex items-start gap-2 text-danger-fg">
           <AlertCircle class="mt-0.5 h-4 w-4 shrink-0" />
           <span>{{ checkError }}</span>
         </div>
@@ -389,7 +389,7 @@ onBeforeUnmount(stopPolling)
         <template v-else-if="checkResult">
           <div
             class="flex items-start gap-2 rounded-md border px-3 py-2"
-            :class="checkResult.has_update ? 'border-amber-500/40 bg-amber-500/5 text-amber-600 dark:text-amber-400' : 'border-emerald-500/40 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400'"
+            :class="checkResult.has_update ? 'border-status-warn-border bg-status-warn-bg text-status-warn-fg dark:text-status-warn-fg' : 'border-status-ok-border bg-status-ok-bg text-status-ok-fg dark:text-status-ok-fg'"
           >
             <component :is="checkResult.has_update ? AlertCircle : CheckCircle2" class="mt-0.5 h-4 w-4 shrink-0" />
             <span v-if="checkResult.has_update">
@@ -438,9 +438,9 @@ onBeforeUnmount(stopPolling)
           <!-- 已替换二进制，等待重启生效 -->
           <div
             v-else-if="needsRestart"
-            class="space-y-2 rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2.5"
+            class="space-y-2 rounded-md border border-status-ok-border bg-status-ok-bg px-3 py-2.5"
           >
-            <div class="flex items-start gap-2 text-emerald-600 dark:text-emerald-400">
+            <div class="flex items-start gap-2 text-status-ok-fg dark:text-status-ok-fg">
               <CheckCircle2 class="mt-0.5 h-4 w-4 shrink-0" />
               <span class="text-xs">
                 {{
@@ -458,9 +458,9 @@ onBeforeUnmount(stopPolling)
           <!-- 升级失败 -->
           <div
             v-else-if="updateState?.status === 'failed'"
-            class="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2.5"
+            class="space-y-1.5 rounded-md border border-danger-border bg-danger-bg px-3 py-2.5"
           >
-            <div class="flex items-start gap-2 text-destructive">
+            <div class="flex items-start gap-2 text-danger-fg">
               <AlertCircle class="mt-0.5 h-4 w-4 shrink-0" />
               <span class="text-xs font-medium">{{ t('admin.systemUpdate.failed') }}</span>
             </div>
@@ -486,7 +486,7 @@ onBeforeUnmount(stopPolling)
                   {{ dockerUpgradeCommand }}
                 </code>
                 <Button size="icon-sm" variant="outline" :title="t('admin.systemUpdate.copy')" @click="copyDockerCommand">
-                  <CheckCircle2 v-if="copied" class="h-3.5 w-3.5 text-emerald-500" />
+                  <CheckCircle2 v-if="copied" class="h-3.5 w-3.5 text-status-ok-fg" />
                   <Copy v-else class="h-3.5 w-3.5" />
                 </Button>
               </div>

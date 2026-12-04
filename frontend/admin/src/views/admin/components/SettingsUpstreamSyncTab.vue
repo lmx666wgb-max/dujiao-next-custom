@@ -100,7 +100,7 @@ onMounted(() => {
         <Input v-model.number="form.interval_minutes" type="number" min="5" max="1440" />
         <p class="text-xs text-muted-foreground">{{ t('admin.settings.upstreamSync.interval.minutesHint') }}</p>
       </div>
-      <div class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+      <div class="rounded-md border border-status-warn-border bg-status-warn-bg px-3 py-2 text-xs text-status-warn-fg dark:border-status-warn-border dark:bg-status-warn-bg dark:text-status-warn-fg">
         {{ t('admin.settings.upstreamSync.interval.restartHint') }}
       </div>
     </div>

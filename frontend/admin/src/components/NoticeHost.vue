@@ -20,12 +20,12 @@ const getAlertVariant = (notice: NoticeItem) => {
 
 const getContainerClass = (notice: NoticeItem) => {
   if (notice.type === 'success') {
-    return 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100'
+    return 'border-status-ok-border bg-status-ok-bg text-status-ok-fg dark:border-status-ok-border dark:bg-status-ok-bg dark:text-status-ok-fg'
   }
   if (notice.type === 'info') {
-    return 'border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100'
+    return 'border-status-info-border bg-status-info-bg text-status-info-fg dark:border-status-info-border dark:bg-status-info-bg dark:text-status-info-fg'
   }
-  return 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100'
+  return 'border-status-danger-border bg-status-danger-bg text-status-danger-fg dark:border-status-danger-border dark:bg-status-danger-bg dark:text-status-danger-fg'
 }
 
 const getTitle = (notice: NoticeItem) => {

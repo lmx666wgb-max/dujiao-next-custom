@@ -324,7 +324,7 @@ onMounted(fetchAll)
           顶栏按钮、底部按钮和商品中心小卡片，在同一页编辑；预览实时同步。
         </p>
         <p class="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground">
-          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+          <span class="h-1.5 w-1.5 rounded-full bg-status-ok-fg"></span>
           3 个模块 · 实时预览
         </p>
       </div>
@@ -348,7 +348,7 @@ onMounted(fetchAll)
             <p class="mt-1 text-xs text-muted-foreground">直接改名称和跳转，预览会实时同步。</p>
           </div>
           <div class="flex shrink-0 items-center gap-2">
-            <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-ui-xs font-medium text-emerald-700">
+            <span class="rounded-full border border-status-ok-border bg-status-ok-bg px-2 py-0.5 text-ui-xs font-medium text-status-ok-fg">
               {{ topPreviewItems.length }} 个
             </span>
             <Select v-model="top.display_mode">
@@ -367,7 +367,7 @@ onMounted(fetchAll)
         <div class="p-4">
           <div class="relative overflow-hidden rounded-lg border border-border bg-muted/20 px-3 pb-3 pt-6">
             <span class="absolute left-3 top-2 inline-flex items-center gap-1.5 text-ui-xs text-muted-foreground">
-              <span class="h-1 w-1 rounded-full bg-emerald-500"></span>实时预览
+              <span class="h-1 w-1 rounded-full bg-status-ok-fg"></span>实时预览
             </span>
             <div class="mx-auto flex max-w-[520px] items-center justify-between gap-2 rounded-full border border-border bg-card px-3 py-2 shadow-sm">
               <div class="flex min-w-0 items-center gap-2">
@@ -400,7 +400,7 @@ onMounted(fetchAll)
                 <span class="text-ui-xs font-medium text-muted-foreground">按钮 {{ index + 1 }}</span>
                 <div class="flex items-center gap-2">
                   <Switch v-model="item.enabled" />
-                  <button class="text-muted-foreground transition-colors hover:text-destructive" @click="removeTop(index)">
+                  <button class="text-muted-foreground transition-colors hover:text-danger-fg" @click="removeTop(index)">
                     <Trash2 class="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -440,7 +440,7 @@ onMounted(fetchAll)
             @click="addTop"
           >
             <span class="inline-flex items-center gap-1"><Plus class="h-3 w-3" />添加顶栏按钮</span>
-            <span class="text-ui-xs text-muted-foreground/70">还可添加 {{ Math.max(0, MAX_TOP_ITEMS - top.items.length) }} 个</span>
+            <span class="text-ui-xs text-muted-foreground">还可添加 {{ Math.max(0, MAX_TOP_ITEMS - top.items.length) }} 个</span>
           </button>
           <p class="mt-2 text-ui-xs text-muted-foreground">显示设备在右上角切换；登录 / 注册按钮自动使用实心主色。</p>
         </div>
@@ -452,7 +452,7 @@ onMounted(fetchAll)
             <h2 class="text-base font-semibold">底部按钮</h2>
             <p class="mt-1 text-xs text-muted-foreground">和前台一致的悬浮底栏，改名称会同步变化。</p>
           </div>
-          <span class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-ui-xs font-medium text-emerald-700">
+          <span class="shrink-0 rounded-full border border-status-ok-border bg-status-ok-bg px-2 py-0.5 text-ui-xs font-medium text-status-ok-fg">
             5 个入口
           </span>
         </div>
@@ -460,7 +460,7 @@ onMounted(fetchAll)
         <div class="p-4">
           <div class="relative overflow-hidden rounded-lg border border-border bg-muted/20 px-3 pb-3 pt-7">
             <span class="absolute left-3 top-2 inline-flex items-center gap-1.5 text-ui-xs text-muted-foreground">
-              <span class="h-1 w-1 rounded-full bg-emerald-500"></span>实时预览
+              <span class="h-1 w-1 rounded-full bg-status-ok-fg"></span>实时预览
             </span>
             <div class="mx-auto flex w-full max-w-[370px] items-center rounded-[26px] border border-border bg-card/95 px-1.5 py-1.5 shadow-[0_20px_34px_-18px_rgba(15,23,42,0.35)]">
               <div class="flex h-[46px] flex-1 flex-col items-center justify-center gap-0.5 text-ui-xs text-muted-foreground">
@@ -492,7 +492,7 @@ onMounted(fetchAll)
                 <span class="text-ui-xs font-medium text-muted-foreground">自定义入口 {{ index + 1 }}</span>
                 <div class="flex items-center gap-2">
                   <Switch v-model="item.enabled" />
-                  <button class="text-muted-foreground transition-colors hover:text-destructive" @click="removeBottom(index)">
+                  <button class="text-muted-foreground transition-colors hover:text-danger-fg" @click="removeBottom(index)">
                     <Trash2 class="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -575,7 +575,7 @@ onMounted(fetchAll)
             @click="addBottom"
           >
             <span class="inline-flex items-center gap-1"><Plus class="h-3 w-3" />添加底部按钮</span>
-            <span class="text-ui-xs text-muted-foreground/70">还可添加 {{ Math.max(0, MAX_BOTTOM_ITEMS - bottom.items.length) }} 个</span>
+            <span class="text-ui-xs text-muted-foreground">还可添加 {{ Math.max(0, MAX_BOTTOM_ITEMS - bottom.items.length) }} 个</span>
           </button>
           <p class="mt-2 text-ui-xs text-muted-foreground">购物车为主色悬浮按钮，不显示文字；4 个入口时第 1 个在首页旁，5 个入口时左右对称。</p>
         </div>
@@ -587,7 +587,7 @@ onMounted(fetchAll)
             <h2 class="text-base font-semibold">商品中心小卡片</h2>
             <p class="mt-1 text-xs text-muted-foreground">直接改图、标题、描述和跳转；左侧就是编辑后的真实效果。</p>
           </div>
-          <span class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-ui-xs font-medium text-emerald-700">
+          <span class="shrink-0 rounded-full border border-status-ok-border bg-status-ok-bg px-2 py-0.5 text-ui-xs font-medium text-status-ok-fg">
             {{ card.enabled ? '已启用 · 双端' : '已关闭' }}
           </span>
         </div>
@@ -596,7 +596,7 @@ onMounted(fetchAll)
           <div class="min-w-0">
             <div class="relative overflow-hidden rounded-lg border border-border bg-muted/20 px-3 pb-3 pt-7">
               <span class="absolute left-3 top-2 inline-flex items-center gap-1.5 text-ui-xs text-muted-foreground">
-                <span class="h-1 w-1 rounded-full bg-emerald-500"></span>实时预览 · 标题右侧
+                <span class="h-1 w-1 rounded-full bg-status-ok-fg"></span>实时预览 · 标题右侧
               </span>
               <div class="absolute right-3 top-2 flex gap-1">
                 <span class="rounded border border-border bg-card px-1.5 py-0.5 text-ui-xs text-muted-foreground">手机</span>
@@ -607,7 +607,7 @@ onMounted(fetchAll)
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
                     <h3 class="text-2xl font-bold tracking-tight text-slate-900">商品中心</h3>
-                    <p class="mt-1 text-ui-xs text-slate-500">82 件数字商品 · 即买即用</p>
+                    <p class="mt-1 text-ui-xs text-slate-600">82 件数字商品 · 即买即用</p>
                   </div>
                   <div v-if="card.enabled" class="flex min-w-0 max-w-[150px] shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-2 py-1.5 shadow-sm">
                     <img v-if="cardImage" :src="cardImage" alt="" class="h-9 w-9 shrink-0 rounded-lg object-cover" />
@@ -642,7 +642,7 @@ onMounted(fetchAll)
               </div>
             </div>
             <p class="mt-2 flex items-center gap-1.5 text-ui-xs text-muted-foreground">
-              <span class="h-1 w-1 rounded-full bg-emerald-500"></span>
+              <span class="h-1 w-1 rounded-full bg-status-ok-fg"></span>
               标题、描述超出上限时，前台会省略，不会撑破卡片。
             </p>
           </div>
@@ -650,7 +650,7 @@ onMounted(fetchAll)
           <div class="min-w-0 rounded-lg border border-border p-3">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-xs font-semibold">卡片内容</h3>
-              <span class="inline-flex items-center gap-1.5 text-ui-xs text-emerald-600">
+              <span class="inline-flex items-center gap-1.5 text-ui-xs text-status-ok-fg">
                 <span class="h-1 w-1 rounded-full bg-current"></span>输入即同步
               </span>
             </div>
@@ -672,7 +672,7 @@ onMounted(fetchAll)
               </div>
 
               <div class="flex items-start gap-3">
-                <span class="w-12 shrink-0 pt-2 text-ui-xs text-muted-foreground">标题<span class="text-destructive">*</span></span>
+                <span class="w-12 shrink-0 pt-2 text-ui-xs text-muted-foreground">标题<span class="text-danger-fg">*</span></span>
                 <div class="min-w-0 flex-1">
                   <div class="flex h-8 items-center rounded-md border border-input bg-background px-2">
                     <input v-model="card.title[currentLang]" maxlength="12" class="min-w-0 flex-1 border-0 bg-transparent text-xs outline-none" placeholder="例如：今日推荐" />
@@ -752,7 +752,7 @@ onMounted(fetchAll)
     </div>
 
     <div class="flex flex-col gap-2 border-t border-border pt-3 text-ui-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-      <span class="inline-flex items-center gap-1.5"><span class="h-1 w-1 rounded-full bg-emerald-500"></span>所有修改都会在预览中实时同步；点击右上角“保存更改”后正式生效。</span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-1 w-1 rounded-full bg-status-ok-fg"></span>所有修改都会在预览中实时同步；点击右上角“保存更改”后正式生效。</span>
       <span>Prism · 入口配置</span>
     </div>
 

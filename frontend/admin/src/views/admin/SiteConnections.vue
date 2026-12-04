@@ -360,9 +360,9 @@ const handleReapplyMarkup = async (conn: AdminSiteConnection) => {
 const statusBadgeClass = (status?: string) => {
   switch (status) {
     case 'active':
-      return 'text-emerald-700 border-emerald-200 bg-emerald-50'
+      return 'text-status-ok-fg border-status-ok-border bg-status-ok-bg'
     case 'pending':
-      return 'text-yellow-700 border-yellow-200 bg-yellow-50'
+      return 'text-status-warn-fg border-status-warn-border bg-status-warn-bg'
     default:
       return 'text-muted-foreground border-border bg-muted/30'
   }
@@ -424,7 +424,7 @@ onMounted(() => {
             <TableCell class="min-w-[200px] px-6 py-4 text-xs text-muted-foreground font-mono break-all">{{ conn.base_url }}</TableCell>
             <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground break-words">{{ conn.protocol }}</TableCell>
             <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground">
-              <span v-if="conn.price_markup_percent && Number(conn.price_markup_percent) !== 0" class="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
+              <span v-if="conn.price_markup_percent && Number(conn.price_markup_percent) !== 0" class="inline-flex rounded-full border border-status-info-border bg-status-info-bg px-2 py-0.5 text-xs text-status-info-fg">
                 +{{ conn.price_markup_percent }}%
               </span>
               <span v-else class="text-muted-foreground">-</span>
@@ -461,7 +461,7 @@ onMounted(() => {
                 <Button size="sm" variant="outline" @click="handleToggleStatus(conn)">
                   {{ conn.status === 'active' ? t('siteConnections.actions.disable') : t('siteConnections.actions.enable') }}
                 </Button>
-                <Button size="sm" variant="destructive" @click="handleDelete(conn)">{{ t('admin.common.delete') }}</Button>
+                <Button size="sm" variant="destructive-soft" @click="handleDelete(conn)">{{ t('admin.common.delete') }}</Button>
               </div>
             </TableCell>
           </TableRow>
@@ -490,17 +490,17 @@ onMounted(() => {
             <div class="md:col-span-2">
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.name') }}</label>
               <Input v-model="form.name" required :placeholder="t('siteConnections.form.namePlaceholder')" />
-              <p v-if="errors.name" class="text-xs text-destructive mt-1">{{ errors.name }}</p>
+              <p v-if="errors.name" class="text-xs text-danger-fg mt-1">{{ errors.name }}</p>
             </div>
             <div class="md:col-span-2">
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.baseUrl') }}</label>
               <Input v-model="form.base_url" required :placeholder="t('siteConnections.form.baseUrlPlaceholder')" />
-              <p v-if="errors.base_url" class="text-xs text-destructive mt-1">{{ errors.base_url }}</p>
+              <p v-if="errors.base_url" class="text-xs text-danger-fg mt-1">{{ errors.base_url }}</p>
             </div>
             <div>
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.apiKey') }}</label>
               <Input v-model="form.api_key" :placeholder="t('siteConnections.form.apiKeyPlaceholder')" />
-              <p v-if="errors.api_key" class="text-xs text-destructive mt-1">{{ errors.api_key }}</p>
+              <p v-if="errors.api_key" class="text-xs text-danger-fg mt-1">{{ errors.api_key }}</p>
             </div>
             <div>
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('siteConnections.form.apiSecret') }}</label>
@@ -589,8 +589,8 @@ onMounted(() => {
                 >{{ upstreamCategoriesLoaded ? t('siteConnections.form.categoryMarkupsReload') : t('siteConnections.form.categoryMarkupsLoad') }}</Button>
               </div>
               <p class="mt-1 text-xs text-muted-foreground">{{ t('siteConnections.form.categoryMarkupsHint') }}</p>
-              <p v-if="!isEditing" class="mt-2 text-xs text-amber-600">{{ t('siteConnections.form.categoryMarkupsSaveFirst') }}</p>
-              <p v-else-if="upstreamCategoriesLoaded && !upstreamCategoriesSupported" class="mt-2 text-xs text-amber-600">{{ t('siteConnections.form.categoryMarkupsUnsupported') }}</p>
+              <p v-if="!isEditing" class="mt-2 text-xs text-status-warn-fg">{{ t('siteConnections.form.categoryMarkupsSaveFirst') }}</p>
+              <p v-else-if="upstreamCategoriesLoaded && !upstreamCategoriesSupported" class="mt-2 text-xs text-status-warn-fg">{{ t('siteConnections.form.categoryMarkupsUnsupported') }}</p>
               <p v-else-if="upstreamCategoriesLoaded && categoryRows.length === 0" class="mt-2 text-xs text-muted-foreground">{{ t('siteConnections.form.categoryMarkupsEmpty') }}</p>
               <div v-else-if="categoryRows.length > 0" class="mt-2 max-h-64 divide-y divide-border overflow-y-auto rounded-lg border border-border">
                 <div v-for="row in categoryRows" :key="row.category.id" class="flex items-center gap-3 px-3 py-2">

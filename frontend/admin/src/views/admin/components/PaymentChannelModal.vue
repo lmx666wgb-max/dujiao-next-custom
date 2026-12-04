@@ -1268,7 +1268,7 @@ const closeModal = () => {
                 <SelectItem value="dujiaopay">
                   <span class="flex w-full items-center justify-between gap-2">
                     <span>{{ t('admin.paymentChannels.providerTypes.dujiaopay') }}</span>
-                    <span class="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-emerald-600 dark:text-emerald-400">
+                    <span class="shrink-0 rounded border border-status-ok-border bg-status-ok-bg px-1.5 py-0.5 text-[10px] font-semibold leading-none text-status-ok-fg dark:text-status-ok-fg">
                       {{ t('admin.paymentChannels.providerOfficialCertified') }}
                     </span>
                   </span>
@@ -1598,13 +1598,13 @@ const closeModal = () => {
                 {{ testingWechatPublicKey ? t('admin.paymentChannels.modal.wechatPublicKeyTesting') : t('admin.paymentChannels.modal.wechatPublicKeyTest') }}
               </Button>
             </div>
-            <p v-if="!isEditing" class="mt-2 text-xs text-amber-600 dark:text-amber-400">
+            <p v-if="!isEditing" class="mt-2 text-xs text-status-warn-fg dark:text-status-warn-fg">
               {{ t('admin.paymentChannels.modal.wechatPublicKeyTestSaveFirst') }}
             </p>
-            <p v-else-if="wechatConfig.verification_mode === 'platform_certificate'" class="mt-2 text-xs text-amber-600 dark:text-amber-400">
+            <p v-else-if="wechatConfig.verification_mode === 'platform_certificate'" class="mt-2 text-xs text-status-warn-fg dark:text-status-warn-fg">
               {{ t('admin.paymentChannels.modal.wechatPublicKeyTestModeRequired') }}
             </p>
-            <div v-if="wechatPublicKeyTestResult" class="mt-3 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
+            <div v-if="wechatPublicKeyTestResult" class="mt-3 rounded-md border border-status-ok-border bg-status-ok-bg p-3 text-xs text-status-ok-fg dark:text-status-ok-fg">
               <div class="font-medium">{{ t('admin.paymentChannels.modal.wechatPublicKeyTestSuccess') }}</div>
               <div class="mt-2 grid gap-1 sm:grid-cols-2">
                 <span>{{ t('admin.paymentChannels.modal.wechatPublicKeyTestSerial') }}</span>
@@ -1904,7 +1904,7 @@ const closeModal = () => {
           </template>
         </div>
 
-        <div v-if="error" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="error" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
           {{ error }}
         </div>
 

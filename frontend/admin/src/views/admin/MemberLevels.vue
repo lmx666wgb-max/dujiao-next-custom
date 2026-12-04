@@ -275,7 +275,7 @@ onMounted(() => {
                 <span class="break-words">{{ getLocalizedText(level.name) }}</span>
                 <span
                   v-if="level.is_default"
-                  class="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] text-blue-700"
+                  class="inline-flex rounded-full border border-status-info-border bg-status-info-bg px-2 py-0.5 text-[10px] text-status-info-fg"
                 >
                   {{ t('admin.memberLevels.default') }}
                 </span>
@@ -300,7 +300,7 @@ onMounted(() => {
               <span
                 class="inline-flex rounded-full border px-2.5 py-1 text-xs"
                 :class="level.is_active
-                  ? 'text-emerald-700 border-emerald-200 bg-emerald-50'
+                  ? 'text-status-ok-fg border-status-ok-border bg-status-ok-bg'
                   : 'text-muted-foreground border-border bg-muted/30'"
               >
                 {{ level.is_active ? t('admin.memberLevels.status.active') : t('admin.memberLevels.status.inactive') }}
@@ -312,7 +312,7 @@ onMounted(() => {
             <TableCell class="min-w-[80px] px-6 py-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-2">
                 <Button size="sm" variant="outline" @click="openEditModal(level)">{{ t('admin.common.edit') }}</Button>
-                <Button size="sm" variant="destructive" @click="handleDelete(level)">{{ t('admin.common.delete') }}</Button>
+                <Button size="sm" variant="destructive-soft" @click="handleDelete(level)">{{ t('admin.common.delete') }}</Button>
               </div>
             </TableCell>
           </TableRow>
@@ -431,7 +431,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="error" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <div v-if="error" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
             {{ error }}
           </div>
 

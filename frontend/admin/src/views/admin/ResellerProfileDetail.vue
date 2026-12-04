@@ -171,9 +171,9 @@ const canSetPrimary = (domain: AdminResellerDomain) =>
 const statusLabel = (status?: string) => t(`admin.resellerProfiles.status.${getResellerProfileStatusKey(status)}`)
 
 const statusClass = (status?: string) => {
-  if (status === RESELLER_PROFILE_STATUS_PENDING_REVIEW) return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (status === RESELLER_PROFILE_STATUS_ACTIVE) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === RESELLER_PROFILE_STATUS_REJECTED) return 'border-rose-200 bg-rose-50 text-rose-700'
+  if (status === RESELLER_PROFILE_STATUS_PENDING_REVIEW) return 'border-status-warn-border bg-status-warn-bg text-status-warn-fg'
+  if (status === RESELLER_PROFILE_STATUS_ACTIVE) return 'border-status-ok-border bg-status-ok-bg text-status-ok-fg'
+  if (status === RESELLER_PROFILE_STATUS_REJECTED) return 'border-status-danger-border bg-status-danger-bg text-status-danger-fg'
   if (status === RESELLER_PROFILE_STATUS_DISABLED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
@@ -185,8 +185,8 @@ const settlementLabel = (status?: string) => {
 }
 
 const settlementClass = (status?: string) => {
-  if (status === RESELLER_SETTLEMENT_STATUS_NORMAL) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === RESELLER_SETTLEMENT_STATUS_FROZEN) return 'border-amber-200 bg-amber-50 text-amber-700'
+  if (status === RESELLER_SETTLEMENT_STATUS_NORMAL) return 'border-status-ok-border bg-status-ok-bg text-status-ok-fg'
+  if (status === RESELLER_SETTLEMENT_STATUS_FROZEN) return 'border-status-warn-border bg-status-warn-bg text-status-warn-fg'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
 
@@ -346,7 +346,7 @@ onMounted(fetchDetail)
                 </div>
                 <span
                   class="inline-flex w-fit rounded-full border px-2.5 py-1 text-xs"
-                  :class="systemDomain ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'"
+                  :class="systemDomain ? 'border-status-ok-border bg-status-ok-bg text-status-ok-fg' : 'border-status-warn-border bg-status-warn-bg text-status-warn-fg'"
                 >
                   {{ systemDomain ? t('admin.resellerProfileDetail.systemDomain.assigned') : t('admin.resellerProfileDetail.systemDomain.unassigned') }}
                 </span>

@@ -546,7 +546,7 @@ watch(
             <TableCell class="min-w-[90px] px-6 py-4">
               <span
                 class="inline-flex rounded-full border px-2.5 py-1 text-xs"
-                :class="promo.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'"
+                :class="promo.is_active ? 'text-status-ok-fg border-status-ok-border bg-status-ok-bg' : 'text-muted-foreground border-border bg-muted/30'"
               >
                 {{ promo.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}
               </span>
@@ -554,7 +554,7 @@ watch(
             <TableCell class="min-w-[90px] px-6 py-4 text-right">
               <div class="flex items-center justify-end gap-2">
                 <Button size="sm" variant="outline" @click="openEditModal(promo)">{{ t('admin.promotions.actions.edit') }}</Button>
-                <Button size="sm" variant="destructive" @click="handleDelete(promo)">{{ t('admin.promotions.actions.delete') }}</Button>
+                <Button size="sm" variant="destructive-soft" @click="handleDelete(promo)">{{ t('admin.promotions.actions.delete') }}</Button>
               </div>
             </TableCell>
           </TableRow>
@@ -582,7 +582,7 @@ watch(
             <div>
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.promotions.modal.name') }} *</label>
               <Input v-model="form.name" required :placeholder="t('admin.promotions.modal.namePlaceholder')" />
-              <p v-if="errors.name" class="text-xs text-destructive mt-1">{{ errors.name }}</p>
+              <p v-if="errors.name" class="text-xs text-danger-fg mt-1">{{ errors.name }}</p>
             </div>
             <div>
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.promotions.modal.type') }} *</label>
@@ -595,16 +595,16 @@ watch(
                   <SelectItem value="fixed">{{ t('admin.common.discountTypes.fixed') }}</SelectItem>
                 </SelectContent>
               </Select>
-              <p v-if="errors.type" class="text-xs text-destructive mt-1">{{ errors.type }}</p>
+              <p v-if="errors.type" class="text-xs text-danger-fg mt-1">{{ errors.type }}</p>
             </div>
             <div>
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.promotions.modal.value') }} *</label>
               <Input v-model.number="form.value" type="number" step="0.01" required placeholder="10" />
-              <p v-if="errors.value" class="text-xs text-destructive mt-1">{{ errors.value }}</p>
+              <p v-if="errors.value" class="text-xs text-danger-fg mt-1">{{ errors.value }}</p>
               <p class="mt-1 text-[11px] leading-5 text-muted-foreground">{{ promotionValueHint }}</p>
               <div
                 v-if="fixedDiscountRisk"
-                class="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800"
+                class="mt-2 rounded-md border border-status-warn-border bg-status-warn-bg px-3 py-2 text-[11px] leading-5 text-status-warn-fg"
               >
                 <div class="font-medium">{{ t('admin.promotions.modal.riskHintTitle') }}</div>
                 <div class="mt-1">
@@ -665,7 +665,7 @@ watch(
             </div>
           </div>
 
-          <div v-if="error" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <div v-if="error" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
             {{ error }}
           </div>
 

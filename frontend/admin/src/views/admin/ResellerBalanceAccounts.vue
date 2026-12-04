@@ -102,9 +102,9 @@ const statusLabel = (status?: string) => {
 }
 
 const statusClass = (status?: string) => {
-  if (status === RESELLER_BALANCE_STATUS_NORMAL) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === RESELLER_BALANCE_STATUS_NEGATIVE) return 'border-red-200 bg-red-50 text-red-700'
-  if (status === RESELLER_BALANCE_STATUS_FROZEN_REVIEW) return 'border-amber-200 bg-amber-50 text-amber-700'
+  if (status === RESELLER_BALANCE_STATUS_NORMAL) return 'border-status-ok-border bg-status-ok-bg text-status-ok-fg'
+  if (status === RESELLER_BALANCE_STATUS_NEGATIVE) return 'border-status-danger-border bg-status-danger-bg text-status-danger-fg'
+  if (status === RESELLER_BALANCE_STATUS_FROZEN_REVIEW) return 'border-status-warn-border bg-status-warn-bg text-status-warn-fg'
   if (status === RESELLER_BALANCE_STATUS_DISABLED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
@@ -201,7 +201,7 @@ onMounted(() => {
               <TableCell class="px-6 py-4 font-mono text-xs text-muted-foreground">{{ item.currency || '-' }}</TableCell>
               <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.available_amount_cache || '0.00' }}</TableCell>
               <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.locked_amount_cache || '0.00' }}</TableCell>
-              <TableCell class="px-6 py-4 font-mono text-xs" :class="isNegative(item.negative_amount_cache) ? 'text-destructive' : 'text-foreground'">
+              <TableCell class="px-6 py-4 font-mono text-xs" :class="isNegative(item.negative_amount_cache) ? 'text-danger-fg' : 'text-foreground'">
                 {{ item.negative_amount_cache || '0.00' }}
               </TableCell>
               <TableCell class="min-w-[110px] px-6 py-4 text-xs">

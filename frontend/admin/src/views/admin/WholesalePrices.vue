@@ -410,14 +410,14 @@ onMounted(async () => {
               {{ formatPrice(product.price_amount) }}
             </TableCell>
             <TableCell class="px-6 py-4">
-              <div class="max-w-[360px] break-words text-sm" :class="hasWholesalePrices(product) ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'">
+              <div class="max-w-[360px] break-words text-sm" :class="hasWholesalePrices(product) ? 'text-status-ok-fg dark:text-status-ok-fg' : 'text-muted-foreground'">
                 {{ formatWholesaleSummary(product) }}
               </div>
             </TableCell>
             <TableCell class="px-6 py-4">
               <span
                 class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs"
-                :class="hasWholesalePrices(product) ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-border bg-muted/30 text-muted-foreground'"
+                :class="hasWholesalePrices(product) ? 'border-status-ok-border bg-status-ok-bg text-status-ok-fg' : 'border-border bg-muted/30 text-muted-foreground'"
               >
                 <BadgePercent class="h-3.5 w-3.5" />
                 {{ hasWholesalePrices(product) ? t('admin.wholesalePrices.status.enabled') : t('admin.wholesalePrices.status.disabled') }}
@@ -431,7 +431,7 @@ onMounted(async () => {
                 <Button
                   v-if="hasWholesalePrices(product)"
                   size="sm"
-                  variant="destructive"
+                  variant="destructive-soft"
                   @click="clearWholesalePrices(product)"
                 >
                   {{ t('admin.wholesalePrices.actions.clear') }}
@@ -469,12 +469,12 @@ onMounted(async () => {
             </div>
           </div>
 
-          <div class="rounded-lg border border-sky-200 bg-sky-50/70 p-4 text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/25 dark:text-sky-100">
+          <div class="rounded-lg border border-status-info-border bg-status-info-bg p-4 text-status-info-fg dark:border-status-info-border dark:bg-status-info-bg dark:text-status-info-fg">
             <div class="flex items-start gap-3">
-              <CircleHelp class="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
+              <CircleHelp class="mt-0.5 h-4 w-4 shrink-0 text-status-info-fg dark:text-status-info-fg" />
               <div class="min-w-0">
                 <div class="text-sm font-medium">{{ t('admin.wholesalePrices.modal.ruleTitle') }}</div>
-                <ul class="mt-2 space-y-1 text-xs leading-5 text-sky-800 dark:text-sky-200/90">
+                <ul class="mt-2 space-y-1 text-xs leading-5 text-status-info-fg dark:text-status-info-fg">
                   <li v-for="ruleKey in wholesaleRuleNoteKeys" :key="ruleKey">
                     {{ t(ruleKey) }}
                   </li>
@@ -485,7 +485,7 @@ onMounted(async () => {
 
           <div v-if="showSkuPriceReference" class="rounded-lg border border-border bg-background p-4">
             <div class="flex items-start gap-3">
-              <BadgePercent class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
+              <BadgePercent class="mt-0.5 h-4 w-4 shrink-0 text-status-ok-fg dark:text-status-ok-fg" />
               <div class="min-w-0">
                 <div class="text-sm font-medium text-foreground">{{ t('admin.wholesalePrices.modal.skuReferenceTitle') }}</div>
                 <div class="mt-1 text-xs leading-5 text-muted-foreground">{{ t('admin.wholesalePrices.modal.skuReferenceDesc') }}</div>
@@ -506,7 +506,7 @@ onMounted(async () => {
                   <div class="font-mono text-sm text-foreground">{{ item.priceText }}</div>
                   <div
                     class="text-[11px]"
-                    :class="item.tierApplies === true ? 'text-emerald-600 dark:text-emerald-300' : 'text-muted-foreground'"
+                    :class="item.tierApplies === true ? 'text-status-ok-fg dark:text-status-ok-fg' : 'text-muted-foreground'"
                   >
                     {{
                       item.tierApplies === null
@@ -585,7 +585,7 @@ onMounted(async () => {
                   :placeholder="t('admin.wholesalePrices.modal.unitPricePlaceholder')"
                 />
               </div>
-              <Button type="button" size="sm" variant="destructive" @click="removeTier(index)">
+              <Button type="button" size="sm" variant="destructive-soft" @click="removeTier(index)">
                 {{ t('admin.wholesalePrices.actions.removeTier') }}
               </Button>
             </div>

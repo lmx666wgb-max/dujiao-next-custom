@@ -214,7 +214,7 @@ defineExpose({ save, submitting })
                 <Label class="text-xs">{{ t('admin.settings.navigation.custom.fields.enabled') }}</Label>
               </div>
               <button
-                class="text-xs text-destructive hover:underline"
+                class="text-xs text-danger-fg hover:underline"
                 @click="removeItem(index)"
               >
                 {{ t('admin.settings.navigation.custom.delete') }}

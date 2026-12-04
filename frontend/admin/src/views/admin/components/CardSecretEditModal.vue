@@ -98,7 +98,7 @@ const submitEdit = async () => {
             </SelectContent>
           </Select>
         </div>
-        <div v-if="editError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="editError" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
           {{ editError }}
         </div>
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

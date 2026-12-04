@@ -175,7 +175,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <div v-if="pageError" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+    <div v-if="pageError" class="rounded-lg border border-status-danger-border bg-status-danger-bg px-4 py-3 text-sm text-status-danger-fg">
       {{ pageError }}
     </div>
 

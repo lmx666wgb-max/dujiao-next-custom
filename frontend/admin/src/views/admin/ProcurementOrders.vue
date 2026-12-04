@@ -278,15 +278,15 @@ const handleCancel = async (order: ProcurementOrderWithRelations) => {
 
 const statusBadgeClass = (status: string) => {
   switch (status) {
-    case 'pending': return 'text-amber-700 border-amber-200 bg-amber-50'
-    case 'submitted': return 'text-blue-700 border-blue-200 bg-blue-50'
-    case 'accepted': return 'text-sky-700 border-sky-200 bg-sky-50'
-    case 'rejected': return 'text-red-700 border-red-200 bg-red-50'
-    case 'failed': return 'text-red-700 border-red-200 bg-red-50'
-    case 'partially_refunded': return 'text-orange-700 border-orange-200 bg-orange-50'
-    case 'fulfilled': return 'text-emerald-700 border-emerald-200 bg-emerald-50'
-    case 'completed': return 'text-emerald-700 border-emerald-200 bg-emerald-50'
-    case 'refunded': return 'text-blue-700 border-blue-200 bg-blue-50'
+    case 'pending': return 'text-status-warn-fg border-status-warn-border bg-status-warn-bg'
+    case 'submitted': return 'text-status-info-fg border-status-info-border bg-status-info-bg'
+    case 'accepted': return 'text-status-info-fg border-status-info-border bg-status-info-bg'
+    case 'rejected': return 'text-status-danger-fg border-status-danger-border bg-status-danger-bg'
+    case 'failed': return 'text-status-danger-fg border-status-danger-border bg-status-danger-bg'
+    case 'partially_refunded': return 'text-status-warn-fg border-status-warn-border bg-status-warn-bg'
+    case 'fulfilled': return 'text-status-ok-fg border-status-ok-border bg-status-ok-bg'
+    case 'completed': return 'text-status-ok-fg border-status-ok-border bg-status-ok-bg'
+    case 'refunded': return 'text-status-info-fg border-status-info-border bg-status-info-bg'
     case 'canceled': return 'text-muted-foreground border-border bg-muted/30'
     default: return 'text-muted-foreground border-border bg-muted/30'
   }
@@ -407,7 +407,7 @@ const getLocalOrderStatusLabel = (status?: string) => orderStatusLabel(t, status
 const profitClass = (order: ProcurementOrderWithRelations) => {
   const p = profitAmount(order)
   if (p === null) return ''
-  return parseFloat(p) >= 0 ? 'text-emerald-600' : 'text-red-600'
+  return parseFloat(p) >= 0 ? 'text-status-ok-fg' : 'text-status-danger-fg'
 }
 
 const canRetry = (status: string) => ['failed', 'rejected'].includes(status)
@@ -447,39 +447,39 @@ onMounted(() => {
       </button>
       <button
         type="button"
-        class="rounded-xl border bg-amber-50/50 p-4 text-left transition-all hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-        :class="filters.status === 'pending' ? 'border-amber-400 ring-1 ring-amber-300' : 'border-amber-200'"
+        class="rounded-xl border bg-status-warn-bg p-4 text-left transition-all hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-status-warn-border"
+        :class="filters.status === 'pending' ? 'border-status-warn-border ring-1 ring-status-warn-border' : 'border-status-warn-border'"
         @click="selectStatusFilter('pending')"
       >
-        <div class="text-xs font-medium text-amber-700">{{ t('procurement.stats.pending') }}</div>
-        <div class="mt-1 text-2xl font-bold text-amber-700">{{ stats.pending }}</div>
+        <div class="text-xs font-medium text-status-warn-fg">{{ t('procurement.stats.pending') }}</div>
+        <div class="mt-1 text-2xl font-bold text-status-warn-fg">{{ stats.pending }}</div>
       </button>
       <button
         type="button"
-        class="rounded-xl border bg-red-50/50 p-4 text-left transition-all hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
-        :class="filters.status === 'failed' ? 'border-red-400 ring-1 ring-red-300' : 'border-red-200'"
+        class="rounded-xl border bg-status-danger-bg p-4 text-left transition-all hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-status-danger-border"
+        :class="filters.status === 'failed' ? 'border-status-danger-border ring-1 ring-status-danger-border' : 'border-status-danger-border'"
         @click="selectStatusFilter('failed')"
       >
-        <div class="text-xs font-medium text-red-700">{{ t('procurement.stats.failed') }}</div>
-        <div class="mt-1 text-2xl font-bold text-red-700">{{ stats.failed }}</div>
+        <div class="text-xs font-medium text-status-danger-fg">{{ t('procurement.stats.failed') }}</div>
+        <div class="mt-1 text-2xl font-bold text-status-danger-fg">{{ stats.failed }}</div>
       </button>
       <button
         type="button"
-        class="rounded-xl border bg-rose-50/50 p-4 text-left transition-all hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
-        :class="filters.status === 'rejected' ? 'border-rose-400 ring-1 ring-rose-300' : 'border-rose-200'"
+        class="rounded-xl border bg-status-danger-bg p-4 text-left transition-all hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-status-danger-border"
+        :class="filters.status === 'rejected' ? 'border-status-danger-border ring-1 ring-status-danger-border' : 'border-status-danger-border'"
         @click="selectStatusFilter('rejected')"
       >
-        <div class="text-xs font-medium text-rose-700">{{ t('procurement.stats.rejected') }}</div>
-        <div class="mt-1 text-2xl font-bold text-rose-700">{{ stats.rejected }}</div>
+        <div class="text-xs font-medium text-status-danger-fg">{{ t('procurement.stats.rejected') }}</div>
+        <div class="mt-1 text-2xl font-bold text-status-danger-fg">{{ stats.rejected }}</div>
       </button>
       <button
         type="button"
-        class="rounded-xl border bg-emerald-50/50 p-4 text-left transition-all hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-        :class="filters.status === 'fulfilled' ? 'border-emerald-400 ring-1 ring-emerald-300' : 'border-emerald-200'"
+        class="rounded-xl border bg-status-ok-bg p-4 text-left transition-all hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-status-ok-border"
+        :class="filters.status === 'fulfilled' ? 'border-status-ok-border ring-1 ring-status-ok-border' : 'border-status-ok-border'"
         @click="selectStatusFilter('fulfilled')"
       >
-        <div class="text-xs font-medium text-emerald-700">{{ t('procurement.stats.fulfilled') }}</div>
-        <div class="mt-1 text-2xl font-bold text-emerald-700">{{ stats.fulfilled }}</div>
+        <div class="text-xs font-medium text-status-ok-fg">{{ t('procurement.stats.fulfilled') }}</div>
+        <div class="mt-1 text-2xl font-bold text-status-ok-fg">{{ stats.fulfilled }}</div>
       </button>
       <div
         class="cursor-default rounded-xl border border-border bg-muted/30 p-4"
@@ -637,7 +637,7 @@ onMounted(() => {
               v-if="canCancel(order.status)"
               size="sm"
               variant="ghost"
-              class="h-6 px-2 text-ui-xs text-muted-foreground hover:text-red-600"
+              class="h-6 px-2 text-ui-xs text-muted-foreground hover:text-status-danger-fg"
               :disabled="cancelingId === order.id"
               @click="handleCancel(order)"
             >
@@ -646,7 +646,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-if="order.error_message" class="flex items-center gap-1.5 border-t border-red-200 bg-red-50 px-3 py-1 text-ui-xs text-red-700">
+        <div v-if="order.error_message" class="flex items-center gap-1.5 border-t border-status-danger-border bg-status-danger-bg px-3 py-1 text-ui-xs text-status-danger-fg">
           <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
@@ -751,13 +751,13 @@ onMounted(() => {
               </div>
               <div v-if="hasUpstreamRefundAmount" class="rounded-md border border-border bg-muted/20 p-4 text-center">
                 <div class="text-xs text-muted-foreground">{{ t('procurement.detail.upstreamRefunded') }}</div>
-                <div class="mt-1 text-lg font-bold text-rose-600">
+                <div class="mt-1 text-lg font-bold text-status-danger-fg">
                   {{ formatMoney(detailOrder.upstream_refunded_amount, detailOrder.upstream_currency || detailOrder.currency) }}
                 </div>
               </div>
               <div v-if="hasLocalRefundAmount" class="rounded-md border border-border bg-muted/20 p-4 text-center">
                 <div class="text-xs text-muted-foreground">{{ t('procurement.detail.localRefunded') }}</div>
-                <div class="mt-1 text-lg font-bold text-rose-600">
+                <div class="mt-1 text-lg font-bold text-status-danger-fg">
                   {{ formatMoney(detailOrder.local_order?.refunded_amount, detailOrder.currency) }}
                 </div>
               </div>
@@ -852,11 +852,11 @@ onMounted(() => {
           </div>
 
           <!-- Error detail -->
-          <div v-if="detailOrder.error_message" class="rounded-lg border border-red-200 bg-red-50/50">
-            <div class="border-b border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 uppercase">
+          <div v-if="detailOrder.error_message" class="rounded-lg border border-status-danger-border bg-status-danger-bg">
+            <div class="border-b border-status-danger-border bg-status-danger-bg px-4 py-2 text-xs font-semibold text-status-danger-fg uppercase">
               {{ t('procurement.columns.errorMessage') }}
             </div>
-            <div class="p-4 text-sm font-mono whitespace-pre-wrap break-all text-red-700">
+            <div class="p-4 text-sm font-mono whitespace-pre-wrap break-all text-status-danger-fg">
               {{ detailOrder.error_message }}
             </div>
           </div>
@@ -890,7 +890,7 @@ onMounted(() => {
             </Button>
             <Button
               v-if="canCancel(detailOrder.status)"
-              variant="destructive"
+              variant="danger-outline"
               class="w-full sm:w-auto"
               :disabled="cancelingId === detailOrder.id"
               @click="handleCancel(detailOrder)"

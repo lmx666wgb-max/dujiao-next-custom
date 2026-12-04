@@ -90,22 +90,22 @@ onMounted(() => {
     </div>
 
     <!-- License Purchase Notice -->
-    <Card class="border-amber-200 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20">
+    <Card class="border-status-warn-border bg-status-warn-bg dark:border-status-warn-border dark:bg-status-warn-bg">
       <CardContent class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div class="flex items-start gap-3">
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-status-warn-bg text-status-warn-fg dark:bg-status-warn-bg dark:text-status-warn-fg">
             <KeyRound class="h-5 w-5" />
           </div>
           <div class="space-y-1.5">
-            <p class="text-sm font-semibold text-amber-900 dark:text-amber-200">{{ t('telegramBot.licensePurchase.title') }}</p>
-            <p class="text-sm text-amber-800/80 dark:text-amber-200/80">{{ t('telegramBot.licensePurchase.desc') }}</p>
-            <p class="flex items-start gap-1.5 text-xs text-red-700 dark:text-red-300">
+            <p class="text-sm font-semibold text-status-warn-fg dark:text-status-warn-fg">{{ t('telegramBot.licensePurchase.title') }}</p>
+            <p class="text-sm text-status-warn-fg dark:text-status-warn-fg">{{ t('telegramBot.licensePurchase.desc') }}</p>
+            <p class="flex items-start gap-1.5 text-xs text-status-danger-fg dark:text-status-danger-fg">
               <ShieldAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{{ t('telegramBot.licensePurchase.securityNote') }}</span>
             </p>
           </div>
         </div>
-        <Button as-child size="sm" class="w-full bg-amber-600 hover:bg-amber-700 sm:w-auto">
+        <Button as-child size="sm" class="w-full bg-amber-700 text-white hover:bg-amber-800 sm:w-auto">
           <a :href="LICENSE_PURCHASE_URL" target="_blank" rel="noopener noreferrer">
             {{ t('telegramBot.licensePurchase.action') }}
             <ExternalLink class="ml-1.5 h-3.5 w-3.5" />

@@ -217,13 +217,13 @@ const handleResolve = async () => {
 const statusBadgeClass = (status: string) => {
   switch (status) {
     case 'pending':
-      return 'text-yellow-700 border-yellow-200 bg-yellow-50'
+      return 'text-status-warn-fg border-status-warn-border bg-status-warn-bg'
     case 'running':
-      return 'text-blue-700 border-blue-200 bg-blue-50'
+      return 'text-status-info-fg border-status-info-border bg-status-info-bg'
     case 'completed':
-      return 'text-emerald-700 border-emerald-200 bg-emerald-50'
+      return 'text-status-ok-fg border-status-ok-border bg-status-ok-bg'
     case 'failed':
-      return 'text-red-700 border-red-200 bg-red-50'
+      return 'text-status-danger-fg border-status-danger-border bg-status-danger-bg'
     default:
       return 'text-muted-foreground border-border bg-muted/30'
   }
@@ -232,11 +232,11 @@ const statusBadgeClass = (status: string) => {
 const mismatchBadgeClass = (type: string) => {
   switch (type) {
     case 'status':
-      return 'text-orange-700 border-orange-200 bg-orange-50'
+      return 'text-status-warn-fg border-status-warn-border bg-status-warn-bg'
     case 'amount':
       return 'text-purple-700 border-purple-200 bg-purple-50'
     case 'both':
-      return 'text-red-700 border-red-200 bg-red-50'
+      return 'text-status-danger-fg border-status-danger-border bg-status-danger-bg'
     default:
       return 'text-muted-foreground border-border bg-muted/30'
   }
@@ -360,8 +360,8 @@ onMounted(() => {
               {{ formatTime(job.time_range_start) }} ~ {{ formatTime(job.time_range_end) }}
             </TableCell>
             <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground">{{ job.total_count }}</TableCell>
-            <TableCell class="min-w-[80px] px-6 py-4 text-xs text-emerald-600">{{ job.matched_count }}</TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs" :class="(job.mismatched_count as number) > 0 ? 'text-red-600 font-semibold' : 'text-muted-foreground'">
+            <TableCell class="min-w-[80px] px-6 py-4 text-xs text-status-ok-fg">{{ job.matched_count }}</TableCell>
+            <TableCell class="min-w-[90px] px-6 py-4 text-xs" :class="(job.mismatched_count as number) > 0 ? 'text-status-danger-fg font-semibold' : 'text-muted-foreground'">
               {{ job.mismatched_count }}
             </TableCell>
             <TableCell class="min-w-[80px] px-6 py-4 text-xs text-muted-foreground">
@@ -475,9 +475,9 @@ onMounted(() => {
             <div>
               <label class="mb-1 block text-xs font-medium text-muted-foreground">{{ t('reconciliation.columns.matched') }} / {{ t('reconciliation.columns.mismatched') }}</label>
               <div class="text-sm">
-                <span class="text-emerald-600">{{ detailJob.matched_count }}</span>
+                <span class="text-status-ok-fg">{{ detailJob.matched_count }}</span>
                 /
-                <span :class="(detailJob.mismatched_count as number) > 0 ? 'text-red-600 font-semibold' : ''">{{ detailJob.mismatched_count }}</span>
+                <span :class="(detailJob.mismatched_count as number) > 0 ? 'text-status-danger-fg font-semibold' : ''">{{ detailJob.mismatched_count }}</span>
               </div>
             </div>
             <div>
@@ -534,7 +534,7 @@ onMounted(() => {
                     <TableCell class="min-w-[90px] px-4 py-3">
                       <span
                         class="inline-flex rounded-full border px-2 py-0.5 text-xs"
-                        :class="item.resolved ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-yellow-700 border-yellow-200 bg-yellow-50'"
+                        :class="item.resolved ? 'text-status-ok-fg border-status-ok-border bg-status-ok-bg' : 'text-status-warn-fg border-status-warn-border bg-status-warn-bg'"
                       >
                         {{ item.resolved ? t('reconciliation.items.resolved') : t('reconciliation.items.unresolved') }}
                       </span>

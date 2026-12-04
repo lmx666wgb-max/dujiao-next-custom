@@ -30,9 +30,9 @@ const formatStatus = (value: string) => {
 
 const statusClass = (value: string) => {
   const normalized = String(value || '').trim().toLowerCase()
-  if (normalized === 'completed') return 'text-green-600'
-  if (normalized === 'failed') return 'text-destructive'
-  if (normalized === 'running') return 'text-blue-600'
+  if (normalized === 'completed') return 'text-status-ok-fg'
+  if (normalized === 'failed') return 'text-danger-fg'
+  if (normalized === 'running') return 'text-status-info-fg'
   return 'text-muted-foreground'
 }
 
@@ -117,11 +117,11 @@ onMounted(() => {
             </div>
             <div>
               <dt class="text-sm font-medium text-muted-foreground">{{ t('telegramBot.broadcasts.tableSuccessCount') }}</dt>
-              <dd class="mt-1 text-green-600">{{ broadcast.success_count }}</dd>
+              <dd class="mt-1 text-status-ok-fg">{{ broadcast.success_count }}</dd>
             </div>
             <div>
               <dt class="text-sm font-medium text-muted-foreground">{{ t('telegramBot.broadcasts.tableFailedCount') }}</dt>
-              <dd class="mt-1" :class="broadcast.failed_count > 0 ? 'text-destructive' : ''">{{ broadcast.failed_count }}</dd>
+              <dd class="mt-1" :class="broadcast.failed_count > 0 ? 'text-danger-fg' : ''">{{ broadcast.failed_count }}</dd>
             </div>
             <div>
               <dt class="text-sm font-medium text-muted-foreground">{{ t('telegramBot.broadcasts.fieldStartedAt') }}</dt>
@@ -134,7 +134,7 @@ onMounted(() => {
           </dl>
           <div v-if="broadcast.last_error" class="mt-4">
             <dt class="text-sm font-medium text-muted-foreground">{{ t('telegramBot.broadcasts.fieldLastError') }}</dt>
-            <dd class="mt-1 rounded-md bg-destructive/10 p-3 text-sm text-destructive">{{ broadcast.last_error }}</dd>
+            <dd class="mt-1 rounded-md bg-danger-bg p-3 text-sm text-danger-fg">{{ broadcast.last_error }}</dd>
           </div>
         </CardContent>
       </Card>

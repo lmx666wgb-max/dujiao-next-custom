@@ -418,7 +418,7 @@ onMounted(() => {
                   <Button size="sm" variant="outline" :disabled="operatingId === item.reseller_id || !canEditResellerSiteConfig(item.profile)" @click="openEditor(item)">
                     {{ t('admin.resellerSiteConfigs.actions.edit') }}
                   </Button>
-                  <Button size="sm" variant="outline" class="text-destructive" :disabled="operatingId === item.reseller_id" @click="resetConfig(item)">
+                  <Button size="sm" variant="outline" class="text-danger-fg" :disabled="operatingId === item.reseller_id" @click="resetConfig(item)">
                     {{ t('admin.resellerSiteConfigs.actions.reset') }}
                   </Button>
                 </div>
@@ -576,7 +576,7 @@ onMounted(() => {
                   <Label>{{ t('admin.resellerSiteConfigs.fields.linkUrl') }}</Label>
                   <Input v-model="link.url" />
                 </div>
-                <Button type="button" size="sm" variant="outline" class="text-destructive" @click="removeFooterLink(index)">
+                <Button type="button" size="sm" variant="outline" class="text-danger-fg" @click="removeFooterLink(index)">
                   {{ t('admin.resellerSiteConfigs.actions.removeLink') }}
                 </Button>
               </div>

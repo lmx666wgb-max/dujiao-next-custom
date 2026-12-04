@@ -1161,7 +1161,7 @@ watch(
             <div v-for="(field, index) in form.manual_form_schema.fields" :key="index" class="rounded-lg border border-border bg-background p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <div class="text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.manualFormFieldTitle', { index: index + 1 }) }}</div>
-                <Button v-if="!editingIsMapped" type="button" variant="destructive" size="sm" @click="removeManualFormField(index)">
+                <Button v-if="!editingIsMapped" type="button" variant="destructive-soft" size="sm" @click="removeManualFormField(index)">
                   {{ t('admin.products.form.manualFormRemoveField') }}
                 </Button>
               </div>
@@ -1246,7 +1246,7 @@ watch(
             <div v-for="(sku, index) in form.skus" :key="`sku-${index}-${sku.id || 0}`" class="rounded-lg border border-border bg-background p-4 space-y-3">
               <div class="flex items-center justify-between">
                 <div class="text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuItemTitle', { index: index + 1 }) }}</div>
-                <Button v-if="!editingIsMapped" type="button" size="sm" variant="destructive" @click="removeSKU(index)">
+                <Button v-if="!editingIsMapped" type="button" size="sm" variant="destructive-soft" @click="removeSKU(index)">
                   {{ t('admin.products.form.skuRemove') }}
                 </Button>
               </div>

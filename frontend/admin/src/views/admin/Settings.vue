@@ -1107,7 +1107,7 @@ onMounted(() => {
               <Input v-model="link.name" :placeholder="t('admin.settings.footerLinks.namePlaceholder')" />
               <Input v-model="link.url" :placeholder="t('admin.settings.footerLinks.urlPlaceholder')" />
             </div>
-            <Button type="button" size="sm" variant="destructive" class="w-full sm:w-auto" @click="removeFooterLinkItem(index)">
+            <Button type="button" size="sm" variant="destructive-soft" class="w-full sm:w-auto" @click="removeFooterLinkItem(index)">
               {{ t('admin.common.delete') }}
             </Button>
           </div>
@@ -1137,7 +1137,7 @@ onMounted(() => {
           <div v-for="(script, index) in form.scripts" :key="`site-script-${index}`" class="space-y-4 rounded-lg border border-border bg-muted/10 p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h3 class="text-sm font-semibold">{{ t('admin.settings.scripts.scriptItem', { index: index + 1 }) }}</h3>
-              <Button type="button" size="sm" variant="destructive" class="w-full sm:w-auto" @click="removeSiteScriptItem(index)">
+              <Button type="button" size="sm" variant="destructive-soft" class="w-full sm:w-auto" @click="removeSiteScriptItem(index)">
                 {{ t('admin.common.delete') }}
               </Button>
             </div>
@@ -1455,7 +1455,7 @@ onMounted(() => {
               <div v-for="(item, index) in form.about.services.items" :key="`about-service-${index}`" class="rounded-lg border border-border bg-muted/10 p-3">
                 <div class="mb-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.about.serviceItem', { index: index + 1 }) }}</label>
-                  <Button type="button" size="sm" variant="destructive" class="w-full sm:w-auto" @click="removeAboutServiceItem(index)">
+                  <Button type="button" size="sm" variant="destructive-soft" class="w-full sm:w-auto" @click="removeAboutServiceItem(index)">
                     {{ t('admin.common.delete') }}
                   </Button>
                 </div>
@@ -1620,7 +1620,7 @@ onMounted(() => {
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.google.clientIDHint') }}</p>
             </div>
 
-            <div class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
+            <div class="rounded-lg border border-status-info-border bg-status-info-bg px-4 py-3 text-xs leading-5 text-status-info-fg dark:border-status-info-border dark:bg-status-info-bg dark:text-status-info-fg">
               <p>{{ t('admin.settings.google.credentialHint') }}</p>
               <p class="mt-1">{{ t('admin.settings.google.originHint') }}</p>
               <p class="mt-1">{{ t('admin.settings.google.redirectHint') }}</p>

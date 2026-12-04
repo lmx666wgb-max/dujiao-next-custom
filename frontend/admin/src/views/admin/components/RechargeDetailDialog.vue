@@ -148,7 +148,7 @@ const submitManualRefund = async () => {
     <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-5xl p-4 sm:p-6">
       <DialogHeader><DialogTitle>{{ t('admin.walletRecharges.detail.title') }}</DialogTitle></DialogHeader>
       <div v-if="loading" class="h-32 animate-pulse rounded-lg bg-muted/40" />
-      <div v-if="error" role="alert" class="rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{{ error }}</div>
+      <div v-if="error" role="alert" class="rounded-lg border border-danger-border p-3 text-sm text-danger-fg">{{ error }}</div>
       <div v-if="item && !loading" class="space-y-6">
         <div class="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
           <Card v-for="field in ['id', 'rechargeNo', 'user', 'channel', 'status', 'createdAt', 'paidAt', 'clientIP']" :key="field" class="min-w-0 rounded-lg border-border bg-background shadow-none">
@@ -239,8 +239,8 @@ const submitManualRefund = async () => {
               </span>
             </label>
           </form>
-          <div v-if="refundError" role="alert" class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{{ refundError }}</div>
-          <div v-if="refundSuccess" role="status" class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{{ refundSuccess }}</div>
+          <div v-if="refundError" role="alert" class="mt-3 rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">{{ refundError }}</div>
+          <div v-if="refundSuccess" role="status" class="mt-3 rounded-lg border border-status-ok-border bg-status-ok-bg p-3 text-sm text-status-ok-fg">{{ refundSuccess }}</div>
         </div>
         <div v-if="canConfirm" class="rounded-xl border border-warning/40 bg-warning/5 p-4">
           <h3 class="mb-2 text-sm font-semibold text-foreground">{{ t('admin.orders.manualConfirmTitle') }}</h3>
@@ -269,7 +269,7 @@ const submitManualRefund = async () => {
             <Input id="recharge-confirm-remark" v-model="confirmRemark" class="min-w-0" maxlength="500" :placeholder="t('admin.orders.manualConfirmRemarkPlaceholder')" :disabled="busy || confirming" />
             <Button type="submit" class="w-full md:w-auto" :disabled="busy || confirming || !confirmPaymentID">{{ t(busy ? 'admin.orders.manualConfirmSubmitting' : 'admin.orders.manualConfirmSubmit') }}</Button>
           </form>
-          <div v-if="confirmError" role="alert" class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{{ confirmError }}</div>
+          <div v-if="confirmError" role="alert" class="mt-3 rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">{{ confirmError }}</div>
         </div>
       </div>
     </DialogScrollContent>

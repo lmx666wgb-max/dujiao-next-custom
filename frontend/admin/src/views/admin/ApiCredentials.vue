@@ -267,7 +267,7 @@ onMounted(() => fetchCredentials())
                 <Button
                   v-if="cred.status === 'pending_review'"
                   size="xs"
-                  variant="destructive"
+                  variant="danger-outline"
                   @click="openReject(cred.id)"
                 >
                   {{ t('apiCredentials.actions.reject') }}
@@ -280,7 +280,7 @@ onMounted(() => fetchCredentials())
                 >
                   {{ cred.is_active ? t('apiCredentials.actions.disable') : t('apiCredentials.actions.enable') }}
                 </Button>
-                <Button size="xs" variant="destructive" @click="handleDelete(cred.id)">
+                <Button size="xs" variant="destructive-soft" @click="handleDelete(cred.id)">
                   {{ t('apiCredentials.actions.delete') }}
                 </Button>
               </div>
@@ -337,7 +337,7 @@ onMounted(() => fetchCredentials())
             <span>{{ detailCred.is_active ? 'ON' : 'OFF' }}</span>
             <template v-if="detailCred.reject_reason">
               <span class="text-muted-foreground">{{ t('apiCredentials.detail.rejectReason') }}</span>
-              <span class="text-destructive">{{ detailCred.reject_reason }}</span>
+              <span class="text-danger-fg">{{ detailCred.reject_reason }}</span>
             </template>
             <span class="text-muted-foreground">{{ t('apiCredentials.columns.approvedAt') }}</span>
             <span>{{ formatDate(detailCred.approved_at) }}</span>

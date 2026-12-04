@@ -289,7 +289,7 @@ onMounted(() => {
                   <Button variant="outline" size="sm" @click="openConfirm('reset', client)" :title="t('telegramBot.channelClients.resetSecret')">
                     <RotateCcw class="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="outline" size="sm" class="text-destructive hover:text-destructive" @click="openConfirm('delete', client)" :title="t('telegramBot.channelClients.delete')">
+                  <Button variant="outline" size="sm" class="text-danger-fg hover:text-danger-fg" @click="openConfirm('delete', client)" :title="t('telegramBot.channelClients.delete')">
                     <Trash2 class="h-3.5 w-3.5" />
                   </Button>
                 </div>

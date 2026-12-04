@@ -328,7 +328,7 @@ watch(
               <SelectItem value="dujiaopay">
                 <span class="flex w-full items-center justify-between gap-2">
                   <span>{{ t('admin.paymentChannels.providerTypes.dujiaopay') }}</span>
-                  <span class="shrink-0 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-emerald-600 dark:text-emerald-400">
+                  <span class="shrink-0 rounded border border-status-ok-border bg-status-ok-bg px-1.5 py-0.5 text-[10px] font-semibold leading-none text-status-ok-fg dark:text-status-ok-fg">
                     {{ t('admin.paymentChannels.providerOfficialCertified') }}
                   </span>
                 </span>
@@ -415,7 +415,7 @@ watch(
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ interactionModeLabel(channel.interaction_mode) }}</TableCell>
             <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground">{{ formatFeeRate(channel) }}</TableCell>
             <TableCell class="min-w-[120px] px-6 py-4">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="channel.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'">
+              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="channel.is_active ? 'text-status-ok-fg border-status-ok-border bg-status-ok-bg' : 'text-muted-foreground border-border bg-muted/30'">
                 {{ channel.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}
               </span>
             </TableCell>
@@ -425,7 +425,7 @@ watch(
                 <Button size="sm" variant="outline" @click="openEditModal(channel)">
                   {{ t('admin.common.edit') }}
                 </Button>
-                <Button size="sm" variant="destructive" @click="handleDelete(channel)">
+                <Button size="sm" variant="destructive-soft" @click="handleDelete(channel)">
                   {{ t('admin.common.delete') }}
                 </Button>
               </div>

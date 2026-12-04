@@ -329,7 +329,7 @@ onMounted(async () => {
           </Button>
         </div>
         <p class="mt-3 text-xs text-muted-foreground">{{ t('admin.cardSecretImports.targetHint') }}</p>
-        <p v-if="requireExplicitSkuSelection && !currentSkuId" class="mt-2 text-xs text-destructive">
+        <p v-if="requireExplicitSkuSelection && !currentSkuId" class="mt-2 text-xs text-danger-fg">
           {{ t('admin.cardSecrets.errors.skuRequired') }}
         </p>
       </div>

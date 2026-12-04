@@ -432,7 +432,7 @@ watch(
       </div>
     </div>
 
-    <div v-if="exportError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+    <div v-if="exportError" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
       {{ exportError }}
     </div>
 
@@ -536,7 +536,7 @@ watch(
         </DialogHeader>
         <div class="space-y-6">
           <div v-if="detailLoading" class="h-32 rounded-lg border border-border bg-muted/40 animate-pulse"></div>
-          <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <div v-else-if="detailError" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
             {{ detailError }}
           </div>
           <div v-else-if="detailPayment" class="space-y-6 text-sm text-muted-foreground">

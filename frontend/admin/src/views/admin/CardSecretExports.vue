@@ -561,7 +561,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div class="flex items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3">
+        <div class="flex items-start gap-3 rounded-lg border border-danger-border bg-danger-bg p-3">
           <Checkbox
             :model-value="deleteAfterExport"
             @update:model-value="(v) => deleteAfterExport = !!v"
@@ -573,10 +573,10 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div v-if="successMessage" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        <div v-if="successMessage" class="rounded-lg border border-status-ok-border bg-status-ok-bg px-3 py-2 text-sm text-status-ok-fg">
           {{ successMessage }}
         </div>
-        <div v-if="errorMessage" class="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        <div v-if="errorMessage" class="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-sm text-danger-fg">
           {{ errorMessage }}
         </div>
 
@@ -600,7 +600,7 @@ onMounted(async () => {
         <div class="mt-4 grid grid-cols-2 gap-3">
           <div class="rounded-lg border border-border bg-background p-3">
             <p class="text-xs text-muted-foreground">{{ t('admin.cardSecrets.stats.available') }}</p>
-            <p class="mt-1 text-2xl font-semibold text-emerald-600">{{ currentAvailableCount }}</p>
+            <p class="mt-1 text-2xl font-semibold text-status-ok-fg">{{ currentAvailableCount }}</p>
           </div>
           <div class="rounded-lg border border-border bg-background p-3">
             <p class="text-xs text-muted-foreground">{{ t('admin.cardSecretExports.batchCount') }}</p>
@@ -619,7 +619,7 @@ onMounted(async () => {
     >
       <div class="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
         <div class="flex items-start gap-3 border-b border-border px-5 py-4">
-          <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+          <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-status-warn-bg text-status-warn-fg dark:bg-status-warn-bg dark:text-status-warn-fg">
             <AlertTriangle class="h-5 w-5" />
           </div>
           <div class="min-w-0 flex-1">
@@ -678,7 +678,7 @@ onMounted(async () => {
               }}
             </p>
           </div>
-          <div class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
+          <div class="rounded-full border border-status-ok-border bg-status-ok-bg px-3 py-1 text-xs font-medium text-status-ok-fg dark:border-status-ok-border dark:bg-status-ok-bg dark:text-status-ok-fg">
             {{ exportResult.format.toUpperCase() }}
           </div>
         </div>

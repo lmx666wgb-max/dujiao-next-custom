@@ -122,7 +122,7 @@ const statusLabel = (status?: string) => {
 }
 
 const statusClass = (status?: string) => {
-  if (status === AFFILIATE_PROFILE_STATUS_ACTIVE) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
+  if (status === AFFILIATE_PROFILE_STATUS_ACTIVE) return 'border-status-ok-border bg-status-ok-bg text-status-ok-fg'
   if (status === AFFILIATE_PROFILE_STATUS_DISABLED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
@@ -254,7 +254,7 @@ onMounted(() => {
           <Button
             size="sm"
             variant="outline"
-            class="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+            class="border-status-ok-border text-status-ok-fg hover:bg-status-ok-bg-hover"
             @click="batchUpdateStatus(AFFILIATE_PROFILE_STATUS_ACTIVE)"
           >
             {{ t('admin.affiliatesUsers.batch.enable') }}
@@ -262,7 +262,7 @@ onMounted(() => {
           <Button
             size="sm"
             variant="outline"
-            class="border-destructive/40 text-destructive hover:bg-destructive/10"
+            class="border-danger-border text-danger-fg hover:bg-danger-hover"
             @click="batchUpdateStatus(AFFILIATE_PROFILE_STATUS_DISABLED)"
           >
             {{ t('admin.affiliatesUsers.batch.disable') }}

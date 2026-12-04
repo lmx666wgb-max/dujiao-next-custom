@@ -677,7 +677,7 @@ watch(
           </Select>
           <Button size="sm" variant="outline" :disabled="batchOperating || !batchPurchaseType" @click="handleBatchPurchaseType">{{ t('admin.products.batch.applyPurchaseType') }}</Button>
         </div>
-        <Button size="sm" variant="destructive" :disabled="batchOperating" @click="handleBatchDelete">{{ t('admin.products.batch.delete') }}</Button>
+        <Button size="sm" variant="destructive-soft" :disabled="batchOperating" @click="handleBatchDelete">{{ t('admin.products.batch.delete') }}</Button>
       </div>
       <button class="ml-auto text-xs text-muted-foreground hover:text-foreground" @click="selectedIds = new Set()">{{ t('admin.products.batch.clearSelection') }}</button>
     </div>
@@ -739,7 +739,7 @@ watch(
             </TableCell>
             <TableCell class="px-3 py-2 font-mono text-ui-xs text-foreground">
               {{ formatPrice(product.price_amount, siteCurrency) }}
-              <span v-if="formatWholesaleSummary(product)" class="ml-1 rounded-full bg-muted/70 px-1.5 py-px text-ui-xs text-emerald-600 dark:text-emerald-400">批</span>
+              <span v-if="formatWholesaleSummary(product)" class="ml-1 rounded-full bg-muted/70 px-1.5 py-px text-ui-xs text-status-ok-fg dark:text-status-ok-fg">批</span>
             </TableCell>
             <TableCell class="w-[98px] px-3 py-2">
               <span class="stock-pill" :class="productStockClass(product)">
@@ -773,7 +773,7 @@ watch(
                     >
                       {{ duplicatingProductId === product.id ? t('admin.products.actions.duplicating') : t('admin.products.actions.duplicate') }}
                     </button>
-                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-destructive hover:bg-destructive/10" @click="desktopActionMenu = null; handleDelete(product)">
+                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-danger-fg hover:bg-danger-hover" @click="desktopActionMenu = null; handleDelete(product)">
                       {{ t('admin.products.actions.delete') }}
                     </button>
                   </PopoverContent>
@@ -832,7 +832,7 @@ watch(
                     <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-foreground hover:bg-secondary/70 disabled:cursor-not-allowed disabled:opacity-40" :disabled="Boolean(product.is_mapped) || duplicatingProductId !== null" @click="mobileActionMenu = null; handleDuplicate(product)">
                       {{ duplicatingProductId === product.id ? t('admin.products.actions.duplicating') : t('admin.products.actions.duplicate') }}
                     </button>
-                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-destructive hover:bg-destructive/10" @click="mobileActionMenu = null; handleDelete(product)">
+                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-danger-fg hover:bg-danger-hover" @click="mobileActionMenu = null; handleDelete(product)">
                       {{ t('admin.products.actions.delete') }}
                     </button>
                   </PopoverContent>

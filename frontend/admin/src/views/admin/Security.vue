@@ -210,8 +210,8 @@ const changePassword = async () => {
             </div>
           </div>
 
-          <div class="space-y-3 rounded-lg border border-destructive/30 p-4">
-            <h3 class="text-sm font-medium text-destructive">{{ t('admin.twofa.disable.title') }}</h3>
+          <div class="space-y-3 rounded-lg border border-danger-border p-4">
+            <h3 class="text-sm font-medium text-danger-fg">{{ t('admin.twofa.disable.title') }}</h3>
             <p class="text-xs text-muted-foreground">{{ t('admin.twofa.disable.hint') }}</p>
             <label class="flex items-center gap-2 text-xs">
               <input

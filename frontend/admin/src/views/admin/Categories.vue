@@ -273,7 +273,7 @@ watch(
                 <div class="flex items-start gap-2">
                   <span
                     class="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[11px]"
-                    :class="item.depth > 0 ? 'border-sky-200 bg-sky-50 text-sky-700' : 'border-border bg-muted/30 text-muted-foreground'"
+                    :class="item.depth > 0 ? 'border-status-info-border bg-status-info-bg text-status-info-fg' : 'border-border bg-muted/30 text-muted-foreground'"
                   >
                     {{ getCategoryLevelText(item.category) }}
                   </span>
@@ -289,7 +289,7 @@ watch(
             <TableCell class="px-6 py-4">
               <span
                 class="inline-flex cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors"
-                :class="item.category.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50 hover:bg-emerald-100' : 'text-muted-foreground border-border bg-muted/30 hover:bg-muted/50'"
+                :class="item.category.is_active ? 'text-status-ok-fg border-status-ok-border bg-status-ok-bg hover:bg-status-ok-bg-hover' : 'text-muted-foreground border-border bg-muted/30 hover:bg-muted/50'"
                 :title="item.category.is_active ? t('admin.categories.status.clickToDeactivate') : t('admin.categories.status.clickToActivate')"
                 @click="toggleActive(item.category)"
               >
@@ -299,7 +299,7 @@ watch(
             <TableCell class="min-w-[140px] px-6 py-4 text-right">
               <div class="flex items-center justify-end gap-2">
                 <Button size="sm" variant="outline" @click="openEditModal(item.category)">{{ t('admin.categories.actions.edit') }}</Button>
-                <Button size="sm" variant="destructive" @click="handleDelete(item.category)">{{ t('admin.categories.actions.delete') }}</Button>
+                <Button size="sm" variant="destructive-soft" @click="handleDelete(item.category)">{{ t('admin.categories.actions.delete') }}</Button>
               </div>
             </TableCell>
           </TableRow>
@@ -331,7 +331,7 @@ watch(
           <div>
             <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.categories.form.name', { lang: getCurrentLangName() }) }}</label>
             <Input v-model="form.name[currentLang]" :placeholder="t('admin.categories.form.namePlaceholder')" />
-            <p v-if="errors.name" class="text-xs text-destructive mt-1">{{ errors.name }}</p>
+            <p v-if="errors.name" class="text-xs text-danger-fg mt-1">{{ errors.name }}</p>
           </div>
 
           <div>
@@ -339,7 +339,7 @@ watch(
             <Input v-model="form.slug" :placeholder="t('admin.categories.form.slugPlaceholder')" />
             <p v-if="slugGenerating" class="text-xs text-muted-foreground mt-1">{{ t('admin.categories.form.slugGenerating') }}</p>
             <p v-else class="text-xs text-muted-foreground mt-1">{{ t('admin.categories.form.slugTip') }}</p>
-            <p v-if="errors.slug" class="text-xs text-destructive mt-1">{{ errors.slug }}</p>
+            <p v-if="errors.slug" class="text-xs text-danger-fg mt-1">{{ errors.slug }}</p>
           </div>
 
           <div>

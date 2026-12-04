@@ -778,7 +778,7 @@ watch(
             <TableCell class="px-3 py-2 text-right">
               <div class="flex items-center justify-end gap-2">
                 <button type="button" class="text-ui-xs font-semibold text-[var(--paper-accent)] hover:underline" @click="openEditModal(coupon)">{{ t('admin.coupons.actions.edit') }}</button>
-                <button type="button" class="text-ui-xs font-semibold text-destructive hover:underline" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
+                <button type="button" class="text-ui-xs font-semibold text-danger-fg hover:underline" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
               </div>
             </TableCell>
           </TableRow>
@@ -814,7 +814,7 @@ watch(
             </div>
             <div class="mt-1 flex items-center justify-end gap-3">
               <button type="button" class="touch-target inline-flex min-h-8 min-w-[44px] items-center justify-center text-ui-xs font-semibold text-[var(--paper-accent)]" @click="openEditModal(coupon)">{{ t('admin.coupons.actions.edit') }}</button>
-              <button type="button" class="touch-target inline-flex min-h-8 min-w-[44px] items-center justify-center text-ui-xs font-semibold text-destructive" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
+              <button type="button" class="touch-target inline-flex min-h-8 min-w-[44px] items-center justify-center text-ui-xs font-semibold text-danger-fg" @click="handleDelete(coupon)">{{ t('admin.coupons.actions.delete') }}</button>
             </div>
           </article>
         </template>
@@ -834,7 +834,7 @@ watch(
             <div>
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.coupons.modal.code') }} *</label>
               <Input v-model="form.code" required placeholder="PROMO2026" />
-              <p v-if="errors.code" class="text-xs text-destructive mt-1">{{ errors.code }}</p>
+              <p v-if="errors.code" class="text-xs text-danger-fg mt-1">{{ errors.code }}</p>
             </div>
             <div>
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.coupons.modal.type') }} *</label>
@@ -847,12 +847,12 @@ watch(
                   <SelectItem value="fixed">{{ t('admin.common.discountTypes.fixed') }}</SelectItem>
                 </SelectContent>
               </Select>
-              <p v-if="errors.type" class="text-xs text-destructive mt-1">{{ errors.type }}</p>
+              <p v-if="errors.type" class="text-xs text-danger-fg mt-1">{{ errors.type }}</p>
             </div>
             <div>
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.coupons.modal.value') }} *</label>
               <Input v-model.number="form.value" type="number" step="0.01" required placeholder="20" />
-              <p v-if="errors.value" class="text-xs text-destructive mt-1">{{ errors.value }}</p>
+              <p v-if="errors.value" class="text-xs text-danger-fg mt-1">{{ errors.value }}</p>
               <div v-if="form.type === 'fixed'" class="mt-3 flex items-center gap-2">
                 <Switch v-model="form.per_item_discount" />
                 <span class="text-xs text-muted-foreground">{{ t('admin.coupons.modal.perItemDiscount') }}</span>
@@ -931,18 +931,18 @@ watch(
                 </div>
                 <div
                   v-if="orphanScopeSkuIDs.length"
-                  class="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
+                  class="flex flex-wrap items-center gap-2 rounded-lg border border-status-warn-border bg-status-warn-bg px-3 py-2 text-xs text-status-warn-fg"
                 >
                   <span>{{ t('admin.coupons.modal.scopeSkuOrphan') }}：</span>
                   <span
                     v-for="skuID in orphanScopeSkuIDs"
                     :key="`scope-orphan-sku-${skuID}`"
-                    class="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-background px-2 py-0.5"
+                    class="inline-flex items-center gap-1 rounded-full border border-status-warn-border bg-background px-2 py-0.5"
                   >
                     #{{ skuID }}
                     <button
                       type="button"
-                      class="text-amber-700 hover:text-amber-900"
+                      class="text-status-warn-fg hover:text-status-warn-fg"
                       :title="t('admin.coupons.modal.scopeSkuRemove')"
                       :aria-label="t('admin.coupons.modal.scopeSkuRemove')"
                       @click="removeScopeSku(skuID)"
@@ -1002,7 +1002,7 @@ watch(
             </div>
           </div>
 
-          <div v-if="error" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <div v-if="error" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
             {{ error }}
           </div>
 

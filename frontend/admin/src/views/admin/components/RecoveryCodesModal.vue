@@ -48,7 +48,7 @@ watch(
       @interact-outside="(e: Event) => e.preventDefault()"
     >
       <DialogHeader>
-        <DialogTitle class="text-destructive">{{ t('admin.twofa.recovery.title') }}</DialogTitle>
+        <DialogTitle class="text-danger-fg">{{ t('admin.twofa.recovery.title') }}</DialogTitle>
       </DialogHeader>
 
       <p class="text-sm text-muted-foreground">{{ t('admin.twofa.recovery.warning') }}</p>

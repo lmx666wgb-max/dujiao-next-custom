@@ -94,7 +94,7 @@ export const userStatusLabel = (t: TranslateFn, status?: string) => {
 }
 
 export const userStatusClass = (status?: string) => {
-  if (status === 'active') return 'text-emerald-700 border-emerald-200 bg-emerald-50'
-  if (status === 'disabled') return 'text-rose-700 border-rose-200 bg-rose-50'
+  if (status === 'active') return 'text-status-ok-fg border-status-ok-border bg-status-ok-bg'
+  if (status === 'disabled') return 'text-status-danger-fg border-status-danger-border bg-status-danger-bg'
   return 'text-slate-600 border-slate-200 bg-slate-50'
 }

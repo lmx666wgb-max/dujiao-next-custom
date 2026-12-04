@@ -86,11 +86,11 @@ const statusKey = (item: AdminInviteCode) => {
 const statusClass = (item: AdminInviteCode) => {
   switch (statusKey(item)) {
     case 'active':
-      return 'text-emerald-700 border-emerald-200 bg-emerald-50'
+      return 'text-status-ok-fg border-status-ok-border bg-status-ok-bg'
     case 'exhausted':
-      return 'text-sky-700 border-sky-200 bg-sky-50'
+      return 'text-status-info-fg border-status-info-border bg-status-info-bg'
     case 'expired':
-      return 'text-amber-700 border-amber-200 bg-amber-50'
+      return 'text-status-warn-fg border-status-warn-border bg-status-warn-bg'
     default:
       return 'text-muted-foreground border-border bg-muted/30'
   }
@@ -376,7 +376,7 @@ onMounted(() => {
                   {{ item.status === 'active' ? t('admin.inviteCodes.actions.disable') : t('admin.inviteCodes.actions.enable') }}
                 </Button>
                 <Button size="sm" variant="outline" @click="openEditModal(item)">{{ t('admin.common.edit') }}</Button>
-                <Button size="sm" variant="destructive" @click="handleDelete(item)">{{ t('admin.common.delete') }}</Button>
+                <Button size="sm" variant="destructive-soft" @click="handleDelete(item)">{{ t('admin.common.delete') }}</Button>
               </div>
             </TableCell>
           </TableRow>
@@ -430,7 +430,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="generateError" class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div v-if="generateError" class="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-sm text-danger-fg">
             {{ generateError }}
           </div>
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -484,7 +484,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="editError" class="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div v-if="editError" class="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-sm text-danger-fg">
             {{ editError }}
           </div>
           <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

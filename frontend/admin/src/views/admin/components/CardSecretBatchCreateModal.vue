@@ -178,10 +178,10 @@ const handleImport = async () => {
           </div>
           <Switch id="card-secret-batch-deduplicate" v-model="batchForm.deduplicate" class="mt-0.5" />
         </div>
-        <div v-if="batchError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="batchError" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
           {{ batchError }}
         </div>
-        <div v-if="batchSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+        <div v-if="batchSuccess" class="rounded-lg border border-status-ok-border bg-status-ok-bg p-3 text-sm text-status-ok-fg">
           {{ batchSuccess }}
         </div>
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -228,10 +228,10 @@ const handleImport = async () => {
           </div>
           <Switch id="card-secret-csv-deduplicate" v-model="importForm.deduplicate" class="mt-0.5" />
         </div>
-        <div v-if="importError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="importError" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
           {{ importError }}
         </div>
-        <div v-if="importSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+        <div v-if="importSuccess" class="rounded-lg border border-status-ok-border bg-status-ok-bg p-3 text-sm text-status-ok-fg">
           {{ importSuccess }}
         </div>
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

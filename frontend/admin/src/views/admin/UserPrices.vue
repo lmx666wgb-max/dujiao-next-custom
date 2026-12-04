@@ -308,12 +308,12 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
     </div>
 
     <template v-if="selectedUser">
-      <div class="rounded-lg border border-sky-200 bg-sky-50/70 p-4 text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/25 dark:text-sky-100">
+      <div class="rounded-lg border border-status-info-border bg-status-info-bg p-4 text-status-info-fg dark:border-status-info-border dark:bg-status-info-bg dark:text-status-info-fg">
         <div class="flex items-start gap-3">
-          <CircleHelp class="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
+          <CircleHelp class="mt-0.5 h-4 w-4 shrink-0 text-status-info-fg dark:text-status-info-fg" />
           <div class="min-w-0">
             <div class="text-sm font-medium">{{ t('admin.userPrices.ruleTitle') }}</div>
-            <ul class="mt-2 space-y-1 text-xs leading-5 text-sky-800 dark:text-sky-200/90">
+            <ul class="mt-2 space-y-1 text-xs leading-5 text-status-info-fg dark:text-status-info-fg">
               <li v-for="key in ruleKeys" :key="key">{{ t(key) }}</li>
             </ul>
           </div>
@@ -351,11 +351,11 @@ const ruleKeys = ['admin.userPrices.ruleExclusive', 'admin.userPrices.ruleLowerO
               </TableCell>
               <TableCell class="px-6 py-4">{{ skuLabelOf(row) }}</TableCell>
               <TableCell class="px-6 py-4 font-mono text-muted-foreground">{{ basePriceOf(row) }}</TableCell>
-              <TableCell class="px-6 py-4 font-mono font-medium text-emerald-600 dark:text-emerald-400">{{ formatPrice(row.price_amount) }}</TableCell>
+              <TableCell class="px-6 py-4 font-mono font-medium text-status-ok-fg dark:text-status-ok-fg">{{ formatPrice(row.price_amount) }}</TableCell>
               <TableCell class="px-6 py-4 text-right">
                 <div class="flex justify-end gap-2">
                   <Button size="sm" variant="outline" @click="openEdit(row)">{{ t('admin.userPrices.edit') }}</Button>
-                  <Button size="sm" variant="destructive" @click="removePrice(row)">{{ t('admin.common.delete') }}</Button>
+                  <Button size="sm" variant="destructive-soft" @click="removePrice(row)">{{ t('admin.common.delete') }}</Button>
                 </div>
               </TableCell>
             </TableRow>

@@ -428,8 +428,8 @@ onMounted(() => {
         >
           <template #actions>
             <div v-if="selectedIds.length > 0" class="flex items-center gap-2">
-              <Button size="sm" variant="outline" class="border-emerald-200 text-emerald-700 hover:bg-emerald-50" @click="batchUpdateStatus('active')">{{ t('admin.users.batch.enable') }}</Button>
-              <Button size="sm" variant="outline" class="border-destructive/40 text-destructive hover:bg-destructive/10" @click="batchUpdateStatus('disabled')">{{ t('admin.users.batch.disable') }}</Button>
+              <Button size="sm" variant="outline" class="border-status-ok-border text-status-ok-fg hover:bg-status-ok-bg-hover" @click="batchUpdateStatus('active')">{{ t('admin.users.batch.enable') }}</Button>
+              <Button size="sm" variant="outline" class="border-danger-border text-danger-fg hover:bg-danger-hover" @click="batchUpdateStatus('disabled')">{{ t('admin.users.batch.disable') }}</Button>
             </div>
           </template>
         </ListPagination>
@@ -483,8 +483,8 @@ onMounted(() => {
         >
           <template #actions>
             <div v-if="selectedIds.length > 0" class="flex items-center gap-2">
-              <Button size="sm" variant="outline" class="border-emerald-200 text-emerald-700 hover:bg-emerald-50" @click="batchUpdateStatus('active')">{{ t('admin.users.batch.enable') }}</Button>
-              <Button size="sm" variant="outline" class="border-destructive/40 text-destructive hover:bg-destructive/10" @click="batchUpdateStatus('disabled')">{{ t('admin.users.batch.disable') }}</Button>
+              <Button size="sm" variant="outline" class="border-status-ok-border text-status-ok-fg hover:bg-status-ok-bg-hover" @click="batchUpdateStatus('active')">{{ t('admin.users.batch.enable') }}</Button>
+              <Button size="sm" variant="outline" class="border-danger-border text-danger-fg hover:bg-danger-hover" @click="batchUpdateStatus('disabled')">{{ t('admin.users.batch.disable') }}</Button>
             </div>
           </template>
         </ListPagination>
@@ -501,12 +501,12 @@ onMounted(() => {
             <div>
               <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.users.form.email') }}</label>
               <Input v-model="form.email" :placeholder="t('admin.users.form.emailPlaceholder')" />
-              <p v-if="formErrors.email" class="text-xs text-destructive mt-1">{{ formErrors.email }}</p>
+              <p v-if="formErrors.email" class="text-xs text-danger-fg mt-1">{{ formErrors.email }}</p>
             </div>
             <div>
               <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.users.form.nickname') }}</label>
               <Input v-model="form.nickname" :placeholder="t('admin.users.form.nicknamePlaceholder')" maxlength="32" />
-              <p v-if="formErrors.nickname" class="text-xs text-destructive mt-1">{{ formErrors.nickname }}</p>
+              <p v-if="formErrors.nickname" class="text-xs text-danger-fg mt-1">{{ formErrors.nickname }}</p>
             </div>
             <div>
               <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.users.form.password') }}</label>
@@ -556,7 +556,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="error" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+          <div v-if="error" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
             {{ error }}
           </div>
 

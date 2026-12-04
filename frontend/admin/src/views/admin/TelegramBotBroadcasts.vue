@@ -204,7 +204,7 @@ onMounted(() => {
                 <TableCell class="min-w-[200px]">
                   <div class="space-y-1">
                     <div class="break-words font-medium">{{ item.title }}</div>
-                    <div v-if="item.last_error" class="break-words text-xs text-destructive">{{ item.last_error }}</div>
+                    <div v-if="item.last_error" class="break-words text-xs text-danger-fg">{{ item.last_error }}</div>
                   </div>
                 </TableCell>
                 <TableCell class="min-w-[100px]">{{ formatRecipientType(item.recipient_type) }}</TableCell>
@@ -223,7 +223,7 @@ onMounted(() => {
                       </RouterLink>
                     </Button>
                     <Button
-                      variant="destructive"
+                      variant="destructive-soft"
                       size="sm"
                       :disabled="!canDelete(item) || deletingId === item.id"
                       @click="handleDelete(item)"

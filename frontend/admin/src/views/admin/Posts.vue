@@ -451,7 +451,7 @@ watch(
             <TableCell class="min-w-[120px] px-6 py-4">
               <span
                 class="inline-flex rounded-full border px-2.5 py-1 text-xs"
-                :class="post.is_published ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-amber-700 border-amber-200 bg-amber-50'"
+                :class="post.is_published ? 'text-status-ok-fg border-status-ok-border bg-status-ok-bg' : 'text-status-warn-fg border-status-warn-border bg-status-warn-bg'"
               >
                 {{ post.is_published ? t('admin.posts.status.published') : t('admin.posts.status.draft') }}
               </span>
@@ -464,7 +464,7 @@ watch(
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                   </svg>
                 </Button>
-                <Button size="icon-sm" variant="destructive" @click="handleDelete(post)">
+                <Button size="icon-sm" variant="destructive-soft" @click="handleDelete(post)">
                   <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                   </svg>
@@ -514,7 +514,7 @@ watch(
                 {{ t('admin.posts.form.title', { lang: getCurrentLangName() }) }}
               </label>
               <Input v-model="form.title[currentLang]" />
-              <p v-if="errors.title" class="text-xs text-destructive mt-1">{{ errors.title }}</p>
+              <p v-if="errors.title" class="text-xs text-danger-fg mt-1">{{ errors.title }}</p>
             </div>
 
             <div>
@@ -522,7 +522,7 @@ watch(
               <Input v-model="form.slug" :placeholder="t('admin.posts.form.slugPlaceholder')" />
               <p v-if="slugGenerating" class="text-xs text-muted-foreground mt-1">{{ t('admin.posts.form.slugGenerating') }}</p>
               <p v-else class="text-xs text-muted-foreground mt-1">{{ t('admin.posts.form.slugTip') }}</p>
-              <p v-if="errors.slug" class="text-xs text-destructive mt-1">{{ errors.slug }}</p>
+              <p v-if="errors.slug" class="text-xs text-danger-fg mt-1">{{ errors.slug }}</p>
             </div>
 
             <div>
@@ -536,7 +536,7 @@ watch(
                   <SelectItem value="notice">{{ t('admin.posts.form.typeNotice') }}</SelectItem>
                 </SelectContent>
               </Select>
-              <p v-if="errors.type" class="text-xs text-destructive mt-1">{{ errors.type }}</p>
+              <p v-if="errors.type" class="text-xs text-danger-fg mt-1">{{ errors.type }}</p>
             </div>
 
             <div v-if="form.type === 'blog'">

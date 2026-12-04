@@ -4,9 +4,9 @@ export const hasFinancePermission = (hasPermission: (permission: string) => bool
   hasPermission(resellerOperationsFinancePermission)
 
 export const buildResellerOperationsAlertClass = (level?: string) => {
-  if (level === 'warning') return 'border-amber-200 bg-amber-50 text-amber-800'
-  if (level === 'danger') return 'border-rose-200 bg-rose-50 text-rose-800'
-  if (level === 'info') return 'border-sky-200 bg-sky-50 text-sky-800'
+  if (level === 'warning') return 'border-status-warn-border bg-status-warn-bg text-status-warn-fg'
+  if (level === 'danger') return 'border-status-danger-border bg-status-danger-bg text-status-danger-fg'
+  if (level === 'info') return 'border-status-info-border bg-status-info-bg text-status-info-fg'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
 

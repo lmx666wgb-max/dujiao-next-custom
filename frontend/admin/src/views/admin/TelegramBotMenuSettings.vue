@@ -119,7 +119,7 @@ onMounted(() => {
                 {{ t('telegramBot.settings.menuMoveDown') }}
               </Button>
               <Button class="w-full sm:w-auto" type="button" size="sm" variant="ghost" @click="removeMenuItem(index)">
-                <Trash2 class="mr-1 h-4 w-4 text-destructive" />
+                <Trash2 class="mr-1 h-4 w-4 text-danger-fg" />
                 {{ t('admin.common.delete') }}
               </Button>
             </div>

@@ -115,9 +115,9 @@ const statusLabel = (status?: string) => {
 }
 
 const statusClass = (status?: string) => {
-  if (status === AFFILIATE_WITHDRAW_STATUS_PENDING_REVIEW) return 'border-amber-200 bg-amber-50 text-amber-700'
+  if (status === AFFILIATE_WITHDRAW_STATUS_PENDING_REVIEW) return 'border-status-warn-border bg-status-warn-bg text-status-warn-fg'
   if (status === AFFILIATE_WITHDRAW_STATUS_REJECTED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
-  if (status === AFFILIATE_WITHDRAW_STATUS_PAID) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
+  if (status === AFFILIATE_WITHDRAW_STATUS_PAID) return 'border-status-ok-border bg-status-ok-bg text-status-ok-fg'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
 
@@ -293,10 +293,10 @@ onMounted(() => {
             </TableCell>
             <TableCell class="min-w-[130px] px-6 py-4 text-xs">
               <div v-if="item.has_refunded_orders" class="space-y-1">
-                <span class="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] text-rose-700">
+                <span class="inline-flex rounded-full border border-status-danger-border bg-status-danger-bg px-2 py-0.5 text-[11px] text-status-danger-fg">
                   {{ t('admin.affiliatesWithdraws.refund.badge') }}
                 </span>
-                <div v-if="hasPendingRefund(item)" class="font-mono text-[11px] text-rose-600">
+                <div v-if="hasPendingRefund(item)" class="font-mono text-[11px] text-status-danger-fg">
                   {{ t('admin.affiliatesWithdraws.refund.pending', { amount: item.refunded_commission_amount }) }}
                 </div>
               </div>
@@ -382,7 +382,7 @@ onMounted(() => {
             <div class="mt-1 whitespace-pre-wrap">{{ selectedRow.reject_reason }}</div>
           </div>
 
-          <div v-if="selectedRow.has_refunded_orders" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-rose-800">
+          <div v-if="selectedRow.has_refunded_orders" class="rounded-lg border border-status-danger-border bg-status-danger-bg px-3 py-3 text-status-danger-fg">
             <div class="font-medium">{{ t('admin.affiliatesWithdraws.detail.refundTitle') }}</div>
             <p class="mt-1 text-xs leading-5">
               {{ t('admin.affiliatesWithdraws.detail.refundHint', { amount: selectedRow.refunded_commission_amount || '0.00' }) }}
@@ -408,7 +408,7 @@ onMounted(() => {
                     <TableCell class="px-3 py-2 text-xs">{{ order.order_status }}</TableCell>
                     <TableCell class="px-3 py-2 font-mono text-xs">{{ order.refunded_amount }}</TableCell>
                     <TableCell class="px-3 py-2 font-mono text-xs">{{ order.commission_amount }}</TableCell>
-                    <TableCell class="px-3 py-2 font-mono text-xs text-rose-600">{{ order.pending_refund_amount }}</TableCell>
+                    <TableCell class="px-3 py-2 font-mono text-xs text-status-danger-fg">{{ order.pending_refund_amount }}</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
@@ -426,7 +426,7 @@ onMounted(() => {
         </DialogHeader>
         <div class="space-y-3 text-sm">
           <p class="text-muted-foreground">{{ t('admin.affiliatesWithdraws.rejectDialog.hint') }}</p>
-          <div v-if="hasPendingRefund(rejectTarget)" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-800">
+          <div v-if="hasPendingRefund(rejectTarget)" class="rounded-lg border border-status-danger-border bg-status-danger-bg px-3 py-2 text-xs leading-5 text-status-danger-fg">
             {{ t('admin.affiliatesWithdraws.rejectDialog.refundWarning', { amount: rejectTarget?.refunded_commission_amount }) }}
           </div>
           <Textarea

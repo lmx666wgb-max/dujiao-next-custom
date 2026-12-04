@@ -225,7 +225,7 @@ onUnmounted(() => {
               />
             </div>
 
-            <div v-if="error" class="text-sm text-destructive">{{ error }}</div>
+            <div v-if="error" class="text-sm text-danger-fg">{{ error }}</div>
             <Button type="submit" class="w-full" :disabled="authStore.loading || loadingCaptcha">
               {{ authStore.loading ? t('admin.login.submitting') : t('admin.login.submit') }}
             </Button>
@@ -266,7 +266,7 @@ onUnmounted(() => {
               {{ useRecovery ? t('admin.login.totp.useCode') : t('admin.login.totp.useRecovery') }}
             </button>
 
-            <div v-if="error" class="text-sm text-destructive">{{ error }}</div>
+            <div v-if="error" class="text-sm text-danger-fg">{{ error }}</div>
             <div class="flex gap-2">
               <Button type="button" variant="outline" class="flex-1" @click="backToPassword">
                 {{ t('admin.login.totp.back') }}

@@ -313,7 +313,7 @@ defineExpose({ openPicker })
             </button>
             <button
               type="button"
-              class="flex h-11 w-11 items-center justify-center rounded-md bg-destructive/90 px-2 text-ui-md font-medium text-destructive-foreground shadow-sm hover:bg-destructive sm:h-7 sm:w-8 sm:text-ui-xs"
+              class="flex h-11 w-11 items-center justify-center rounded-md bg-danger-solid px-2 text-ui-md font-medium text-on-danger shadow-sm hover:bg-danger-solid-hover sm:h-7 sm:w-8 sm:text-ui-xs"
               @click.stop="removeImage(img)"
             >
               &times;

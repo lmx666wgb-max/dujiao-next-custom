@@ -302,7 +302,7 @@ const orderStatusLabel = (status?: string) => orderStatusLabelMap(t, status)
 const paymentStatusClass = (status?: string) => paymentStatusClassMap(status)
 const paymentStatusLabel = (status?: string) => paymentStatusLabelMap(t, status)
 const emailVerified = computed(() => Boolean(user.value?.email_verified_at))
-const emailVerificationClass = computed(() => emailVerified.value ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700')
+const emailVerificationClass = computed(() => emailVerified.value ? 'border-status-ok-border bg-status-ok-bg text-status-ok-fg' : 'border-status-warn-border bg-status-warn-bg text-status-warn-fg')
 const emailVerificationIcon = computed(() => emailVerified.value ? BadgeCheck : BadgeAlert)
 const emailVerificationLabel = computed(() => emailVerified.value ? t('admin.userDetail.emailVerification.verified') : t('admin.userDetail.emailVerification.unverified'))
 
@@ -500,7 +500,7 @@ watch(
       </div>
     </div>
 
-    <div v-if="userError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+    <div v-if="userError" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
       {{ userError }}
     </div>
 
@@ -615,7 +615,7 @@ watch(
             <Button
               v-if="twofaEnabled"
               size="sm"
-              variant="destructive"
+              variant="danger-outline"
               :disabled="twofaResetting"
               @click="handleResetUser2FA"
             >
@@ -623,8 +623,8 @@ watch(
             </Button>
           </div>
           <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.twofa.hint') }}</div>
-          <div v-if="twofaError" class="text-xs text-destructive">{{ twofaError }}</div>
-          <div v-if="twofaSuccess" class="text-xs text-emerald-600">{{ twofaSuccess }}</div>
+          <div v-if="twofaError" class="text-xs text-danger-fg">{{ twofaError }}</div>
+          <div v-if="twofaSuccess" class="text-xs text-status-ok-fg">{{ twofaSuccess }}</div>
         </CardContent>
       </Card>
     </div>
@@ -635,8 +635,8 @@ watch(
           <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.oauth.title') }}</div>
           <div class="text-sm text-muted-foreground">{{ t('admin.userDetail.oauth.subtitle') }}</div>
         </div>
-        <div v-if="oauthError" class="text-xs text-destructive">{{ oauthError }}</div>
-        <div v-if="oauthSuccess" class="text-xs text-emerald-600">{{ oauthSuccess }}</div>
+        <div v-if="oauthError" class="text-xs text-danger-fg">{{ oauthError }}</div>
+        <div v-if="oauthSuccess" class="text-xs text-status-ok-fg">{{ oauthSuccess }}</div>
         <div v-if="oauthIdentities.length === 0" class="text-sm text-muted-foreground">
           {{ t('admin.userDetail.oauth.empty') }}
         </div>
@@ -664,7 +664,7 @@ watch(
               <Button
                 v-if="managedOAuthProvider(identity)"
                 size="sm"
-                variant="destructive"
+                variant="danger-outline"
                 class="shrink-0 cursor-pointer"
                 :disabled="oauthUnbindingId === identity.id"
                 @click="handleUnbindOAuthIdentity(identity)"
@@ -950,7 +950,7 @@ watch(
           </div>
           <div>
             <label class="mb-1.5 block text-xs text-muted-foreground">
-              {{ t('admin.userDetail.wallet.remarkLabel') }} <span class="text-destructive" aria-hidden="true">*</span>
+              {{ t('admin.userDetail.wallet.remarkLabel') }} <span class="text-danger-fg" aria-hidden="true">*</span>
             </label>
             <Input v-model="walletAdjustForm.remark" required :placeholder="t('admin.userDetail.wallet.remarkPlaceholder')" />
           </div>
@@ -960,10 +960,10 @@ watch(
             </Button>
           </div>
         </form>
-        <div v-if="walletError" class="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-if="walletError" class="mt-3 rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
           {{ walletError }}
         </div>
-        <div v-if="walletSuccess" class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+        <div v-if="walletSuccess" class="mt-3 rounded-lg border border-status-ok-border bg-status-ok-bg p-3 text-sm text-status-ok-fg">
           {{ walletSuccess }}
         </div>
       </div>

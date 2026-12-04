@@ -301,8 +301,8 @@ const notificationLogStatusLabel = (value: string) => {
 }
 
 const notificationLogStatusClass = (value: string) => {
-  if (value === 'success') return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
-  return 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300'
+  if (value === 'success') return 'border-status-ok-border bg-status-ok-bg text-status-ok-fg dark:text-status-ok-fg'
+  return 'border-status-danger-border bg-status-danger-bg text-status-danger-fg dark:text-status-danger-fg'
 }
 
 const notificationLogTypeLabel = (value: boolean) => {

@@ -153,7 +153,7 @@ watch(
       </DialogHeader>
       <div class="space-y-4">
         <div v-if="detailLoading" class="h-24 rounded-lg border border-border bg-muted/40 animate-pulse"></div>
-        <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-else-if="detailError" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
           {{ detailError }}
         </div>
         <div v-else-if="selectedOrder" class="space-y-4">
@@ -195,17 +195,17 @@ watch(
                 <div v-for="(entry, entryIndex) in fulfillmentForm.entries" :key="entryIndex" class="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2">
                   <Input v-model="entry.key" :placeholder="t('admin.orders.fulfillmentDeliveryKeyPlaceholder')" />
                   <Input v-model="entry.value" :placeholder="t('admin.orders.fulfillmentDeliveryValuePlaceholder')" />
-                  <Button class="w-full md:w-auto" type="button" size="sm" variant="destructive" @click="removeDeliveryEntry(entryIndex)">
+                  <Button class="w-full md:w-auto" type="button" size="sm" variant="destructive-soft" @click="removeDeliveryEntry(entryIndex)">
                     {{ t('admin.common.delete') }}
                   </Button>
                 </div>
               </div>
             </div>
 
-            <div v-if="fulfillmentError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+            <div v-if="fulfillmentError" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
               {{ fulfillmentError }}
             </div>
-            <div v-if="fulfillmentSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+            <div v-if="fulfillmentSuccess" class="rounded-lg border border-status-ok-border bg-status-ok-bg p-3 text-sm text-status-ok-fg">
               {{ fulfillmentSuccess }}
             </div>
 

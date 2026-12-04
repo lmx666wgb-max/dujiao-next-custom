@@ -484,7 +484,7 @@ onMounted(() => {
                   <Button size="sm" variant="outline" :disabled="operatingId === item.id" @click="openEditor(item)">
                     {{ t('admin.resellerProductSettings.actions.edit') }}
                   </Button>
-                  <Button size="sm" variant="outline" class="text-destructive" :disabled="operatingId === item.id" @click="resetSetting(item)">
+                  <Button size="sm" variant="outline" class="text-danger-fg" :disabled="operatingId === item.id" @click="resetSetting(item)">
                     {{ t('admin.resellerProductSettings.actions.reset') }}
                   </Button>
                 </div>
@@ -564,11 +564,11 @@ onMounted(() => {
                 <Label>{{ t('admin.resellerProductSettings.preview.effectivePrice') }}</Label>
                 <div
                   class="mt-2 rounded-md border px-3 py-2 font-mono text-sm"
-                  :class="previewInvalidFor(0) ? 'border-destructive/40 bg-destructive/5 text-destructive' : 'border-border bg-muted/30 text-foreground'"
+                  :class="previewInvalidFor(0) ? 'border-danger-border bg-danger-bg text-danger-fg' : 'border-border bg-muted/30 text-foreground'"
                 >
                   {{ previewEffectiveFor(0, '-') }}
                 </div>
-                <p v-if="previewInvalidFor(0)" class="mt-1 text-xs text-destructive">{{ previewHintFor(0) }}</p>
+                <p v-if="previewInvalidFor(0)" class="mt-1 text-xs text-danger-fg">{{ previewHintFor(0) }}</p>
               </div>
             </div>
           </section>
@@ -620,11 +620,11 @@ onMounted(() => {
                   <Label>{{ t('admin.resellerProductSettings.preview.effectivePrice') }}</Label>
                   <div
                     class="mt-2 rounded-md border px-3 py-2 font-mono text-sm"
-                    :class="previewInvalidFor(sku.id) ? 'border-destructive/40 bg-destructive/5 text-destructive' : 'border-border bg-muted/30 text-foreground'"
+                    :class="previewInvalidFor(sku.id) ? 'border-danger-border bg-danger-bg text-danger-fg' : 'border-border bg-muted/30 text-foreground'"
                   >
                     {{ previewEffectiveFor(sku.id, '-') }}
                   </div>
-                  <p v-if="previewInvalidFor(sku.id)" class="mt-1 text-xs text-destructive">{{ previewHintFor(sku.id) }}</p>
+                  <p v-if="previewInvalidFor(sku.id)" class="mt-1 text-xs text-danger-fg">{{ previewHintFor(sku.id) }}</p>
                 </div>
               </div>
             </div>

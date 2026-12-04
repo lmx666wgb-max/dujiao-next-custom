@@ -274,7 +274,7 @@ watch(
               {{ formatMoney(item.amount, item.currency) }}
             </TableCell>
             <TableCell class="px-6 py-4 text-xs text-foreground">
-              <span v-if="item.payment_fee_refunded" class="font-mono text-emerald-700">
+              <span v-if="item.payment_fee_refunded" class="font-mono text-status-ok-fg">
                 {{ formatMoney(item.payment_fee_refunded_amount, item.currency) }}
               </span>
               <span v-else class="text-muted-foreground">{{ t('admin.orderRefunds.paymentFeeNotRefunded') }}</span>

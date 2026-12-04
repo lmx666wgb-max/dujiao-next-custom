@@ -33,7 +33,7 @@ const stats = computed(() => {
       label: t('admin.affiliatesOverview.cards.promoters'),
       value: String(row.total_profiles ?? 0),
       hint: t('admin.affiliatesOverview.cards.activePromoters', { count: row.active_profiles ?? 0 }),
-      tone: 'text-sky-700',
+      tone: 'text-status-info-fg',
     },
     {
       label: t('admin.affiliatesOverview.cards.totalCommission'),
@@ -43,19 +43,19 @@ const stats = computed(() => {
         available: row.available_commission,
         withdrawn: row.withdrawn_commission,
       }),
-      tone: 'text-emerald-700',
+      tone: 'text-status-ok-fg',
     },
     {
       label: t('admin.affiliatesOverview.cards.pendingWithdraw'),
       value: formatMoney(row.pending_withdraw_amount, 'USDT'),
       hint: t('admin.affiliatesOverview.cards.pendingWithdrawHint', { count: row.pending_withdraw_count ?? 0 }),
-      tone: 'text-amber-700',
+      tone: 'text-status-warn-fg',
     },
     {
       label: t('admin.affiliatesOverview.cards.pendingRefund'),
       value: formatMoney(row.pending_refund_amount, 'USDT'),
       hint: t('admin.affiliatesOverview.cards.pendingRefundHint', { count: row.pending_refund_count ?? 0 }),
-      tone: 'text-rose-700',
+      tone: 'text-status-danger-fg',
     },
   ]
 })
@@ -129,7 +129,7 @@ onMounted(fetchOverview)
 
       <div
         v-if="overview.pending_refund_count > 0"
-        class="rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800"
+        class="rounded-xl border border-status-danger-border bg-status-danger-bg px-5 py-4 text-sm text-status-danger-fg"
       >
         <div class="font-semibold">{{ t('admin.affiliatesOverview.refundAlert.title') }}</div>
         <p class="mt-1 leading-6">{{ t('admin.affiliatesOverview.refundAlert.body', { count: overview.pending_refund_count, amount: overview.pending_refund_amount }) }}</p>

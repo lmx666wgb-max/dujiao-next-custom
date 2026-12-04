@@ -120,7 +120,7 @@ defineExpose({ save, restoreDefaults, submitting, loading })
         </Button>
       </div>
 
-      <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+      <div class="mt-4 rounded-lg border border-status-warn-border bg-status-warn-bg px-4 py-3 text-sm text-status-warn-fg dark:border-status-warn-border dark:bg-status-warn-bg dark:text-status-warn-fg">
         {{ t('admin.settings.storefrontFeatures.hint') }}
       </div>
 

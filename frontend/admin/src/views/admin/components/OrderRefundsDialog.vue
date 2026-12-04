@@ -128,7 +128,7 @@ watch(
       </DialogHeader>
       <div class="space-y-6">
         <div v-if="detailLoading" class="h-32 rounded-lg border border-border bg-muted/40 animate-pulse"></div>
-        <div v-else-if="detailError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <div v-else-if="detailError" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
           {{ detailError }}
         </div>
         <div v-else-if="detailRefund" class="space-y-4 text-sm text-muted-foreground">
@@ -223,10 +223,10 @@ watch(
                 >
                   {{ paymentFeeUpdating ? t('admin.orderRefunds.paymentFeeUpdating') : t('admin.orderRefunds.paymentFeeUpdate') }}
                 </Button>
-                <div v-if="paymentFeeUpdateError" class="rounded-lg border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive">
+                <div v-if="paymentFeeUpdateError" class="rounded-lg border border-danger-border bg-danger-bg p-2 text-xs text-danger-fg">
                   {{ paymentFeeUpdateError }}
                 </div>
-                <div v-if="paymentFeeUpdateSuccess" class="rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-xs text-emerald-700">
+                <div v-if="paymentFeeUpdateSuccess" class="rounded-lg border border-status-ok-border bg-status-ok-bg p-2 text-xs text-status-ok-fg">
                   {{ paymentFeeUpdateSuccess }}
                 </div>
               </CardContent>

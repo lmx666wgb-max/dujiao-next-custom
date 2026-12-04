@@ -159,18 +159,18 @@ defineExpose({ save, submitting })
 
       <div class="space-y-6 p-6">
         <!-- 可用变量提示 -->
-        <div class="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/30">
-          <h3 class="mb-2 text-sm font-medium text-blue-800 dark:text-blue-300">
+        <div class="rounded-lg border border-status-info-border bg-status-info-bg p-4 dark:border-status-info-border dark:bg-status-info-bg">
+          <h3 class="mb-2 text-sm font-medium text-status-info-fg dark:text-status-info-fg">
             {{ t('admin.settings.orderEmailTemplate.variables') }}
           </h3>
           <div class="flex flex-wrap gap-2">
             <span
               v-for="v in templateVariables"
               :key="v.key"
-              class="inline-flex items-center gap-1 rounded-md bg-blue-100 px-2 py-1 text-xs font-mono dark:bg-blue-900/50"
+              class="inline-flex items-center gap-1 rounded-md bg-status-info-bg px-2 py-1 text-xs font-mono dark:bg-status-info-bg"
             >
-              <code class="text-blue-700 dark:text-blue-300" v-text="'{{' + v.key + '}}'"></code>
-              <span class="text-blue-600 dark:text-blue-400">{{ v.label() }}</span>
+              <code class="text-status-info-fg dark:text-status-info-fg" v-text="'{{' + v.key + '}}'"></code>
+              <span class="text-status-info-fg dark:text-status-info-fg">{{ v.label() }}</span>
             </span>
           </div>
         </div>

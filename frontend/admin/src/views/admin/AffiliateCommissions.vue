@@ -125,10 +125,10 @@ const statusLabel = (status?: string) => {
 }
 
 const statusClass = (status?: string) => {
-  if (status === AFFILIATE_COMMISSION_STATUS_PENDING_CONFIRM) return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (status === AFFILIATE_COMMISSION_STATUS_AVAILABLE) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
+  if (status === AFFILIATE_COMMISSION_STATUS_PENDING_CONFIRM) return 'border-status-warn-border bg-status-warn-bg text-status-warn-fg'
+  if (status === AFFILIATE_COMMISSION_STATUS_AVAILABLE) return 'border-status-ok-border bg-status-ok-bg text-status-ok-fg'
   if (status === AFFILIATE_COMMISSION_STATUS_REJECTED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
-  if (status === AFFILIATE_COMMISSION_STATUS_WITHDRAWN) return 'border-sky-200 bg-sky-50 text-sky-700'
+  if (status === AFFILIATE_COMMISSION_STATUS_WITHDRAWN) return 'border-status-info-border bg-status-info-bg text-status-info-fg'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
 
@@ -235,7 +235,7 @@ onMounted(() => {
             <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.rate_percent || '0.00' }}%</TableCell>
             <TableCell class="px-6 py-4 font-mono text-xs text-foreground">
               <div>{{ item.commission_amount || '0.00' }}</div>
-              <div v-if="Number(item.pending_refund_amount || 0) > 0" class="mt-1 text-[11px] text-rose-600">
+              <div v-if="Number(item.pending_refund_amount || 0) > 0" class="mt-1 text-[11px] text-status-danger-fg">
                 {{ t('admin.affiliatesCommissions.table.pendingRefund', { amount: item.pending_refund_amount }) }}
               </div>
             </TableCell>

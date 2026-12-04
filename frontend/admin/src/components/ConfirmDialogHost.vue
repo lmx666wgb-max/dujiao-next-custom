@@ -17,7 +17,7 @@ const descriptionSegments = computed<ConfirmDialogDescriptionSegment[]>(() => {
 })
 
 const segmentClass = (segment: ConfirmDialogDescriptionSegment) => {
-  if (segment.tone === 'danger') return 'text-destructive'
+  if (segment.tone === 'danger') return 'text-danger-fg'
   if (segment.tone === 'muted') return 'text-muted-foreground'
   return 'text-foreground'
 }

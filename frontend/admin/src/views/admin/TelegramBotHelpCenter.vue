@@ -127,7 +127,7 @@ onMounted(() => {
               <ArrowDown class="h-4 w-4" />
             </Button>
             <Button type="button" size="icon" variant="ghost" @click="removeHelpItem(index)">
-              <Trash2 class="h-4 w-4 text-destructive" />
+              <Trash2 class="h-4 w-4 text-danger-fg" />
             </Button>
           </div>
           <div class="space-y-1">

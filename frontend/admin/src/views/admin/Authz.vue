@@ -907,10 +907,10 @@ onMounted(async () => {
                     <span v-else>{{ text.adminRolesEmpty }}</span>
                   </TableCell>
                   <TableCell class="min-w-[90px] px-4 py-3 text-xs">
-                    <span :class="item.is_super ? 'text-emerald-600' : 'text-muted-foreground'">{{ item.is_super ? text.yes : text.no }}</span>
+                    <span :class="item.is_super ? 'text-status-ok-fg' : 'text-muted-foreground'">{{ item.is_super ? text.yes : text.no }}</span>
                   </TableCell>
                   <TableCell class="min-w-[90px] px-4 py-3 text-xs">
-                    <span :class="item.totp_enabled ? 'text-emerald-600' : 'text-muted-foreground'">{{ item.totp_enabled ? text.adminTotpEnabled : text.adminTotpDisabled }}</span>
+                    <span :class="item.totp_enabled ? 'text-status-ok-fg' : 'text-muted-foreground'">{{ item.totp_enabled ? text.adminTotpEnabled : text.adminTotpDisabled }}</span>
                   </TableCell>
                   <TableCell class="min-w-[140px] px-4 py-3 text-xs text-muted-foreground">{{ formatDateTime(item.created_at) }}</TableCell>
                   <TableCell class="min-w-[140px] px-4 py-3 text-xs text-muted-foreground">{{ formatDateTime(item.last_login_at) }}</TableCell>
@@ -930,7 +930,7 @@ onMounted(async () => {
                       >
                         {{ text.adminTotpReset }}
                       </Button>
-                      <Button size="sm" variant="outline" class="text-destructive" @click="handleDeleteAdmin(item)">
+                      <Button size="sm" variant="outline" class="text-danger-fg" @click="handleDeleteAdmin(item)">
                         {{ text.delete }}
                       </Button>
                     </div>
@@ -995,7 +995,7 @@ onMounted(async () => {
               <Button
                 size="sm"
                 variant="ghost"
-                class="h-7 px-2 text-destructive"
+                class="h-7 px-2 text-danger-fg"
                 :disabled="isRoleImmutable(role)"
                 @click.stop="handleDeleteRole(role)"
               >

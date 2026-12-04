@@ -376,14 +376,14 @@ watch(
             <TableCell class="min-w-[90px] px-6 py-4 text-xs text-muted-foreground break-words">{{ getLinkTypeLabel(banner.link_type) }}</TableCell>
             <TableCell class="px-6 py-4 text-xs text-muted-foreground">{{ banner.sort_order || 0 }}</TableCell>
             <TableCell class="min-w-[90px] px-6 py-4">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="banner.is_active ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-muted-foreground border-border bg-muted/30'">
+              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="banner.is_active ? 'text-status-ok-fg border-status-ok-border bg-status-ok-bg' : 'text-muted-foreground border-border bg-muted/30'">
                 {{ banner.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}
               </span>
             </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-right">
               <div class="flex flex-wrap items-center justify-end gap-2">
                 <Button size="sm" variant="outline" @click="openEditModal(banner)">{{ t('admin.banners.actions.edit') }}</Button>
-                <Button size="sm" variant="destructive" @click="handleDelete(banner)">{{ t('admin.banners.actions.delete') }}</Button>
+                <Button size="sm" variant="destructive-soft" @click="handleDelete(banner)">{{ t('admin.banners.actions.delete') }}</Button>
               </div>
             </TableCell>
           </TableRow>
@@ -427,7 +427,7 @@ watch(
             <div>
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.banners.form.name') }}</label>
               <Input v-model="form.name" :placeholder="t('admin.banners.form.namePlaceholder')" />
-              <p v-if="errors.name" class="text-xs text-destructive mt-1">{{ errors.name }}</p>
+              <p v-if="errors.name" class="text-xs text-danger-fg mt-1">{{ errors.name }}</p>
             </div>
             <div>
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.banners.form.position') }}</label>
@@ -439,7 +439,7 @@ watch(
                   <SelectItem v-for="item in positionOptions" :key="item.value" :value="item.value">{{ item.label }}</SelectItem>
                 </SelectContent>
               </Select>
-              <p v-if="errors.position" class="text-xs text-destructive mt-1">{{ errors.position }}</p>
+              <p v-if="errors.position" class="text-xs text-danger-fg mt-1">{{ errors.position }}</p>
             </div>
 
             <div class="md:col-span-2">
@@ -455,7 +455,7 @@ watch(
             <div class="md:col-span-2">
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.banners.form.image') }}</label>
               <MediaPicker v-model="form.image" scene="banner" />
-              <p v-if="errors.image" class="text-xs text-destructive mt-1">{{ errors.image }}</p>
+              <p v-if="errors.image" class="text-xs text-danger-fg mt-1">{{ errors.image }}</p>
             </div>
 
             <div class="md:col-span-2">

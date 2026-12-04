@@ -289,7 +289,7 @@ onMounted(() => fetchMedia(1))
       <Button size="sm" variant="outline" :disabled="items.length === 0 || batchOperating" @click="toggleSelectAll">
         {{ allSelected ? t('admin.media.batch.deselectPage') : t('admin.media.batch.selectPage') }}
       </Button>
-      <Button size="sm" variant="destructive" :disabled="selectedIds.size === 0 || batchOperating" @click="handleBatchDelete">
+      <Button size="sm" variant="destructive-soft" :disabled="selectedIds.size === 0 || batchOperating" @click="handleBatchDelete">
         {{ t('admin.media.batch.delete') }}
       </Button>
       <button class="ml-auto text-xs text-muted-foreground hover:text-foreground" :disabled="batchOperating" @click="clearSelection">
@@ -332,7 +332,7 @@ onMounted(() => fetchMedia(1))
           </div>
           <!-- Hover overlay with delete -->
           <div v-if="!batchMode" class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-            <Button size="sm" variant="destructive" @click="handleDelete(item)">
+            <Button size="sm" variant="destructive-soft" @click="handleDelete(item)">
               {{ t('admin.common.delete') }}
             </Button>
           </div>

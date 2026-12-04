@@ -106,8 +106,8 @@ onMounted(load)
 
     <div class="rounded-xl border border-border bg-card">
       <div class="space-y-6 p-6">
-        <div class="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
-          <p class="text-xs text-amber-600 dark:text-amber-400">{{ t('admin.settings.callbackRoutes.warning') }}</p>
+        <div class="rounded-lg border border-status-warn-border bg-status-warn-bg p-4">
+          <p class="text-xs text-status-warn-fg dark:text-status-warn-fg">{{ t('admin.settings.callbackRoutes.warning') }}</p>
         </div>
 
         <div class="grid grid-cols-1 gap-6">

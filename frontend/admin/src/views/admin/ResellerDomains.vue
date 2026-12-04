@@ -116,8 +116,8 @@ const statusLabel = (status?: string) => {
 }
 
 const statusClass = (status?: string) => {
-  if (status === RESELLER_DOMAIN_STATUS_PENDING_REVIEW) return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (status === RESELLER_DOMAIN_STATUS_ACTIVE) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
+  if (status === RESELLER_DOMAIN_STATUS_PENDING_REVIEW) return 'border-status-warn-border bg-status-warn-bg text-status-warn-fg'
+  if (status === RESELLER_DOMAIN_STATUS_ACTIVE) return 'border-status-ok-border bg-status-ok-bg text-status-ok-fg'
   if (status === RESELLER_DOMAIN_STATUS_DISABLED) return 'border-zinc-200 bg-zinc-50 text-zinc-700'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
@@ -130,9 +130,9 @@ const verificationLabel = (status?: string) => {
 }
 
 const verificationClass = (status?: string) => {
-  if (status === RESELLER_DOMAIN_VERIFICATION_PENDING) return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (status === RESELLER_DOMAIN_VERIFICATION_VERIFIED) return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === RESELLER_DOMAIN_VERIFICATION_FAILED) return 'border-rose-200 bg-rose-50 text-rose-700'
+  if (status === RESELLER_DOMAIN_VERIFICATION_PENDING) return 'border-status-warn-border bg-status-warn-bg text-status-warn-fg'
+  if (status === RESELLER_DOMAIN_VERIFICATION_VERIFIED) return 'border-status-ok-border bg-status-ok-bg text-status-ok-fg'
+  if (status === RESELLER_DOMAIN_VERIFICATION_FAILED) return 'border-status-danger-border bg-status-danger-bg text-status-danger-fg'
   return 'border-border bg-muted/30 text-muted-foreground'
 }
 
