@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -37,7 +37,8 @@ const router = useRouter()
 const showModal = ref(false)
 const editingProductId = ref<number | null>(null)
 const duplicatingProductId = ref<number | null>(null)
-const actionMenu = ref<number | null>(null)
+const desktopActionMenu = ref<number | null>(null)
+const mobileActionMenu = ref<number | null>(null)
 const mobileFiltersOpen = ref(false)
 const editingCategoryId = ref<number | null>(null)
 
@@ -400,7 +401,13 @@ const changePageSize = (size: number) => {
   fetchProducts()
 }
 
+const closeActionMenus = () => {
+  desktopActionMenu.value = null
+  mobileActionMenu.value = null
+}
+
 const openCreateModal = () => {
+  closeActionMenus()
   editingProductId.value = null
   showModal.value = true
 }
@@ -408,6 +415,7 @@ const openCreateModal = () => {
 const openEditById = (rawId: unknown) => {
   const id = Number(rawId)
   if (!Number.isFinite(id) || id <= 0) return
+  closeActionMenus()
   editingProductId.value = id
   showModal.value = true
 }
@@ -486,6 +494,8 @@ const saveCategory = async (product: AdminProduct, newCategoryId: unknown) => {
 }
 
 onMounted(() => {
+  window.addEventListener('resize', closeActionMenus)
+  window.addEventListener('scroll', closeActionMenus, true)
   syncWholesaleStatusFromRoute(route.query.wholesale)
   fetchProducts()
   fetchCategories()
@@ -508,6 +518,16 @@ watch(
     }
   }
 )
+
+watch(
+  () => route.fullPath,
+  () => closeActionMenus()
+)
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', closeActionMenus)
+  window.removeEventListener('scroll', closeActionMenus, true)
+})
 
 watch(
   () => route.query.wholesale,
@@ -784,7 +804,7 @@ watch(
             <TableCell class="px-3 py-2 text-right">
               <div class="flex items-center justify-end gap-1.5">
                 <button type="button" class="text-[10.5px] font-semibold text-[var(--paper-accent)] hover:underline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</button>
-                <Popover :open="actionMenu === product.id" @update:open="(value) => { actionMenu = value ? product.id : null }">
+                <Popover :open="desktopActionMenu === product.id" @update:open="(value) => { desktopActionMenu = value ? product.id : null; if (value) mobileActionMenu = null }">
                   <PopoverTrigger as-child>
                     <button type="button" class="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[var(--paper-line)] text-muted-foreground transition-colors hover:border-[var(--paper-line-strong)] hover:text-foreground" :title="t('admin.products.table.action')">
                       <MoreHorizontal class="h-3.5 w-3.5" />
@@ -795,11 +815,11 @@ watch(
                       type="button"
                       class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-foreground hover:bg-secondary/70 disabled:cursor-not-allowed disabled:opacity-40"
                       :disabled="Boolean(product.is_mapped) || duplicatingProductId !== null"
-                      @click="actionMenu = null; handleDuplicate(product)"
+                      @click="desktopActionMenu = null; handleDuplicate(product)"
                     >
                       {{ duplicatingProductId === product.id ? t('admin.products.actions.duplicating') : t('admin.products.actions.duplicate') }}
                     </button>
-                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-destructive hover:bg-destructive/10" @click="actionMenu = null; handleDelete(product)">
+                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-destructive hover:bg-destructive/10" @click="desktopActionMenu = null; handleDelete(product)">
                       {{ t('admin.products.actions.delete') }}
                     </button>
                   </PopoverContent>
@@ -845,20 +865,20 @@ watch(
               <div class="flex min-w-0 items-center gap-2">
                 <span class="mobile-dense-title min-w-0">{{ getLocalizedText(product.title) }}</span>
                 <span class="mobile-dense-status" :class="productStatusClass(product)">{{ productStatusText(product) }}</span>
-                <Popover :open="actionMenu === product.id" @update:open="(value) => { actionMenu = value ? product.id : null }">
+                <Popover :open="mobileActionMenu === product.id" @update:open="(value) => { mobileActionMenu = value ? product.id : null; if (value) desktopActionMenu = null }">
                   <PopoverTrigger as-child>
                     <button type="button" class="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground">
                       <MoreHorizontal class="h-4 w-4" />
                     </button>
                   </PopoverTrigger>
                   <PopoverContent align="end" class="paper-popover w-36 p-1.5" :side-offset="5">
-                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-foreground hover:bg-secondary/70" @click="actionMenu = null; openEditById(product.id)">
+                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-foreground hover:bg-secondary/70" @click="mobileActionMenu = null; openEditById(product.id)">
                       {{ t('admin.products.actions.edit') }}
                     </button>
-                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-foreground hover:bg-secondary/70 disabled:cursor-not-allowed disabled:opacity-40" :disabled="Boolean(product.is_mapped) || duplicatingProductId !== null" @click="actionMenu = null; handleDuplicate(product)">
+                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-foreground hover:bg-secondary/70 disabled:cursor-not-allowed disabled:opacity-40" :disabled="Boolean(product.is_mapped) || duplicatingProductId !== null" @click="mobileActionMenu = null; handleDuplicate(product)">
                       {{ duplicatingProductId === product.id ? t('admin.products.actions.duplicating') : t('admin.products.actions.duplicate') }}
                     </button>
-                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-destructive hover:bg-destructive/10" @click="actionMenu = null; handleDelete(product)">
+                    <button type="button" class="flex h-8 w-full items-center rounded-md px-2 text-left text-xs text-destructive hover:bg-destructive/10" @click="mobileActionMenu = null; handleDelete(product)">
                       {{ t('admin.products.actions.delete') }}
                     </button>
                   </PopoverContent>
