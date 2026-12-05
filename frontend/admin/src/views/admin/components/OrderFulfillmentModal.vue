@@ -3,14 +3,14 @@ import { computed, reactive, ref, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import type { AdminDeliveryTemplate, AdminFulfillmentRevision, AdminOrder } from '@/api/types'
-import IdCell from '@/components/IdCell.vue'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { formatDate } from '@/utils/format'
+import { formatDate, formatMoney, getLocalizedText } from '@/utils/format'
+import { fulfillmentStatusLabel, fulfillmentTypeLabel } from '@/utils/fulfillment'
+import { orderStatusClass, orderStatusLabel } from '@/utils/status'
 
 const props = defineProps<{
   modelValue: boolean
@@ -51,17 +51,55 @@ const previewContent = ref('')
 const previewWarnings = ref<string[]>([])
 const previewLoading = ref(false)
 const previewError = ref('')
+const templatePanelOpen = ref(false)
+const templateError = ref('')
+const appliedTemplateId = ref<number | null>(null)
+const confirmOpen = ref(false)
 let previewTimer: ReturnType<typeof setTimeout> | null = null
 
 const fulfillmentForm = reactive({
   templateId: 'auto',
   cardsText: '',
   variables: {} as Record<string, string>,
+  payloadText: '',
   changeNote: '',
 })
 
 const existingFulfillment = computed(() => selectedOrder.value?.fulfillment || null)
 const isEdit = computed(() => !!existingFulfillment.value)
+
+const buyerEmail = computed(() => selectedOrder.value?.user_email || selectedOrder.value?.guest_email || '-')
+const buyerName = computed(
+  () => selectedOrder.value?.user_display_name || (selectedOrder.value?.guest_email ? t('admin.orders.fulfillmentGuestBuyer') : '-')
+)
+const orderItems = computed(() => {
+  const direct = selectedOrder.value?.items || []
+  if (direct.length) return direct
+  return (selectedOrder.value?.children || []).flatMap((child) => child.items || [])
+})
+const productTitle = computed(() => {
+  const title = orderItems.value[0]?.title
+  return getLocalizedText(title) || '-'
+})
+const deliveryType = computed(
+  () => existingFulfillment.value?.type || orderItems.value[0]?.fulfillment_type || 'manual'
+)
+const deliveryTypeText = computed(() => fulfillmentTypeLabel(t, deliveryType.value, 'admin.orders'))
+const deliveryStatusText = computed(() => {
+  if (existingFulfillment.value) return fulfillmentStatusLabel(t, existingFulfillment.value.status, 'admin.orders')
+  return orderStatusLabel(t, selectedOrder.value?.status)
+})
+const currentVersion = computed(() => Math.max(Number(existingFulfillment.value?.current_version || 1), 1))
+const editedTimes = computed(() => Math.max(currentVersion.value - 1, 0))
+const nextVersion = computed(() => currentVersion.value + 1)
+const payloadLineCount = computed(() => (fulfillmentForm.payloadText ? fulfillmentForm.payloadText.split(/\r?\n/).length : 0))
+const payloadCharCount = computed(() => fulfillmentForm.payloadText.length)
+const originalPayload = computed(() => existingFulfillment.value?.payload || existingFulfillment.value?.content || '')
+const originalLineCount = computed(
+  () => existingFulfillment.value?.payload_line_count || (originalPayload.value ? originalPayload.value.split(/\r?\n/).length : 0)
+)
+const currentTemplateName = computed(() => selectedTemplate.value?.name || existingFulfillment.value?.template_name || '-')
+
 
 const cardLines = computed(() =>
   fulfillmentForm.cardsText
@@ -139,12 +177,17 @@ const resetForm = () => {
   fulfillmentForm.templateId = 'auto'
   fulfillmentForm.cardsText = ''
   fulfillmentForm.variables = {}
+  fulfillmentForm.payloadText = ''
   fulfillmentForm.changeNote = ''
   fulfillmentError.value = ''
   fulfillmentSuccess.value = ''
   previewContent.value = ''
   previewWarnings.value = []
   previewError.value = ''
+  templateError.value = ''
+  templatePanelOpen.value = false
+  appliedTemplateId.value = null
+  confirmOpen.value = false
   revisions.value = []
 }
 
@@ -192,6 +235,8 @@ const hydrateFromFulfillment = () => {
   if (!fulfillment) return
   fulfillmentForm.templateId = fulfillment.template_id ? String(fulfillment.template_id) : 'auto'
   fulfillmentForm.cardsText = fulfillment.cards_text || ''
+  fulfillmentForm.payloadText = fulfillment.payload || fulfillment.content || ''
+  appliedTemplateId.value = fulfillment.template_id || null
   const deliveryData = (fulfillment.delivery_data || {}) as Record<string, unknown>
   const values: Record<string, string> = {}
   for (const [key, value] of Object.entries(deliveryData)) {
@@ -208,17 +253,20 @@ const schedulePreview = () => {
   }, 350)
 }
 
-const fetchPreview = async () => {
-  if (!selectedOrder.value) return
+const fetchPreview = async (): Promise<boolean> => {
+  if (!selectedOrder.value) return false
+  templateError.value = ''
   if (!selectedTemplate.value && !templateContent.value) {
     previewContent.value = ''
-    return
+    previewError.value = t('admin.orders.fulfillmentTemplateRequired')
+    return false
   }
   if (hasCardsToken.value && cardLines.value.length === 0) {
     previewContent.value = ''
     previewWarnings.value = []
     previewError.value = ''
-    return
+    templateError.value = t('admin.orders.fulfillmentCardsRequired')
+    return false
   }
   previewLoading.value = true
   previewError.value = ''
@@ -232,32 +280,56 @@ const fetchPreview = async () => {
     })
     previewContent.value = response.data.data?.content || ''
     previewWarnings.value = response.data.data?.warnings || []
+    return Boolean(previewContent.value)
   } catch (err: any) {
     previewContent.value = ''
     previewWarnings.value = []
     previewError.value = err?.message || t('admin.orders.fulfillmentPreviewFailed')
+    return false
   } finally {
     previewLoading.value = false
   }
 }
 
-const submitFulfillment = async () => {
+const applyTemplateToPayload = async () => {
+  if (!selectedTemplate.value && !templateContent.value) {
+    templateError.value = t('admin.orders.fulfillmentTemplateRequired')
+    return
+  }
+  if (hasCardsToken.value && cardLines.value.length === 0) {
+    templateError.value = t('admin.orders.fulfillmentCardsRequired')
+    return
+  }
+  const ok = await fetchPreview()
+  if (!ok) {
+    templateError.value = previewError.value || t('admin.orders.fulfillmentTemplateApplyEmpty')
+    return
+  }
+  fulfillmentForm.payloadText = previewContent.value
+  appliedTemplateId.value = selectedTemplate.value?.id || null
+  templatePanelOpen.value = false
+}
+
+const toggleTemplatePanel = () => {
+  templatePanelOpen.value = !templatePanelOpen.value
+  templateError.value = ''
+}
+
+const doSubmit = async () => {
   if (!selectedOrder.value) return
   fulfillmentError.value = ''
   fulfillmentSuccess.value = ''
-  if (hasCardsToken.value && cardLines.value.length === 0) {
-    fulfillmentError.value = t('admin.orders.fulfillmentCardsRequired')
-    return
-  }
-  if (!previewContent.value && !isEdit.value && !fulfillmentForm.cardsText.trim()) {
-    fulfillmentError.value = t('admin.orders.fulfillmentSubmitRequired')
+  if (!fulfillmentForm.payloadText.trim()) {
+    fulfillmentError.value = t('admin.orders.fulfillmentPayloadRequired')
+    confirmOpen.value = false
     return
   }
   fulfillmentSubmitting.value = true
   try {
     const payload = {
+      payload: fulfillmentForm.payloadText,
       cards_text: fulfillmentForm.cardsText.trim(),
-      template_id: selectedTemplate.value?.id,
+      template_id: appliedTemplateId.value || undefined,
       delivery_data: buildDeliveryData(),
       change_note: fulfillmentForm.changeNote.trim(),
     }
@@ -271,6 +343,7 @@ const submitFulfillment = async () => {
       })
       fulfillmentSuccess.value = t('admin.orders.fulfillmentSuccess')
     }
+    confirmOpen.value = false
     emit('success', props.parentId)
   } catch (err: any) {
     fulfillmentError.value = err?.message || (isEdit.value ? t('admin.orders.fulfillmentUpdateFailed') : t('admin.orders.fulfillmentFailed'))
@@ -279,10 +352,25 @@ const submitFulfillment = async () => {
   }
 }
 
+const requestSubmit = () => {
+  fulfillmentError.value = ''
+  if (!selectedOrder.value) return
+  if (!fulfillmentForm.payloadText.trim()) {
+    fulfillmentError.value = t('admin.orders.fulfillmentPayloadRequired')
+    return
+  }
+  if (isEdit.value) {
+    confirmOpen.value = true
+    return
+  }
+  void doSubmit()
+}
+
 const handleClose = () => {
   emit('update:modelValue', false)
   selectedOrder.value = null
   detailError.value = ''
+  confirmOpen.value = false
   if (previewTimer) clearTimeout(previewTimer)
   resetForm()
 }
@@ -323,109 +411,189 @@ onBeforeUnmount(() => {
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) handleClose() }">
-    <DialogScrollContent class="w-[calc(100vw-0.75rem)] max-w-5xl p-4 sm:p-6">
-      <DialogHeader>
-        <DialogTitle class="flex flex-wrap items-center gap-2">
-          <span>{{ isEdit ? t('admin.orders.fulfillmentEditTitle') : t('admin.orders.fulfillmentCreateTitle') }}</span>
-          <span v-if="existingFulfillment" class="inline-flex rounded-full border border-border bg-muted/40 px-2 py-0.5 text-xs font-normal text-muted-foreground">
-            {{ t('admin.orders.fulfillmentHistoryVersion', { version: existingFulfillment.current_version || 1 }) }}
+    <DialogScrollContent class="max-h-[94vh] w-[calc(100vw-0.5rem)] max-w-[1120px] overflow-y-auto p-4 max-md:my-0 max-md:mb-0 max-md:max-h-[94vh] max-md:self-end max-md:rounded-b-none max-md:rounded-t-2xl sm:p-6">
+      <DialogHeader class="border-b border-border pb-4">
+        <div class="flex flex-wrap items-center gap-2 pr-8">
+          <DialogTitle class="text-lg">
+            {{ isEdit ? t('admin.orders.fulfillmentWorkbenchEditTitle') : t('admin.orders.fulfillmentWorkbenchCreateTitle') }}
+          </DialogTitle>
+          <span :class="orderStatusClass(selectedOrder?.status)" class="text-[11px]">{{ orderStatusLabel(t, selectedOrder?.status) }}</span>
+          <span v-if="isEdit && editedTimes > 0" class="inline-flex rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground">
+            {{ t('admin.orders.fulfillmentEditedTimes', { count: editedTimes }) }}
           </span>
-        </DialogTitle>
+        </div>
+        <p v-if="selectedOrder" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <span class="font-mono text-foreground">{{ selectedOrder.order_no }}</span>
+          <span>·</span>
+          <span class="max-w-[280px] truncate">{{ productTitle }}</span>
+          <span>·</span>
+          <span class="truncate">{{ buyerEmail }}</span>
+        </p>
       </DialogHeader>
 
       <div class="space-y-4">
-        <div v-if="detailLoading" class="h-24 rounded-lg border border-border bg-muted/40 animate-pulse"></div>
-        <div v-else-if="detailError" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
+        <div v-if="detailLoading" class="h-24 animate-pulse rounded-xl border border-border bg-muted/40"></div>
+        <div v-else-if="detailError" class="rounded-xl border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
           {{ detailError }}
         </div>
         <div v-else-if="selectedOrder" class="space-y-4">
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Card class="rounded-lg border-border bg-background shadow-none">
-              <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.table.id') }}</div>
-                <div class="mt-1 font-mono text-foreground"><IdCell :value="selectedOrder?.id ?? ''" /></div>
-              </CardContent>
-            </Card>
-            <Card class="rounded-lg border-border bg-background shadow-none">
-              <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailOrderNo') }}</div>
-                <div class="mt-1 font-mono text-foreground">{{ selectedOrder.order_no }}</div>
-              </CardContent>
-            </Card>
-            <Card class="rounded-lg border-border bg-background shadow-none">
-              <CardContent class="p-3">
-                <div class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentTemplate') }}</div>
-                <div class="mt-1 truncate text-foreground">{{ selectedTemplate?.name || t('admin.orders.fulfillmentTemplateAuto') }}</div>
-              </CardContent>
-            </Card>
+          <div class="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            <div class="rounded-xl border border-border bg-background p-3">
+              <div class="text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentBuyerCard') }}</div>
+              <div class="mt-1 truncate text-sm font-medium text-foreground">{{ buyerName }}</div>
+              <div class="mt-0.5 truncate text-[11px] text-muted-foreground">{{ buyerEmail }}</div>
+            </div>
+            <div class="rounded-xl border border-border bg-background p-3">
+              <div class="text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentAmountCard') }}</div>
+              <div class="mt-1 text-sm font-semibold text-foreground">{{ formatMoney(selectedOrder.total_amount, selectedOrder.currency || siteCurrency) }}</div>
+              <div class="mt-0.5 text-[11px] text-muted-foreground">{{ selectedOrder.currency }}</div>
+            </div>
+            <div class="rounded-xl border border-border bg-background p-3">
+              <div class="text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentMethodCard') }}</div>
+              <div class="mt-1 text-sm font-medium text-foreground">{{ deliveryTypeText }}</div>
+              <div class="mt-0.5 truncate text-[11px] text-muted-foreground">{{ currentTemplateName }}</div>
+            </div>
+            <div class="rounded-xl border border-border bg-background p-3">
+              <div class="text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentStatusCard') }}</div>
+              <div class="mt-1 flex items-center gap-2 text-sm font-medium text-foreground">
+                <span class="truncate">{{ deliveryStatusText }}</span>
+                <span class="rounded-full bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">v{{ currentVersion }}</span>
+              </div>
+              <div class="mt-0.5 text-[11px] text-muted-foreground">
+                {{ isEdit ? t('admin.orders.fulfillmentStatusCardHint') : t('admin.orders.fulfillmentStatusCardHintCreate') }}
+              </div>
+            </div>
           </div>
 
-          <form class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.72fr)]" @submit.prevent="submitFulfillment">
-            <div class="space-y-4">
-              <div class="space-y-1.5">
-                <label class="block text-xs font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentTemplate') }}</label>
-                <Select v-model="fulfillmentForm.templateId">
-                  <SelectTrigger class="h-9 w-full">
-                    <SelectValue :placeholder="t('admin.orders.fulfillmentTemplateAuto')" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="auto">{{ t('admin.orders.fulfillmentTemplateAuto') }}</SelectItem>
-                    <SelectItem v-for="item in templates" :key="item.id" :value="String(item.id)">
-                      {{ item.name }} · v{{ item.version }}{{ item.is_default ? ` · ${t('admin.deliveryTemplates.defaultBadge')}` : '' }}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <p class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentTemplateHint') }}</p>
-              </div>
+          <div
+            v-if="isEdit"
+            class="rounded-xl border border-status-warn-border bg-status-warn-bg px-4 py-3 text-xs text-status-warn-fg"
+          >
+            {{ t('admin.orders.fulfillmentEditWarning') }}
+          </div>
 
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between gap-3">
-                  <label class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentCardsSource') }}</label>
-                  <span class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentCardsCount', { count: cardLines.length }) }}</span>
+          <form class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]" @submit.prevent="requestSubmit">
+            <div class="min-w-0 space-y-4">
+              <div class="overflow-hidden rounded-xl border border-border bg-background">
+                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold text-foreground">{{ t('admin.orders.fulfillmentPayloadTitle') }}</div>
+                    <p class="mt-0.5 text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentPayloadHint') }}</p>
+                  </div>
+                  <Button type="button" size="sm" variant="outline" class="shrink-0" @click="toggleTemplatePanel">
+                    {{ templatePanelOpen ? t('admin.orders.fulfillmentTemplatePanelClose') : t('admin.orders.fulfillmentTemplatePanel') }}
+                  </Button>
                 </div>
-                <Textarea
-                  v-model="fulfillmentForm.cardsText"
-                  rows="6"
-                  class="font-mono text-xs"
-                  :placeholder="t('admin.orders.fulfillmentCardsSourcePlaceholder')"
-                />
-                <p class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentCardsSourceHint') }}</p>
-              </div>
 
-              <div class="rounded-lg border border-border bg-muted/20 p-3 space-y-3">
-                <div>
-                  <div class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentVariables') }}</div>
-                  <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentVariablesHint') }}</p>
-                </div>
-                <div v-if="readOnlyTokens.length" class="flex flex-wrap gap-1.5">
-                  <span
-                    v-for="token in readOnlyTokens"
-                    :key="token"
-                    class="inline-flex rounded-full border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
-                  >
-                    {{ token }} · {{ t('admin.orders.fulfillmentVariableReadonly') }}
-                  </span>
-                </div>
-                <div v-if="inputVariables.length" class="space-y-3">
-                  <div v-for="key in inputVariables" :key="key" class="space-y-1.5">
-                    <label class="block font-mono text-[11px] text-muted-foreground">{{ key }}</label>
+                <div v-if="templatePanelOpen" class="space-y-3 border-b border-border bg-muted/20 p-4">
+                  <div class="space-y-1.5">
+                    <label class="block text-[11px] font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentTemplate') }}</label>
+                    <Select v-model="fulfillmentForm.templateId">
+                      <SelectTrigger class="h-9 w-full bg-background" :disabled="templatesLoading">
+                        <SelectValue :placeholder="t('admin.orders.fulfillmentTemplateAuto')" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="auto">{{ t('admin.orders.fulfillmentTemplateAuto') }}</SelectItem>
+                        <SelectItem v-for="item in templates" :key="item.id" :value="String(item.id)">
+                          {{ item.name }} · v{{ item.version }}{{ item.is_default ? ` · ${t('admin.deliveryTemplates.defaultBadge')}` : '' }}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p class="text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentTemplateHint') }}</p>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-3">
+                      <label class="text-[11px] font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentCardsSource') }}</label>
+                      <span class="text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentCardsCount', { count: cardLines.length }) }}</span>
+                    </div>
                     <Textarea
-                      v-if="key === 'note'"
-                      v-model="fulfillmentForm.variables[key]"
-                      rows="2"
-                      :placeholder="t('admin.orders.fulfillmentVariableNote')"
+                      v-model="fulfillmentForm.cardsText"
+                      rows="3"
+                      class="bg-background font-mono text-xs"
+                      :placeholder="t('admin.orders.fulfillmentCardsSourcePlaceholder')"
                     />
-                    <Input v-else v-model="fulfillmentForm.variables[key]" :placeholder="variablePlaceholder(key)" />
+                    <p class="text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentCardsSourceHint') }}</p>
+                  </div>
+
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="text-[11px] font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentVariables') }}</div>
+                      <span class="text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentVariablesHint') }}</span>
+                    </div>
+                    <div v-if="readOnlyTokens.length" class="flex flex-wrap gap-1.5">
+                      <span
+                        v-for="token in readOnlyTokens"
+                        :key="token"
+                        class="inline-flex rounded-full border border-border bg-background px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
+                      >
+                        {{ token }} · {{ t('admin.orders.fulfillmentVariableReadonly') }}
+                      </span>
+                    </div>
+                    <div v-if="inputVariables.length" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div
+                        v-for="key in inputVariables"
+                        :key="key"
+                        class="space-y-1"
+                        :class="key === 'note' ? 'sm:col-span-2' : ''"
+                      >
+                        <label class="block font-mono text-[10px] text-muted-foreground">{{ key }}</label>
+                        <Textarea
+                          v-if="key === 'note'"
+                          v-model="fulfillmentForm.variables[key]"
+                          rows="2"
+                          class="bg-background text-xs"
+                          :placeholder="t('admin.orders.fulfillmentVariableNote')"
+                        />
+                        <Input v-else v-model="fulfillmentForm.variables[key]" class="h-8 bg-background text-xs" :placeholder="variablePlaceholder(key)" />
+                      </div>
+                    </div>
+                    <p v-else class="text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentVariablesEmpty') }}</p>
+                  </div>
+
+                  <div v-if="!hasCardsToken" class="rounded-lg border border-status-warn-border bg-status-warn-bg px-3 py-2 text-[11px] text-status-warn-fg">
+                    {{ t('admin.orders.fulfillmentMissingCards') }}
+                  </div>
+                  <div v-if="unknownTokens.length" class="rounded-lg border border-status-warn-border bg-status-warn-bg px-3 py-2 text-[11px] text-status-warn-fg">
+                    {{ t('admin.orders.fulfillmentUnknownVariables', { vars: unknownTokens.join('、') }) }}
+                  </div>
+                  <div v-if="templateError" class="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-[11px] text-danger-fg">
+                    {{ templateError }}
+                  </div>
+
+                  <div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                    <Button type="button" size="sm" variant="outline" :disabled="previewLoading" @click="fetchPreview">
+                      {{ t('admin.orders.fulfillmentPreviewRefresh') }}
+                    </Button>
+                    <Button type="button" size="sm" :disabled="previewLoading" @click="applyTemplateToPayload">
+                      {{ t('admin.orders.fulfillmentTemplateApply') }}
+                    </Button>
+                  </div>
+
+                  <div v-if="previewError" class="rounded-lg border border-danger-border bg-danger-bg p-2 text-[11px] text-danger-fg">
+                    {{ previewError }}
+                  </div>
+                  <pre v-else-if="previewContent" class="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-background p-3 font-mono text-[11px] text-foreground">{{ previewContent }}</pre>
+                  <div v-if="previewWarnings.length" class="flex flex-wrap gap-1.5">
+                    <span v-for="warning in previewWarnings" :key="warning" class="rounded-full border border-status-warn-border bg-status-warn-bg px-2 py-0.5 text-[10px] text-status-warn-fg">
+                      {{ warning }}
+                    </span>
                   </div>
                 </div>
-                <p v-else class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentVariablesEmpty') }}</p>
-              </div>
 
-              <div v-if="!hasCardsToken" class="rounded-lg border border-status-warn-border bg-status-warn-bg px-3 py-2 text-xs text-status-warn-fg">
-                {{ t('admin.orders.fulfillmentMissingCards') }}
-              </div>
-              <div v-if="unknownTokens.length" class="rounded-lg border border-status-warn-border bg-status-warn-bg px-3 py-2 text-xs text-status-warn-fg">
-                {{ t('admin.orders.fulfillmentUnknownVariables', { vars: unknownTokens.join('、') }) }}
+                <div class="space-y-2 p-4">
+                  <Textarea
+                    v-model="fulfillmentForm.payloadText"
+                    :rows="templatePanelOpen ? 6 : 12"
+                    class="resize-y font-mono text-[13px] leading-6"
+                    :class="templatePanelOpen ? 'min-h-[150px]' : 'min-h-[260px]'"
+                    :placeholder="t('admin.orders.fulfillmentPayloadPlaceholder')"
+                  />
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span>{{ t('admin.orders.fulfillmentPayloadCount', { lines: payloadLineCount, chars: payloadCharCount }) }}</span>
+                    <span>{{ t('admin.orders.fulfillmentPayloadEditHint') }}</span>
+                  </div>
+                </div>
               </div>
 
               <div class="space-y-1.5">
@@ -434,36 +602,47 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <div class="space-y-4">
-              <div class="rounded-lg border border-border bg-background p-3">
-                <div class="flex items-center justify-between gap-2">
-                  <div>
-                    <div class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentPreview') }}</div>
-                    <p class="mt-1 text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentPreviewHint') }}</p>
+            <div class="min-w-0 space-y-4">
+              <div class="rounded-xl border border-border bg-background p-4">
+                <div class="text-sm font-semibold text-foreground">{{ t('admin.orders.fulfillmentDeliveryInfo') }}</div>
+                <dl class="mt-3 space-y-2 text-xs">
+                  <div class="flex items-start justify-between gap-3">
+                    <dt class="shrink-0 text-muted-foreground">{{ t('admin.orders.detailFulfillmentType') }}</dt>
+                    <dd class="text-right text-foreground">{{ deliveryTypeText }}</dd>
                   </div>
-                  <Button type="button" size="sm" variant="outline" :disabled="previewLoading" @click="fetchPreview">
-                    {{ previewLoading ? t('admin.orders.fulfillmentPreviewRefresh') : t('admin.orders.fulfillmentPreviewRefresh') }}
-                  </Button>
-                </div>
-                <div v-if="previewError" class="mt-3 rounded-md border border-danger-border bg-danger-bg p-2 text-xs text-danger-fg">
-                  {{ previewError }}
-                </div>
-                <pre v-else-if="previewContent" class="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/30 p-3 font-mono text-xs text-foreground">{{ previewContent }}</pre>
-                <p v-else class="mt-3 rounded-md bg-muted/30 p-3 text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentPreviewEmpty') }}</p>
-                <div v-if="previewWarnings.length" class="mt-2 flex flex-wrap gap-1.5">
-                  <span v-for="warning in previewWarnings" :key="warning" class="rounded-full border border-status-warn-border bg-status-warn-bg px-2 py-0.5 text-[11px] text-status-warn-fg">
-                    {{ warning }}
-                  </span>
-                </div>
+                  <div class="flex items-start justify-between gap-3">
+                    <dt class="shrink-0 text-muted-foreground">{{ t('admin.orders.fulfillmentCurrentTemplate') }}</dt>
+                    <dd class="max-w-[190px] truncate text-right text-foreground">{{ currentTemplateName }}</dd>
+                  </div>
+                  <div class="flex items-start justify-between gap-3">
+                    <dt class="shrink-0 text-muted-foreground">{{ t('admin.orders.fulfillmentCurrentVersion') }}</dt>
+                    <dd class="font-mono text-foreground">v{{ currentVersion }}</dd>
+                  </div>
+                  <div class="flex items-start justify-between gap-3">
+                    <dt class="shrink-0 text-muted-foreground">{{ t('admin.orders.fulfillmentCardsSource') }}</dt>
+                    <dd class="text-foreground">{{ cardLines.length }} 条</dd>
+                  </div>
+                </dl>
+                <p class="mt-3 rounded-lg bg-muted/30 p-2.5 text-[11px] leading-5 text-muted-foreground">
+                  {{ t('admin.orders.fulfillmentNotifyNote') }}
+                </p>
               </div>
 
-              <div v-if="isEdit" class="rounded-lg border border-border bg-background p-3">
-                <div class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentHistory') }}</div>
+              <div class="rounded-xl border border-border bg-muted/20 p-4">
+                <div class="text-sm font-semibold text-foreground">{{ t('admin.orders.fulfillmentRulesTitle') }}</div>
+                <p class="mt-2 text-[11px] leading-5 text-muted-foreground">{{ t('admin.orders.fulfillmentRules') }}</p>
+              </div>
+
+              <div v-if="isEdit" class="rounded-xl border border-border bg-background p-4">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-sm font-semibold text-foreground">{{ t('admin.orders.fulfillmentHistory') }}</div>
+                  <span class="text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentHistoryCount', { count: revisions.length }) }}</span>
+                </div>
                 <p class="mt-1 text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentHistoryHint') }}</p>
-                <div v-if="revisionsLoading" class="mt-3 h-16 animate-pulse rounded-md bg-muted/40"></div>
+                <div v-if="revisionsLoading" class="mt-3 h-16 animate-pulse rounded-lg bg-muted/40"></div>
                 <p v-else-if="revisions.length === 0" class="mt-3 text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentHistoryEmpty') }}</p>
-                <div v-else class="mt-3 max-h-72 space-y-2 overflow-auto">
-                  <details v-for="revision in revisions" :key="revision.id" class="rounded-md border border-border bg-muted/20 p-2">
+                <div v-else class="mt-3 max-h-[360px] space-y-2 overflow-auto pr-1">
+                  <details v-for="revision in revisions" :key="revision.id" class="rounded-lg border border-border bg-muted/20 p-2.5">
                     <summary class="cursor-pointer text-xs text-foreground">
                       <span class="font-mono">v{{ revision.version }}</span>
                       <span class="ml-2 text-muted-foreground">{{ formatDate(revision.created_at) }}</span>
@@ -484,26 +663,51 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="lg:col-span-2">
-              <div v-if="fulfillmentError" class="mb-3 rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
+              <div v-if="fulfillmentError" class="mb-3 rounded-xl border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
                 {{ fulfillmentError }}
               </div>
-              <div v-if="fulfillmentSuccess" class="mb-3 rounded-lg border border-status-ok-border bg-status-ok-bg p-3 text-sm text-status-ok-fg">
+              <div v-if="fulfillmentSuccess" class="mb-3 rounded-xl border border-status-ok-border bg-status-ok-bg p-3 text-sm text-status-ok-fg">
                 {{ fulfillmentSuccess }}
               </div>
-              <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <Button type="button" variant="outline" size="sm" class="w-full sm:w-auto" @click="resetForm">
-                  {{ t('admin.common.reset') }}
+              <div class="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
+                <Button type="button" variant="outline" size="sm" class="w-full sm:w-auto" @click="handleClose">
+                  {{ t('admin.common.cancel') }}
                 </Button>
-                <Button type="submit" size="sm" class="w-full sm:w-auto" :disabled="fulfillmentSubmitting || templatesLoading">
+                <Button type="submit" size="sm" class="w-full sm:w-auto" :disabled="fulfillmentSubmitting">
                   {{ fulfillmentSubmitting
                     ? (isEdit ? t('admin.orders.fulfillmentUpdating') : t('admin.orders.fulfillmentSubmitting'))
-                    : (isEdit ? t('admin.orders.fulfillmentUpdate') : t('admin.orders.fulfillmentSubmit')) }}
+                    : (isEdit ? t('admin.orders.fulfillmentUpdate') : t('admin.orders.fulfillmentWorkbenchDeliver')) }}
                 </Button>
               </div>
             </div>
           </form>
         </div>
       </div>
+
+      <Teleport to="body">
+        <div
+          v-if="confirmOpen"
+          class="fixed inset-0 z-[80] flex items-end justify-center bg-black/45 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
+          @click.self="confirmOpen = false"
+        >
+          <div class="w-full max-w-md rounded-t-2xl border border-border bg-background p-5 shadow-2xl sm:rounded-2xl">
+            <div class="text-base font-semibold text-foreground">{{ t('admin.orders.fulfillmentConfirmTitle') }}</div>
+            <p class="mt-1 text-xs leading-5 text-muted-foreground">{{ t('admin.orders.fulfillmentConfirmDesc') }}</p>
+            <div class="mt-4 space-y-1.5 rounded-xl border border-border bg-muted/30 p-3 text-xs">
+              <div class="flex justify-between gap-3"><span class="text-muted-foreground">{{ t('admin.orders.detailOrderNo') }}</span><span class="font-mono text-foreground">{{ selectedOrder?.order_no }}</span></div>
+              <div class="flex justify-between gap-3"><span class="text-muted-foreground">{{ t('admin.orders.fulfillmentBuyerCard') }}</span><span class="truncate text-foreground">{{ buyerEmail }}</span></div>
+              <div class="flex justify-between gap-3"><span class="text-muted-foreground">{{ t('admin.orders.fulfillmentConfirmLines') }}</span><span class="text-foreground">{{ originalLineCount }} → {{ payloadLineCount }}</span></div>
+              <div class="flex justify-between gap-3"><span class="text-muted-foreground">{{ t('admin.orders.fulfillmentConfirmVersion') }}</span><span class="font-mono text-foreground">v{{ currentVersion }} → v{{ nextVersion }}</span></div>
+            </div>
+            <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" size="sm" @click="confirmOpen = false">{{ t('admin.common.cancel') }}</Button>
+              <Button type="button" size="sm" :disabled="fulfillmentSubmitting" @click="doSubmit">
+                {{ fulfillmentSubmitting ? t('admin.orders.fulfillmentUpdating') : t('admin.orders.fulfillmentConfirmSave') }}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Teleport>
     </DialogScrollContent>
   </Dialog>
 </template>
