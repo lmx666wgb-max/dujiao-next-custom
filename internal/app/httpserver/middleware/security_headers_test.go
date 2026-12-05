@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/dujiao-next/internal/config"
@@ -34,6 +35,38 @@ func TestSecurityHeaders(t *testing.T) {
 	}
 	if got := w.Header().Get("Strict-Transport-Security"); got != "" {
 		t.Fatalf("HSTS must not be set on plain HTTP, got %q", got)
+	}
+}
+
+func TestSecurityHeadersAdminCSPAllowsEval(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(SecurityHeaders())
+	r.GET("/admin/login", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/admin/login", nil)
+	r.ServeHTTP(w, req)
+
+	got := w.Header().Get("Content-Security-Policy")
+	if !strings.Contains(got, "'unsafe-eval'") {
+		t.Fatalf("admin CSP must allow unsafe-eval for Vue runtime, got %q", got)
+	}
+}
+
+func TestSecurityHeadersUserCSPDoesNotAllowEval(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Use(SecurityHeaders())
+	r.GET("/", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
+
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.ServeHTTP(w, req)
+
+	got := w.Header().Get("Content-Security-Policy")
+	if strings.Contains(got, "'unsafe-eval'") {
+		t.Fatalf("user CSP must not allow unsafe-eval, got %q", got)
 	}
 }
 
