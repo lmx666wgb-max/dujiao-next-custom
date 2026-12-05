@@ -18,6 +18,7 @@ import {
   paymentStatusClass as paymentStatusClassMap,
   paymentStatusLabel as paymentStatusLabelMap,
 } from '@/utils/status'
+import { canCreateChildFulfillment, canCreateFulfillment, canEditFulfillment } from '@/utils/fulfillmentEntry'
 import {
   fulfillmentStatusLabel as fulfillmentStatusLabelMap,
   fulfillmentTypeLabel as fulfillmentTypeLabelMap,
@@ -175,28 +176,6 @@ const orderPaymentMethodLabel = (order: AdminOrder) => {
     return t('admin.orders.paymentMethodOnlineOnly')
   }
   return t('admin.orders.paymentMethodUnknown')
-}
-
-const canCreateFulfillment = (order: AdminOrder | null) => {
-  if (!order) return false
-  if (order.fulfillment) return false
-  if (order.parent_id == null && Array.isArray(order.children) && order.children.length > 0) return false
-  if (Array.isArray(order.items) && order.items.length > 0 && !order.items.every((item: AdminOrderItem) => item.fulfillment_type === 'manual')) {
-    return false
-  }
-  return order.status === 'paid' || order.status === 'fulfilling'
-}
-
-const canCreateChildFulfillment = (order: AdminOrder | null) => {
-  if (!canCreateFulfillment(order)) return false
-  if (!order || !order.items || !order.items.length) return false
-  return order.items.every((item: AdminOrderItem) => item.fulfillment_type === 'manual')
-}
-
-const canEditFulfillment = (order: AdminOrder | null) => {
-  if (!order || !order.fulfillment) return false
-  if (order.fulfillment.type === 'auto') return false
-  return order.status !== 'canceled' && order.status !== 'refunded' && order.status !== 'pending_payment'
 }
 
 const formatManualValue = (value: unknown) => {
@@ -1022,7 +1001,7 @@ watch(
             <div class="flex items-center justify-between gap-2 mb-3">
               <h3 class="text-sm font-semibold text-foreground">{{ t('admin.orders.detailFulfillmentTitle') }}</h3>
               <div class="flex items-center gap-2">
-                <Button v-if="canEditFulfillment(selectedOrder)" size="xs" variant="secondary" @click="handleOpenFulfillment(selectedOrder, selectedOrder.parent_id ?? undefined)">
+                <Button v-if="canEditFulfillment(selectedOrder) && !selectedOrder.children?.length" size="xs" variant="secondary" @click="handleOpenFulfillment(selectedOrder, selectedOrder.parent_id ?? undefined)">
                   {{ t('admin.orders.fulfillmentEditTitle') }}
                 </Button>
                 <Button v-if="isFulfillmentTruncated(selectedOrder?.fulfillment)" size="xs" variant="outline" :disabled="fulfillmentDownloading" @click="handleDownloadFulfillment(selectedOrder?.id ?? 0, selectedOrder?.order_no || '')">

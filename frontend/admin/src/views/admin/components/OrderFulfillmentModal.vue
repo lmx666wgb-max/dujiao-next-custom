@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatDate, formatMoney, getLocalizedText } from '@/utils/format'
 import { fulfillmentStatusLabel, fulfillmentTypeLabel } from '@/utils/fulfillment'
+import { canEditFulfillment, resolveFulfillmentEntry } from '@/utils/fulfillmentEntry'
 import { orderStatusClass, orderStatusLabel } from '@/utils/status'
 
 const props = defineProps<{
@@ -17,6 +18,7 @@ const props = defineProps<{
   order: AdminOrder | null
   siteCurrency: string
   parentId?: number | null
+  preferredOrderId?: number | null
 }>()
 
 const emit = defineEmits<{
@@ -55,7 +57,11 @@ const templatePanelOpen = ref(false)
 const templateError = ref('')
 const appliedTemplateId = ref<number | null>(null)
 const confirmOpen = ref(false)
+const activeOrderId = ref<number | null>(null)
+const targetSwitching = ref(false)
+const originalSnapshot = ref({ payload: '', note: '' })
 let previewTimer: ReturnType<typeof setTimeout> | null = null
+let loadSequence = 0
 
 const fulfillmentForm = reactive({
   templateId: 'auto',
@@ -67,6 +73,21 @@ const fulfillmentForm = reactive({
 
 const existingFulfillment = computed(() => selectedOrder.value?.fulfillment || null)
 const isEdit = computed(() => !!existingFulfillment.value)
+const isReadonly = computed(
+  () => Boolean(existingFulfillment.value) && !canEditFulfillment(selectedOrder.value)
+)
+const initialEntry = computed(() => resolveFulfillmentEntry(props.order, props.preferredOrderId))
+const targetOrders = computed(() => {
+  const entry = initialEntry.value
+  if (entry?.targets?.length) return entry.targets
+  return props.order ? [props.order] : []
+})
+const showTargetPicker = computed(() => targetOrders.value.length > 1)
+const isDirty = computed(
+  () =>
+    fulfillmentForm.payloadText !== originalSnapshot.value.payload ||
+    fulfillmentForm.changeNote.trim() !== originalSnapshot.value.note
+)
 
 const buyerEmail = computed(() => selectedOrder.value?.user_email || selectedOrder.value?.guest_email || '-')
 const buyerName = computed(
@@ -99,6 +120,25 @@ const originalLineCount = computed(
   () => existingFulfillment.value?.payload_line_count || (originalPayload.value ? originalPayload.value.split(/\r?\n/).length : 0)
 )
 const currentTemplateName = computed(() => selectedTemplate.value?.name || existingFulfillment.value?.template_name || '-')
+
+const targetLabel = (target: AdminOrder) => {
+  const parentNo = props.order?.order_no || ''
+  const suffix = parentNo && target.order_no?.startsWith(`${parentNo}-`)
+    ? target.order_no.slice(parentNo.length + 1)
+    : target.order_no?.split('-').pop() || String(target.id)
+  return t('admin.orders.fulfillmentTargetChild', { no: suffix })
+}
+
+const targetMeta = (target: AdminOrder) => {
+  if (target.fulfillment) {
+    const version = Math.max(Number(target.fulfillment.current_version || 1), 1)
+    return t('admin.orders.fulfillmentTargetDelivered', { version })
+  }
+  if (target.status === 'paid' || target.status === 'fulfilling') {
+    return t('admin.orders.fulfillmentTargetPending')
+  }
+  return orderStatusLabel(t, target.status)
+}
 
 
 const cardLines = computed(() =>
@@ -189,6 +229,7 @@ const resetForm = () => {
   appliedTemplateId.value = null
   confirmOpen.value = false
   revisions.value = []
+  originalSnapshot.value = { payload: '', note: '' }
 }
 
 const loadTemplates = async () => {
@@ -244,6 +285,10 @@ const hydrateFromFulfillment = () => {
     if (typeof value === 'string') values[key] = value
   }
   fulfillmentForm.variables = values
+  originalSnapshot.value = {
+    payload: fulfillmentForm.payloadText,
+    note: fulfillmentForm.changeNote.trim(),
+  }
 }
 
 const schedulePreview = () => {
@@ -316,7 +361,8 @@ const toggleTemplatePanel = () => {
 }
 
 const doSubmit = async () => {
-  if (!selectedOrder.value) return
+  if (!selectedOrder.value || isReadonly.value || targetSwitching.value) return
+  const orderId = activeOrderId.value || Number(selectedOrder.value.id)
   fulfillmentError.value = ''
   fulfillmentSuccess.value = ''
   if (!fulfillmentForm.payloadText.trim()) {
@@ -334,11 +380,11 @@ const doSubmit = async () => {
       change_note: fulfillmentForm.changeNote.trim(),
     }
     if (isEdit.value) {
-      await adminAPI.updateFulfillment(Number(selectedOrder.value.id), payload)
+      await adminAPI.updateFulfillment(orderId, payload)
       fulfillmentSuccess.value = t('admin.orders.fulfillmentUpdateSuccess')
     } else {
       await adminAPI.createFulfillment({
-        order_id: Number(selectedOrder.value.id),
+        order_id: orderId,
         ...payload,
       })
       fulfillmentSuccess.value = t('admin.orders.fulfillmentSuccess')
@@ -354,7 +400,7 @@ const doSubmit = async () => {
 
 const requestSubmit = () => {
   fulfillmentError.value = ''
-  if (!selectedOrder.value) return
+  if (!selectedOrder.value || isReadonly.value || targetSwitching.value) return
   if (!fulfillmentForm.payloadText.trim()) {
     fulfillmentError.value = t('admin.orders.fulfillmentPayloadRequired')
     return
@@ -367,23 +413,51 @@ const requestSubmit = () => {
 }
 
 const handleClose = () => {
+  loadSequence += 1
   emit('update:modelValue', false)
   selectedOrder.value = null
+  activeOrderId.value = null
   detailError.value = ''
   confirmOpen.value = false
+  targetSwitching.value = false
   if (previewTimer) clearTimeout(previewTimer)
   resetForm()
+}
+
+const loadTargetOrder = async (orderId: number) => {
+  if (!props.modelValue) return
+  const sequence = ++loadSequence
+  targetSwitching.value = true
+  detailError.value = ''
+  resetForm()
+  activeOrderId.value = orderId
+  try {
+    await fetchOrderDetail(orderId)
+    if (sequence !== loadSequence || !props.modelValue) return
+    hydrateFromFulfillment()
+    await loadRevisions(orderId)
+    if (sequence !== loadSequence || !props.modelValue) return
+    schedulePreview()
+  } finally {
+    if (sequence === loadSequence) targetSwitching.value = false
+  }
+}
+
+const switchTarget = async (orderId: number) => {
+  if (!orderId || orderId === activeOrderId.value || targetSwitching.value || fulfillmentSubmitting.value) return
+  if (isDirty.value && !window.confirm(t('admin.orders.fulfillmentTargetSwitchDirty'))) return
+  await loadTargetOrder(orderId)
 }
 
 const open = async () => {
   const order = props.order
   if (!order) return
-  const orderId = order.id
-  resetForm()
-  await Promise.all([fetchOrderDetail(orderId), loadTemplates()])
-  hydrateFromFulfillment()
-  await loadRevisions(orderId)
-  schedulePreview()
+  const entry = resolveFulfillmentEntry(order, props.preferredOrderId)
+  const targetOrderId = entry?.targetOrderId || order.id
+  targetSwitching.value = false
+  await loadTemplates()
+  if (!props.modelValue) return
+  await loadTargetOrder(targetOrderId)
 }
 
 watch(
@@ -415,7 +489,9 @@ onBeforeUnmount(() => {
       <DialogHeader class="border-b border-border pb-4">
         <div class="flex flex-wrap items-center gap-2 pr-8">
           <DialogTitle class="text-lg">
-            {{ isEdit ? t('admin.orders.fulfillmentWorkbenchEditTitle') : t('admin.orders.fulfillmentWorkbenchCreateTitle') }}
+            {{ isReadonly
+              ? t('admin.orders.fulfillmentReadonlyTitle')
+              : (isEdit ? t('admin.orders.fulfillmentWorkbenchEditTitle') : t('admin.orders.fulfillmentWorkbenchCreateTitle')) }}
           </DialogTitle>
           <span :class="orderStatusClass(selectedOrder?.status)" class="text-[11px]">{{ orderStatusLabel(t, selectedOrder?.status) }}</span>
           <span v-if="isEdit && editedTimes > 0" class="inline-flex rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground">
@@ -432,6 +508,30 @@ onBeforeUnmount(() => {
       </DialogHeader>
 
       <div class="space-y-4">
+        <div v-if="showTargetPicker" class="rounded-xl border border-border bg-muted/20 px-3 py-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="shrink-0 text-[11px] font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentTargetTitle') }}</span>
+            <div class="flex min-w-0 flex-wrap gap-1.5">
+              <button
+                v-for="target in targetOrders"
+                :key="target.id"
+                type="button"
+                class="inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors"
+                :class="target.id === activeOrderId
+                  ? 'border-[var(--paper-accent)] bg-[var(--paper-accent-soft)] font-semibold text-[var(--paper-accent)]'
+                  : 'border-border bg-background text-muted-foreground hover:border-[var(--paper-accent)] hover:text-foreground'"
+                :disabled="targetSwitching || fulfillmentSubmitting"
+                @click="switchTarget(target.id)"
+              >
+                <span class="font-mono">{{ targetLabel(target) }}</span>
+                <span class="h-1 w-1 shrink-0 rounded-full bg-current opacity-30" aria-hidden="true"></span>
+                <span class="opacity-70">{{ targetMeta(target) }}</span>
+              </button>
+            </div>
+            <span v-if="targetSwitching" class="text-[11px] text-muted-foreground">{{ t('admin.common.loading') }}</span>
+          </div>
+        </div>
+
         <div v-if="detailLoading" class="h-24 animate-pulse rounded-xl border border-border bg-muted/40"></div>
         <div v-else-if="detailError" class="rounded-xl border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
           {{ detailError }}
@@ -466,10 +566,16 @@ onBeforeUnmount(() => {
           </div>
 
           <div
-            v-if="isEdit"
+            v-if="isEdit && !isReadonly"
             class="rounded-xl border border-status-warn-border bg-status-warn-bg px-4 py-3 text-xs text-status-warn-fg"
           >
             {{ t('admin.orders.fulfillmentEditWarning') }}
+          </div>
+          <div
+            v-if="isReadonly"
+            class="rounded-xl border border-border bg-muted/30 px-4 py-3 text-xs text-muted-foreground"
+          >
+            {{ t('admin.orders.fulfillmentReadonlyHint') }}
           </div>
 
           <form class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]" @submit.prevent="requestSubmit">
@@ -478,14 +584,14 @@ onBeforeUnmount(() => {
                 <div class="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
                   <div class="min-w-0">
                     <div class="text-sm font-semibold text-foreground">{{ t('admin.orders.fulfillmentPayloadTitle') }}</div>
-                    <p class="mt-0.5 text-[11px] text-muted-foreground">{{ t('admin.orders.fulfillmentPayloadHint') }}</p>
+                    <p class="mt-0.5 text-[11px] text-muted-foreground">{{ isReadonly ? t('admin.orders.fulfillmentReadonlyHint') : t('admin.orders.fulfillmentPayloadHint') }}</p>
                   </div>
-                  <Button type="button" size="sm" variant="outline" class="shrink-0" @click="toggleTemplatePanel">
+                  <Button v-if="!isReadonly" type="button" size="sm" variant="outline" class="shrink-0" @click="toggleTemplatePanel">
                     {{ templatePanelOpen ? t('admin.orders.fulfillmentTemplatePanelClose') : t('admin.orders.fulfillmentTemplatePanel') }}
                   </Button>
                 </div>
 
-                <div v-if="templatePanelOpen" class="space-y-3 border-b border-border bg-muted/20 p-4">
+                <div v-if="templatePanelOpen && !isReadonly" class="space-y-3 border-b border-border bg-muted/20 p-4">
                   <div class="space-y-1.5">
                     <label class="block text-[11px] font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentTemplate') }}</label>
                     <Select v-model="fulfillmentForm.templateId">
@@ -585,18 +691,19 @@ onBeforeUnmount(() => {
                   <Textarea
                     v-model="fulfillmentForm.payloadText"
                     :rows="templatePanelOpen ? 6 : 12"
-                    class="resize-y font-mono text-[13px] leading-6"
+                    :readonly="isReadonly"
+                    class="resize-y font-mono text-[13px] leading-6 read-only:bg-muted/20"
                     :class="templatePanelOpen ? 'min-h-[150px]' : 'min-h-[260px]'"
                     :placeholder="t('admin.orders.fulfillmentPayloadPlaceholder')"
                   />
                   <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
                     <span>{{ t('admin.orders.fulfillmentPayloadCount', { lines: payloadLineCount, chars: payloadCharCount }) }}</span>
-                    <span>{{ t('admin.orders.fulfillmentPayloadEditHint') }}</span>
+                    <span>{{ isReadonly ? t('admin.orders.fulfillmentVariableReadonly') : t('admin.orders.fulfillmentPayloadEditHint') }}</span>
                   </div>
                 </div>
               </div>
 
-              <div class="space-y-1.5">
+              <div v-if="!isReadonly" class="space-y-1.5">
                 <label class="block text-xs font-medium text-muted-foreground">{{ t('admin.orders.fulfillmentChangeNote') }}</label>
                 <Input v-model="fulfillmentForm.changeNote" :placeholder="t('admin.orders.fulfillmentChangeNotePlaceholder')" />
               </div>
@@ -624,7 +731,7 @@ onBeforeUnmount(() => {
                   </div>
                 </dl>
                 <p class="mt-3 rounded-lg bg-muted/30 p-2.5 text-[11px] leading-5 text-muted-foreground">
-                  {{ t('admin.orders.fulfillmentNotifyNote') }}
+                  {{ isReadonly ? t('admin.orders.fulfillmentReadonlyHint') : t('admin.orders.fulfillmentNotifyNote') }}
                 </p>
               </div>
 
@@ -671,9 +778,15 @@ onBeforeUnmount(() => {
               </div>
               <div class="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
                 <Button type="button" variant="outline" size="sm" class="w-full sm:w-auto" @click="handleClose">
-                  {{ t('admin.common.cancel') }}
+                  {{ isReadonly ? t('admin.common.close') : t('admin.common.cancel') }}
                 </Button>
-                <Button type="submit" size="sm" class="w-full sm:w-auto" :disabled="fulfillmentSubmitting">
+                <Button
+                  v-if="!isReadonly"
+                  type="submit"
+                  size="sm"
+                  class="w-full sm:w-auto"
+                  :disabled="fulfillmentSubmitting || targetSwitching"
+                >
                   {{ fulfillmentSubmitting
                     ? (isEdit ? t('admin.orders.fulfillmentUpdating') : t('admin.orders.fulfillmentSubmitting'))
                     : (isEdit ? t('admin.orders.fulfillmentUpdate') : t('admin.orders.fulfillmentWorkbenchDeliver')) }}

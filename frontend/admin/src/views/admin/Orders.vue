@@ -4,7 +4,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
-import type { AdminOrder, AdminOrderItem } from '@/api/types'
+import type { AdminOrder } from '@/api/types'
 import { Copy, Inbox, MoreHorizontal, PackageCheck, RefreshCw, Search, SlidersHorizontal } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,6 +18,7 @@ import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefr
 import { copyText } from '@/utils/clipboard'
 import { orderStatusLabel } from '@/utils/status'
 import { formatDate, formatMoney, getLocalizedText, toRFC3339 } from '@/utils/format'
+import { resolveFulfillmentEntry, type FulfillmentEntryMode } from '@/utils/fulfillmentEntry'
 import OrderDetailDialog from './components/OrderDetailDialog.vue'
 import OrderFulfillmentModal from './components/OrderFulfillmentModal.vue'
 
@@ -72,6 +73,8 @@ const showDetail = ref(false)
 const showFulfillmentModal = ref(false)
 const selectedOrder = ref<AdminOrder | null>(null)
 const fulfillmentParentId = ref<number | null>(null)
+const fulfillmentPreferredOrderId = ref<number | null>(null)
+const fulfillmentReturnToDetail = ref(false)
 const maxRefundDays = ref(30)
 const route = useRoute()
 const { t } = useI18n()
@@ -222,64 +225,57 @@ const markCompleted = async (order: AdminOrder) => {
   fetchOrders(pagination.value.page)
 }
 
-const canCreateFulfillment = (order: AdminOrder | null) => {
-  if (!order) return false
-  if (order.fulfillment) return false
-  if (order.parent_id == null && Array.isArray(order.children) && order.children.length > 0) return false
-  if (Array.isArray(order.items) && order.items.length > 0 && !order.items.every((item: AdminOrderItem) => item.fulfillment_type === 'manual')) {
-    return false
-  }
-  return order.status === 'paid' || order.status === 'fulfilling'
-}
+type FulfillmentAction = { label: string; mode: FulfillmentEntryMode; targetOrderId: number }
 
-const canEditFulfillment = (order: AdminOrder | null) => {
-  if (!order || !order.fulfillment) return false
-  if (order.fulfillment.type === 'auto') return false
-  return order.status !== 'canceled' && order.status !== 'refunded' && order.status !== 'pending_payment'
-}
+const fulfillmentAction = (order: AdminOrder | null): FulfillmentAction | null => {
+  const entry = resolveFulfillmentEntry(order)
+  if (!order || !entry) return null
 
-type FulfillmentActionMode = 'create' | 'edit' | 'detail'
-const fulfillmentAction = (order: AdminOrder | null): { label: string; mode: FulfillmentActionMode } | null => {
-  if (!order) return null
-  if (order.status === 'canceled' || order.status === 'refunded' || order.status === 'pending_payment') return null
-  const children = order.children || []
-  if (children.length > 0) {
-    const pendingChild = children.find((child) => !child.fulfillment && child.status !== 'canceled' && child.status !== 'refunded')
-    if (pendingChild) {
+  if (Array.isArray(order.children) && order.children.length > 0) {
+    if (entry.mode === 'create') {
       return {
-        label: order.status === 'partially_delivered'
-          ? t('admin.orders.fulfillmentActionChild')
-          : t('admin.orders.fulfillmentActionContinue'),
-        mode: 'detail',
+        label: entry.totalCount > 1
+          ? t('admin.orders.fulfillmentActionChildCount', { pending: entry.pendingCount, total: entry.totalCount })
+          : order.status === 'fulfilling'
+            ? t('admin.orders.fulfillmentActionContinue')
+            : t('admin.orders.fulfillmentActionCreate'),
+        mode: entry.mode,
+        targetOrderId: entry.targetOrderId,
       }
     }
-    return { label: t('admin.orders.fulfillmentActionView'), mode: 'detail' }
-  }
-  if (order.fulfillment) {
     return {
-      label: t('admin.orders.fulfillmentActionView'),
-      mode: order.fulfillment.type === 'manual' && canEditFulfillment(order) ? 'edit' : 'detail',
+      label: entry.mode === 'view'
+        ? t('admin.orders.fulfillmentActionReadonly')
+        : t('admin.orders.fulfillmentActionView'),
+      mode: entry.mode,
+      targetOrderId: entry.targetOrderId,
     }
   }
-  if (canCreateFulfillment(order)) {
+
+  if (entry.mode === 'create') {
     return {
       label: order.status === 'fulfilling'
         ? t('admin.orders.fulfillmentActionContinue')
         : t('admin.orders.fulfillmentActionCreate'),
-      mode: 'create',
+      mode: entry.mode,
+      targetOrderId: entry.targetOrderId,
     }
   }
-  return null
+
+  return {
+    label: entry.mode === 'view'
+      ? t('admin.orders.fulfillmentActionReadonly')
+      : t('admin.orders.fulfillmentActionView'),
+    mode: entry.mode,
+    targetOrderId: entry.targetOrderId,
+  }
 }
 
 const handleFulfillmentAction = (order: AdminOrder) => {
   const action = fulfillmentAction(order)
   if (!action) return
-  if (action.mode === 'detail') {
-    openDetail(order)
-    return
-  }
-  openFulfillment(order)
+  fulfillmentReturnToDetail.value = false
+  openFulfillment(order, undefined, action.targetOrderId)
 }
 
 const openDetail = (order: AdminOrder) => {
@@ -295,9 +291,10 @@ const openDetailById = (orderId: number) => {
   showDetail.value = true
 }
 
-const openFulfillment = (order: AdminOrder, parentId?: number) => {
+const openFulfillment = (order: AdminOrder, parentId?: number, preferredOrderId?: number) => {
   showDetail.value = false
   fulfillmentParentId.value = parentId || null
+  fulfillmentPreferredOrderId.value = preferredOrderId || null
   selectedOrder.value = order
   showFulfillmentModal.value = true
 }
@@ -314,14 +311,18 @@ const handleFulfillmentClose = (value: boolean) => {
   if (!value) {
     selectedOrder.value = null
     fulfillmentParentId.value = null
+    fulfillmentPreferredOrderId.value = null
+    fulfillmentReturnToDetail.value = false
   }
 }
 
 const handleFulfillmentSuccess = (parentId?: number | null) => {
   showFulfillmentModal.value = false
   fulfillmentParentId.value = null
-  if (parentId) {
-    // Re-open detail dialog for the parent order
+  fulfillmentPreferredOrderId.value = null
+  const shouldReturnToDetail = fulfillmentReturnToDetail.value
+  fulfillmentReturnToDetail.value = false
+  if (shouldReturnToDetail && parentId) {
     selectedOrder.value = { id: parentId } as AdminOrder
     showDetail.value = true
   }
@@ -329,7 +330,8 @@ const handleFulfillmentSuccess = (parentId?: number | null) => {
 }
 
 const handleDetailOpenFulfillment = (order: AdminOrder, parentId?: number) => {
-  openFulfillment(order, parentId)
+  fulfillmentReturnToDetail.value = true
+  openFulfillment(order, parentId || order.id, order.id)
 }
 
 const statusLabel = (status: string) => orderStatusLabel(t, status)
@@ -539,8 +541,7 @@ watch(
                   <PopoverContent align="end" class="paper-popover w-56 border-[var(--paper-line-strong)] bg-card p-1.5 shadow-xl" :side-offset="6">
                     <div class="space-y-0.5">
                       <Button variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; openDetail(order)">{{ t('admin.orders.view') }}</Button>
-                      <Button v-if="canCreateFulfillment(order)" variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; openFulfillment(order)">{{ t('admin.orders.fulfillmentCreate') }}</Button>
-                      <Button v-if="canEditFulfillment(order)" variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; openFulfillment(order)">{{ t('admin.orders.fulfillmentEditTitle') }}</Button>
+                      <Button v-if="fulfillmentAction(order)" variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; handleFulfillmentAction(order)">{{ fulfillmentAction(order)?.label }}</Button>
                       <Button v-if="order.status === 'delivered'" variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; markCompleted(order)">{{ t('admin.orders.markCompleted') }}</Button>
                     </div>
                     <div v-if="canUpdateStatus(order)" class="mt-1.5 border-t border-[var(--paper-line)] pt-2">
@@ -664,6 +665,7 @@ watch(
     <OrderFulfillmentModal
       :model-value="showFulfillmentModal"
       :order="selectedOrder"
+      :preferred-order-id="fulfillmentPreferredOrderId"
       site-currency=""
       :parent-id="fulfillmentParentId"
       @update:model-value="handleFulfillmentClose"
