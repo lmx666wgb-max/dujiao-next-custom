@@ -5,7 +5,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import type { AdminOrder } from '@/api/types'
-import { Copy, Inbox, MoreHorizontal, PackageCheck, RefreshCw, Search, SlidersHorizontal } from 'lucide-vue-next'
+import { Check, Copy, Inbox, Loader2, Pencil, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -17,7 +17,7 @@ import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { copyText } from '@/utils/clipboard'
 import { orderStatusLabel } from '@/utils/status'
-import { formatDate, formatMoney, getLocalizedText, toRFC3339 } from '@/utils/format'
+import { formatMoney, getLocalizedText, toRFC3339 } from '@/utils/format'
 import { resolveFulfillmentEntry, type FulfillmentEntryMode } from '@/utils/fulfillmentEntry'
 import OrderDetailDialog from './components/OrderDetailDialog.vue'
 import OrderFulfillmentModal from './components/OrderFulfillmentModal.vue'
@@ -33,8 +33,6 @@ const pagination = ref({
   total_page: 1,
 })
 const filtersOpen = ref(false)
-const lastSyncedAt = ref('')
-const lastSyncedLabel = computed(() => (lastSyncedAt.value ? formatDate(lastSyncedAt.value) : '—'))
 const filters = reactive({
   orderNo: '',
   guestEmail: '',
@@ -54,6 +52,8 @@ const activeFilterCount = computed(() => [
   filters.productKeyword,
   filters.createdFrom,
   filters.createdTo,
+  filters.status === '__all__' ? '' : filters.status,
+  filters.sortBy === '__all__' ? '' : filters.sortBy,
 ].filter((value) => String(value || '').trim()).length)
 const advancedDraft = reactive({
   userId: '',
@@ -62,13 +62,22 @@ const advancedDraft = reactive({
   productKeyword: '',
   createdFrom: '',
   createdTo: '',
+  status: '',
+  sortBy: '',
 })
 
 const handleCopyOrderNo = async (orderNo: string) => {
   try { await copyText(orderNo) } catch {}
 }
 const statusEdits = reactive<Record<number, string>>({})
-const actionMenu = ref<number | null>(null)
+const statusEditorId = ref<number | null>(null)
+const statusSavingId = ref<number | null>(null)
+const statusError = ref('')
+const statusSheetOpen = ref(false)
+const statusSheetOrderId = ref<number | null>(null)
+const statusSheetOrder = computed(
+  () => orders.value.find((order) => order.id === statusSheetOrderId.value) || null
+)
 const showDetail = ref(false)
 const showFulfillmentModal = ref(false)
 const selectedOrder = ref<AdminOrder | null>(null)
@@ -125,7 +134,6 @@ const fetchOrders = async (page = 1, options: ListFetchOptions = {}) => {
     })
     orders.value = response.data.data || []
     pagination.value = response.data.pagination || pagination.value
-    lastSyncedAt.value = new Date().toISOString()
     orders.value.forEach((order) => {
       statusEdits[order.id] = order.status
     })
@@ -162,6 +170,8 @@ const openAdvancedFilters = () => {
     productKeyword: filters.productKeyword,
     createdFrom: filters.createdFrom,
     createdTo: filters.createdTo,
+    status: filters.status,
+    sortBy: filters.sortBy,
   })
   filtersOpen.value = true
 }
@@ -179,12 +189,16 @@ const resetAdvancedFilters = () => {
   advancedDraft.productKeyword = ''
   advancedDraft.createdFrom = ''
   advancedDraft.createdTo = ''
+  advancedDraft.status = ''
+  advancedDraft.sortBy = ''
   filters.userId = ''
   filters.userKeyword = ''
   filters.guestEmail = ''
   filters.productKeyword = ''
   filters.createdFrom = ''
   filters.createdTo = ''
+  filters.status = ''
+  filters.sortBy = ''
   filtersOpen.value = false
   fetchOrders(1)
 }
@@ -211,18 +225,53 @@ const canUpdateStatus = (order: AdminOrder) => {
   return order.status !== 'completed' && order.status !== 'canceled' && order.status !== 'partially_refunded' && order.status !== 'refunded'
 }
 
-const updateStatus = async (order: AdminOrder) => {
-  if (!canUpdateStatus(order)) return
-  const status = statusEdits[order.id]
-  if (!status || status === order.status) return
-  await adminAPI.updateOrderStatus(order.id, { status })
-  fetchOrders(pagination.value.page)
+const openStatusEditor = (order: AdminOrder) => {
+  statusEdits[order.id] = order.status
+  statusError.value = ''
+  statusEditorId.value = order.id
 }
 
-const markCompleted = async (order: AdminOrder) => {
-  if (!order || order.status !== 'delivered') return
-  await adminAPI.updateOrderStatus(order.id, { status: 'completed' })
-  fetchOrders(pagination.value.page)
+const closeStatusEditor = () => {
+  statusEditorId.value = null
+  statusError.value = ''
+}
+
+const setStatusEditorOpen = (order: AdminOrder, open: boolean) => {
+  if (open) openStatusEditor(order)
+  else if (statusEditorId.value === order.id) closeStatusEditor()
+}
+
+const openStatusSheet = (order: AdminOrder) => {
+  statusEdits[order.id] = order.status
+  statusError.value = ''
+  statusSheetOrderId.value = order.id
+  statusSheetOpen.value = true
+}
+
+const closeStatusSheet = () => {
+  statusSheetOpen.value = false
+  statusSheetOrderId.value = null
+  statusError.value = ''
+}
+
+const statusDirty = (order: AdminOrder) => Boolean(statusEdits[order.id]) && statusEdits[order.id] !== order.status
+
+const updateStatus = async (order: AdminOrder) => {
+  if (!canUpdateStatus(order) || !statusDirty(order)) return
+  const status = statusEdits[order.id]
+  if (!status) return
+  statusSavingId.value = order.id
+  statusError.value = ''
+  try {
+    await adminAPI.updateOrderStatus(order.id, { status })
+    closeStatusEditor()
+    closeStatusSheet()
+    await fetchOrders(pagination.value.page)
+  } catch {
+    statusError.value = t('admin.orders.updateStatusFailed')
+  } finally {
+    statusSavingId.value = null
+  }
 }
 
 type FulfillmentAction = { label: string; mode: FulfillmentEntryMode; targetOrderId: number }
@@ -336,22 +385,42 @@ const handleDetailOpenFulfillment = (order: AdminOrder, parentId?: number) => {
 
 const statusLabel = (status: string) => orderStatusLabel(t, status)
 
+const statusOptions = computed(() => [
+  { value: 'pending_payment', label: t('order.status.pending_payment'), tone: 'warn' },
+  { value: 'paid', label: t('order.status.paid'), tone: 'ok' },
+  { value: 'fulfilling', label: t('order.status.fulfilling'), tone: 'warn' },
+  { value: 'partially_delivered', label: t('order.status.partially_delivered'), tone: 'partial' },
+  { value: 'delivered', label: t('order.status.delivered'), tone: 'ok' },
+  { value: 'completed', label: t('order.status.completed'), tone: 'ok' },
+  { value: 'refunded', label: t('order.status.refunded'), tone: 'info' },
+  { value: 'partially_refunded', label: t('order.status.partially_refunded'), tone: 'info' },
+  { value: 'canceled', label: t('order.status.canceled'), tone: 'mute' },
+])
+
 const orderStatusTone = (status?: string) => {
   switch (status) {
     case 'paid':
     case 'delivered':
+    case 'completed':
       return 'ok'
     case 'pending_payment':
     case 'fulfilling':
-    case 'partially_delivered':
-    case 'partially_refunded':
       return 'warn'
-    case 'completed':
+    case 'partially_delivered':
+      return 'partial'
     case 'refunded':
+    case 'partially_refunded':
       return 'info'
     default:
       return 'mute'
   }
+}
+
+const orderActionTone = (order: AdminOrder) => {
+  if (!fulfillmentAction(order)) return 'view'
+  if (order.status === 'partially_delivered') return 'partial'
+  if (order.status === 'fulfilling') return 'continue'
+  return 'delivery'
 }
 
 const formatOrderDay = (raw?: string) => {
@@ -403,14 +472,12 @@ watch(
 
 <template>
   <div class="space-y-5 md:space-y-6">
-    <header class="flex flex-row items-start justify-between gap-3">
+    <header class="flex flex-row items-center justify-between gap-3">
       <div class="min-w-0">
-        <div class="text-ui-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">ORDERS / FULFILLMENT</div>
-        <div class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 class="text-ui-2xl font-semibold tracking-tight text-foreground md:text-ui-2xl">{{ t('admin.orders.title') }}</h1>
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 class="text-ui-2xl font-semibold tracking-tight text-foreground">{{ t('admin.orders.title') }}</h1>
           <span class="text-sm text-muted-foreground">{{ t('admin.orders.summary', { count: pagination.total }) }}</span>
         </div>
-        <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.orders.lastSynced', { time: lastSyncedLabel }) }}</p>
       </div>
       <Button variant="outline" size="sm" class="paper-input h-9 shrink-0 gap-1.5 px-2.5 sm:px-3" :disabled="refreshing" @click="refresh">
         <RefreshCw class="h-3.5 w-3.5" :class="refreshing ? 'animate-spin' : ''" />
@@ -420,16 +487,23 @@ watch(
 
     <div class="paper-card p-3 md:p-4">
       <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center">
-        <div class="relative min-w-0 flex-1 lg:max-w-sm">
-          <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            v-model="filters.orderNo"
-            class="paper-input h-11 pl-9 md:h-10"
-            :placeholder="t('admin.orders.filterOrderNo')"
-            @update:modelValue="debouncedSearch"
-          />
+        <div class="flex gap-2">
+          <div class="relative min-w-0 flex-1 lg:max-w-sm">
+            <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              v-model="filters.orderNo"
+              class="paper-input h-11 pl-9 md:h-10"
+              :placeholder="t('admin.orders.filterOrderNo')"
+              @update:modelValue="debouncedSearch"
+            />
+          </div>
+          <Button variant="outline" class="paper-input h-11 shrink-0 gap-1.5 px-3 md:hidden" @click="openAdvancedFilters">
+            <SlidersHorizontal class="h-4 w-4" />
+            <span>{{ t('admin.orders.filterButton') }}</span>
+            <span v-if="activeFilterCount" class="paper-accent-bg inline-flex min-w-4 items-center justify-center rounded-full px-1 text-ui-2xs leading-4">{{ activeFilterCount }}</span>
+          </Button>
         </div>
-        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div class="hidden gap-2 md:flex md:flex-wrap md:items-center">
           <Select v-model="filters.status" @update:modelValue="handleSearch">
             <SelectTrigger class="paper-input h-11 w-full md:h-10 sm:w-40">
               <SelectValue :placeholder="t('admin.orders.filterStatusAll')" />
@@ -476,7 +550,7 @@ watch(
     </div>
 
     <div class="paper-table-wrap relative hidden overflow-x-auto md:block">
-      <Table class="min-w-[1120px]">
+      <Table class="orders-text-table min-w-[980px]">
         <TableHeader class="text-ui-xs uppercase tracking-[0.08em] text-muted-foreground">
           <TableRow>
             <TableHead class="min-w-[160px] px-3 py-2">{{ t('admin.orders.table.orderNo') }}</TableHead>
@@ -521,52 +595,64 @@ watch(
             </TableCell>
             <TableCell class="paper-mono whitespace-nowrap px-3 py-2 text-right text-ui-xs font-semibold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
             <TableCell class="px-3 py-2">
-              <span class="mobile-dense-status" :class="orderStatusTone(order.status)">{{ statusLabel(order.status) }}</span>
+              <Popover
+                v-if="canUpdateStatus(order)"
+                :open="statusEditorId === order.id"
+                @update:open="(value) => setStatusEditorOpen(order, value)"
+              >
+                <PopoverTrigger as-child>
+                  <button
+                    type="button"
+                    class="order-status-trigger"
+                    :class="{ 'is-open': statusEditorId === order.id }"
+                    :aria-label="t('admin.orders.update')"
+                  >
+                    <span class="mobile-dense-status" :class="orderStatusTone(order.status)">{{ statusLabel(order.status) }}</span>
+                    <Pencil class="order-status-pencil" :stroke-width="2" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="start" :side-offset="8" class="order-status-popover p-0" @open-auto-focus.prevent>
+                  <div class="order-status-panel">
+                    <div class="order-status-head">
+                      <span>{{ t('admin.orders.update') }}</span>
+                      <button type="button" class="order-status-close" @click="closeStatusEditor">
+                        <X class="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <p class="order-status-hint">{{ t('admin.orders.updateStatusHint', { status: statusLabel(order.status) }) }}</p>
+                    <div class="order-status-grid">
+                      <button
+                        v-for="option in statusOptions"
+                        :key="option.value"
+                        type="button"
+                        class="order-status-chip"
+                        :class="[option.tone, { selected: statusEdits[order.id] === option.value }]"
+                        @click="statusEdits[order.id] = option.value"
+                      >
+                        <span class="order-status-chip-dot" />
+                        <span>{{ option.label }}</span>
+                        <Check v-if="statusEdits[order.id] === option.value" class="order-status-chip-check" :stroke-width="2.5" />
+                      </button>
+                    </div>
+                    <p v-if="statusError" class="order-status-error">{{ statusError }}</p>
+                    <div class="order-status-actions">
+                      <Button variant="outline" size="sm" class="h-8 flex-1 text-xs" @click="closeStatusEditor">{{ t('admin.common.cancel') }}</Button>
+                      <Button size="sm" class="h-8 flex-1 text-xs" :disabled="!statusDirty(order) || statusSavingId === order.id" @click="updateStatus(order)">
+                        <Loader2 v-if="statusSavingId === order.id" class="mr-1 h-3.5 w-3.5 animate-spin" />
+                        {{ t('admin.common.save') }}
+                      </Button>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+              <span v-else class="mobile-dense-status" :class="orderStatusTone(order.status)">{{ statusLabel(order.status) }}</span>
             </TableCell>
             <TableCell class="whitespace-nowrap px-3 py-2 font-mono text-ui-xs text-muted-foreground">{{ formatOrderDay(order.created_at) }}</TableCell>
             <TableCell class="px-3 py-2 text-right">
-              <div class="flex items-center justify-end gap-1.5">
-                <button v-if="fulfillmentAction(order)" type="button" class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-[var(--paper-accent)] bg-[var(--paper-accent-soft)] px-2 text-ui-xs font-semibold text-[var(--paper-accent)] transition-colors hover:bg-[var(--paper-accent)] hover:text-white" @click="handleFulfillmentAction(order)">
-                  <PackageCheck class="h-3.5 w-3.5" :stroke-width="2" />
-                  {{ fulfillmentAction(order)?.label }}
-                </button>
-                <button type="button" class="text-ui-xs font-semibold text-[var(--paper-accent)] hover:underline" @click="openDetail(order)">{{ t('admin.orders.view') }}</button>
-                <Popover :open="actionMenu === order.id" @update:open="(value) => { actionMenu = value ? order.id : null }">
-                  <PopoverTrigger as-child>
-                    <Button size="xs" variant="ghost" class="h-6 w-6 p-0" :title="t('admin.orders.table.action')">
-                      <MoreHorizontal class="h-3.5 w-3.5" />
-                      <span class="sr-only">{{ t('admin.orders.table.action') }}</span>
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent align="end" class="paper-popover w-56 border-[var(--paper-line-strong)] bg-card p-1.5 shadow-xl" :side-offset="6">
-                    <div class="space-y-0.5">
-                      <Button variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; openDetail(order)">{{ t('admin.orders.view') }}</Button>
-                      <Button v-if="fulfillmentAction(order)" variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; handleFulfillmentAction(order)">{{ fulfillmentAction(order)?.label }}</Button>
-                      <Button v-if="order.status === 'delivered'" variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; markCompleted(order)">{{ t('admin.orders.markCompleted') }}</Button>
-                    </div>
-                    <div v-if="canUpdateStatus(order)" class="mt-1.5 border-t border-[var(--paper-line)] pt-2">
-                      <div class="px-2 pb-1.5 text-ui-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{{ t('admin.orders.update') }}</div>
-                      <div class="flex items-center gap-1.5 px-1">
-                        <Select v-model="statusEdits[order.id]">
-                          <SelectTrigger class="paper-input h-9 flex-1 text-xs"><SelectValue :placeholder="t('admin.orders.filterStatusAll')" /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="pending_payment">{{ t('order.status.pending_payment') }}</SelectItem>
-                            <SelectItem value="paid">{{ t('order.status.paid') }}</SelectItem>
-                            <SelectItem value="fulfilling">{{ t('order.status.fulfilling') }}</SelectItem>
-                            <SelectItem value="partially_delivered">{{ t('order.status.partially_delivered') }}</SelectItem>
-                            <SelectItem value="partially_refunded">{{ t('order.status.partially_refunded') }}</SelectItem>
-                            <SelectItem value="delivered">{{ t('order.status.delivered') }}</SelectItem>
-                            <SelectItem value="completed">{{ t('order.status.completed') }}</SelectItem>
-                            <SelectItem v-if="order.status === 'pending_payment'" value="canceled">{{ t('order.status.canceled') }}</SelectItem>
-                            <SelectItem value="refunded">{{ t('order.status.refunded') }}</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <Button size="xs" variant="outline" @click="actionMenu = null; updateStatus(order)">{{ t('admin.common.save') }}</Button>
-                      </div>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
+              <button v-if="fulfillmentAction(order)" type="button" class="order-row-action" :class="orderActionTone(order)" @click="handleFulfillmentAction(order)">
+                {{ fulfillmentAction(order)?.label }}
+              </button>
+              <button v-else type="button" class="order-row-action view" @click="openDetail(order)">{{ t('admin.orders.viewDetails') }}</button>
             </TableCell>
           </TableRow>
         </TableBody>
@@ -592,19 +678,29 @@ watch(
         <article v-for="order in orders" :key="`mobile-order-${order.id}`" class="mobile-dense-row" @click="openDetail(order)">
           <div class="flex min-w-0 items-center gap-2">
             <span class="mobile-dense-title min-w-0 font-mono">{{ order.order_no }}</span>
-            <span class="mobile-dense-status" :class="orderStatusTone(order.status)">{{ statusLabel(order.status) }}</span>
+            <button
+              v-if="canUpdateStatus(order)"
+              type="button"
+              class="order-status-trigger mobile-dense-status"
+              :class="orderStatusTone(order.status)"
+              @click.stop="openStatusSheet(order)"
+            >
+              {{ statusLabel(order.status) }}
+              <Pencil class="order-status-pencil" :stroke-width="2" />
+            </button>
+            <span v-else class="mobile-dense-status" :class="orderStatusTone(order.status)">{{ statusLabel(order.status) }}</span>
             <span class="mobile-dense-money ml-auto">{{ formatMoney(order.total_amount, order.currency) }}</span>
           </div>
           <div class="mt-0.5 flex min-w-0 items-center justify-between gap-2">
             <span class="mobile-dense-meta min-w-0">{{ orderItemTitle(order) }}<template v-if="orderItemExtra(order)"> +{{ orderItemExtra(order) }}</template></span>
             <span class="mobile-dense-meta shrink-0 font-mono">{{ formatOrderDay(order.created_at) }}</span>
           </div>
-          <div class="mobile-dense-meta mt-0.5 truncate">{{ orderUserLabel(order) }}</div>
-          <div v-if="fulfillmentAction(order)" class="mt-2 flex justify-end">
-            <button type="button" class="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--paper-accent)] bg-[var(--paper-accent-soft)] px-2 text-ui-xs font-semibold text-[var(--paper-accent)] transition-colors hover:bg-[var(--paper-accent)] hover:text-white" @click.stop="handleFulfillmentAction(order)">
-              <PackageCheck class="h-3.5 w-3.5" :stroke-width="2" />
+          <div class="order-mobile-bottom mobile-dense-meta">
+            <span class="order-mobile-user">{{ orderUserLabel(order) }}</span>
+            <button v-if="fulfillmentAction(order)" type="button" class="order-mobile-action" :class="orderActionTone(order)" @click.stop="handleFulfillmentAction(order)">
               {{ fulfillmentAction(order)?.label }}
             </button>
+            <button v-else type="button" class="order-mobile-action view" @click.stop="openDetail(order)">{{ t('admin.orders.viewDetails') }}</button>
           </div>
         </article>
       </div>
@@ -621,6 +717,45 @@ watch(
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.orders.filterPanelHint') }}</p>
         </SheetHeader>
         <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+          <div class="grid grid-cols-1 gap-2">
+            <div class="space-y-1.5">
+              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.table.status') }}</label>
+              <Select v-model="advancedDraft.status">
+                <SelectTrigger class="paper-input h-10 w-full">
+                  <SelectValue :placeholder="t('admin.orders.filterStatusAll')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">{{ t('admin.orders.filterStatusAll') }}</SelectItem>
+                  <SelectItem value="pending_payment">{{ t('order.status.pending_payment') }}</SelectItem>
+                  <SelectItem value="paid">{{ t('order.status.paid') }}</SelectItem>
+                  <SelectItem value="fulfilling">{{ t('order.status.fulfilling') }}</SelectItem>
+                  <SelectItem value="partially_delivered">{{ t('order.status.partially_delivered') }}</SelectItem>
+                  <SelectItem value="partially_refunded">{{ t('order.status.partially_refunded') }}</SelectItem>
+                  <SelectItem value="delivered">{{ t('order.status.delivered') }}</SelectItem>
+                  <SelectItem value="completed">{{ t('order.status.completed') }}</SelectItem>
+                  <SelectItem value="canceled">{{ t('order.status.canceled') }}</SelectItem>
+                  <SelectItem value="refunded">{{ t('order.status.refunded') }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.sortLabel') }}</label>
+              <Select v-model="advancedDraft.sortBy">
+                <SelectTrigger class="paper-input h-10 w-full">
+                  <SelectValue :placeholder="t('admin.orders.sortDefault')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">{{ t('admin.orders.sortDefault') }}</SelectItem>
+                  <SelectItem value="created_at_desc">{{ t('admin.orders.sortCreatedDesc') }}</SelectItem>
+                  <SelectItem value="created_at_asc">{{ t('admin.orders.sortCreatedAsc') }}</SelectItem>
+                  <SelectItem value="updated_at_desc">{{ t('admin.orders.sortUpdatedDesc') }}</SelectItem>
+                  <SelectItem value="updated_at_asc">{{ t('admin.orders.sortUpdatedAsc') }}</SelectItem>
+                  <SelectItem value="total_amount_desc">{{ t('admin.orders.sortAmountDesc') }}</SelectItem>
+                  <SelectItem value="total_amount_asc">{{ t('admin.orders.sortAmountAsc') }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
           <div class="space-y-1.5">
             <label class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.filterUserId') }}</label>
             <Input v-model="advancedDraft.userId" class="paper-input h-10" :placeholder="t('admin.orders.filterUserId')" />
@@ -648,6 +783,42 @@ watch(
         <div class="flex shrink-0 gap-2 border-t border-[var(--paper-line)] bg-card px-5 py-4">
           <Button variant="outline" class="h-11 flex-1 md:h-10" @click="resetAdvancedFilters">{{ t('admin.orders.resetFilters') }}</Button>
           <Button class="h-11 flex-1 md:h-10" @click="applyAdvancedFilters">{{ t('admin.orders.applyFilters') }}</Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+
+    <Sheet v-model:open="statusSheetOpen">
+      <SheetContent side="bottom" class="max-h-[88vh] overflow-y-auto rounded-t-[26px] border-l-0 border-t p-0 [&>button]:flex [&>button]:h-8 [&>button]:w-8 [&>button]:items-center [&>button]:justify-center [&>button]:p-0" @open-auto-focus.prevent>
+        <div class="paper-sheet-handle mx-auto mt-2 md:hidden" />
+        <SheetHeader class="px-5 pb-2 pt-3 text-left">
+          <SheetTitle class="text-base font-semibold">{{ t('admin.orders.update') }}</SheetTitle>
+          <p v-if="statusSheetOrder" class="mt-1 text-xs text-muted-foreground">
+            {{ statusSheetOrder.order_no }} · {{ t('admin.orders.currentStatus') }} {{ statusLabel(statusSheetOrder.status) }}
+          </p>
+        </SheetHeader>
+        <div class="px-5 py-4">
+          <div class="order-status-grid">
+            <button
+              v-for="option in statusOptions"
+              :key="`sheet-${option.value}`"
+              type="button"
+              class="order-status-chip"
+              :class="[option.tone, { selected: statusSheetOrder && statusEdits[statusSheetOrder.id] === option.value }]"
+              @click="statusSheetOrder && (statusEdits[statusSheetOrder.id] = option.value)"
+            >
+              <span class="order-status-chip-dot" />
+              <span>{{ option.label }}</span>
+              <Check v-if="statusSheetOrder && statusEdits[statusSheetOrder.id] === option.value" class="order-status-chip-check" :stroke-width="2.5" />
+            </button>
+          </div>
+          <p v-if="statusError" class="order-status-error">{{ statusError }}</p>
+        </div>
+        <div class="flex gap-2 border-t border-[var(--paper-line)] bg-card px-5 py-4">
+          <Button variant="outline" class="h-11 flex-1" @click="closeStatusSheet">{{ t('admin.common.cancel') }}</Button>
+          <Button class="h-11 flex-1" :disabled="!statusSheetOrder || !statusDirty(statusSheetOrder) || statusSavingId === statusSheetOrder.id" @click="statusSheetOrder && updateStatus(statusSheetOrder)">
+            <Loader2 v-if="statusSheetOrder && statusSavingId === statusSheetOrder.id" class="mr-1 h-4 w-4 animate-spin" />
+            {{ t('admin.common.save') }}
+          </Button>
         </div>
       </SheetContent>
     </Sheet>
