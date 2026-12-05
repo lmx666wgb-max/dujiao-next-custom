@@ -99,6 +99,7 @@ func registerAdminRoutes(
 		middleware.AdminRBACMiddleware(c.AuthzService),
 		middleware.AdminAPITokenAccess(),
 	)
+	authorized.Use(middleware.AdminJWTAPIRateLimit(redisClient, cfg.Security.AdminJWTRateLimit))
 	// 支付/财务相关子组
 	// 注：admin.Use(...) 已 mutate admin 自身，新 Group 继承 JWT + RBAC 中间件
 	paymentProtected := admin.Group("")

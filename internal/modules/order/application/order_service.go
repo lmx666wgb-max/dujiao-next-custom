@@ -51,6 +51,7 @@ type OrderService struct {
 	resellerAccounting      resellerAccountingTransactions
 	riskControlSvc          orderriskcontract.Controller
 	productMappingService   upstreamStockEnsurer
+	cardSecretStock         autoStockCounter
 	expireMinutes           int
 }
 
@@ -83,6 +84,12 @@ type upstreamStockEnsurer interface {
 	EnsureUpstreamStockForOrder(localSKUID uint, quantity int) error
 }
 
+// autoStockCounter 是自动发货卡密可用量查询端口。预览和下单前只读校验，
+// 真正的扣减仍由创建订单事务内的 Reserve 完成。
+type autoStockCounter interface {
+	CountAvailable(productID, skuID uint) (int64, error)
+}
+
 // OrderServiceOptions 订单服务构造参数
 type OrderServiceOptions struct {
 	OrderStore              ordercontract.Store
@@ -102,6 +109,7 @@ type OrderServiceOptions struct {
 	ResellerAccounting      resellerAccountingTransactions
 	RiskControlService      orderriskcontract.Controller
 	ProductMappingService   upstreamStockEnsurer
+	CardSecretStock         autoStockCounter
 	ExpireMinutes           int
 }
 
@@ -134,6 +142,7 @@ func NewOrderService(opts OrderServiceOptions) *OrderService {
 		resellerAccounting:      opts.ResellerAccounting,
 		riskControlSvc:          opts.RiskControlService,
 		productMappingService:   opts.ProductMappingService,
+		cardSecretStock:         opts.CardSecretStock,
 		expireMinutes:           opts.ExpireMinutes,
 	}
 }
@@ -446,6 +455,14 @@ func (s *OrderService) previewOrder(input orderCreateParams) (*OrderPreview, err
 		TotalAmount:             money.FromDecimal(result.TotalAmount),
 		Items:                   items,
 	}, nil
+}
+
+// GetOrderByID 按主键读取订单（含子单），用于支付成功后刷新响应快照。
+func (s *OrderService) GetOrderByID(orderID uint) (*orderdomain.Order, error) {
+	if s == nil || s.orderStore == nil {
+		return nil, ErrOrderNotFound
+	}
+	return s.orderStore.GetByID(orderID)
 }
 
 func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order, error) {

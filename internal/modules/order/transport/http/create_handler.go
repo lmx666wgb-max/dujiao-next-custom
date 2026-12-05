@@ -28,6 +28,12 @@ type OrderCreateService interface {
 	CreateGuestOrder(input CreateGuestOrderInput) (*orderdomain.Order, error)
 }
 
+// OrderReloader 可选端口：create-and-pay 支付成功后重新读取订单，
+// 避免把支付前的 orderResp 快照返回给前端。旧实现/测试桩可以不实现。
+type OrderReloader interface {
+	GetOrderByID(orderID uint) (*orderdomain.Order, error)
+}
+
 // GuestCreateCaptcha 游客下单验证码端口。
 type GuestCreateCaptcha interface {
 	VerifyGuestCreateOrder(payload captchahttp.CaptchaPayloadRequest, clientIP string) error
@@ -295,6 +301,15 @@ func (h *CreateHandler) respondCreateAndPay(c *gin.Context, order *orderdomain.O
 		"order_paid":         result.OrderPaid,
 		"wallet_paid_amount": result.WalletPaidAmount,
 		"online_pay_amount":  result.OnlinePayAmount,
+	}
+	if result.OrderPaid {
+		// 支付服务会更新订单/子单状态和金额，但 order 是支付前传入的旧对象。
+		// 重新读取一次，保证响应里的 order 与订单详情接口一致。
+		if reloader, ok := h.orders.(OrderReloader); ok {
+			if fresh, reloadErr := reloader.GetOrderByID(order.ID); reloadErr == nil && fresh != nil {
+				resp["order"] = orderpresenter.NewOrderDetail(fresh)
+			}
+		}
 	}
 	if result.Payment != nil {
 		resp["payment_id"] = result.Payment.ID

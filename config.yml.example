@@ -111,8 +111,11 @@ upload:
   max_height: 4096
 
 cors:
+  # 生产环境改成实际访问域名（含协议和端口），不要使用 "*"。
+  # 浏览器规范禁止 "*" 与 allow_credentials: true 同时使用；服务启动时会拒绝该组合。
   allowed_origins:
-    - "*"
+    - "http://127.0.0.1:8080"
+    - "http://localhost:8080"
   allowed_methods:
     - GET
     - POST
@@ -128,10 +131,15 @@ cors:
     - Cache-Control
     - X-Requested-With
     - X-CSRF-Token
-  allow_credentials: true
+    - X-Guest-Query-Token
+  allow_credentials: false
   max_age: 600
 
 security:
+  # 已登录管理员的 JWT 接口限流（按管理员 ID + 来源 IP）。
+  admin_jwt_rate_limit:
+    window_seconds: 60
+    max_requests: 600
   # 管理员 API Token：认证前同一来源 IP 的所有 Token 共享一份额度，认证后每个 Token 另有一份额度。
   # 两层均使用下方的窗口和上限（非正值使用默认值）。反向代理不在 server.trusted_proxies 中时，
   # 经该代理发来的所有请求共享代理 IP 的额度。

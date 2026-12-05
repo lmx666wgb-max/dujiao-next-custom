@@ -118,11 +118,7 @@ func (h *UserHandler) UpsertCartItem(c *gin.Context) {
 		return
 	}
 	if req.Quantity <= 0 {
-		if err := h.carts.RemoveItem(uid, req.ProductID, req.SKUID); err != nil {
-			ginutil.RespondError(c, response.CodeInternal, "error.order_update_failed", err)
-			return
-		}
-		response.Success(c, gin.H{"updated": true})
+		ginutil.RespondError(c, response.CodeBadRequest, "error.cart_quantity_invalid", nil)
 		return
 	}
 	if err := h.carts.UpsertItem(cartapp.UpsertItemInput{
@@ -180,6 +176,8 @@ func respondCartItemUpdateError(c *gin.Context, err error) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.product_not_available", nil)
 	case errors.Is(err, cartcontract.ErrManualStockInsufficient):
 		ginutil.RespondError(c, response.CodeBadRequest, "error.manual_stock_insufficient", nil)
+	case errors.Is(err, cartcontract.ErrStockInsufficient):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.stock_insufficient", nil)
 	case errors.Is(err, cartcontract.ErrFulfillmentInvalid):
 		ginutil.RespondError(c, response.CodeBadRequest, "error.fulfillment_invalid", nil)
 	default:

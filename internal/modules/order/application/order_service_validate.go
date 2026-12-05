@@ -235,6 +235,15 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 			productdomain.ManualSKUAvailable(sku) < item.Quantity {
 			return nil, ErrManualStockInsufficient
 		}
+		if fulfillmentType == constants.FulfillmentTypeAuto && s.cardSecretStock != nil {
+			available, err := s.cardSecretStock.CountAvailable(product.ID, sku.ID)
+			if err != nil {
+				return nil, err
+			}
+			if available < int64(item.Quantity) {
+				return nil, ErrCardSecretInsufficient
+			}
+		}
 		if fulfillmentType == constants.FulfillmentTypeUpstream && s.productMappingService != nil {
 			if err := s.productMappingService.EnsureUpstreamStockForOrder(sku.ID, item.Quantity); err != nil {
 				return nil, err

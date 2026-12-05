@@ -114,6 +114,34 @@ func AdminAPITokenRateLimit(client *redis.Client, cfg config.AdminAPIRateLimitCo
 	}
 }
 
+// AdminJWTAPIRateLimit 限制已登录管理员的 JWT 接口调用频率。
+// 机器 API Token 已有独立限流，这里跳过，避免双重计数。
+func AdminJWTAPIRateLimit(client *redis.Client, cfg config.AdminAPIRateLimitConfig) gin.HandlerFunc {
+	if cfg.WindowSeconds <= 0 {
+		cfg.WindowSeconds = 60
+	}
+	if cfg.MaxRequests <= 0 {
+		cfg.MaxRequests = 600
+	}
+	limit := RateLimitMiddleware(client, RateLimitRule{
+		Prefix:        "admin_jwt_api",
+		WindowSeconds: cfg.WindowSeconds,
+		MaxRequests:   cfg.MaxRequests,
+	}, KeyByAdminIDAndIP)
+	return func(c *gin.Context) {
+		if c.GetUint("admin_api_token_id") != 0 || c.GetUint("admin_id") == 0 {
+			c.Next()
+			return
+		}
+		limit(c)
+	}
+}
+
+// KeyByAdminIDAndIP 按管理员和来源 IP 隔离后台 JWT 限流额度。
+func KeyByAdminIDAndIP(c *gin.Context) string {
+	return fmt.Sprintf("%d:%s", c.GetUint("admin_id"), c.ClientIP())
+}
+
 // AdminAPITokenAccess 限制 API Token 只能访问其授权范围内的路由，
 // 财务类路由同样按 RouteAccess 的判定放行。
 func AdminAPITokenAccess() gin.HandlerFunc {

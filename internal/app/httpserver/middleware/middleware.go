@@ -60,7 +60,7 @@ func CORSMiddleware(cfg config.CORSConfig) gin.HandlerFunc {
 				c.Writer.Header().Add("Vary", "Origin")
 			}
 		}
-		if cfg.AllowCredentials {
+		if cfg.AllowCredentials && allowedOrigin != "" {
 			c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
 		}
 		c.Writer.Header().Set("Access-Control-Allow-Headers", headersHeader)
@@ -84,8 +84,10 @@ func resolveAllowedOrigin(origin string, allowedOrigins []string, allowCredentia
 	}
 	for _, allowed := range allowedOrigins {
 		if allowed == "*" {
-			if allowCredentials && origin != "" {
-				return origin
+			// 浏览器规范禁止「通配来源 + 凭据」。回显请求 Origin 会把任意站点
+			// 变成可信来源，因此这里直接拒绝，而不是返回 origin。
+			if allowCredentials {
+				return ""
 			}
 			return "*"
 		}

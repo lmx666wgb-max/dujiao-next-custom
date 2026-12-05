@@ -258,6 +258,29 @@ func TestRegisterUser_ServesAsset(t *testing.T) {
 	}
 }
 
+func TestRegisterUser_MissingStaticAsset404(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	if err := RegisterUser(r, newUserFS()); err != nil {
+		t.Fatalf("RegisterUser: %v", err)
+	}
+
+	for _, p := range []string{"/assets/missing.js", "/assets/missing.css", "/favicon.ico"} {
+		t.Run(p, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, p, nil)
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
+
+			if w.Code != http.StatusNotFound {
+				t.Fatalf("status = %d, want 404", w.Code)
+			}
+			if strings.Contains(w.Body.String(), "user-spa") {
+				t.Fatalf("missing asset fell back to SPA index: %s", w.Body.String())
+			}
+		})
+	}
+}
+
 func TestRegisterUser_HistoryFallback(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()

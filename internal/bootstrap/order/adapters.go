@@ -403,6 +403,12 @@ func (a orderCreateAdapter) CreateGuestOrder(input ordertransport.CreateGuestOrd
 	return order, mapOrderTransportError(err)
 }
 
+// GetOrderByID 实现订单创建后的响应刷新端口。
+func (a orderCreateAdapter) GetOrderByID(orderID uint) (*orderdomain.Order, error) {
+	order, err := a.orders.GetOrderByID(orderID)
+	return order, mapOrderTransportError(err)
+}
+
 type orderGuestCreateCaptchaAdapter struct {
 	captcha *captchaapp.Service
 }
@@ -558,6 +564,7 @@ func mapOrderTransportError(err error) error {
 		{orderapp.ErrInvalidEmail, ordertransport.ErrInvalidEmail},
 		{orderapp.ErrProductPurchaseNotAllowed, ordertransport.ErrProductPurchaseNotAllowed},
 		{orderapp.ErrManualStockInsufficient, ordertransport.ErrManualStockInsufficient},
+		{orderapp.ErrCardSecretInsufficient, ordertransport.ErrCardSecretInsufficient},
 		{orderapp.ErrOrderCurrencyMismatch, ordertransport.ErrOrderCurrencyMismatch},
 		{orderapp.ErrProductNotAvailable, ordertransport.ErrProductNotAvailable},
 		{orderapp.ErrResellerCouponNotAllowed, ordertransport.ErrResellerCouponNotAllowed},

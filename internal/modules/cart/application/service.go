@@ -20,16 +20,27 @@ type Service struct {
 	productSKURepo contract.SKUReader
 	promotionRepo  promotioncontract.Repository
 	currencyReader contract.CurrencyReader
+	autoStock      autoStockCounter
+}
+
+// autoStockCounter 是自动发货卡密可用量查询端口。
+type autoStockCounter interface {
+	CountAvailable(productID, skuID uint) (int64, error)
 }
 
 // NewService 创建购物车服务。
-func NewService(cartRepo contract.Repository, productRepo contract.ProductReader, productSKURepo contract.SKUReader, promotionRepo promotioncontract.Repository, currencyReader contract.CurrencyReader) *Service {
+func NewService(cartRepo contract.Repository, productRepo contract.ProductReader, productSKURepo contract.SKUReader, promotionRepo promotioncontract.Repository, currencyReader contract.CurrencyReader, autoStocks ...autoStockCounter) *Service {
+	var autoStock autoStockCounter
+	if len(autoStocks) > 0 {
+		autoStock = autoStocks[0]
+	}
 	return &Service{
 		cartRepo:       cartRepo,
 		productRepo:    productRepo,
 		productSKURepo: productSKURepo,
 		promotionRepo:  promotionRepo,
 		currencyReader: currencyReader,
+		autoStock:      autoStock,
 	}
 }
 
@@ -142,6 +153,15 @@ func (s *Service) UpsertItem(input UpsertItemInput) error {
 		productdomain.ShouldEnforceManualSKUStock(product, sku) &&
 		productdomain.ManualSKUAvailable(sku) < input.Quantity {
 		return contract.ErrManualStockInsufficient
+	}
+	if fulfillmentType == constants.FulfillmentTypeAuto && s.autoStock != nil {
+		available, err := s.autoStock.CountAvailable(product.ID, sku.ID)
+		if err != nil {
+			return err
+		}
+		if available < int64(input.Quantity) {
+			return contract.ErrStockInsufficient
+		}
 	}
 
 	now := time.Now()

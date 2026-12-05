@@ -21,3 +21,10 @@ func TestMapOrderTransportErrorGuestNotFound(t *testing.T) {
 		t.Fatalf("expected transport guest order not found error, got %v", err)
 	}
 }
+
+func TestMapOrderTransportErrorCardSecretInsufficient(t *testing.T) {
+	err := mapOrderTransportError(orderapp.ErrCardSecretInsufficient)
+	if !errors.Is(err, ordertransport.ErrCardSecretInsufficient) {
+		t.Fatalf("expected transport card secret insufficient error, got %v", err)
+	}
+}

@@ -222,7 +222,7 @@ type CORSConfig struct {
 }
 
 var (
-	defaultCORSAllowedOrigins = []string{"*"}
+	defaultCORSAllowedOrigins = []string{"http://127.0.0.1:8080", "http://localhost:8080"}
 	defaultCORSAllowedMethods = []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions, http.MethodPatch}
 	defaultCORSAllowedHeaders = []string{
 		"Content-Type",
@@ -234,6 +234,20 @@ var (
 		"X-CSRF-Token",
 	}
 )
+
+// Validate 校验 CORS 配置。浏览器规范不允许凭据模式与通配来源同时使用：
+// 一旦同时出现，服务端回显任意 Origin 会让任意站点携带 Cookie 读取响应。
+func (c CORSConfig) Validate() error {
+	if !c.AllowCredentials {
+		return nil
+	}
+	for _, origin := range c.AllowedOrigins {
+		if strings.TrimSpace(origin) == "*" {
+			return fmt.Errorf("cors.allowed_origins cannot contain \"*\" when cors.allow_credentials is true")
+		}
+	}
+	return nil
+}
 
 // DefaultCORSAllowedOrigins 返回默认允许跨域来源（副本，避免调用方修改全局默认值）
 func DefaultCORSAllowedOrigins() []string {
@@ -254,6 +268,7 @@ func DefaultCORSAllowedHeaders() []string {
 type SecurityConfig struct {
 	LoginRateLimit    LoginRateLimitConfig    `mapstructure:"login_rate_limit"`
 	AdminAPIRateLimit AdminAPIRateLimitConfig `mapstructure:"admin_api_rate_limit"`
+	AdminJWTRateLimit AdminAPIRateLimitConfig `mapstructure:"admin_jwt_rate_limit"`
 	PasswordPolicy    PasswordPolicyConfig    `mapstructure:"password_policy"`
 }
 
@@ -386,13 +401,15 @@ func Load() *Config {
 	viper.SetDefault("cors.allowed_origins", DefaultCORSAllowedOrigins())
 	viper.SetDefault("cors.allowed_methods", DefaultCORSAllowedMethods())
 	viper.SetDefault("cors.allowed_headers", DefaultCORSAllowedHeaders())
-	viper.SetDefault("cors.allow_credentials", true)
+	viper.SetDefault("cors.allow_credentials", false)
 	viper.SetDefault("cors.max_age", 600)
 	viper.SetDefault("security.login_rate_limit.window_seconds", 300)
 	viper.SetDefault("security.login_rate_limit.max_attempts", 5)
 	viper.SetDefault("security.login_rate_limit.block_seconds", 900)
 	viper.SetDefault("security.admin_api_rate_limit.window_seconds", 60)
 	viper.SetDefault("security.admin_api_rate_limit.max_requests", 120)
+	viper.SetDefault("security.admin_jwt_rate_limit.window_seconds", 60)
+	viper.SetDefault("security.admin_jwt_rate_limit.max_requests", 600)
 	viper.SetDefault("security.password_policy.min_length", 8)
 	viper.SetDefault("security.password_policy.require_upper", true)
 	viper.SetDefault("security.password_policy.require_lower", true)
@@ -456,6 +473,10 @@ func Load() *Config {
 	if err := viper.Unmarshal(&cfg); err != nil {
 		logger.Errorw("config_unmarshal_failed", "error", err)
 		panic(fmt.Errorf("配置解析失败: %w", err))
+	}
+	if err := cfg.CORS.Validate(); err != nil {
+		logger.Errorw("config_cors_invalid", "error", err)
+		panic(err)
 	}
 
 	return &cfg

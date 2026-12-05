@@ -26,6 +26,25 @@ func isReservedPath(p string) bool {
 	return false
 }
 
+// staticAssetExtensions 是 SPA 构建产物和常见静态资源的扩展名。
+// 带这些扩展名但文件不存在时必须返回 404，不能 fallback 到 index.html，
+// 否则浏览器会把 HTML 当 JS/CSS 解析（Unexpected token '<'），CDN 也会缓存污染。
+var staticAssetExtensions = map[string]struct{}{
+	".js": {}, ".mjs": {}, ".css": {}, ".map": {},
+	".png": {}, ".jpg": {}, ".jpeg": {}, ".gif": {}, ".webp": {}, ".svg": {}, ".ico": {},
+	".woff": {}, ".woff2": {}, ".ttf": {}, ".eot": {},
+	".json": {}, ".txt": {}, ".xml": {},
+}
+
+func isStaticAssetPath(p string) bool {
+	_, ok := staticAssetExtensions[strings.ToLower(path.Ext(p))]
+	return ok
+}
+
+func serveNotFound(c *gin.Context) {
+	c.String(http.StatusNotFound, "404 page not found")
+}
+
 // adminPathSegment 后台路径每一段允许的字符集。
 //
 // 之所以用白名单而不是「禁掉几个危险字符」：这个值会被直接拼进 Gin 的路由模式
@@ -151,6 +170,10 @@ func RegisterAdmin(r *gin.Engine, prefix string, fsys fs.FS) error {
 			serveAsset(c, fileServer, fp)
 			return
 		}
+		if isStaticAssetPath(fp) {
+			serveNotFound(c)
+			return
+		}
 		serveIndex(c, cached)
 	})
 	return nil
@@ -180,7 +203,7 @@ func RegisterUser(r *gin.Engine, fsys fs.FS) error {
 		// 否则调用了不存在的接口的客户端会拿到 index.html 当响应体去解析 JSON。
 		// 这也让单二进制部署与「nginx 反代 + 独立前端」的分离部署行为保持一致。
 		if isReservedPath(c.Request.URL.Path) {
-			c.String(http.StatusNotFound, "404 page not found")
+			serveNotFound(c)
 			return
 		}
 
@@ -191,6 +214,10 @@ func RegisterUser(r *gin.Engine, fsys fs.FS) error {
 		}
 		if hasFile(fsys, fp) {
 			serveAsset(c, fileServer, fp)
+			return
+		}
+		if isStaticAssetPath(fp) {
+			serveNotFound(c)
 			return
 		}
 		serveIndex(c, indexCached)

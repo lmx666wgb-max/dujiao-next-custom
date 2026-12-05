@@ -9,4 +9,5 @@ var (
 	ErrSKURequired             = errors.New("product sku required")
 	ErrSKUInvalid              = errors.New("product sku invalid")
 	ErrManualStockInsufficient = errors.New("manual stock insufficient")
+	ErrStockInsufficient       = errors.New("stock insufficient")
 )
