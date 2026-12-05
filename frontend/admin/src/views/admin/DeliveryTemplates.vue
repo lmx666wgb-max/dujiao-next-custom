@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
+import TableStatusSwitch from '@/components/admin/TableStatusSwitch.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { formatDate, getLocalizedText } from '@/utils/format'
 import { notifyError, notifySuccess } from '@/utils/notify'
@@ -55,6 +56,7 @@ const previewError = ref('')
 const previewResult = ref('')
 
 const showDeleteConfirm = ref(false)
+const statusLoadingId = ref<number | null>(null)
 const deletingTemplate = ref<AdminDeliveryTemplate | null>(null)
 const deleting = ref(false)
 
@@ -233,7 +235,11 @@ const submitTemplate = async () => {
   }
 }
 
-const toggleEnabled = async (template: AdminDeliveryTemplate) => {
+const toggleEnabled = async (template: AdminDeliveryTemplate, enabled: boolean) => {
+  if (statusLoadingId.value === template.id) return
+  statusLoadingId.value = template.id
+  const previous = template.enabled
+  template.enabled = enabled
   try {
     await adminAPI.updateDeliveryTemplate(template.id, {
       name: template.name,
@@ -242,11 +248,14 @@ const toggleEnabled = async (template: AdminDeliveryTemplate) => {
       delivery_types: template.delivery_types,
       content: template.content,
       is_default: template.is_default,
-      enabled: !template.enabled,
+      enabled,
     })
     await fetchTemplates(pagination.value.page, { preserveRows: true })
   } catch {
+    template.enabled = previous
     notifyError(t('admin.deliveryTemplates.errors.saveFailed'))
+  } finally {
+    statusLoadingId.value = null
   }
 }
 
@@ -393,14 +402,14 @@ onMounted(() => {
             </TableCell>
             <TableCell class="!h-auto overflow-hidden px-4 py-3 font-mono text-xs text-foreground">v{{ template.version }}</TableCell>
             <TableCell class="!h-auto overflow-hidden px-4 py-3">
-              <button
-                type="button"
-                class="inline-flex rounded-full border px-2.5 py-1 text-xs"
-                :class="template.enabled ? 'border-status-ok-border bg-status-ok-bg text-status-ok-fg' : 'border-border bg-muted/30 text-muted-foreground'"
-                @click="toggleEnabled(template)"
-              >
-                {{ template.enabled ? t('admin.deliveryTemplates.status.enabled') : t('admin.deliveryTemplates.status.disabled') }}
-              </button>
+              <TableStatusSwitch
+                :model-value="template.enabled"
+                :loading="statusLoadingId === template.id"
+                :on-label="t('admin.deliveryTemplates.status.enabled')"
+                :off-label="t('admin.deliveryTemplates.status.disabled')"
+                :aria-label="`${template.name} ${template.enabled ? t('admin.deliveryTemplates.status.enabled') : t('admin.deliveryTemplates.status.disabled')}`"
+                @update:model-value="(value) => toggleEnabled(template, value)"
+              />
             </TableCell>
             <TableCell class="!h-auto overflow-hidden px-4 py-3 text-xs text-muted-foreground">{{ formatDate(template.updated_at) || '-' }}</TableCell>
             <TableCell class="!h-auto overflow-hidden px-4 py-3 text-right">

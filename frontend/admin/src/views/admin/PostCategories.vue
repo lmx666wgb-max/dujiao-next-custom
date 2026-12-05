@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import MediaPicker from '@/components/admin/MediaPicker.vue'
+import TableStatusSwitch from '@/components/admin/TableStatusSwitch.vue'
 import { getLocalizedText } from '@/utils/format'
 import { getImageUrl } from '@/utils/image'
 import { notifyError } from '@/utils/notify'
@@ -26,6 +27,7 @@ const categories = ref<PostCategory[]>([])
 const currentLang = ref('zh-CN')
 const route = useRoute()
 const submitting = ref(false)
+const statusLoadingId = ref<number | null>(null)
 const slugGenerating = ref(false)
 let slugRequestSeq = 0
 
@@ -146,6 +148,8 @@ const submit = async () => {
 }
 
 const toggleActive = async (cat: PostCategory) => {
+  if (statusLoadingId.value === cat.id) return
+  statusLoadingId.value = cat.id
   const newStatus = !cat.is_active
   try {
     cat.is_active = newStatus
@@ -153,6 +157,8 @@ const toggleActive = async (cat: PostCategory) => {
   } catch (err: any) {
     cat.is_active = !newStatus
     notifyError(t('admin.postCategories.errors.toggleFailed', { message: err?.message || '' }))
+  } finally {
+    statusLoadingId.value = null
   }
 }
 
@@ -218,7 +224,14 @@ watch(() => route.query.category_id, (v) => { if (v) openEditById(v) })
             <TableCell class="min-w-[220px] px-6 py-4 font-mono text-muted-foreground break-all">{{ item.category.slug }}</TableCell>
             <TableCell class="px-6 py-4 font-mono text-muted-foreground">{{ item.category.sort_order }}</TableCell>
             <TableCell class="px-6 py-4">
-              <span class="inline-flex cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors" :class="item.category.is_active ? 'text-status-ok-fg border-status-ok-border bg-status-ok-bg hover:bg-status-ok-bg-hover' : 'text-muted-foreground border-border bg-muted/30 hover:bg-muted/50'" @click="toggleActive(item.category)">{{ item.category.is_active ? t('admin.categories.status.active') : t('admin.categories.status.inactive') }}</span>
+              <TableStatusSwitch
+                :model-value="Boolean(item.category.is_active)"
+                :loading="statusLoadingId === item.category.id"
+                :on-label="t('admin.categories.status.active')"
+                :off-label="t('admin.categories.status.inactive')"
+                :aria-label="`${getLocalizedText(item.category.name)} ${item.category.is_active ? t('admin.categories.status.clickToDeactivate') : t('admin.categories.status.clickToActivate')}`"
+                @update:model-value="toggleActive(item.category)"
+              />
             </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-right">
               <div class="flex items-center justify-end gap-2">

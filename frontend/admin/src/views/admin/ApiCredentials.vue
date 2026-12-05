@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import TableSkeleton from '@/components/TableSkeleton.vue'
+import TableStatusSwitch from '@/components/admin/TableStatusSwitch.vue'
 import type { ListFetchOptions } from '@/composables/useListRefresh'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
@@ -28,6 +29,7 @@ const pagination = reactive({
   total_page: 1,
 })
 const jumpPage = ref('')
+const statusLoadingId = ref<number | null>(null)
 
 const filterStatus = ref('__all__')
 const searchQuery = ref('')
@@ -122,18 +124,25 @@ const handleReject = async () => {
   }
 }
 
-const handleToggle = async (cred: AdminApiCredential) => {
-  const msg = cred.is_active
-    ? t('apiCredentials.toggle.disableConfirm')
-    : t('apiCredentials.toggle.enableConfirm')
+const handleToggle = async (cred: AdminApiCredential, nextActive: boolean) => {
+  if (statusLoadingId.value === cred.id || nextActive === cred.is_active) return
+  const msg = nextActive
+    ? t('apiCredentials.toggle.enableConfirm')
+    : t('apiCredentials.toggle.disableConfirm')
   const ok = await confirmAction(msg)
   if (!ok) return
+  statusLoadingId.value = cred.id
+  const previous = cred.is_active
+  cred.is_active = nextActive
   try {
-    await adminAPI.updateApiCredentialStatus(cred.id, { is_active: !cred.is_active })
+    await adminAPI.updateApiCredentialStatus(cred.id, { is_active: nextActive })
     notifySuccess(t('apiCredentials.toggle.success'))
-    fetchCredentials(pagination.page)
+    await fetchCredentials(pagination.page, { preserveRows: true })
   } catch (e: any) {
+    cred.is_active = previous
     notifyError(e?.response?.data?.message || e.message)
+  } finally {
+    statusLoadingId.value = null
   }
 }
 
@@ -245,9 +254,15 @@ onMounted(() => fetchCredentials())
               </Badge>
             </TableCell>
             <TableCell class="min-w-[90px]">
-              <Badge :variant="cred.is_active ? 'default' : 'outline'">
-                {{ cred.is_active ? 'ON' : 'OFF' }}
-              </Badge>
+              <TableStatusSwitch
+                :model-value="Boolean(cred.is_active)"
+                :loading="statusLoadingId === cred.id"
+                :disabled="cred.status !== 'approved'"
+                :on-label="t('apiCredentials.actions.enable')"
+                :off-label="t('apiCredentials.actions.disable')"
+                :aria-label="`${cred.api_key || cred.id} ${cred.is_active ? t('apiCredentials.actions.enable') : t('apiCredentials.actions.disable')}`"
+                @update:model-value="(value) => handleToggle(cred, value)"
+              />
             </TableCell>
             <TableCell class="min-w-[100px] text-xs">{{ formatDate(cred.last_used_at) }}</TableCell>
             <TableCell class="min-w-[100px] text-xs">{{ formatDate(cred.created_at) }}</TableCell>
@@ -271,14 +286,6 @@ onMounted(() => fetchCredentials())
                   @click="openReject(cred.id)"
                 >
                   {{ t('apiCredentials.actions.reject') }}
-                </Button>
-                <Button
-                  v-if="cred.status === 'approved'"
-                  size="xs"
-                  :variant="cred.is_active ? 'outline' : 'default'"
-                  @click="handleToggle(cred)"
-                >
-                  {{ cred.is_active ? t('apiCredentials.actions.disable') : t('apiCredentials.actions.enable') }}
                 </Button>
                 <Button size="xs" variant="destructive-soft" @click="handleDelete(cred.id)">
                   {{ t('apiCredentials.actions.delete') }}

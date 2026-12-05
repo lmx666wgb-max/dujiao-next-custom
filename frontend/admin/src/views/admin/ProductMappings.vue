@@ -16,6 +16,7 @@ import { notifyError, notifySuccess } from '@/utils/notify'
 import { formatMoney, getLocalizedText } from '@/utils/format'
 import { buildAdminCategoryPath, createAdminCategoryChildCountMap, createAdminCategoryMap, flattenAdminCategories, isAdminProductCategorySelectable } from '@/utils/category'
 import TableSkeleton from '@/components/TableSkeleton.vue'
+import TableStatusSwitch from '@/components/admin/TableStatusSwitch.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 
@@ -34,6 +35,7 @@ const categoryOptions = computed(() => flattenAdminCategories(categories.value).
 const pagination = reactive({ page: 1, page_size: 20, total: 0, total_page: 1 })
 const filters = reactive({ connection_id: '__all__', upstream_status: '__all__', product_status: '__all__', search: '' })
 const syncingId = ref<number | null>(null)
+const statusLoadingId = ref<number | null>(null)
 
 // Expand detail
 const expandedMappingId = ref<number | null>(null)
@@ -343,12 +345,21 @@ const handleSync = async (mapping: AdminProductMapping) => {
   } finally { syncingId.value = null }
 }
 
-const handleToggleStatus = async (mapping: AdminProductMapping) => {
+const handleToggleStatus = async (mapping: AdminProductMapping, isActive: boolean) => {
+  if (statusLoadingId.value === mapping.id) return
+  statusLoadingId.value = mapping.id
+  const previous = mapping.is_active
+  mapping.is_active = isActive
   try {
-    await adminAPI.updateProductMappingStatus(mapping.id, { is_active: !mapping.is_active })
-    fetchMappings(pagination.page)
+    await adminAPI.updateProductMappingStatus(mapping.id, { is_active: isActive })
+    await fetchMappings(pagination.page, { preserveRows: true })
     notifySuccess()
-  } catch (err: any) { notifyError(err?.response?.data?.message || err?.message) }
+  } catch (err: any) {
+    mapping.is_active = previous
+    notifyError(err?.response?.data?.message || err?.message)
+  } finally {
+    statusLoadingId.value = null
+  }
 }
 
 const handleDelete = async (mapping: AdminProductMapping) => {
@@ -843,12 +854,15 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
             <div class="flex min-w-0 items-center gap-2 overflow-hidden">
               <span class="truncate text-[12.5px] font-semibold text-foreground">{{ getLocalProductTitle(mapping) }}</span>
               <span class="shrink-0 text-ui-xs font-mono text-muted-foreground">#{{ mapping.local_product_id }}</span>
-              <span
-                class="shrink-0 inline-flex rounded-full border px-1.5 py-0 text-ui-xs"
-                :class="mapping.is_active ? 'text-status-ok-fg border-status-ok-border bg-status-ok-bg' : 'text-muted-foreground border-border bg-muted/30'"
-              >
-                {{ mapping.is_active ? t('productMappings.status.active') : t('productMappings.status.inactive') }}
-              </span>
+              <TableStatusSwitch
+                :model-value="mapping.is_active"
+                :loading="statusLoadingId === mapping.id"
+                :on-label="t('productMappings.status.active')"
+                :off-label="t('productMappings.status.inactive')"
+                :aria-label="`${getLocalProductTitle(mapping)} ${mapping.is_active ? t('productMappings.status.active') : t('productMappings.status.inactive')}`"
+                class="shrink-0"
+                @update:model-value="(value) => handleToggleStatus(mapping, value)"
+              />
               <span
                 v-if="mapping.upstream_status === 'inactive'"
                 class="shrink-0 inline-flex rounded-full border border-status-warn-border bg-status-warn-bg px-1.5 py-0 text-ui-xs text-status-warn-fg"
@@ -875,9 +889,6 @@ onMounted(() => { fetchConnections(); fetchCategories(); fetchMappings() })
           <div class="flex w-full shrink-0 items-center gap-1.5 md:w-auto" @click.stop>
             <Button size="sm" variant="outline" class="h-7 w-full px-2 text-ui-xs md:w-auto" :disabled="syncingId === mapping.id" @click="handleSync(mapping)">
               {{ syncingId === mapping.id ? t('productMappings.actions.syncing') : t('productMappings.actions.sync') }}
-            </Button>
-            <Button size="sm" variant="outline" class="h-7 w-full px-2 text-ui-xs md:w-auto" @click="handleToggleStatus(mapping)">
-              {{ mapping.is_active ? t('productMappings.actions.disable') : t('productMappings.actions.enable') }}
             </Button>
             <Button size="sm" variant="destructive-soft" class="h-7 w-full min-w-[44px] px-2 text-ui-xs md:w-auto" @click="handleDelete(mapping)">{{ t('admin.common.delete') }}</Button>
           </div>

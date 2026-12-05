@@ -1128,7 +1128,7 @@
   padding: 10px 12px;
 }
 
-.paper-main .rounded-xl.border.bg-card:has(input):not(:has(table)) :is(input:not([type="checkbox"]):not([type="radio"]), [role="combobox"], button) {
+.paper-main .rounded-xl.border.bg-card:has(input):not(:has(table)) :is(input:not([type="checkbox"]):not([type="radio"]), [role="combobox"], button:not([role="switch"])) {
   height: 34px;
   min-height: 34px;
 }
@@ -1347,7 +1347,7 @@ table.dense-table td .rounded-full {
   white-space: nowrap;
 }
 
-table.dense-table td button {
+table.dense-table td button:not([role="switch"]) {
   height: var(--control-sm);
   min-height: var(--control-sm);
   padding: 0 10px;
@@ -1356,7 +1356,7 @@ table.dense-table td button {
   white-space: nowrap;
 }
 
-table.dense-table td button:has(> svg) {
+table.dense-table td button:not([role="switch"]):has(> svg) {
   padding: 0;
 }
 
@@ -1402,6 +1402,13 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   table.dense-table tbody tr.dense-row:hover > td:last-child {
     background: color-mix(in srgb, var(--paper-accent) 5%, hsl(var(--card)));
   }
+}
+
+/* 返利用户表列多且没有独立操作列，关闭最后一列吸底，避免盖住状态开关。 */
+table.affiliate-users-table thead th:last-child,
+table.affiliate-users-table tbody tr.dense-row > td:last-child {
+  position: static;
+  box-shadow: none;
 }
 
 /* 手机端：所有标准表格自动变成两列字段列表，不再横向裁切页面。 */
@@ -1513,12 +1520,12 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     margin-bottom: 0;
   }
 
-  table.dense-table tbody tr.dense-row > td button {
+  table.dense-table tbody tr.dense-row > td button:not([role="switch"]) {
     height: var(--touch-target);
     min-height: var(--touch-target);
   }
 
-  table.dense-table tbody tr.dense-row > td button:has(> svg) {
+  table.dense-table tbody tr.dense-row > td button:not([role="switch"]):has(> svg) {
     min-width: var(--touch-target);
   }
 
@@ -1827,7 +1834,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   }
 
   .procurement-filters > div:nth-child(5),
-  .procurement-filters > button {
+  .procurement-filters > button:not([role="switch"]) {
     grid-column: 1 / -1;
   }
 
@@ -1899,7 +1906,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     display: none;
   }
 
-  .batch-card > div:first-child button {
+  .batch-card > div:first-child button:not([role="switch"]) {
     width: auto;
     height: 26px;
     margin-left: auto;
@@ -1941,7 +1948,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     min-width: 0;
   }
 
-  .card-secrets-filter .grid > div:first-child button {
+  .card-secrets-filter .grid > div:first-child button:not([role="switch"]) {
     width: auto;
   }
 
@@ -1949,7 +1956,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     grid-column: 1 / -1;
   }
 
-  .card-secrets-filter .grid > div:last-child button {
+  .card-secrets-filter .grid > div:last-child button:not([role="switch"]) {
     height: 32px;
   }
 
@@ -2004,7 +2011,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     border-top: 0;
   }
 
-  .fee-policy-grid > div:last-child button {
+  .fee-policy-grid > div:last-child button:not([role="switch"]) {
     width: 100%;
     height: 30px;
   }
@@ -2058,7 +2065,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     grid-column: 1 / -1;
   }
 
-  .filter-grid-2 > button {
+  .filter-grid-2 > button:not([role="switch"]) {
     width: 100%;
   }
 
@@ -2078,7 +2085,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
     min-width: 0;
   }
 
-  .paper-main .flex.flex-col.gap-3.sm\:flex-row.sm\:flex-wrap.sm\:items-center > button {
+  .paper-main .flex.flex-col.gap-3.sm\:flex-row.sm\:flex-wrap.sm\:items-center > button:not([role="switch"]) {
     width: 100%;
   }
 
@@ -2096,7 +2103,7 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
   }
 
   .reseller-filters > div:first-child,
-  .reseller-filters > button {
+  .reseller-filters > button:not([role="switch"]) {
     grid-column: 1 / -1;
   }
 }
@@ -2879,6 +2886,132 @@ table.dense-table td .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
 
 .status-tone-neutral:hover {
   background-color: var(--status-neutral-bg-hover);
+}
+
+/* Unified switch: one anatomy, two sizes. Keep this block last so container button rules cannot reshape it. */
+.ui-switch {
+  --switch-w: 40px;
+  --switch-h: 22px;
+  --switch-pad: 2px;
+  --switch-thumb: 18px;
+  --switch-track: #e7e1d5;
+  --switch-track-border: rgba(27, 33, 28, 0.09);
+  --switch-on: hsl(var(--primary));
+  --switch-thumb-bg: #ffffff;
+  --switch-thumb-on-bg: #ffffff;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: var(--switch-w) !important;
+  min-width: var(--switch-w) !important;
+  max-width: var(--switch-w) !important;
+  height: var(--switch-h) !important;
+  min-height: var(--switch-h) !important;
+  max-height: var(--switch-h) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--switch-track) !important;
+  box-shadow: inset 0 0 0 1px var(--switch-track-border), 0 1px 0 rgba(255, 255, 255, 0.5);
+  box-sizing: border-box;
+  overflow: visible;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  vertical-align: middle;
+  transition: background-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+}
+
+.ui-switch[data-size="sm"] {
+  --switch-w: 30px;
+  --switch-h: 17px;
+  --switch-thumb: 13px;
+}
+
+.ui-switch[data-state="checked"] {
+  background: var(--switch-on) !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(27, 33, 28, 0.12);
+}
+
+.ui-switch .ui-switch-thumb {
+  position: absolute;
+  top: var(--switch-pad);
+  left: var(--switch-pad);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--switch-thumb);
+  height: var(--switch-thumb);
+  border-radius: 999px;
+  background: var(--switch-thumb-bg);
+  box-shadow: 0 1px 2px rgba(27, 33, 28, 0.16), 0 3px 8px -3px rgba(27, 33, 28, 0.28);
+  pointer-events: none;
+  overflow: hidden;
+  color: var(--switch-on);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease;
+}
+
+.ui-switch[data-state="checked"] .ui-switch-thumb {
+  background: var(--switch-thumb-on-bg);
+  transform: translateX(calc(var(--switch-w) - var(--switch-h)));
+}
+
+.ui-switch .ui-switch-spinner {
+  width: 10px;
+  height: 10px;
+  stroke-width: 2.4;
+  animation: ui-switch-spin 800ms linear infinite;
+}
+
+.ui-switch:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+.ui-switch:disabled,
+.ui-switch[data-disabled] {
+  opacity: 0.42 !important;
+  cursor: not-allowed;
+}
+
+.dark .ui-switch {
+  --switch-track: rgba(255, 255, 255, 0.14);
+  --switch-track-border: rgba(255, 255, 255, 0.08);
+  --switch-thumb-bg: #f3f0e8;
+  --switch-thumb-on-bg: #0e1714;
+}
+
+@keyframes ui-switch-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (pointer: coarse) {
+  .ui-switch::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--touch-target));
+    height: var(--touch-target);
+    content: "";
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-switch,
+  .ui-switch .ui-switch-thumb {
+    transition: none;
+  }
+
+  .ui-switch .ui-switch-spinner {
+    animation: none;
+  }
 }
 
 /* Expand a small icon button to a 44px touch target without changing its visual size. */

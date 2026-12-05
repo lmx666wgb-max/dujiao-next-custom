@@ -2,6 +2,7 @@
 import type { SwitchRootEmits, SwitchRootProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
+import { Loader2 } from "lucide-vue-next"
 import {
   SwitchRoot,
   SwitchThumb,
@@ -9,11 +10,20 @@ import {
 } from "reka-ui"
 import { cn } from "@/lib/utils"
 
-const props = defineProps<SwitchRootProps & { class?: HTMLAttributes["class"] }>()
+type SwitchSize = "sm" | "md"
+
+const props = withDefaults(defineProps<SwitchRootProps & {
+  class?: HTMLAttributes["class"]
+  size?: SwitchSize
+  loading?: boolean
+}>(), {
+  size: "md",
+  loading: false,
+})
 
 const emits = defineEmits<SwitchRootEmits>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, "class", "size", "loading")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
@@ -22,17 +32,16 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
   <SwitchRoot
     v-slot="slotProps"
     data-slot="switch"
+    :data-size="size"
+    :data-loading="loading ? 'true' : undefined"
+    :aria-busy="loading || undefined"
     v-bind="forwarded"
-    :class="cn(
-      'peer data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:border-ring focus-visible:ring-ring/50 dark:data-[state=unchecked]:bg-input/80 inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 touch-target',
-      props.class,
-    )"
+    :disabled="disabled || loading"
+    :class="cn('ui-switch', props.class)"
   >
-    <SwitchThumb
-      data-slot="switch-thumb"
-      :class="cn('bg-background dark:data-[state=unchecked]:bg-foreground dark:data-[state=checked]:bg-primary-foreground pointer-events-none block size-4 rounded-full ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0')"
-    >
-      <slot name="thumb" v-bind="slotProps" />
+    <SwitchThumb data-slot="switch-thumb" class="ui-switch-thumb">
+      <Loader2 v-if="loading" class="ui-switch-spinner" aria-hidden="true" />
+      <slot v-else name="thumb" v-bind="slotProps" />
     </SwitchThumb>
   </SwitchRoot>
 </template>

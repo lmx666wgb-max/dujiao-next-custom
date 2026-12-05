@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { toggleArrayMember } from '@/lib/utils'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import TableSkeleton from '@/components/TableSkeleton.vue'
+import TableStatusSwitch from '@/components/admin/TableStatusSwitch.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -153,17 +154,18 @@ const toggleAffiliateUserSelected = (id: number, v: boolean | 'indeterminate') =
   toggleArrayMember(selectedIds, id, v)
 }
 
-const toggleProfileStatus = async (row: Record<string, unknown>) => {
+const toggleProfileStatus = async (row: Record<string, unknown>, nextActive: boolean) => {
   const profileID = resolveProfileID(row)
   if (profileID <= 0) return
   const currentStatus = resolveProfileStatus(row)
   const isActive = currentStatus === AFFILIATE_PROFILE_STATUS_ACTIVE
-  const nextStatus = isActive ? AFFILIATE_PROFILE_STATUS_DISABLED : AFFILIATE_PROFILE_STATUS_ACTIVE
+  if (isActive === nextActive) return
+  const nextStatus = nextActive ? AFFILIATE_PROFILE_STATUS_ACTIVE : AFFILIATE_PROFILE_STATUS_DISABLED
 
   const confirmed = await confirmAction({
-    description: isActive
-      ? t('admin.affiliatesUsers.actions.disableConfirm', { id: profileID })
-      : t('admin.affiliatesUsers.actions.enableConfirm', { id: profileID }),
+    description: nextActive
+      ? t('admin.affiliatesUsers.actions.enableConfirm', { id: profileID })
+      : t('admin.affiliatesUsers.actions.disableConfirm', { id: profileID }),
   })
   if (!confirmed) return
 
@@ -171,17 +173,17 @@ const toggleProfileStatus = async (row: Record<string, unknown>) => {
   try {
     await adminAPI.updateAffiliateUserStatus(profileID, { status: nextStatus })
     notifySuccess(
-      isActive
-        ? t('admin.affiliatesUsers.actions.disableSuccess')
-        : t('admin.affiliatesUsers.actions.enableSuccess'),
+      nextActive
+        ? t('admin.affiliatesUsers.actions.enableSuccess')
+        : t('admin.affiliatesUsers.actions.disableSuccess'),
     )
     await reloadCurrentPage()
   } catch (err: any) {
     notifyError(
       err?.message
-      || (isActive
-        ? t('admin.affiliatesUsers.actions.disableFailed')
-        : t('admin.affiliatesUsers.actions.enableFailed')),
+      || (nextActive
+        ? t('admin.affiliatesUsers.actions.enableFailed')
+        : t('admin.affiliatesUsers.actions.disableFailed')),
     )
   } finally {
     operatingProfileID.value = null
@@ -273,7 +275,7 @@ onMounted(() => {
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[1100px]">
+      <Table class="affiliate-users-table min-w-[1100px]">
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow>
             <TableHead class="px-6 py-3">
@@ -290,17 +292,16 @@ onMounted(() => {
             <TableHead class="px-6 py-3">{{ t('admin.affiliatesUsers.table.withdrawn') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.affiliatesUsers.table.status') }}</TableHead>
             <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.affiliatesUsers.table.createdAt') }}</TableHead>
-            <TableHead class="min-w-[140px] px-6 py-3 text-right">{{ t('admin.affiliatesUsers.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
           <TableRow v-if="loading">
-            <TableCell :colspan="13" class="p-0">
-              <TableSkeleton :columns="13" :rows="5" />
+            <TableCell :colspan="12" class="p-0">
+              <TableSkeleton :columns="12" :rows="5" />
             </TableCell>
           </TableRow>
           <TableRow v-else-if="rows.length === 0">
-            <TableCell colspan="13" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.affiliatesUsers.empty') }}</TableCell>
+            <TableCell colspan="12" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.affiliatesUsers.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="item in rows" :key="item?.profile?.id || item?.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -314,20 +315,22 @@ onMounted(() => {
               <IdCell :value="item?.profile?.id || item?.id" />
             </TableCell>
             <TableCell class="min-w-[160px] px-6 py-4 text-xs text-muted-foreground">
-              <div>
-                <a
-                  v-if="resolveUserID(item) > 0"
-                  :href="userDetailLink(resolveUserID(item))"
-                  target="_blank"
-                  rel="noopener"
-                  class="font-mono text-primary underline-offset-4 hover:underline"
-                >
-                  #{{ resolveUserID(item) }}
-                </a>
-                <span v-else class="text-foreground">-</span>
+              <div class="max-w-[240px]">
+                <div>
+                  <a
+                    v-if="resolveUserID(item) > 0"
+                    :href="userDetailLink(resolveUserID(item))"
+                    target="_blank"
+                    rel="noopener"
+                    class="font-mono text-primary underline-offset-4 hover:underline"
+                  >
+                    #{{ resolveUserID(item) }}
+                  </a>
+                  <span v-else class="text-foreground">-</span>
+                </div>
+                <div v-if="item?.profile?.user?.display_name" class="mt-0.5 break-words text-foreground">{{ item.profile.user.display_name }}</div>
+                <div v-if="item?.profile?.user?.email" class="mt-0.5 break-all">{{ item.profile.user.email }}</div>
               </div>
-              <div v-if="item?.profile?.user?.display_name" class="mt-0.5 break-words text-foreground">{{ item.profile.user.display_name }}</div>
-              <div v-if="item?.profile?.user?.email" class="mt-0.5 break-all">{{ item.profile.user.email }}</div>
             </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4">
               <span class="break-all rounded-md border border-border bg-muted/30 px-2 py-1 font-mono text-xs text-foreground">
@@ -341,25 +344,20 @@ onMounted(() => {
             <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ pickStatAmount(item?.stats, 'AvailableCommission', 'available_commission') }}</TableCell>
             <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ pickStatAmount(item?.stats, 'WithdrawnCommission', 'withdrawn_commission') }}</TableCell>
             <TableCell class="min-w-[90px] px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item?.profile?.status || item?.status)">
+              <TableStatusSwitch
+                v-if="canToggleStatus(item)"
+                :model-value="resolveProfileStatus(item) === AFFILIATE_PROFILE_STATUS_ACTIVE"
+                :loading="operatingProfileID === resolveProfileID(item)"
+                :on-label="t('admin.affiliatesUsers.status.active')"
+                :off-label="t('admin.affiliatesUsers.status.disabled')"
+                :aria-label="`${resolveProfileID(item)} ${resolveProfileStatus(item) === AFFILIATE_PROFILE_STATUS_ACTIVE ? t('admin.affiliatesUsers.status.active') : t('admin.affiliatesUsers.status.disabled')}`"
+                @update:model-value="(value) => toggleProfileStatus(item, value)"
+              />
+              <span v-else class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item?.profile?.status || item?.status)">
                 {{ statusLabel(item?.profile?.status || item?.status) }}
               </span>
             </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(item?.profile?.created_at || item?.created_at) }}</TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-right">
-              <Button
-                size="sm"
-                variant="outline"
-                :disabled="!canToggleStatus(item) || operatingProfileID === resolveProfileID(item)"
-                @click="toggleProfileStatus(item)"
-              >
-                {{
-                  resolveProfileStatus(item) === AFFILIATE_PROFILE_STATUS_ACTIVE
-                    ? t('admin.affiliatesUsers.actions.disable')
-                    : t('admin.affiliatesUsers.actions.enable')
-                }}
-              </Button>
-            </TableCell>
           </TableRow>
         </TableBody>
       </Table>

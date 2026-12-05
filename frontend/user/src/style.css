@@ -787,6 +787,133 @@ body:not(.vault-tokens):not(.atelier-tokens):not(.prism-tokens) :is([data-slot='
   --ui-text-on-accent: var(--ui-bg-page);
 }
 
+/* Unified switch: one anatomy, two sizes. Mirrors the admin component. */
+.ui-switch {
+  --switch-w: 40px;
+  --switch-h: 22px;
+  --switch-pad: 2px;
+  --switch-thumb: 18px;
+  --switch-track: var(--ui-bg-muted);
+  --switch-track-border: var(--ui-border);
+  --switch-on: var(--ui-accent);
+  --switch-thumb-bg: #ffffff;
+  --switch-thumb-on-bg: color-mix(in srgb, var(--switch-on) 14%, var(--ui-bg-page));
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: var(--switch-w) !important;
+  min-width: var(--switch-w) !important;
+  max-width: var(--switch-w) !important;
+  height: var(--switch-h) !important;
+  min-height: var(--switch-h) !important;
+  max-height: var(--switch-h) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--switch-track) !important;
+  box-shadow: inset 0 0 0 1px var(--switch-track-border);
+  box-sizing: border-box;
+  overflow: visible;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  vertical-align: middle;
+  transition: background-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+}
+
+.ui-switch[data-size="sm"] {
+  --switch-w: 30px;
+  --switch-h: 17px;
+  --switch-thumb: 13px;
+}
+
+.ui-switch[data-state="checked"] {
+  background: var(--switch-on) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--switch-on) 70%, transparent);
+}
+
+.ui-switch .ui-switch-thumb {
+  position: absolute;
+  top: var(--switch-pad);
+  left: var(--switch-pad);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--switch-thumb);
+  height: var(--switch-thumb);
+  border-radius: 999px;
+  background: var(--switch-thumb-bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16), 0 3px 8px -3px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  overflow: hidden;
+  color: var(--switch-on);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease;
+}
+
+.ui-switch[data-state="checked"] .ui-switch-thumb {
+  background: var(--switch-thumb-on-bg);
+  transform: translateX(calc(var(--switch-w) - var(--switch-h)));
+}
+
+.ui-switch .ui-switch-spinner {
+  width: 10px;
+  height: 10px;
+  stroke-width: 2.4;
+  animation: ui-switch-spin 800ms linear infinite;
+}
+
+.ui-switch:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 3px;
+}
+
+.ui-switch:disabled,
+.ui-switch[data-disabled] {
+  opacity: 0.42 !important;
+  cursor: not-allowed;
+}
+
+.dark .ui-switch {
+  --switch-track: color-mix(in srgb, var(--ui-bg-muted) 72%, var(--ui-bg-page));
+  --switch-track-border: var(--ui-border);
+  --switch-thumb-bg: #f3f0e8;
+  --switch-thumb-on-bg: color-mix(in srgb, var(--switch-on) 20%, var(--ui-bg-page));
+  box-shadow: inset 0 0 0 1px var(--switch-track-border);
+}
+
+@keyframes ui-switch-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (pointer: coarse) {
+  .ui-switch::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    content: "";
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-switch,
+  .ui-switch .ui-switch-thumb {
+    transition: none;
+  }
+
+  .ui-switch .ui-switch-spinner {
+    animation: none;
+  }
+}
+
 /* 默认模板的主按钮统一为墨色胶囊，兜住没有单独写墨色类的 Button */
 body:not(.vault-tokens):not(.atelier-tokens):not(.prism-tokens) [data-slot='button'].bg-primary {
   --ui-accent: var(--ui-text-primary);
