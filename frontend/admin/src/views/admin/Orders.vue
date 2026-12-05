@@ -5,7 +5,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import type { AdminOrder, AdminOrderItem } from '@/api/types'
-import { Copy, Inbox, MoreHorizontal, RefreshCw, Search, SlidersHorizontal } from 'lucide-vue-next'
+import { Copy, Inbox, MoreHorizontal, PackageCheck, RefreshCw, Search, SlidersHorizontal } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -238,6 +238,50 @@ const canEditFulfillment = (order: AdminOrder | null) => {
   return order.status !== 'canceled' && order.status !== 'refunded' && order.status !== 'pending_payment'
 }
 
+type FulfillmentActionMode = 'create' | 'edit' | 'detail'
+const fulfillmentAction = (order: AdminOrder | null): { label: string; mode: FulfillmentActionMode } | null => {
+  if (!order) return null
+  if (order.status === 'canceled' || order.status === 'refunded' || order.status === 'pending_payment') return null
+  const children = order.children || []
+  if (children.length > 0) {
+    const pendingChild = children.find((child) => !child.fulfillment && child.status !== 'canceled' && child.status !== 'refunded')
+    if (pendingChild) {
+      return {
+        label: order.status === 'partially_delivered'
+          ? t('admin.orders.fulfillmentActionChild')
+          : t('admin.orders.fulfillmentActionContinue'),
+        mode: 'detail',
+      }
+    }
+    return { label: t('admin.orders.fulfillmentActionView'), mode: 'detail' }
+  }
+  if (order.fulfillment) {
+    return {
+      label: t('admin.orders.fulfillmentActionView'),
+      mode: order.fulfillment.type === 'manual' && canEditFulfillment(order) ? 'edit' : 'detail',
+    }
+  }
+  if (canCreateFulfillment(order)) {
+    return {
+      label: order.status === 'fulfilling'
+        ? t('admin.orders.fulfillmentActionContinue')
+        : t('admin.orders.fulfillmentActionCreate'),
+      mode: 'create',
+    }
+  }
+  return null
+}
+
+const handleFulfillmentAction = (order: AdminOrder) => {
+  const action = fulfillmentAction(order)
+  if (!action) return
+  if (action.mode === 'detail') {
+    openDetail(order)
+    return
+  }
+  openFulfillment(order)
+}
+
 const openDetail = (order: AdminOrder) => {
   showFulfillmentModal.value = false
   selectedOrder.value = order
@@ -430,7 +474,7 @@ watch(
     </div>
 
     <div class="paper-table-wrap relative hidden overflow-x-auto md:block">
-      <Table class="min-w-[900px]">
+      <Table class="min-w-[1120px]">
         <TableHeader class="text-ui-xs uppercase tracking-[0.08em] text-muted-foreground">
           <TableRow>
             <TableHead class="min-w-[160px] px-3 py-2">{{ t('admin.orders.table.orderNo') }}</TableHead>
@@ -480,6 +524,10 @@ watch(
             <TableCell class="whitespace-nowrap px-3 py-2 font-mono text-ui-xs text-muted-foreground">{{ formatOrderDay(order.created_at) }}</TableCell>
             <TableCell class="px-3 py-2 text-right">
               <div class="flex items-center justify-end gap-1.5">
+                <button v-if="fulfillmentAction(order)" type="button" class="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-[var(--paper-accent)] bg-[var(--paper-accent-soft)] px-2 text-ui-xs font-semibold text-[var(--paper-accent)] transition-colors hover:bg-[var(--paper-accent)] hover:text-white" @click="handleFulfillmentAction(order)">
+                  <PackageCheck class="h-3.5 w-3.5" :stroke-width="2" />
+                  {{ fulfillmentAction(order)?.label }}
+                </button>
                 <button type="button" class="text-ui-xs font-semibold text-[var(--paper-accent)] hover:underline" @click="openDetail(order)">{{ t('admin.orders.view') }}</button>
                 <Popover :open="actionMenu === order.id" @update:open="(value) => { actionMenu = value ? order.id : null }">
                   <PopoverTrigger as-child>
@@ -551,6 +599,12 @@ watch(
             <span class="mobile-dense-meta shrink-0 font-mono">{{ formatOrderDay(order.created_at) }}</span>
           </div>
           <div class="mobile-dense-meta mt-0.5 truncate">{{ orderUserLabel(order) }}</div>
+          <div v-if="fulfillmentAction(order)" class="mt-2 flex justify-end">
+            <button type="button" class="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--paper-accent)] bg-[var(--paper-accent-soft)] px-2 text-ui-xs font-semibold text-[var(--paper-accent)] transition-colors hover:bg-[var(--paper-accent)] hover:text-white" @click.stop="handleFulfillmentAction(order)">
+              <PackageCheck class="h-3.5 w-3.5" :stroke-width="2" />
+              {{ fulfillmentAction(order)?.label }}
+            </button>
+          </div>
         </article>
       </div>
       <div class="paper-table-wrap mt-2">

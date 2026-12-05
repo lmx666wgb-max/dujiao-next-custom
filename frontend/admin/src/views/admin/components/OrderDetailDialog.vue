@@ -1047,6 +1047,18 @@ watch(
             </div>
           </div>
 
+          <div v-if="!selectedOrder.fulfillment && canCreateFulfillment(selectedOrder)" class="paper-subcard p-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-foreground">{{ t('admin.orders.detailFulfillmentTitle') }}</h3>
+                <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentCreateHint') }}</p>
+              </div>
+              <Button size="sm" variant="secondary" @click="handleOpenFulfillment(selectedOrder, selectedOrder.parent_id ?? undefined)">
+                {{ t('admin.orders.fulfillmentActionCreate') }}
+              </Button>
+            </div>
+          </div>
+
           <div v-if="procurementOrder" class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
             <h3 class="text-sm font-semibold text-indigo-800 mb-3">{{ t('orderDetail.procurementTitle') }}</h3>
             <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">

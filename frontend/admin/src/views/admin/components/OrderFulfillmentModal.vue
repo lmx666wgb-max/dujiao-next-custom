@@ -214,6 +214,12 @@ const fetchPreview = async () => {
     previewContent.value = ''
     return
   }
+  if (hasCardsToken.value && cardLines.value.length === 0) {
+    previewContent.value = ''
+    previewWarnings.value = []
+    previewError.value = ''
+    return
+  }
   previewLoading.value = true
   previewError.value = ''
   try {
