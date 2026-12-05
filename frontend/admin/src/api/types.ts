@@ -152,6 +152,43 @@ export interface AdminFulfillment {
   payload?: string
   payload_line_count?: number
   delivery_data?: Record<string, unknown>
+  cards_text?: string
+  current_version?: number
+  template_id?: number
+  template_version?: number
+  template_name?: string
+  template_fallback?: boolean
+}
+
+export interface AdminDeliveryTemplate {
+  id: number
+  name: string
+  scope_type: 'all' | 'category' | 'product'
+  scope_ids: number[]
+  delivery_types: string[]
+  content: string
+  is_default: boolean
+  enabled: boolean
+  version: number
+  created_by?: number
+  created_at: string
+  updated_at: string
+  unknown_variables?: string[]
+}
+
+export interface AdminFulfillmentRevision {
+  id: number
+  fulfillment_id: number
+  order_id: number
+  version: number
+  payload: string
+  cards_text: string
+  template_id?: number
+  template_version?: number
+  template_name?: string
+  change_note?: string
+  changed_by?: number
+  created_at: string
 }
 
 export interface AdminOrder {

@@ -7,9 +7,11 @@ import (
 	"strings"
 	"time"
 
+	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
 	fulfillmentcontract "github.com/dujiao-next/internal/modules/fulfillment/contract"
 	fulfillmentdomain "github.com/dujiao-next/internal/modules/fulfillment/domain"
 	externalidentitycontract "github.com/dujiao-next/internal/modules/identity/externalidentity/contract"
+	usercontract "github.com/dujiao-next/internal/modules/identity/user/contract"
 	orderapp "github.com/dujiao-next/internal/modules/order/application"
 	ordercontract "github.com/dujiao-next/internal/modules/order/contract"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
@@ -22,6 +24,21 @@ import (
 	"github.com/dujiao-next/internal/shared/jsonmap"
 )
 
+var (
+	ErrFulfillmentInvalid      = productcontract.ErrFulfillmentInvalid
+	ErrFulfillmentExists       = errors.New("fulfillment exists")
+	ErrFulfillmentNotFound     = errors.New("fulfillment not found")
+	ErrFulfillmentCreateFailed = errors.New("fulfillment create failed")
+	ErrFulfillmentNotAuto      = errors.New("fulfillment not auto")
+	ErrOrderNotFound           = orderapp.ErrOrderNotFound
+	ErrOrderFetchFailed        = orderapp.ErrOrderFetchFailed
+	ErrOrderStatusInvalid      = orderapp.ErrOrderStatusInvalid
+	ErrOrderUpdateFailed       = orderapp.ErrOrderUpdateFailed
+	ErrCardSecretInsufficient  = orderapp.ErrCardSecretInsufficient
+	ErrTemplateInvalid         = errors.New("delivery template invalid")
+	ErrTemplateNotFound        = errors.New("delivery template not found")
+)
+
 // Service 编排人工交付与自动交付。
 type Service struct {
 	orderStore            ordercontract.Store
@@ -32,6 +49,8 @@ type Service struct {
 	defaultEmailConfig    config.EmailConfig
 	downstreamCallbackSvc DownstreamCallbackEnqueuer
 	userOAuthIdentityRepo externalidentitycontract.Store
+	productStore          productcontract.Repository
+	userStore             usercontract.Store
 }
 
 type BotNotifier interface {
@@ -56,6 +75,8 @@ type Options struct {
 	SettingService        *settingsapp.Service
 	DefaultEmailConfig    config.EmailConfig
 	ExternalIdentityStore externalidentitycontract.Store
+	ProductStore          productcontract.Repository
+	UserStore             usercontract.Store
 }
 
 // New 创建交付服务。
@@ -70,6 +91,8 @@ func New(
 		settingService:        opts.SettingService,
 		defaultEmailConfig:    opts.DefaultEmailConfig,
 		userOAuthIdentityRepo: opts.ExternalIdentityStore,
+		productStore:          opts.ProductStore,
+		userStore:             opts.UserStore,
 	}
 }
 
@@ -78,7 +101,10 @@ type CreateManualInput struct {
 	OrderID      uint
 	AdminID      uint
 	Payload      string
+	CardsText    string
+	TemplateID   *uint
 	DeliveryData jsonmap.JSON
+	ChangeNote   string
 	DeliveredAt  *time.Time
 }
 
@@ -87,15 +113,6 @@ func (s *Service) CreateManual(input CreateManualInput) (*fulfillmentdomain.Fulf
 	if input.OrderID == 0 || input.AdminID == 0 {
 		return nil, ErrFulfillmentInvalid
 	}
-	payload := strings.TrimSpace(input.Payload)
-	deliveryData := normalizeManualDeliveryData(input.DeliveryData)
-	if payload == "" && len(deliveryData) == 0 {
-		return nil, ErrFulfillmentInvalid
-	}
-	if payload == "" {
-		payload = buildManualDeliveryPayload(deliveryData)
-	}
-	ftype := constants.FulfillmentTypeManual
 
 	order, err := s.orderStore.GetByID(input.OrderID)
 	if err != nil {
@@ -112,6 +129,13 @@ func (s *Service) CreateManual(input CreateManualInput) (*fulfillmentdomain.Fulf
 	}
 
 	now := time.Now()
+	prepared, err := s.prepareManualDelivery(order, input, now)
+	if err != nil {
+		return nil, err
+	}
+	payload := prepared.Payload
+	deliveryData := normalizeManualDeliveryData(input.DeliveryData)
+	ftype := constants.FulfillmentTypeManual
 	deliveredAt := input.DeliveredAt
 	if deliveredAt == nil {
 		deliveredAt = &now
@@ -134,18 +158,23 @@ func (s *Service) CreateManual(input CreateManualInput) (*fulfillmentdomain.Fulf
 		}
 
 		fulfillment := &fulfillmentdomain.Fulfillment{
-			OrderID:       input.OrderID,
-			Type:          ftype,
-			Status:        constants.FulfillmentStatusDelivered,
-			Payload:       payload,
-			LogisticsJSON: deliveryData,
-			DeliveredBy:   &input.AdminID,
-			DeliveredAt:   deliveredAt,
-			CreatedAt:     now,
-			UpdatedAt:     now,
+			OrderID:        input.OrderID,
+			Type:           ftype,
+			Status:         constants.FulfillmentStatusDelivered,
+			Payload:        payload,
+			CurrentVersion: 1,
+			LogisticsJSON:  deliveryData,
+			DeliveredBy:    &input.AdminID,
+			DeliveredAt:    deliveredAt,
+			CreatedAt:      now,
+			UpdatedAt:      now,
 		}
+		applyTemplateSnapshot(fulfillment, prepared)
 
 		if err := tx.Fulfillments().Create(fulfillment); err != nil {
+			return ErrFulfillmentCreateFailed
+		}
+		if err := tx.Fulfillments().CreateRevision(newFulfillmentRevision(fulfillment, input.AdminID, input.ChangeNote, now)); err != nil {
 			return ErrFulfillmentCreateFailed
 		}
 		if err := tx.Orders().UpdateFields(order.ID, map[string]interface{}{
@@ -248,6 +277,8 @@ func (s *Service) CreateAuto(orderID uint) (*fulfillmentdomain.Fulfillment, erro
 	}
 
 	now := time.Now()
+	template := s.ResolveTemplate(order, constants.FulfillmentTypeAuto)
+	templateVariables := s.buildTemplateVariables(order, "", jsonmap.JSON{}, now)
 	var fulfillment *fulfillmentdomain.Fulfillment
 	err = s.orderStore.WithinTransaction(func(tx ordercontract.Transaction) error {
 		// 事务内锁住订单并复核状态：事务外的检查之后退款可能已经提交。
@@ -320,17 +351,45 @@ func (s *Service) CreateAuto(orderID uint) (*fulfillmentdomain.Fulfillment, erro
 			return ErrCardSecretInsufficient
 		}
 
-		payload := strings.Join(secretLines, "\n")
+		cardsText := strings.Join(secretLines, "\n")
+		payload := strings.TrimSpace(cardsText)
+		templateFallback := false
+		if template != nil {
+			variables := make(map[string]string, len(templateVariables)+2)
+			for key, value := range templateVariables {
+				variables[key] = value
+			}
+			variables["cards"] = cardsText
+			variables["card_count"] = fmt.Sprintf("%d", len(secretLines))
+			rendered, _ := RenderTemplateContent(template.Content, variables)
+			if strings.TrimSpace(rendered) != "" {
+				payload = rendered
+			} else {
+				templateFallback = true
+			}
+		}
 		fulfillment = &fulfillmentdomain.Fulfillment{
-			OrderID:     orderID,
-			Type:        constants.FulfillmentTypeAuto,
-			Status:      constants.FulfillmentStatusDelivered,
-			Payload:     payload,
-			DeliveredAt: &now,
-			CreatedAt:   now,
-			UpdatedAt:   now,
+			OrderID:          orderID,
+			Type:             constants.FulfillmentTypeAuto,
+			Status:           constants.FulfillmentStatusDelivered,
+			Payload:          payload,
+			CardsText:        cardsText,
+			CurrentVersion:   1,
+			TemplateFallback: templateFallback,
+			DeliveredAt:      &now,
+			CreatedAt:        now,
+			UpdatedAt:        now,
+		}
+		if template != nil {
+			id := template.ID
+			fulfillment.TemplateID = &id
+			fulfillment.TemplateVersion = template.Version
+			fulfillment.TemplateName = template.Name
 		}
 		if err := tx.Fulfillments().Create(fulfillment); err != nil {
+			return ErrFulfillmentCreateFailed
+		}
+		if err := tx.Fulfillments().CreateRevision(newFulfillmentRevision(fulfillment, 0, "auto delivery", now)); err != nil {
 			return ErrFulfillmentCreateFailed
 		}
 		if err := tx.Orders().UpdateFields(orderID, map[string]interface{}{
@@ -580,4 +639,134 @@ func toStringValue(raw interface{}) string {
 	default:
 		return ""
 	}
+}
+
+type preparedDelivery struct {
+	Payload          string
+	CardsText        string
+	Template         *fulfillmentdomain.DeliveryTemplate
+	TemplateFallback bool
+	Warnings         []string
+	Variables        map[string]string
+}
+
+func (s *Service) prepareManualDelivery(order *orderdomain.Order, input CreateManualInput, now time.Time) (*preparedDelivery, error) {
+	deliveryData := normalizeManualDeliveryData(input.DeliveryData)
+	cardsText := strings.TrimSpace(input.CardsText)
+	var template *fulfillmentdomain.DeliveryTemplate
+	if input.TemplateID != nil && *input.TemplateID > 0 {
+		found, err := s.fulfillmentRepo.GetTemplateByID(*input.TemplateID)
+		if err != nil {
+			return nil, err
+		}
+		if found == nil {
+			return nil, ErrTemplateNotFound
+		}
+		template = found
+	}
+	if template == nil {
+		template = s.ResolveTemplate(order, constants.FulfillmentTypeManual)
+	}
+	variables := s.buildTemplateVariables(order, cardsText, deliveryData, now)
+	payload := strings.TrimSpace(input.Payload)
+	warnings := make([]string, 0)
+	if payload == "" {
+		if template != nil {
+			rendered, unknown := RenderTemplateContent(template.Content, variables)
+			warnings = append(warnings, unknown...)
+			payload = rendered
+		}
+		if payload == "" {
+			payload = buildManualDeliveryPayload(deliveryData)
+		}
+	}
+	if payload == "" && cardsText != "" {
+		payload = cardsText
+	}
+	if payload == "" {
+		return nil, ErrFulfillmentInvalid
+	}
+	if template != nil && strings.Contains(template.Content, "{{cards}}") && cardsText == "" {
+		warnings = append(warnings, "cards_empty")
+	}
+	return &preparedDelivery{
+		Payload:   payload,
+		CardsText: cardsText,
+		Template:  template,
+		Warnings:  uniqueStrings(warnings),
+		Variables: variables,
+	}, nil
+}
+
+func (s *Service) prepareAutoDelivery(order *orderdomain.Order, cardsText string, now time.Time) *preparedDelivery {
+	template := s.ResolveTemplate(order, constants.FulfillmentTypeAuto)
+	variables := s.buildTemplateVariables(order, cardsText, jsonmap.JSON{}, now)
+	payload := strings.TrimSpace(cardsText)
+	fallback := false
+	warnings := make([]string, 0)
+	if template != nil {
+		rendered, unknown := RenderTemplateContent(template.Content, variables)
+		warnings = append(warnings, unknown...)
+		if strings.TrimSpace(rendered) != "" {
+			payload = rendered
+		} else {
+			fallback = true
+		}
+		if strings.Contains(template.Content, "{{cards}}") && strings.TrimSpace(cardsText) == "" {
+			warnings = append(warnings, "cards_empty")
+		}
+	}
+	return &preparedDelivery{
+		Payload:          payload,
+		CardsText:        strings.TrimSpace(cardsText),
+		Template:         template,
+		TemplateFallback: fallback,
+		Warnings:         uniqueStrings(warnings),
+		Variables:        variables,
+	}
+}
+
+func applyTemplateSnapshot(fulfillment *fulfillmentdomain.Fulfillment, prepared *preparedDelivery) {
+	fulfillment.CardsText = prepared.CardsText
+	if prepared.Template == nil {
+		return
+	}
+	id := prepared.Template.ID
+	fulfillment.TemplateID = &id
+	fulfillment.TemplateVersion = prepared.Template.Version
+	fulfillment.TemplateName = prepared.Template.Name
+	fulfillment.TemplateFallback = prepared.TemplateFallback
+}
+
+func newFulfillmentRevision(fulfillment *fulfillmentdomain.Fulfillment, adminID uint, changeNote string, now time.Time) *fulfillmentdomain.FulfillmentRevision {
+	return &fulfillmentdomain.FulfillmentRevision{
+		FulfillmentID:   fulfillment.ID,
+		OrderID:         fulfillment.OrderID,
+		Version:         fulfillment.CurrentVersion,
+		Payload:         fulfillment.Payload,
+		CardsText:       fulfillment.CardsText,
+		TemplateID:      fulfillment.TemplateID,
+		TemplateVersion: fulfillment.TemplateVersion,
+		TemplateName:    fulfillment.TemplateName,
+		ChangeNote:      strings.TrimSpace(changeNote),
+		ChangedBy:       &adminID,
+		CreatedAt:       now,
+	}
+}
+
+func uniqueStrings(values []string) []string {
+	seen := map[string]struct{}{}
+	result := make([]string, 0, len(values))
+	for _, value := range values {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		if _, ok := seen[value]; ok {
+			continue
+		}
+		seen[value] = struct{}{}
+		result = append(result, value)
+	}
+	return result
 }

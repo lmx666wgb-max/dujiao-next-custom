@@ -1,8 +1,11 @@
 package migrations
 
 import (
+	"time"
+
 	"github.com/dujiao-next/internal/constants"
 	"github.com/dujiao-next/internal/platform/database/gormdb"
+	"github.com/dujiao-next/internal/shared/jsonslice"
 	"gorm.io/gorm"
 
 	affiliatedomain "github.com/dujiao-next/internal/modules/affiliate/domain"
@@ -76,6 +79,8 @@ func AutoMigrate() error {
 		&giftcarddomain.GiftCard{},
 		&giftcarddomain.GiftCardBatch{},
 		&fulfillmentdomain.Fulfillment{},
+		&fulfillmentdomain.FulfillmentRevision{},
+		&fulfillmentdomain.DeliveryTemplate{},
 		&coupondomain.Coupon{},
 		&coupondomain.CouponUsage{},
 		&promotiondomain.Promotion{},
@@ -112,6 +117,9 @@ func AutoMigrate() error {
 		return err
 	}
 	if err := resellerstore.Migrate(db); err != nil {
+		return err
+	}
+	if err := ensureDefaultDeliveryTemplate(db); err != nil {
 		return err
 	}
 	if err := migrateCartSKUUniqueIndex(); err != nil {
@@ -185,4 +193,31 @@ func backfillPendingOrderRiskIPs(db *gorm.DB) error {
 		}
 		return nil
 	})
+}
+
+// ensureDefaultDeliveryTemplate 保证系统始终有一个默认交付模板。
+// 内容只有 {{cards}}，不改变未配置模板时的自动交付结果。
+func ensureDefaultDeliveryTemplate(db *gorm.DB) error {
+	var count int64
+	if err := db.Model(&fulfillmentdomain.DeliveryTemplate{}).
+		Where("deleted_at IS NULL AND is_default = ?", true).
+		Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+	now := time.Now()
+	template := &fulfillmentdomain.DeliveryTemplate{
+		Name:          "系统默认交付",
+		ScopeType:     fulfillmentdomain.TemplateScopeAll,
+		DeliveryTypes: jsonslice.Strings{"auto", "manual", "upstream"},
+		Content:       "{{cards}}",
+		IsDefault:     true,
+		Enabled:       true,
+		Version:       1,
+		CreatedAt:     now,
+		UpdatedAt:     now,
+	}
+	return db.Create(template).Error
 }

@@ -232,6 +232,12 @@ const canCreateFulfillment = (order: AdminOrder | null) => {
   return order.status === 'paid' || order.status === 'fulfilling'
 }
 
+const canEditFulfillment = (order: AdminOrder | null) => {
+  if (!order || !order.fulfillment) return false
+  if (order.fulfillment.type === 'auto') return false
+  return order.status !== 'canceled' && order.status !== 'refunded' && order.status !== 'pending_payment'
+}
+
 const openDetail = (order: AdminOrder) => {
   showFulfillmentModal.value = false
   selectedOrder.value = order
@@ -486,6 +492,7 @@ watch(
                     <div class="space-y-0.5">
                       <Button variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; openDetail(order)">{{ t('admin.orders.view') }}</Button>
                       <Button v-if="canCreateFulfillment(order)" variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; openFulfillment(order)">{{ t('admin.orders.fulfillmentCreate') }}</Button>
+                      <Button v-if="canEditFulfillment(order)" variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; openFulfillment(order)">{{ t('admin.orders.fulfillmentEditTitle') }}</Button>
                       <Button v-if="order.status === 'delivered'" variant="ghost" size="sm" class="h-8 w-full justify-start px-2 text-xs" @click="actionMenu = null; markCompleted(order)">{{ t('admin.orders.markCompleted') }}</Button>
                     </div>
                     <div v-if="canUpdateStatus(order)" class="mt-1.5 border-t border-[var(--paper-line)] pt-2">

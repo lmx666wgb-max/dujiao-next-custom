@@ -276,12 +276,19 @@ type FulfillmentResp struct {
 	PayloadLineCount int          `json:"payload_line_count"`
 	DeliveryData     jsonmap.JSON `json:"delivery_data"`
 	DeliveredAt      *time.Time   `json:"delivered_at,omitempty"`
+	UpdatedAt        *time.Time   `json:"updated_at,omitempty"`
+	CurrentVersion   int          `json:"current_version"`
 }
 
 func newFulfillmentResp(f *fulfillmentdomain.Fulfillment) FulfillmentResp {
 	typ := f.Type
 	if typ == "upstream" {
 		typ = "manual"
+	}
+	var updatedAt *time.Time
+	if !f.UpdatedAt.IsZero() {
+		value := f.UpdatedAt
+		updatedAt = &value
 	}
 	return FulfillmentResp{
 		Type:             typ,
@@ -290,8 +297,10 @@ func newFulfillmentResp(f *fulfillmentdomain.Fulfillment) FulfillmentResp {
 		PayloadLineCount: f.PayloadLineCount,
 		DeliveryData:     f.LogisticsJSON,
 		DeliveredAt:      f.DeliveredAt,
+		UpdatedAt:        updatedAt,
+		CurrentVersion:   f.CurrentVersion,
 	}
-	// 注意：OrderID、DeliveredBy、CreatedAt、UpdatedAt 不在 DTO 中
+	// 注意：OrderID、DeliveredBy、CreatedAt 不在 DTO 中
 }
 
 func (fr *FulfillmentResp) truncatePayload(maxLines int) {

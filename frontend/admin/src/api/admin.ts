@@ -3,6 +3,7 @@ import type {
   AdminCategory,
   AdminProduct,
   AdminFulfillment,
+  AdminDeliveryTemplate,
   AdminCardSecret,
   AdminCoupon,
   AdminMemberLevel,
@@ -447,6 +448,21 @@ export const adminAPI = {
   getOrder: (id: number) => api.get(`/admin/orders/${id}`),
   updateOrderStatus: (id: number, data: { status: string }) => api.patch(`/admin/orders/${id}`, data),
   createFulfillment: (data: Partial<AdminFulfillment>) => api.post('/admin/fulfillments', data),
+  updateFulfillment: (orderId: number, data: Partial<AdminFulfillment>) => api.put(`/admin/orders/${orderId}/fulfillment`, data),
+  getFulfillmentRevisions: (orderId: number) => api.get(`/admin/orders/${orderId}/fulfillment/revisions`),
+  getDeliveryTemplates: (params?: Record<string, unknown>) => api.get('/admin/delivery-templates', { params }),
+  getDeliveryTemplate: (id: number) => api.get(`/admin/delivery-templates/${id}`),
+  createDeliveryTemplate: (data: Partial<AdminDeliveryTemplate>) => api.post('/admin/delivery-templates', data),
+  updateDeliveryTemplate: (id: number, data: Partial<AdminDeliveryTemplate>) => api.put(`/admin/delivery-templates/${id}`, data),
+  deleteDeliveryTemplate: (id: number) => api.delete(`/admin/delivery-templates/${id}`),
+  previewDeliveryTemplate: (data: {
+    template_id?: number
+    content?: string
+    order_id: number
+    cards_text?: string
+    delivery_data?: Record<string, unknown>
+    payload?: string
+  }) => api.post('/admin/delivery-templates/preview', data),
   downloadFulfillment: (orderId: number) => api.get(`/admin/orders/${orderId}/fulfillment/download`, { blob: true }),
   getPayments: (params?: Record<string, unknown>) => api.get('/admin/payments', { params }),
   getPayment: (id: number) => api.get(`/admin/payments/${id}`),

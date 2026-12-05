@@ -128,6 +128,8 @@ func (c *Container) initApplicationServices() {
 		SettingService:        c.SettingService,
 		DefaultEmailConfig:    c.Config.Email,
 		ExternalIdentityStore: c.ExternalIdentityStore,
+		ProductStore:          c.ProductRepo,
+		UserStore:             c.UserStore,
 	})
 	c.CardSecretService = cardsecretapp.NewService(cardsecretapp.ServiceOptions{
 		Secrets:      c.CardSecretRepo,

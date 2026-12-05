@@ -188,6 +188,12 @@ const navGroups = computed<NavGroup[]>(() => {
           permission: 'GET:/admin/orders',
         },
         {
+          label: t('admin.navItems.deliveryTemplates'),
+          to: '/delivery-templates',
+          icon: FileText,
+          permission: 'GET:/admin/delivery-templates',
+        },
+        {
           label: t('admin.navItems.orderRiskControl'),
           to: '/order-risk-control',
           icon: ShieldCheck,

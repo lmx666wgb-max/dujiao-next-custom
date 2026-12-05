@@ -193,6 +193,12 @@ const canCreateChildFulfillment = (order: AdminOrder | null) => {
   return order.items.every((item: AdminOrderItem) => item.fulfillment_type === 'manual')
 }
 
+const canEditFulfillment = (order: AdminOrder | null) => {
+  if (!order || !order.fulfillment) return false
+  if (order.fulfillment.type === 'auto') return false
+  return order.status !== 'canceled' && order.status !== 'refunded' && order.status !== 'pending_payment'
+}
+
 const formatManualValue = (value: unknown) => {
   if (Array.isArray(value)) {
     return value.map((item) => String(item)).join(', ')
@@ -295,6 +301,10 @@ const orderItemSkuSpecText = (item: AdminOrderItem & Record<string, unknown>) =>
 }
 
 const fulfillmentDeliveryLines = (fulfillment: AdminFulfillment & Record<string, unknown>) => {
+  const payload = String(fulfillment?.payload || '').trim()
+  if (payload) {
+    return payload.split('\n')
+  }
   const lines: string[] = []
   const logistics = (fulfillment?.delivery_data || fulfillment?.logistics) as Record<string, unknown> | undefined
   if (logistics && typeof logistics === 'object') {
@@ -604,7 +614,6 @@ const handleClose = () => {
 }
 
 const handleOpenFulfillment = (order: AdminOrder, parentId?: number) => {
-  handleClose()
   emit('openFulfillment', order, parentId)
 }
 
@@ -659,7 +668,7 @@ watch(
               <CardContent class="p-3">
                 <div class="text-xs text-muted-foreground">{{ t('admin.orders.table.id') }}</div>
                 <div class="text-foreground font-mono mt-1">
-                  <IdCell :value="selectedOrder.id" />
+                  <IdCell :value="selectedOrder?.id" />
                 </div>
               </CardContent>
             </Card>
@@ -908,7 +917,7 @@ watch(
                     <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(child.status)">
                       {{ statusLabel(child.status) }}
                     </span>
-                    <Button v-if="canCreateChildFulfillment(child)" size="sm" variant="secondary" class="w-full sm:w-auto" @click="handleOpenFulfillment(child, selectedOrder.id)">
+                    <Button v-if="canCreateChildFulfillment(child)" size="sm" variant="secondary" class="w-full sm:w-auto" @click="handleOpenFulfillment(child, selectedOrder?.id)">
                       {{ t('admin.orders.fulfillmentCreate') }}
                     </Button>
                   </div>
@@ -975,8 +984,15 @@ watch(
                 <div class="mt-4">
                   <h4 class="text-xs font-semibold text-muted-foreground mb-2">{{ t('orderDetail.childFulfillmentTitle') }}</h4>
                   <div v-if="child.fulfillment">
-                    <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailFulfillmentType') }}：{{ fulfillmentTypeLabel(child.fulfillment.type) }}</div>
-                    <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailFulfillmentStatus') }}：{{ fulfillmentStatusLabel(child.fulfillment.status) }}</div>
+                    <div class="mb-2 flex items-start justify-between gap-3">
+                      <div>
+                        <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailFulfillmentType') }}：{{ fulfillmentTypeLabel(child.fulfillment.type) }}</div>
+                        <div class="text-xs text-muted-foreground">{{ t('admin.orders.detailFulfillmentStatus') }}：{{ fulfillmentStatusLabel(child.fulfillment.status) }} · v{{ child.fulfillment.current_version || 1 }}</div>
+                      </div>
+                      <Button v-if="canEditFulfillment(child)" size="xs" variant="secondary" @click="handleOpenFulfillment(child, selectedOrder?.id)">
+                        {{ t('admin.orders.fulfillmentEditTitle') }}
+                      </Button>
+                    </div>
                     <div v-if="isFulfillmentTruncated(child.fulfillment)" class="mt-3">
                       <div class="flex items-center justify-between mb-2">
                         <span class="text-xs text-muted-foreground">{{ t('admin.orders.fulfillmentTotalLines', { count: child.fulfillment.payload_line_count }) }}</span>
@@ -1003,14 +1019,19 @@ watch(
           </div>
 
           <div v-if="selectedOrder.fulfillment" class="paper-subcard p-4">
-            <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center justify-between gap-2 mb-3">
               <h3 class="text-sm font-semibold text-foreground">{{ t('admin.orders.detailFulfillmentTitle') }}</h3>
-              <Button v-if="isFulfillmentTruncated(selectedOrder.fulfillment)" size="xs" variant="outline" :disabled="fulfillmentDownloading" @click="handleDownloadFulfillment(selectedOrder.id, selectedOrder.order_no)">
-                {{ fulfillmentDownloading ? t('admin.orders.fulfillmentDownloading') : t('admin.orders.fulfillmentDownload') }}
-              </Button>
+              <div class="flex items-center gap-2">
+                <Button v-if="canEditFulfillment(selectedOrder)" size="xs" variant="secondary" @click="handleOpenFulfillment(selectedOrder, selectedOrder.parent_id ?? undefined)">
+                  {{ t('admin.orders.fulfillmentEditTitle') }}
+                </Button>
+                <Button v-if="isFulfillmentTruncated(selectedOrder?.fulfillment)" size="xs" variant="outline" :disabled="fulfillmentDownloading" @click="handleDownloadFulfillment(selectedOrder?.id ?? 0, selectedOrder?.order_no || '')">
+                  {{ fulfillmentDownloading ? t('admin.orders.fulfillmentDownloading') : t('admin.orders.fulfillmentDownload') }}
+                </Button>
+              </div>
             </div>
             <div class="text-sm text-muted-foreground">{{ t('admin.orders.detailFulfillmentType') }}：{{ fulfillmentTypeLabel(selectedOrder.fulfillment.type) }}</div>
-            <div class="text-sm text-muted-foreground">{{ t('admin.orders.detailFulfillmentStatus') }}：{{ fulfillmentStatusLabel(selectedOrder.fulfillment.status) }}</div>
+            <div class="text-sm text-muted-foreground">{{ t('admin.orders.detailFulfillmentStatus') }}：{{ fulfillmentStatusLabel(selectedOrder.fulfillment.status) }} · v{{ selectedOrder.fulfillment.current_version || 1 }}</div>
             <div v-if="isFulfillmentTruncated(selectedOrder.fulfillment)" class="mt-3">
               <div class="text-xs text-muted-foreground mb-2">{{ t('admin.orders.fulfillmentTotalLines', { count: selectedOrder.fulfillment.payload_line_count }) }}</div>
               <div class="mb-2 rounded-lg border border-status-warn-border bg-status-warn-bg px-3 py-2 text-xs text-status-warn-fg dark:border-status-warn-border dark:bg-status-warn-bg dark:text-status-warn-fg">
@@ -1019,7 +1040,7 @@ watch(
               <div class="rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all max-h-64 overflow-y-auto">{{ selectedOrder.fulfillment.payload }}</div>
             </div>
             <div v-else-if="fulfillmentDeliveryLines(selectedOrder.fulfillment).length" class="mt-3 rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] p-3 text-xs text-muted-foreground space-y-1">
-              <div v-for="(line, lineIndex) in fulfillmentDeliveryLines(selectedOrder.fulfillment)" :key="`fulfillment-${selectedOrder.id}-${lineIndex}`" class="break-all">{{ line }}</div>
+              <div v-for="(line, lineIndex) in fulfillmentDeliveryLines(selectedOrder?.fulfillment)" :key="`fulfillment-${selectedOrder?.id}-${lineIndex}`" class="break-all">{{ line }}</div>
             </div>
             <div v-else class="mt-3 rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] p-3 text-xs text-muted-foreground whitespace-pre-wrap break-all">
               {{ selectedOrder.fulfillment.payload }}

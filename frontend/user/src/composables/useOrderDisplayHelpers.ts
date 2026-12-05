@@ -256,6 +256,10 @@ export function useOrderDisplayHelpers(order: Ref<any>) {
   }
 
   const fulfillmentDeliveryLines = (fulfillment: any) => {
+    const payload = String(fulfillment?.payload || '').trim()
+    if (payload) {
+      return payload.split('\n')
+    }
     const deliveryData = fulfillment?.delivery_data || fulfillment?.logistics
     const lines: string[] = []
     if (deliveryData && typeof deliveryData === 'object') {

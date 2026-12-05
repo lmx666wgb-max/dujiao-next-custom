@@ -38,6 +38,8 @@ func setupFulfillmentServiceTestDB(t *testing.T) *gorm.DB {
 		&orderdomain.Order{},
 		&orderdomain.OrderItem{},
 		&fulfillmentdomain.Fulfillment{},
+		&fulfillmentdomain.FulfillmentRevision{},
+		&fulfillmentdomain.DeliveryTemplate{},
 		&cardsecretdomain.Secret{},
 		&cardsecretdomain.Batch{},
 	); err != nil {

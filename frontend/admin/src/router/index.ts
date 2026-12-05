@@ -73,6 +73,12 @@ const routes = [
         meta: { permission: 'GET:/admin/orders' },
       },
       {
+        path: 'delivery-templates',
+        name: 'delivery-templates',
+        component: () => import('@/views/admin/DeliveryTemplates.vue'),
+        meta: { permission: 'GET:/admin/delivery-templates' },
+      },
+      {
         path: 'order-risk-control',
         name: 'order-risk-control',
         component: () => import('@/views/admin/OrderRiskControl.vue'),
