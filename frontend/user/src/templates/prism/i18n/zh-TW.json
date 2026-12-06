@@ -86,6 +86,7 @@
       "withdrawAll": "全部提現",
       "withdrawAmountHint": "最低 {min}，最多 {max}",
       "withdrawPolicyNotice": "已打款佣金遇訂單退款不追償；提現審核中的訂單退款由後台人工判斷。",
+      "withdrawRestricted": "你已連續 3 次提交非整數提現金額，提現功能已被限制。請聯繫管理員解除後再試。",
       "commissionEmptyFiltered": "目前篩選沒有佣金記錄",
       "commissionFilterAll": "全部狀態",
       "withdrawEmptyFiltered": "目前篩選沒有提現記錄",
@@ -111,6 +112,7 @@
       },
       "errors": {
         "withdrawAmountInvalid": "請輸入正確的金額，最多兩位小數",
+        "withdrawAmountInteger": "提現金額必須是整數",
         "withdrawAmountTooLow": "提現金額不能低於最低提現金額 {min}",
         "withdrawAmountExceed": "提現金額不能超過可提現餘額 {max}",
         "commissionLoadFailed": "佣金記錄載入失敗，請重試",

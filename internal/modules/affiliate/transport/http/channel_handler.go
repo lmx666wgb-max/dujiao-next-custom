@@ -177,19 +177,21 @@ func (h *ChannelHandler) GetAffiliateDashboard(c *gin.Context) {
 	}
 
 	channelresponse.Success(c, gin.H{
-		"opened":               dashboard.Opened,
-		"enabled":              dashboard.Enabled,
-		"affiliate_code":       dashboard.AffiliateCode,
-		"promotion_path":       dashboard.PromotionPath,
-		"click_count":          dashboard.ClickCount,
-		"valid_order_count":    dashboard.ValidOrderCount,
-		"conversion_rate":      dashboard.ConversionRate,
-		"pending_commission":   dashboard.PendingCommission,
-		"available_commission": dashboard.AvailableCommission,
-		"withdrawn_commission": dashboard.WithdrawnCommission,
-		"min_withdraw_amount":  dashboard.MinWithdrawAmount,
-		"withdraw_channels":    dashboard.WithdrawChannels,
-		"withdrawal_policy":    dashboard.WithdrawalPolicy,
+		"opened":                dashboard.Opened,
+		"enabled":               dashboard.Enabled,
+		"affiliate_code":        dashboard.AffiliateCode,
+		"promotion_path":        dashboard.PromotionPath,
+		"click_count":           dashboard.ClickCount,
+		"valid_order_count":     dashboard.ValidOrderCount,
+		"withdraw_disabled":     dashboard.WithdrawDisabled,
+		"withdraw_risk_strikes": dashboard.WithdrawRiskStrikes,
+		"conversion_rate":       dashboard.ConversionRate,
+		"pending_commission":    dashboard.PendingCommission,
+		"available_commission":  dashboard.AvailableCommission,
+		"withdrawn_commission":  dashboard.WithdrawnCommission,
+		"min_withdraw_amount":   dashboard.MinWithdrawAmount,
+		"withdraw_channels":     dashboard.WithdrawChannels,
+		"withdrawal_policy":     dashboard.WithdrawalPolicy,
 	})
 }
 
@@ -317,13 +319,18 @@ func (h *ChannelHandler) ApplyAffiliateWithdraw(c *gin.Context) {
 		Account: strings.TrimSpace(req.Account),
 	})
 	if err != nil {
+		var riskErr *affiliateapp.WithdrawRiskError
 		switch {
+		case errors.As(err, &riskErr):
+			channelresponse.Error(c, http.StatusBadRequest, response.CodeBadRequest, "affiliate_withdraw_amount_not_integer", "error.affiliate_withdraw_amount_not_integer", err)
+		case errors.Is(err, affiliateapp.ErrWithdrawRiskDisabled):
+			channelresponse.Error(c, http.StatusForbidden, response.CodeForbidden, "affiliate_withdraw_risk_disabled", "error.affiliate_withdraw_risk_disabled", err)
 		case errors.Is(err, affiliateapp.ErrDisabled):
 			channelresponse.Error(c, http.StatusBadRequest, response.CodeBadRequest, "affiliate_disabled", "error.forbidden", nil)
 		case errors.Is(err, affiliateapp.ErrNotOpened):
 			channelresponse.Error(c, http.StatusBadRequest, response.CodeBadRequest, "affiliate_not_opened", "error.bad_request", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawAmountInvalid):
-			channelresponse.Error(c, http.StatusBadRequest, response.CodeBadRequest, "affiliate_withdraw_amount_invalid", "error.bad_request", nil)
+			channelresponse.Error(c, http.StatusBadRequest, response.CodeBadRequest, "affiliate_withdraw_amount_invalid", "error.affiliate_withdraw_amount_integer", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawChannelInvalid):
 			channelresponse.Error(c, http.StatusBadRequest, response.CodeBadRequest, "affiliate_withdraw_channel_invalid", "error.bad_request", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawInsufficient):

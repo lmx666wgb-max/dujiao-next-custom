@@ -2,6 +2,7 @@ package middleware
 
 import (
 	resellercontract "github.com/dujiao-next/internal/modules/reseller/contract"
+	settingsstorefront "github.com/dujiao-next/internal/modules/settings/schema/storefront"
 	"net/http"
 	"strconv"
 	"strings"
@@ -21,6 +22,7 @@ import (
 	"github.com/dujiao-next/internal/logger"
 	admincontract "github.com/dujiao-next/internal/modules/identity/admin/contract"
 	adminauthapp "github.com/dujiao-next/internal/modules/identity/adminauth/application"
+	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
 	"github.com/dujiao-next/internal/platform/http/response"
 
 	"github.com/gin-gonic/gin"
@@ -454,4 +456,34 @@ func newHS256JWTParser() *jwt.Parser {
 
 func isActiveUserStatus(status string) bool {
 	return strings.ToLower(strings.TrimSpace(status)) == constants.UserStatusActive
+}
+
+// StorefrontFeatureReader 读取前台功能开关的最小端口。
+type StorefrontFeatureReader interface {
+	GetStorefrontFeatureFlags() settingsstorefront.StorefrontFeatureFlags
+}
+
+// RequireAPIAccess 在 API 对接总开关关闭时拒绝用户侧 API 凭证接口。
+func RequireAPIAccess(reader StorefrontFeatureReader) gin.HandlerFunc {
+	return requireStorefrontFeature(reader, func(flags settingsstorefront.StorefrontFeatureFlags) bool {
+		return flags.ApiAccess
+	})
+}
+
+// RequireResellerConsole 在分销中心总开关关闭时拒绝渠道/分销中心接口。
+func RequireResellerConsole(reader StorefrontFeatureReader) gin.HandlerFunc {
+	return requireStorefrontFeature(reader, func(flags settingsstorefront.StorefrontFeatureFlags) bool {
+		return flags.ResellerConsole
+	})
+}
+
+func requireStorefrontFeature(reader StorefrontFeatureReader, enabled func(settingsstorefront.StorefrontFeatureFlags) bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if reader == nil || !enabled(reader.GetStorefrontFeatureFlags()) {
+			ginutil.RespondError(c, response.CodeForbidden, "error.feature_disabled", nil)
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
 }

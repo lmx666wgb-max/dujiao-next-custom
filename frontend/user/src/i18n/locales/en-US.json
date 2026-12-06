@@ -323,6 +323,10 @@
   },
   "personalCenter": {
     "title": "Personal Center",
+    "featureDisabled": {
+      "api": "API access is not available yet",
+      "reseller": "Reseller center is not available yet"
+    },
     "subtitle": "Manage profile, security settings and recent orders",
     "tabs": {
       "overview": "Overview",

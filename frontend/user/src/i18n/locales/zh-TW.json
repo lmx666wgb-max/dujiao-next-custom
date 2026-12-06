@@ -323,6 +323,10 @@
   },
   "personalCenter": {
     "title": "個人中心",
+    "featureDisabled": {
+      "api": "API 對接暫未開放",
+      "reseller": "分銷中心暫未開放"
+    },
     "subtitle": "管理帳號資料、安全設定與最近訂單",
     "tabs": {
       "overview": "概覽",

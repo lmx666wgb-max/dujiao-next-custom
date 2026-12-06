@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import StorefrontFeatureSwitchCard from '@/components/admin/StorefrontFeatureSwitchCard.vue'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDate, formatMoney, toRFC3339 } from '@/utils/format'
 import {
@@ -174,6 +175,12 @@ onMounted(() => {
         </div>
       </div>
     </div>
+
+    <StorefrontFeatureSwitchCard
+      flag-key="reseller_console"
+      :title="t('admin.featureFlags.resellerTitle')"
+      :description="t('admin.featureFlags.resellerDescription')"
+    />
 
     <div v-if="pageError" class="rounded-lg border border-status-danger-border bg-status-danger-bg px-4 py-3 text-sm text-status-danger-fg">
       {{ pageError }}

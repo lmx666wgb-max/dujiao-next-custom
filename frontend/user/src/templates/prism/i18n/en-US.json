@@ -86,6 +86,7 @@
       "withdrawAll": "Withdraw All",
       "withdrawAmountHint": "Minimum {min}, maximum {max}",
       "withdrawPolicyNotice": "Paid commissions are not clawed back after an order refund; refunds during withdrawal review are handled manually by the admin.",
+      "withdrawRestricted": "You submitted a non-integer withdrawal amount 3 times, so withdrawals are restricted. Please contact the administrator to remove the restriction.",
       "commissionEmptyFiltered": "No commission records for this filter",
       "commissionFilterAll": "All Statuses",
       "withdrawEmptyFiltered": "No withdraw records for this filter",
@@ -111,6 +112,7 @@
       },
       "errors": {
         "withdrawAmountInvalid": "Enter a valid amount with at most two decimal places",
+        "withdrawAmountInteger": "Withdrawal amount must be a whole number",
         "withdrawAmountTooLow": "Amount must be at least {min}",
         "withdrawAmountExceed": "Amount cannot exceed available balance {max}",
         "commissionLoadFailed": "Failed to load commission records, please retry",

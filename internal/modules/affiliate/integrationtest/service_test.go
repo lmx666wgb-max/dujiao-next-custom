@@ -200,6 +200,99 @@ func TestApplyWithdrawRejectsDisabledProfile(t *testing.T) {
 	}
 }
 
+func TestApplyWithdrawRiskControlDisablesAfterThreeNonIntegerSubmissions(t *testing.T) {
+	svc, db, _ := setupAffiliateServiceTest(t)
+	user := createAffiliateTestUser(t, db, "risk-w@example.com")
+	profile := createAffiliateTestProfile(t, db, user.ID, "WDRISK01", constants.AffiliateProfileStatusActive)
+	input := affiliateapp.WithdrawApplyInput{
+		Amount:  decimal.NewFromFloat(10.5),
+		Channel: "usdt",
+		Account: "acct",
+	}
+
+	for i := 1; i <= 3; i++ {
+		_, err := svc.ApplyWithdraw(user.ID, input)
+		var riskErr *affiliateapp.WithdrawRiskError
+		if !errors.As(err, &riskErr) {
+			t.Fatalf("strike %d: err=%v, want WithdrawRiskError", i, err)
+		}
+		if riskErr.Strikes != i || riskErr.Disabled != (i == 3) {
+			t.Fatalf("strike %d: risk=%+v", i, riskErr)
+		}
+	}
+
+	var stored affiliatedomain.Profile
+	if err := db.First(&stored, profile.ID).Error; err != nil {
+		t.Fatalf("reload profile: %v", err)
+	}
+	if !stored.WithdrawDisabled || stored.WithdrawRiskStrikes != 3 || stored.WithdrawDisabledAt == nil {
+		t.Fatalf("profile should be risk-disabled: %+v", stored)
+	}
+
+	if _, err := svc.ApplyWithdraw(user.ID, affiliateapp.WithdrawApplyInput{
+		Amount:  decimal.NewFromInt(10),
+		Channel: "usdt",
+		Account: "acct",
+	}); !errors.Is(err, affiliateapp.ErrWithdrawRiskDisabled) {
+		t.Fatalf("disabled profile withdraw err=%v, want ErrWithdrawRiskDisabled", err)
+	}
+
+	var events int64
+	if err := db.Model(&affiliatedomain.WithdrawRiskEvent{}).Where("affiliate_profile_id = ?", profile.ID).Count(&events).Error; err != nil || events != 3 {
+		t.Fatalf("risk events=%d err=%v, want 3", events, err)
+	}
+
+	if err := svc.UnlockWithdrawRisk(profile.ID); err != nil {
+		t.Fatalf("unlock risk: %v", err)
+	}
+	var unlocked affiliatedomain.Profile
+	if err := db.First(&unlocked, profile.ID).Error; err != nil {
+		t.Fatalf("reload unlocked profile: %v", err)
+	}
+	if unlocked.WithdrawDisabled || unlocked.WithdrawRiskStrikes != 0 || unlocked.WithdrawDisabledAt != nil {
+		t.Fatalf("profile should be unlocked: %+v", unlocked)
+	}
+}
+
+func TestApplyWithdrawIntegerSubmissionResetsRiskCounter(t *testing.T) {
+	svc, db, _ := setupAffiliateServiceTest(t)
+	user := createAffiliateTestUser(t, db, "risk-reset@example.com")
+	profile := createAffiliateTestProfile(t, db, user.ID, "WDRESET1", constants.AffiliateProfileStatusActive)
+	fractional := affiliateapp.WithdrawApplyInput{
+		Amount:  decimal.NewFromFloat(6.74),
+		Channel: "usdt",
+		Account: "acct",
+	}
+
+	for i := 0; i < 2; i++ {
+		if _, err := svc.ApplyWithdraw(user.ID, fractional); err == nil {
+			t.Fatal("fractional amount should be rejected")
+		}
+	}
+
+	// 整数金额即使后续因最低额/余额失败，也应在进入业务校验时清零连续计数。
+	if _, err := svc.ApplyWithdraw(user.ID, affiliateapp.WithdrawApplyInput{
+		Amount:  decimal.Zero,
+		Channel: "usdt",
+		Account: "acct",
+	}); !errors.Is(err, affiliateapp.ErrWithdrawAmountInvalid) {
+		t.Fatalf("zero amount err=%v, want ErrWithdrawAmountInvalid", err)
+	}
+	var stored affiliatedomain.Profile
+	if err := db.First(&stored, profile.ID).Error; err != nil {
+		t.Fatalf("reload profile: %v", err)
+	}
+	if stored.WithdrawRiskStrikes != 0 || stored.WithdrawDisabled {
+		t.Fatalf("integer submission must reset strikes: %+v", stored)
+	}
+
+	_, err := svc.ApplyWithdraw(user.ID, fractional)
+	var riskErr *affiliateapp.WithdrawRiskError
+	if !errors.As(err, &riskErr) || riskErr.Strikes != 1 || riskErr.Disabled {
+		t.Fatalf("after reset first strike err=%v risk=%+v", err, riskErr)
+	}
+}
+
 func setupAffiliateServiceTest(t *testing.T) (*affiliateapp.Service, *gorm.DB, affiliatecontract.Store) {
 	t.Helper()
 
@@ -208,7 +301,7 @@ func setupAffiliateServiceTest(t *testing.T) (*affiliateapp.Service, *gorm.DB, a
 	if err != nil {
 		t.Fatalf("open sqlite failed: %v", err)
 	}
-	if err := db.AutoMigrate(&userdomain.User{}, &affiliatedomain.Profile{}, &affiliatedomain.Click{}); err != nil {
+	if err := db.AutoMigrate(&userdomain.User{}, &affiliatedomain.Profile{}, &affiliatedomain.Click{}, &affiliatedomain.WithdrawRiskEvent{}); err != nil {
 		t.Fatalf("auto migrate failed: %v", err)
 	}
 

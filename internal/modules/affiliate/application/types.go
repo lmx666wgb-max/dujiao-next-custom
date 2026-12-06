@@ -27,21 +27,44 @@ type WithdrawApplyInput struct {
 	Account string
 }
 
+// WithdrawRiskError 提现金额非整数时返回的计数结果。
+type WithdrawRiskError struct {
+	Strikes   int  `json:"strikes"`
+	Remaining int  `json:"remaining"`
+	Disabled  bool `json:"disabled"`
+}
+
+func (e *WithdrawRiskError) Error() string {
+	return "affiliate withdraw amount must be an integer"
+}
+
+// WithdrawRiskDetail 后台返利用户提现风控详情。
+type WithdrawRiskDetail struct {
+	ProfileID           uint                                `json:"profile_id"`
+	UserID              uint                                `json:"user_id"`
+	WithdrawRiskStrikes int                                 `json:"withdraw_risk_strikes"`
+	WithdrawDisabled    bool                                `json:"withdraw_disabled"`
+	WithdrawDisabledAt  *time.Time                          `json:"withdraw_disabled_at,omitempty"`
+	Events              []affiliatedomain.WithdrawRiskEvent `json:"events"`
+}
+
 // Dashboard 推广用户中心数据。
 type Dashboard struct {
-	Opened              bool         `json:"opened"`
-	Enabled             bool         `json:"enabled"` // 全站推广返利总开关
-	AffiliateCode       string       `json:"affiliate_code"`
-	Status              string       `json:"status"` // 推广账号状态（active/disabled），停用后推广不再产生佣金
-	PromotionPath       string       `json:"promotion_path"`
-	ClickCount          int64        `json:"click_count"`
-	ValidOrderCount     int64        `json:"valid_order_count"`
-	ConversionRate      float64      `json:"conversion_rate"`
-	PendingCommission   money.Amount `json:"pending_commission"`
-	AvailableCommission money.Amount `json:"available_commission"`
-	WithdrawnCommission money.Amount `json:"withdrawn_commission"`
-	MinWithdrawAmount   float64      `json:"min_withdraw_amount"`
-	WithdrawChannels    []string     `json:"withdraw_channels"`
+	Opened              bool                     `json:"opened"`
+	Enabled             bool                     `json:"enabled"` // 全站推广返利总开关
+	AffiliateCode       string                   `json:"affiliate_code"`
+	Status              string                   `json:"status"` // 推广账号状态（active/disabled），停用后推广不再产生佣金
+	PromotionPath       string                   `json:"promotion_path"`
+	ClickCount          int64                    `json:"click_count"`
+	ValidOrderCount     int64                    `json:"valid_order_count"`
+	ConversionRate      float64                  `json:"conversion_rate"`
+	PendingCommission   money.Amount             `json:"pending_commission"`
+	AvailableCommission money.Amount             `json:"available_commission"`
+	WithdrawnCommission money.Amount             `json:"withdrawn_commission"`
+	WithdrawDisabled    bool                     `json:"withdraw_disabled"`
+	WithdrawRiskStrikes int                      `json:"withdraw_risk_strikes"`
+	MinWithdrawAmount   float64                  `json:"min_withdraw_amount"`
+	WithdrawChannels    []string                 `json:"withdraw_channels"`
 	WithdrawalPolicy    *withdrawal.PublicPolicy `json:"withdrawal_policy,omitempty"`
 }
 

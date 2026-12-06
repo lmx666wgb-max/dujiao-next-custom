@@ -56,6 +56,7 @@ func AutoMigrate() error {
 		&externalidentitydomain.Identity{},
 		&invitecodedomain.InviteCode{},
 		&affiliatedomain.Profile{},
+		&affiliatedomain.WithdrawRiskEvent{},
 		&affiliatedomain.Click{},
 		&affiliatedomain.Commission{},
 		&affiliatedomain.WithdrawRequest{},

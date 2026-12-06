@@ -120,14 +120,21 @@
           {{ t('personalCenter.affiliate.withdrawPolicyNotice') }}
         </p>
 
-        <form class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[1.1fr_1fr_1.2fr_auto]" @submit.prevent="handleApplyWithdraw">
+        <div
+          v-if="isWithdrawRestricted"
+          class="mt-5 rounded-xl border border-dashed border-destructive/40 bg-destructive/5 px-4 py-4 text-sm text-destructive"
+        >
+          {{ t('personalCenter.affiliate.withdrawRestricted') }}
+        </div>
+
+        <form v-else class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[1.1fr_1fr_1.2fr_auto]" @submit.prevent="handleApplyWithdraw">
           <div>
             <Label class="mb-2 block">{{ t('personalCenter.affiliate.withdrawAmountLabel') }}</Label>
             <div class="flex gap-2">
               <Input
                 v-model="withdrawForm.amount"
                 type="text"
-                inputmode="decimal"
+                inputmode="numeric"
                 class="h-11"
                 :class="withdrawAmountError ? 'border-destructive ring-1 ring-destructive' : ''"
                 :placeholder="t('personalCenter.affiliate.withdrawAmountPlaceholder')"
@@ -455,6 +462,7 @@ const withdrawForm = reactive({
 
 const isPaused = computed(() => dashboard.value?.enabled === false)
 const isProfileDisabled = computed(() => dashboard.value?.status === 'disabled')
+const isWithdrawRestricted = computed(() => dashboard.value?.withdraw_disabled === true)
 
 const appConfigChannels = computed(() => {
   const channels = appStore.config?.affiliate?.withdraw_channels
@@ -487,10 +495,10 @@ const selectedPolicy = computed(() => {
 })
 const minWithdrawAmount = computed(() => {
   const fromPolicy = Number(selectedPolicy.value?.min_amount ?? NaN)
-  if (Number.isFinite(fromPolicy)) return fromPolicy
+  if (Number.isFinite(fromPolicy)) return Math.ceil(fromPolicy)
   const raw = dashboard.value?.min_withdraw_amount ?? appStore.config?.affiliate?.min_withdraw_amount ?? 0
   const value = Number(raw)
-  return Number.isFinite(value) ? value : 0
+  return Number.isFinite(value) ? Math.ceil(value) : 0
 })
 
 const availableAmount = computed(() => {
@@ -504,9 +512,9 @@ const effectiveRate = computed(() => {
 })
 
 const maxWithdrawable = computed(() => {
-  if (!isUSDTChannel.value) return availableAmount.value
+  if (!isUSDTChannel.value) return Math.floor(availableAmount.value)
   if (effectiveRate.value <= 0) return 0
-  return Math.floor((availableAmount.value / effectiveRate.value) * 100) / 100
+  return Math.floor(availableAmount.value / effectiveRate.value)
 })
 
 const accountPlaceholder = computed(() =>
@@ -570,9 +578,9 @@ const conversionRateText = computed(() => {
 const withdrawAmountError = computed(() => {
   if (!withdrawTouched.value || !withdrawForm.amount.trim()) return ''
   const raw = withdrawForm.amount.trim()
-  if (!/^\d+(\.\d{1,2})?$/.test(raw)) return t('personalCenter.affiliate.errors.withdrawAmountInvalid')
+  if (!/^\d+$/.test(raw)) return t('personalCenter.affiliate.errors.withdrawAmountInteger')
   const value = Number(raw)
-  if (!Number.isFinite(value) || value <= 0) return t('personalCenter.affiliate.errors.withdrawAmountInvalid')
+  if (!Number.isFinite(value) || value <= 0 || !Number.isInteger(value)) return t('personalCenter.affiliate.errors.withdrawAmountInteger')
   if (minWithdrawAmount.value > 0 && value < minWithdrawAmount.value) {
     return t('personalCenter.affiliate.errors.withdrawAmountTooLow', { min: formatAmount(minWithdrawAmount.value) })
   }
@@ -725,7 +733,7 @@ const openAffiliate = async () => {
 
 const fillAllWithdraw = () => {
   withdrawTouched.value = true
-  withdrawForm.amount = maxWithdrawable.value.toFixed(2)
+  withdrawForm.amount = String(Math.floor(maxWithdrawable.value))
 }
 
 const handleApplyWithdraw = async () => {
@@ -753,7 +761,7 @@ const handleApplyWithdraw = async () => {
   submittingWithdraw.value = true
   try {
     await affiliateAPI.applyWithdraw({
-      amount: Number(withdrawForm.amount.trim()).toFixed(2),
+      amount: withdrawForm.amount.trim(),
       channel: withdrawForm.channel.trim(),
       account: withdrawForm.account.trim(),
     })

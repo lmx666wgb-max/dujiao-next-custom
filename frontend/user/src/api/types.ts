@@ -207,6 +207,8 @@ export interface AffiliateDashboardData {
     pending_commission: string
     available_commission: string
     withdrawn_commission: string
+    withdraw_disabled?: boolean
+    withdraw_risk_strikes?: number
     min_withdraw_amount?: number
     withdraw_channels?: string[]
     withdrawal_policy?: WithdrawalPublicPolicy

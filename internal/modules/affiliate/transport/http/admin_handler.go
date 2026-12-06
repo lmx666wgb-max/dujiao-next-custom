@@ -26,6 +26,8 @@ type AdminService interface {
 	ListAdminWithdraws(filter affiliateapp.AdminWithdrawListFilter) ([]affiliatedomain.WithdrawRequest, int64, error)
 	UpdateAffiliateProfileStatus(profileID uint, status string) (*affiliatedomain.Profile, error)
 	BatchUpdateAffiliateProfileStatus(profileIDs []uint, status string) (int64, error)
+	GetWithdrawRiskDetail(profileID uint) (*affiliateapp.WithdrawRiskDetail, error)
+	UnlockWithdrawRisk(profileID uint) error
 	ReviewWithdraw(adminID, withdrawID uint, action, reason string, payout ...affiliateapp.WithdrawPayout) (*affiliatedomain.WithdrawRequest, error)
 }
 
@@ -288,6 +290,43 @@ func (h *AdminHandler) UpdateAffiliateUserStatus(c *gin.Context) {
 		return
 	}
 	response.Success(c, row)
+}
+
+// GetAffiliateWithdrawRisk 管理端查看返利用户提现风控详情。
+func (h *AdminHandler) GetAffiliateWithdrawRisk(c *gin.Context) {
+	id, err := ginutil.ParseParamUint(c, "id")
+	if err != nil {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		return
+	}
+	detail, err := h.svc.GetWithdrawRiskDetail(id)
+	if err != nil {
+		if errors.Is(err, affiliateapp.ErrNotFound) {
+			ginutil.RespondError(c, response.CodeNotFound, "error.bad_request", nil)
+			return
+		}
+		ginutil.RespondError(c, response.CodeInternal, "error.user_fetch_failed", err)
+		return
+	}
+	response.Success(c, detail)
+}
+
+// UnlockAffiliateWithdrawRisk 管理端解除返利用户提现限制。
+func (h *AdminHandler) UnlockAffiliateWithdrawRisk(c *gin.Context) {
+	id, err := ginutil.ParseParamUint(c, "id")
+	if err != nil {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		return
+	}
+	if err := h.svc.UnlockWithdrawRisk(id); err != nil {
+		if errors.Is(err, affiliateapp.ErrNotFound) {
+			ginutil.RespondError(c, response.CodeNotFound, "error.bad_request", nil)
+			return
+		}
+		ginutil.RespondError(c, response.CodeInternal, "error.save_failed", err)
+		return
+	}
+	response.Success(c, gin.H{"ok": true})
 }
 
 // BatchUpdateAffiliateUserStatus 管理端批量更新返利用户状态

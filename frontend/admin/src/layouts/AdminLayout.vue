@@ -67,6 +67,7 @@ interface NavGroupItem {
   to: string
   permission?: string
   icon?: any
+  featureFlagKey?: 'api_access' | 'reseller_console'
 }
 
 interface NavGroup {
@@ -125,6 +126,19 @@ const siteUrl = ref('')
 const updateCheckOpen = ref(false)
 
 const navSearch = ref('')
+const storefrontFeatureFlags = ref<Record<string, unknown>>({})
+const isNavItemFeatureDisabled = (item: NavGroupItem) => (
+  !!item.featureFlagKey && storefrontFeatureFlags.value[item.featureFlagKey] !== true
+)
+const loadStorefrontFeatureFlags = async () => {
+  try {
+    const res = await adminAPI.getSettings({ key: 'storefront_feature_flags' })
+    const data = res.data?.data
+    storefrontFeatureFlags.value = data && typeof data === 'object' ? data as Record<string, unknown> : {}
+  } catch {
+    storefrontFeatureFlags.value = {}
+  }
+}
 const expandedGroups = ref<Record<string, boolean>>(readExpandedGroups())
 const mobileNavOpen = ref(false)
 const appearanceOpen = ref(false)
@@ -409,6 +423,7 @@ const navGroups = computed<NavGroup[]>(() => {
           to: '/resellers/operations',
           icon: LayoutDashboard,
           permission: 'GET:/admin/resellers/operations/overview',
+          featureFlagKey: 'reseller_console',
         },
         {
           label: t('admin.navItems.resellerProfiles'),
@@ -488,6 +503,7 @@ const navGroups = computed<NavGroup[]>(() => {
           to: '/api-credentials',
           icon: KeyRound,
           permission: 'GET:/admin/api-credentials',
+          featureFlagKey: 'api_access',
         },
       ],
     },
@@ -801,6 +817,8 @@ onMounted(() => {
       siteUrl.value = url
     }
   }).catch(() => {})
+
+  void loadStorefrontFeatureFlags()
 })
 
 onBeforeUnmount(() => {
@@ -877,6 +895,12 @@ onBeforeUnmount(() => {
                 >
                   <component v-if="item.icon" :is="item.icon" class="h-3.5 w-3.5 shrink-0" />
                   <span class="truncate">{{ item.label }}</span>
+                  <span
+                    v-if="isNavItemFeatureDisabled(item)"
+                    class="ml-auto shrink-0 rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground"
+                  >
+                    {{ t('admin.featureFlags.disabledTag') }}
+                  </span>
                 </RouterLink>
               </div>
             </div>
@@ -996,6 +1020,12 @@ onBeforeUnmount(() => {
                 >
                   <component v-if="item.icon" :is="item.icon" class="h-3.5 w-3.5 shrink-0" />
                   <span class="truncate">{{ item.label }}</span>
+                  <span
+                    v-if="isNavItemFeatureDisabled(item)"
+                    class="ml-auto shrink-0 rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground"
+                  >
+                    {{ t('admin.featureFlags.disabledTag') }}
+                  </span>
                 </RouterLink>
               </div>
             </div>

@@ -19,6 +19,8 @@ func TestDefaultStorefrontFeatureFlagsAllEnabled(t *testing.T) {
 		PrismTopActions:      true,
 		PrismBottomActions:   true,
 		PrismThemeTransition: true,
+		ApiAccess:            false,
+		ResellerConsole:      false,
 	}
 	if got != want {
 		t.Fatalf("defaults mismatch: %#v", got)
@@ -44,6 +46,20 @@ func TestDecodeStorefrontFeatureFlags(t *testing.T) {
 				t.Fatalf("arrival reminder = %v, want %v", got, test.want)
 			}
 		})
+	}
+}
+
+func TestStorefrontExternalFeatureFlagsDefaultDisabled(t *testing.T) {
+	got := DecodeStorefrontFeatureFlags(nil)
+	if got.ApiAccess || got.ResellerConsole {
+		t.Fatalf("api_access/reseller_console must default false, got %#v", got)
+	}
+	enabled := DecodeStorefrontFeatureFlags(map[string]interface{}{
+		"api_access":       true,
+		"reseller_console": true,
+	})
+	if !enabled.ApiAccess || !enabled.ResellerConsole {
+		t.Fatalf("explicit true must win, got %#v", enabled)
 	}
 }
 

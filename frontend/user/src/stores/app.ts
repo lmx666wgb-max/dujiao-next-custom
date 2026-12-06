@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { configAPI } from '../api'
 import { applyCustomScripts } from '../utils/customScripts'
+import { isFeatureFlagEnabled } from '../features/feature-flags/featureFlags'
 import { getImageUrl } from '../utils/image'
 import { getLocalizedText } from '../utils/resellerSiteConfig'
 import { detectLocale, setI18nLocale } from '../i18n'
@@ -22,7 +23,11 @@ export const useAppStore = defineStore('app', () => {
     const isResellerTenant = computed(() => {
         return String(config.value?.tenant?.mode || '').trim().toLowerCase() === 'reseller'
     })
-    const canAccessResellerConsole = computed(() => !!config.value && !isResellerTenant.value)
+    const canAccessResellerConsole = computed(() => (
+        !!config.value
+        && !isResellerTenant.value
+        && isFeatureFlagEnabled(config.value, 'reseller_console')
+    ))
 
     // 设置语言：同时驱动 vue-i18n（内部按需加载语言包）
     const setLocale = (newLocale: string) => {

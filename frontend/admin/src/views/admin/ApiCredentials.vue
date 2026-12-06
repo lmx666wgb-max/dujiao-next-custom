@@ -11,6 +11,7 @@ import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/compon
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import TableStatusSwitch from '@/components/admin/TableStatusSwitch.vue'
+import StorefrontFeatureSwitchCard from '@/components/admin/StorefrontFeatureSwitchCard.vue'
 import type { ListFetchOptions } from '@/composables/useListRefresh'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
@@ -179,6 +180,12 @@ onMounted(() => fetchCredentials())
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <h1 class="text-2xl font-bold">{{ t('apiCredentials.title') }}</h1>
     </div>
+
+    <StorefrontFeatureSwitchCard
+      flag-key="api_access"
+      :title="t('admin.featureFlags.apiTitle')"
+      :description="t('admin.featureFlags.apiDescription')"
+    />
 
     <!-- Filters -->
     <div class="flex flex-wrap gap-3 items-center">

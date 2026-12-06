@@ -6,6 +6,7 @@ import (
 
 	affiliatedomain "github.com/dujiao-next/internal/modules/affiliate/domain"
 
+	"github.com/dujiao-next/internal/i18n"
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
 
 	affiliateapp "github.com/dujiao-next/internal/modules/affiliate/application"
@@ -197,23 +198,35 @@ func (h *Handler) ApplyAffiliateWithdraw(c *gin.Context) {
 		Account: req.Account,
 	})
 	if err != nil {
-		switch {
-		case errors.Is(err, affiliateapp.ErrDisabled):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.forbidden", nil)
-		case errors.Is(err, affiliateapp.ErrNotOpened):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
-		case errors.Is(err, affiliateapp.ErrWithdrawAmountInvalid):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
-		case errors.Is(err, affiliateapp.ErrWithdrawChannelInvalid):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
-		case errors.Is(err, affiliateapp.ErrWithdrawInsufficient):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
-		case errors.Is(err, affiliateapp.ErrWithdrawRateUnavailable):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
-		default:
-			ginutil.RespondError(c, response.CodeInternal, "error.save_failed", err)
-		}
+		respondWithdrawError(c, err)
 		return
 	}
 	response.Success(c, affiliatepresenter.NewWithdraw(row))
+}
+
+// respondWithdrawError 统一提现错误文案，保留风控剩余次数。
+func respondWithdrawError(c *gin.Context, err error) {
+	var riskErr *affiliateapp.WithdrawRiskError
+	switch {
+	case errors.As(err, &riskErr):
+		locale := i18n.ResolveLocale(c)
+		msg := i18n.Sprintf(locale, "error.affiliate_withdraw_amount_not_integer", riskErr.Strikes, riskErr.Remaining)
+		ginutil.RespondErrorWithMsg(c, response.CodeBadRequest, msg, err)
+	case errors.Is(err, affiliateapp.ErrWithdrawRiskDisabled):
+		ginutil.RespondError(c, response.CodeForbidden, "error.affiliate_withdraw_risk_disabled", nil)
+	case errors.Is(err, affiliateapp.ErrDisabled):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.forbidden", nil)
+	case errors.Is(err, affiliateapp.ErrNotOpened):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+	case errors.Is(err, affiliateapp.ErrWithdrawAmountInvalid):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.affiliate_withdraw_amount_integer", nil)
+	case errors.Is(err, affiliateapp.ErrWithdrawChannelInvalid):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.affiliate_withdraw_channel_invalid", nil)
+	case errors.Is(err, affiliateapp.ErrWithdrawInsufficient):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.affiliate_withdraw_insufficient", nil)
+	case errors.Is(err, affiliateapp.ErrWithdrawRateUnavailable):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.affiliate_withdraw_rate_unavailable", nil)
+	default:
+		ginutil.RespondError(c, response.CodeInternal, "error.save_failed", err)
+	}
 }

@@ -21,6 +21,8 @@ func RegisterUserRoutes(user gin.IRoutes, handler *Handler) {
 func RegisterAdminRoutes(admin gin.IRoutes, handler *AdminHandler) {
 	admin.GET("/affiliates/users", handler.ListAffiliateUsers)
 	admin.PATCH("/affiliates/users/:id/status", handler.UpdateAffiliateUserStatus)
+	admin.GET("/affiliates/users/:id/withdraw-risk", handler.GetAffiliateWithdrawRisk)
+	admin.POST("/affiliates/users/:id/withdraw-risk/unlock", handler.UnlockAffiliateWithdrawRisk)
 	admin.PATCH("/affiliates/users/batch-status", handler.BatchUpdateAffiliateUserStatus)
 }
 

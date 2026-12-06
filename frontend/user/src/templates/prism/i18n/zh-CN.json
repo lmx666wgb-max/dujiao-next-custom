@@ -67,6 +67,7 @@
       "withdrawAll": "全部提现",
       "withdrawAmountHint": "最低 {min}，最多 {max}",
       "withdrawPolicyNotice": "已打款佣金遇订单退款不追偿；提现审核中的订单退款由后台人工判断。",
+      "withdrawRestricted": "你已连续 3 次提交非整数提现金额，提现功能已被限制。请联系管理员解除后再试。",
       "commissionEmptyFiltered": "当前筛选没有佣金记录",
       "commissionFilterAll": "全部状态",
       "withdrawEmptyFiltered": "当前筛选没有提现记录",
@@ -92,6 +93,7 @@
       },
       "errors": {
         "withdrawAmountInvalid": "请输入正确的金额，最多两位小数",
+        "withdrawAmountInteger": "提现金额必须是整数",
         "withdrawAmountTooLow": "提现金额不能低于最低提现金额 {min}",
         "withdrawAmountExceed": "提现金额不能超过可提现余额 {max}",
         "commissionLoadFailed": "佣金记录加载失败，请重试",

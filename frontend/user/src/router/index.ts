@@ -10,6 +10,8 @@ import { waitForListScrollSignal } from '../utils/listScrollSignal'
 import { waitPageCommit } from '../features/scroll-restoration/pageScrollCommit'
 import { captureListAnchor, readListAnchor, waitForListAnchor, waitForStableAnchor, alignToAnchor, LIST_ANCHOR_ROUTES } from '../features/scroll-restoration/listAnchor'
 import { isFeatureFlagEnabled } from '../features/feature-flags/useFeatureFlags'
+import { toast } from '../composables/useToast'
+import i18n from '../i18n'
 
 type RouteComponentLoader = () => Promise<unknown>
 
@@ -309,7 +311,7 @@ const router = createRouter({
             name: 'personal-center-api',
             component: templateView('PersonalCenter', () => import('../views/PersonalCenter.vue')),
             props: { section: 'api' },
-            meta: { requiresUserAuth: true }
+            meta: { requiresUserAuth: true, apiAccess: true }
         },
         {
             path: '/me/affiliate',
@@ -461,7 +463,11 @@ router.beforeEach(async (to, from, next) => {
             const redirect = encodeURIComponent(to.fullPath)
             next(`/auth/login?redirect=${redirect}`)
         } else if (to.meta.resellerConsole && !appStore.canAccessResellerConsole) {
-            next('/me/orders')
+            toast.info(i18n.global.t('personalCenter.featureDisabled.reseller'))
+            next('/me')
+        } else if (to.meta.apiAccess && !isFeatureFlagEnabled(appStore.config, 'api_access')) {
+            toast.info(i18n.global.t('personalCenter.featureDisabled.api'))
+            next('/me')
         } else {
             next()
         }

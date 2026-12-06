@@ -8,6 +8,8 @@ export const defaultFeatureFlags = Object.freeze({
   prism_top_actions: true,
   prism_bottom_actions: true,
   prism_theme_transition: true,
+  api_access: false,
+  reseller_console: false,
 })
 
 export type FeatureFlagKey = keyof typeof defaultFeatureFlags

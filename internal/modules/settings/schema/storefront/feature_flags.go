@@ -16,9 +16,11 @@ const (
 	FeaturePrismTopActions      = "prism_top_actions"
 	FeaturePrismBottomActions   = "prism_bottom_actions"
 	FeaturePrismThemeTransition = "prism_theme_transition"
+	FeatureApiAccess            = "api_access"
+	FeatureResellerConsole      = "reseller_console"
 )
 
-// StorefrontFeatureFlags 前台功能开关。默认全部开启，保持现有行为。
+// StorefrontFeatureFlags 前台功能开关。存量开关默认开启，新增对外入口默认关闭。
 type StorefrontFeatureFlags struct {
 	ArrivalReminder      bool `json:"arrival_reminder"`
 	GuestOrderSummary    bool `json:"guest_order_summary"`
@@ -29,6 +31,8 @@ type StorefrontFeatureFlags struct {
 	PrismTopActions      bool `json:"prism_top_actions"`
 	PrismBottomActions   bool `json:"prism_bottom_actions"`
 	PrismThemeTransition bool `json:"prism_theme_transition"`
+	ApiAccess            bool `json:"api_access"`
+	ResellerConsole      bool `json:"reseller_console"`
 }
 
 var storefrontFeatureFlagKeys = []string{
@@ -41,6 +45,8 @@ var storefrontFeatureFlagKeys = []string{
 	FeaturePrismTopActions,
 	FeaturePrismBottomActions,
 	FeaturePrismThemeTransition,
+	FeatureApiAccess,
+	FeatureResellerConsole,
 }
 
 // DefaultStorefrontFeatureFlags 返回全开默认值。
@@ -55,6 +61,8 @@ func DefaultStorefrontFeatureFlags() StorefrontFeatureFlags {
 		PrismTopActions:      true,
 		PrismBottomActions:   true,
 		PrismThemeTransition: true,
+		ApiAccess:            false,
+		ResellerConsole:      false,
 	}
 }
 
@@ -75,6 +83,8 @@ func StorefrontFeatureFlagsToMap(flags StorefrontFeatureFlags) map[string]interf
 		FeaturePrismTopActions:      flags.PrismTopActions,
 		FeaturePrismBottomActions:   flags.PrismBottomActions,
 		FeaturePrismThemeTransition: flags.PrismThemeTransition,
+		FeatureApiAccess:            flags.ApiAccess,
+		FeatureResellerConsole:      flags.ResellerConsole,
 	}
 }
 
@@ -94,6 +104,8 @@ func DecodeStorefrontFeatureFlags(raw interface{}) StorefrontFeatureFlags {
 	flags.PrismTopActions = featureFlagBool(value[FeaturePrismTopActions], flags.PrismTopActions)
 	flags.PrismBottomActions = featureFlagBool(value[FeaturePrismBottomActions], flags.PrismBottomActions)
 	flags.PrismThemeTransition = featureFlagBool(value[FeaturePrismThemeTransition], flags.PrismThemeTransition)
+	flags.ApiAccess = featureFlagBool(value[FeatureApiAccess], flags.ApiAccess)
+	flags.ResellerConsole = featureFlagBool(value[FeatureResellerConsole], flags.ResellerConsole)
 	return flags
 }
 

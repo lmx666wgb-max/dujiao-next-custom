@@ -160,7 +160,10 @@ func registerStorefrontRoutes(
 		affiliatetransport.RegisterUserRoutes(user, affiliateHandler)
 
 		resellerConsole := user.Group("/reseller")
-		resellerConsole.Use(middleware.RequireMainTenantForResellerConsole())
+		resellerConsole.Use(
+			middleware.RequireResellerConsole(c.SettingService),
+			middleware.RequireMainTenantForResellerConsole(),
+		)
 		{
 			resellertransport.RegisterUserConsoleRoutes(resellerConsole, userResellerHandler)
 			resellertransport.RegisterUserProductSettingRoutes(resellerConsole, userResellerProductSettingHandler)
@@ -169,7 +172,8 @@ func registerStorefrontRoutes(
 		}
 
 		// API 对接权限（用户中心）
-		apicredentialtransport.RegisterUserRoutes(user, userApiCredentialHandler)
+		apiCredential := user.Group("", middleware.RequireAPIAccess(c.SettingService))
+		apicredentialtransport.RegisterUserRoutes(apiCredential, userApiCredentialHandler)
 	}
 }
 

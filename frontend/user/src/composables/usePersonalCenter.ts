@@ -55,15 +55,20 @@ export function usePersonalCenter(sectionGetter: () => PersonalSection) {
 
   const canAccessResellerConsole = computed(() => appStore.canAccessResellerConsole)
   const affiliateEnabled = computed(() => appStore.config?.affiliate?.enabled !== false)
+  const apiAccessEnabled = computed(() => isFeatureFlagEnabled(appStore.config, 'api_access'))
   const visibleSectionItems = computed(() => {
     return sectionItems.filter((item) => {
       if (item.key === 'reseller' && !canAccessResellerConsole.value) return false
       if (item.key === 'affiliate' && !affiliateEnabled.value) return false
+      if (item.key === 'api' && !apiAccessEnabled.value) return false
       return true
     })
   })
   const currentSection = computed<PersonalSection>(() => {
     if (sectionGetter() === 'reseller' && !canAccessResellerConsole.value) {
+      return 'overview'
+    }
+    if (sectionGetter() === 'api' && !apiAccessEnabled.value) {
       return 'overview'
     }
     return sectionGetter()

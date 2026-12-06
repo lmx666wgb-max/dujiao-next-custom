@@ -29,6 +29,31 @@ func (s *Service) ApplyWithdraw(userID uint, input WithdrawApplyInput) (*affilia
 		return nil, ErrDisabled
 	}
 
+	profile, err := s.repo.GetProfileByUserID(userID)
+	if err != nil {
+		return nil, err
+	}
+	if profile == nil || strings.TrimSpace(profile.Status) != constants.AffiliateProfileStatusActive {
+		return nil, ErrNotOpened
+	}
+	if profile.WithdrawDisabled {
+		return nil, ErrWithdrawRiskDisabled
+	}
+	// 提现金额必须是整数。非整数请求先计数，不做 Round，避免小数被静默吞掉。
+	// 合法整数请求进入业务校验时清零连续计数（最低额、渠道、余额等失败不计为风控）。
+	if !input.Amount.IsInteger() {
+		risk, err := s.recordWithdrawRisk(profile, input.Amount)
+		if err != nil {
+			return nil, err
+		}
+		return nil, risk
+	}
+	if profile.WithdrawRiskStrikes > 0 {
+		if err := s.resetWithdrawRisk(profile.ID); err != nil {
+			return nil, err
+		}
+	}
+
 	amount := input.Amount.Round(2)
 	if amount.LessThanOrEqual(decimal.Zero) {
 		return nil, ErrWithdrawAmountInvalid
@@ -98,6 +123,9 @@ func (s *Service) ApplyWithdraw(userID uint, input WithdrawApplyInput) (*affilia
 		}
 		if strings.TrimSpace(profile.Status) != constants.AffiliateProfileStatusActive {
 			return ErrNotOpened
+		}
+		if profile.WithdrawDisabled {
+			return ErrWithdrawRiskDisabled
 		}
 
 		commissions, err := repoTx.ListAvailableCommissionsForUpdate(profile.ID)
@@ -392,4 +420,132 @@ func containsWithdrawChannel(channels []string, channel string) bool {
 		}
 	}
 	return false
+}
+
+const withdrawRiskMaxStrikes = 3
+
+// recordWithdrawRisk 记录一次非整数金额提交，达到 3 次时禁用提现。
+func (s *Service) recordWithdrawRisk(profile *affiliatedomain.Profile, rawAmount decimal.Decimal) (*WithdrawRiskError, error) {
+	if profile == nil || profile.ID == 0 {
+		return nil, ErrNotOpened
+	}
+	risk := &WithdrawRiskError{}
+	err := s.repo.WithinTransaction(func(repoTx affiliatecontract.Store) error {
+		current, err := repoTx.GetProfileByIDForUpdate(profile.ID)
+		if err != nil {
+			return err
+		}
+		if current == nil {
+			return ErrNotOpened
+		}
+		strikes := current.WithdrawRiskStrikes + 1
+		disabled := strikes >= withdrawRiskMaxStrikes
+		now := time.Now()
+		current.WithdrawRiskStrikes = strikes
+		current.UpdatedAt = now
+		if disabled {
+			current.WithdrawDisabled = true
+			current.WithdrawDisabledAt = &now
+		}
+		if err := repoTx.UpdateProfile(current); err != nil {
+			return err
+		}
+		if err := repoTx.CreateWithdrawRiskEvent(&affiliatedomain.WithdrawRiskEvent{
+			AffiliateProfileID: current.ID,
+			UserID:             current.UserID,
+			RawAmount:          rawAmount.String(),
+			StrikeNo:           strikes,
+			Disabled:           disabled,
+			Reason:             "amount_not_integer",
+			CreatedAt:          now,
+		}); err != nil {
+			return err
+		}
+		risk.Strikes = strikes
+		risk.Remaining = withdrawRiskMaxStrikes - strikes
+		if risk.Remaining < 0 {
+			risk.Remaining = 0
+		}
+		risk.Disabled = disabled
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return risk, nil
+}
+
+// resetWithdrawRisk 合法整数请求进入业务校验时清零连续计数。
+func (s *Service) resetWithdrawRisk(profileID uint) error {
+	if profileID == 0 {
+		return nil
+	}
+	return s.repo.WithinTransaction(func(repoTx affiliatecontract.Store) error {
+		current, err := repoTx.GetProfileByIDForUpdate(profileID)
+		if err != nil {
+			return err
+		}
+		if current == nil || current.WithdrawRiskStrikes == 0 {
+			return nil
+		}
+		current.WithdrawRiskStrikes = 0
+		current.UpdatedAt = time.Now()
+		return repoTx.UpdateProfile(current)
+	})
+}
+
+// GetWithdrawRiskDetail 读取后台返利用户提现风控详情与最近三次记录。
+func (s *Service) GetWithdrawRiskDetail(profileID uint) (*WithdrawRiskDetail, error) {
+	profile, err := s.repo.GetProfileByID(profileID)
+	if err != nil {
+		return nil, err
+	}
+	if profile == nil {
+		return nil, ErrNotFound
+	}
+	events, err := s.repo.ListWithdrawRiskEvents(profileID, 3)
+	if err != nil {
+		return nil, err
+	}
+	return &WithdrawRiskDetail{
+		ProfileID:           profile.ID,
+		UserID:              profile.UserID,
+		WithdrawRiskStrikes: profile.WithdrawRiskStrikes,
+		WithdrawDisabled:    profile.WithdrawDisabled,
+		WithdrawDisabledAt:  profile.WithdrawDisabledAt,
+		Events:              events,
+	}, nil
+}
+
+// UnlockWithdrawRisk 管理员解除提现限制，同时清零连续计数并留痕。
+func (s *Service) UnlockWithdrawRisk(profileID uint) error {
+	if profileID == 0 {
+		return ErrNotFound
+	}
+	return s.repo.WithinTransaction(func(repoTx affiliatecontract.Store) error {
+		current, err := repoTx.GetProfileByIDForUpdate(profileID)
+		if err != nil {
+			return err
+		}
+		if current == nil {
+			return ErrNotFound
+		}
+		now := time.Now()
+		current.WithdrawRiskStrikes = 0
+		current.WithdrawDisabled = false
+		current.WithdrawDisabledAt = nil
+		current.UpdatedAt = now
+		if err := repoTx.ResetProfileWithdrawRisk(current.ID, now); err != nil {
+			return err
+		}
+		return repoTx.CreateWithdrawRiskEvent(&affiliatedomain.WithdrawRiskEvent{
+			AffiliateProfileID: current.ID,
+			UserID:             current.UserID,
+			RawAmount:          "",
+			StrikeNo:           0,
+			Disabled:           false,
+			Reason:             "admin_unlock",
+			CreatedAt:          now,
+		})
+	})
 }

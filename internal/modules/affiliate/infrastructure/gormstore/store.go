@@ -89,6 +89,72 @@ func (r *Store) GetProfileByUserID(userID uint) (*affiliatedomain.Profile, error
 	return &profile, nil
 }
 
+// GetProfileByIDForUpdate 按ID锁定推广档案，用于提现风控计数。
+func (r *Store) GetProfileByIDForUpdate(id uint) (*affiliatedomain.Profile, error) {
+	if id == 0 {
+		return nil, nil
+	}
+	var profile affiliatedomain.Profile
+	if err := r.db.Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("id = ? AND deleted_at IS NULL", id).
+		First(&profile).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &profile, nil
+}
+
+// UpdateProfile 保存推广档案全部字段。
+func (r *Store) UpdateProfile(profile *affiliatedomain.Profile) error {
+	if profile == nil || profile.ID == 0 {
+		return nil
+	}
+	return r.db.Save(profile).Error
+}
+
+// ResetProfileWithdrawRisk 清零提现风控状态，显式写入 NULL 解除禁用时间。
+func (r *Store) ResetProfileWithdrawRisk(id uint, updatedAt time.Time) error {
+	if id == 0 {
+		return nil
+	}
+	return r.db.Model(&affiliatedomain.Profile{}).
+		Where("id = ? AND deleted_at IS NULL", id).
+		Updates(map[string]interface{}{
+			"withdraw_risk_strikes": 0,
+			"withdraw_disabled":     false,
+			"withdraw_disabled_at":  gorm.Expr("NULL"),
+			"updated_at":            updatedAt,
+		}).Error
+}
+
+// CreateWithdrawRiskEvent 记录一次提现金额风控事件。
+func (r *Store) CreateWithdrawRiskEvent(event *affiliatedomain.WithdrawRiskEvent) error {
+	if event == nil {
+		return nil
+	}
+	return r.db.Create(event).Error
+}
+
+// ListWithdrawRiskEvents 按时间倒序读取指定推广档案的风控事件。
+func (r *Store) ListWithdrawRiskEvents(profileID uint, limit int) ([]affiliatedomain.WithdrawRiskEvent, error) {
+	if profileID == 0 {
+		return []affiliatedomain.WithdrawRiskEvent{}, nil
+	}
+	if limit <= 0 || limit > 20 {
+		limit = 3
+	}
+	var events []affiliatedomain.WithdrawRiskEvent
+	if err := r.db.Where("affiliate_profile_id = ?", profileID).
+		Order("id DESC").
+		Limit(limit).
+		Find(&events).Error; err != nil {
+		return nil, err
+	}
+	return events, nil
+}
+
 // GetProfileByCode 按联盟ID获取推广档案
 func (r *Store) GetProfileByCode(code string) (*affiliatedomain.Profile, error) {
 	normalized := strings.ToUpper(strings.TrimSpace(code))

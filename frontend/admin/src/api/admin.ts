@@ -540,6 +540,10 @@ export const adminAPI = {
     api.patch(`/admin/affiliates/users/${id}/status`, data),
   batchUpdateAffiliateUserStatus: (data: { profile_ids: number[]; status: string }) =>
     api.patch('/admin/affiliates/users/batch-status', data),
+  getAffiliateWithdrawRisk: (id: number) =>
+    api.get(`/admin/affiliates/users/${id}/withdraw-risk`),
+  unlockAffiliateWithdrawRisk: (id: number) =>
+    api.post(`/admin/affiliates/users/${id}/withdraw-risk/unlock`),
   getAffiliateCommissions: (params?: Record<string, unknown>) => api.get('/admin/affiliates/commissions', { params }),
   exportAffiliateCommissions: (params?: Record<string, unknown>) =>
     api.get('/admin/affiliates/commissions/export', { params, responseType: 'blob' }),

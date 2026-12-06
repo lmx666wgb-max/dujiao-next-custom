@@ -73,6 +73,8 @@ func (s *Service) GetUserDashboard(userID uint) (Dashboard, error) {
 	dashboard.Opened = true
 	dashboard.AffiliateCode = profile.AffiliateCode
 	dashboard.Status = profile.Status
+	dashboard.WithdrawDisabled = profile.WithdrawDisabled
+	dashboard.WithdrawRiskStrikes = profile.WithdrawRiskStrikes
 	dashboard.PromotionPath = "/?aff=" + profile.AffiliateCode
 	dashboard.ClickCount = stats.ClickCount
 	dashboard.ValidOrderCount = stats.ValidOrderCount

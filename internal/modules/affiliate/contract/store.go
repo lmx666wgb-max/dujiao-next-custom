@@ -96,6 +96,11 @@ type Store interface {
 	UpdateProfileStatus(id uint, status string, updatedAt time.Time) error
 	BatchUpdateProfileStatus(ids []uint, status string, updatedAt time.Time) (int64, error)
 	GetProfileByUserID(userID uint) (*domain.Profile, error)
+	GetProfileByIDForUpdate(id uint) (*domain.Profile, error)
+	UpdateProfile(profile *domain.Profile) error
+	ResetProfileWithdrawRisk(id uint, updatedAt time.Time) error
+	CreateWithdrawRiskEvent(event *domain.WithdrawRiskEvent) error
+	ListWithdrawRiskEvents(profileID uint, limit int) ([]domain.WithdrawRiskEvent, error)
 	GetProfileByCode(code string) (*domain.Profile, error)
 	CreateProfile(profile *domain.Profile) error
 	ListProfiles(filter ProfileListFilter) ([]domain.Profile, int64, error)

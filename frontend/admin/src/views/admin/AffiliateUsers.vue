@@ -15,6 +15,7 @@ import TableStatusSwitch from '@/components/admin/TableStatusSwitch.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatDate } from '@/utils/format'
 import { confirmAction } from '@/utils/confirm'
 import { notifyError, notifySuccess } from '@/utils/notify'
@@ -24,6 +25,11 @@ const { t } = useI18n()
 const loading = ref(true)
 const { refreshing, refreshList } = useListRefresh()
 const operatingProfileID = ref<number | null>(null)
+const riskDialogOpen = ref(false)
+const riskLoading = ref(false)
+const riskUnlocking = ref(false)
+const riskDetail = ref<any>(null)
+const riskProfileID = ref(0)
 const rows = ref<any[]>([])
 const selectedIds = ref<number[]>([])
 const pagination = ref({
@@ -131,7 +137,55 @@ const statusClass = (status?: string) => {
 const resolveProfileID = (row: Record<string, unknown>) => Number((row?.profile as Record<string, unknown>)?.id || row?.id || 0)
 const resolveUserID = (row: Record<string, unknown>) => Number((row?.profile as Record<string, unknown>)?.user_id || row?.user_id || 0)
 const resolveProfileStatus = (row: Record<string, unknown>) => String((row?.profile as Record<string, unknown>)?.status || row?.status || '').trim()
+const resolveRiskStrikes = (row: Record<string, unknown>) => Number((row?.profile as Record<string, unknown>)?.withdraw_risk_strikes || 0)
+const resolveWithdrawDisabled = (row: Record<string, unknown>) => (row?.profile as Record<string, unknown>)?.withdraw_disabled === true
 const canToggleStatus = (row: Record<string, unknown>) => resolveProfileID(row) > 0
+
+const openRiskDialog = async (row: Record<string, unknown>) => {
+  const profileID = resolveProfileID(row)
+  if (profileID <= 0) return
+  riskProfileID.value = profileID
+  riskDetail.value = null
+  riskDialogOpen.value = true
+  riskLoading.value = true
+  try {
+    const res = await adminAPI.getAffiliateWithdrawRisk(profileID)
+    riskDetail.value = res.data.data
+  } catch (err: any) {
+    notifyError(err?.message || t('admin.affiliatesUsers.risk.loadFailed'))
+    riskDialogOpen.value = false
+  } finally {
+    riskLoading.value = false
+  }
+}
+
+const unlockWithdrawRisk = async () => {
+  const profileID = riskProfileID.value
+  if (profileID <= 0) return
+  const confirmed = await confirmAction({
+    description: t('admin.affiliatesUsers.risk.unlockConfirm', { id: profileID }),
+  })
+  if (!confirmed) return
+  riskUnlocking.value = true
+  try {
+    await adminAPI.unlockAffiliateWithdrawRisk(profileID)
+    notifySuccess(t('admin.affiliatesUsers.risk.unlockSuccess'))
+    await Promise.all([reloadCurrentPage(), refreshRiskDetail(profileID)])
+  } catch (err: any) {
+    notifyError(err?.message || t('admin.affiliatesUsers.risk.unlockFailed'))
+  } finally {
+    riskUnlocking.value = false
+  }
+}
+
+const refreshRiskDetail = async (profileID: number) => {
+  try {
+    const res = await adminAPI.getAffiliateWithdrawRisk(profileID)
+    riskDetail.value = res.data.data
+  } catch {
+    riskDetail.value = null
+  }
+}
 const allSelected = computed(() => {
   if (rows.value.length === 0) return false
   return rows.value.every((item) => {
@@ -291,17 +345,18 @@ onMounted(() => {
             <TableHead class="px-6 py-3">{{ t('admin.affiliatesUsers.table.available') }}</TableHead>
             <TableHead class="px-6 py-3">{{ t('admin.affiliatesUsers.table.withdrawn') }}</TableHead>
             <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.affiliatesUsers.table.status') }}</TableHead>
+            <TableHead class="min-w-[110px] px-6 py-3">{{ t('admin.affiliatesUsers.table.withdrawRisk') }}</TableHead>
             <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.affiliatesUsers.table.createdAt') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
           <TableRow v-if="loading">
-            <TableCell :colspan="12" class="p-0">
-              <TableSkeleton :columns="12" :rows="5" />
+            <TableCell :colspan="13" class="p-0">
+              <TableSkeleton :columns="13" :rows="5" />
             </TableCell>
           </TableRow>
           <TableRow v-else-if="rows.length === 0">
-            <TableCell colspan="12" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.affiliatesUsers.empty') }}</TableCell>
+            <TableCell colspan="13" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.affiliatesUsers.empty') }}</TableCell>
           </TableRow>
           <TableRow v-for="item in rows" :key="item?.profile?.id || item?.id" class="hover:bg-muted/30">
             <TableCell class="px-6 py-4">
@@ -357,6 +412,23 @@ onMounted(() => {
                 {{ statusLabel(item?.profile?.status || item?.status) }}
               </span>
             </TableCell>
+            <TableCell class="min-w-[110px] px-6 py-4 text-xs">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 transition-colors hover:bg-muted"
+                :class="resolveWithdrawDisabled(item)
+                  ? 'border-danger-border bg-danger-bg text-danger-fg'
+                  : resolveRiskStrikes(item) > 0
+                    ? 'border-status-warn-border bg-status-warn-bg text-status-warn-fg'
+                    : 'border-border bg-muted/30 text-muted-foreground'"
+                @click="openRiskDialog(item)"
+              >
+                <span v-if="resolveWithdrawDisabled(item)">{{ t('admin.affiliatesUsers.risk.limited') }}</span>
+                <span v-else-if="resolveRiskStrikes(item) > 0">{{ resolveRiskStrikes(item) }}/3</span>
+                <span v-else>{{ t('admin.affiliatesUsers.risk.normal') }}</span>
+                <span class="opacity-60">· {{ t('admin.affiliatesUsers.risk.view') }}</span>
+              </button>
+            </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(item?.profile?.created_at || item?.created_at) }}</TableCell>
           </TableRow>
         </TableBody>
@@ -372,5 +444,69 @@ onMounted(() => {
         @change-page-size="changePageSize"
       />
     </div>
+
+    <Dialog v-model:open="riskDialogOpen">
+      <DialogScrollContent class="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{{ t('admin.affiliatesUsers.risk.title') }}</DialogTitle>
+        </DialogHeader>
+        <div v-if="riskLoading" class="py-10 text-center text-sm text-muted-foreground">
+          {{ t('admin.common.loading') }}
+        </div>
+        <div v-else-if="riskDetail" class="space-y-5">
+          <div class="grid grid-cols-3 gap-3">
+            <div class="rounded-lg border border-border bg-muted/20 p-3">
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesUsers.risk.strikes') }}</div>
+              <div class="mt-1 text-xl font-semibold">{{ riskDetail.withdraw_risk_strikes }}/3</div>
+            </div>
+            <div class="rounded-lg border border-border bg-muted/20 p-3">
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesUsers.risk.status') }}</div>
+              <div class="mt-1 text-sm font-semibold" :class="riskDetail.withdraw_disabled ? 'text-danger-fg' : 'text-status-ok-fg'">
+                {{ riskDetail.withdraw_disabled ? t('admin.affiliatesUsers.risk.limited') : t('admin.affiliatesUsers.risk.normal') }}
+              </div>
+            </div>
+            <div class="rounded-lg border border-border bg-muted/20 p-3">
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesUsers.table.id') }}</div>
+              <div class="mt-1 font-mono text-sm">#{{ riskDetail.profile_id }}</div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-sm font-medium">{{ t('admin.affiliatesUsers.risk.events') }}</div>
+            <div v-if="!riskDetail.events?.length" class="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
+              {{ t('admin.affiliatesUsers.risk.noEvents') }}
+            </div>
+            <div
+              v-for="event in riskDetail.events"
+              :key="event.id"
+              class="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5 text-xs"
+            >
+              <div class="min-w-0">
+                <div class="font-medium text-foreground">
+                  {{ event.reason === 'admin_unlock' ? t('admin.affiliatesUsers.risk.reasonAdminUnlock') : t('admin.affiliatesUsers.risk.reasonAmountNotInteger') }}
+                </div>
+                <div v-if="event.raw_amount" class="mt-0.5 font-mono text-muted-foreground">
+                  {{ t('admin.affiliatesUsers.risk.rawAmount') }}: {{ event.raw_amount }}
+                </div>
+              </div>
+              <div class="shrink-0 text-right text-muted-foreground">
+                <div>{{ event.strike_no > 0 ? t('admin.affiliatesUsers.risk.strikeNo', { n: event.strike_no }) : '-' }}</div>
+                <div class="mt-0.5">{{ formatDate(event.created_at) }}</div>
+              </div>
+            </div>
+          </div>
+
+          <Button
+            v-if="riskDetail.withdraw_disabled"
+            class="w-full"
+            variant="outline"
+            :disabled="riskUnlocking"
+            @click="unlockWithdrawRisk"
+          >
+            {{ riskUnlocking ? t('admin.common.saving') : t('admin.affiliatesUsers.risk.unlock') }}
+          </Button>
+        </div>
+      </DialogScrollContent>
+    </Dialog>
   </div>
 </template>

@@ -271,6 +271,10 @@
   },
   "personalCenter": {
     "title": "个人中心",
+    "featureDisabled": {
+      "api": "API 对接暂未开放",
+      "reseller": "分销中心暂未开放"
+    },
     "subtitle": "管理账号资料、安全设置与最近订单",
     "tabs": {
       "overview": "概览",
