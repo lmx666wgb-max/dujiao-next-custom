@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+	"golang.org/x/sync/singleflight"
 )
 
 const (
@@ -20,19 +21,20 @@ const (
 )
 
 type rateSnapshot struct {
-	MarketRate decimal.Decimal
-	Source     string
-	Status     string
-	Error      string
-	FetchedAt  time.Time
+	MarketRate    decimal.Decimal
+	Source        string
+	Status        string
+	Error         string
+	FetchedAt     time.Time
+	LastAttemptAt time.Time
 }
 
 // RateService 负责汇率抓取、主备切换、缓存与异常保护。
 type RateService struct {
-	client    *http.Client
-	mu        sync.RWMutex
-	refreshMu sync.Mutex
-	snapshot  *rateSnapshot
+	client       *http.Client
+	mu           sync.RWMutex
+	refreshGroup singleflight.Group
+	snapshot     *rateSnapshot
 }
 
 func NewRateService(client *http.Client) *RateService {
@@ -43,6 +45,7 @@ func NewRateService(client *http.Client) *RateService {
 }
 
 // Get 返回当前可用汇率。force=true 时忽略新鲜缓存，强制请求外部 API。
+// 同一时刻只允许一个外部请求，其余调用共享结果，避免冷启动并发打满上游。
 func (s *RateService) Get(ctx context.Context, cfg Config, force bool) (QuoteRate, error) {
 	if cfg.USDT.RateMode == RateModeManual {
 		return manualQuoteRate(cfg)
@@ -53,62 +56,70 @@ func (s *RateService) Get(ctx context.Context, cfg Config, force bool) (QuoteRat
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	if !force {
-		if cached, ok := s.freshSnapshot(cfg); ok {
-			return rateFromSnapshot(cached, cfg), nil
-		}
-	}
 
-	s.refreshMu.Lock()
-	defer s.refreshMu.Unlock()
-
-	if !force {
-		if cached, ok := s.freshSnapshot(cfg); ok {
-			return rateFromSnapshot(cached, cfg), nil
-		}
-	}
-
-	now := time.Now()
-	market, source, fetchErr := s.fetchMarketRate(ctx)
-	if fetchErr == nil {
-		if err := validateMarketRate(market, s.lastMarketRate(), cfg.USDT.MaxDeviationRate); err != nil {
-			fetchErr = err
-		} else {
-			snapshot := &rateSnapshot{
-				MarketRate: market,
-				Source:     source,
-				Status:     rateStatusForSource(source),
-				FetchedAt:  now,
+	ch := s.refreshGroup.DoChan("market-rate", func() (interface{}, error) {
+		if !force {
+			if cached, ok := s.freshSnapshot(cfg); ok {
+				return rateFromSnapshot(cached, cfg), nil
 			}
-			s.storeSnapshot(snapshot)
-			return rateFromSnapshot(snapshot, cfg), nil
 		}
+		// 共享请求不跟随单个调用方取消，避免一个超时请求把其他等待者一起打断。
+		fetchCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		return s.refresh(fetchCtx, cfg)
+	})
+
+	select {
+	case <-ctx.Done():
+		return QuoteRate{}, ctx.Err()
+	case result := <-ch:
+		if result.Err != nil {
+			return QuoteRate{}, result.Err
+		}
+		rate, _ := result.Val.(QuoteRate)
+		return rate, nil
+	}
+}
+
+// GetCached 只读取内存快照，绝不发起外部请求，供用户页面读路径使用。
+// 快照超过刷新间隔但仍在 max stale 内时返回 stale，页面可继续展示旧值。
+func (s *RateService) GetCached(cfg Config) (QuoteRate, error) {
+	if cfg.USDT.RateMode == RateModeManual {
+		return manualQuoteRate(cfg)
+	}
+	if s == nil {
+		return QuoteRate{}, ErrRateUnavailable
+	}
+	snapshot := s.currentSnapshot()
+	if snapshot == nil || snapshot.FetchedAt.IsZero() {
+		if cfg.USDT.ManualFallbackRate.GreaterThan(decimal.Zero) {
+			return QuoteRate{
+				MarketRate:    cfg.USDT.ManualFallbackRate,
+				MarkupRate:    cfg.USDT.MarkupRate,
+				EffectiveRate: effectiveRate(cfg.USDT.ManualFallbackRate, cfg.USDT.MarkupRate),
+				Source:        "manual",
+				Status:        RateStatusManual,
+			}, nil
+		}
+		return QuoteRate{}, ErrRateUnavailable
 	}
 
-	// 外部 API 全失败：优先使用未超过 max stale 的缓存，再用后台手工兜底价。
-	if cached := s.currentSnapshot(); cached != nil && !cached.FetchedAt.IsZero() {
-		age := now.Sub(cached.FetchedAt)
-		if age >= 0 && age <= time.Duration(cfg.USDT.MaxStaleSeconds)*time.Second {
-			stale := *cached
-			stale.Status = RateStatusStale
-			stale.Error = errorText(fetchErr)
-			return rateFromSnapshot(&stale, cfg), nil
+	result := *snapshot
+	if result.Status == "" {
+		result.Status = rateStatusForSource(result.Source)
+	}
+	if result.Status != RateStatusManual && result.Status != RateStatusUnavailable {
+		ttl := refreshTTL(cfg)
+		if time.Since(result.FetchedAt) > ttl {
+			if result.Status != RateStatusStale {
+				result.Status = RateStatusStale
+			}
+			if result.Error == "" {
+				result.Error = "cached rate is stale"
+			}
 		}
 	}
-
-	if cfg.USDT.ManualFallbackRate.GreaterThan(decimal.Zero) {
-		snapshot := &rateSnapshot{
-			MarketRate: cfg.USDT.ManualFallbackRate,
-			Source:     "manual",
-			Status:     RateStatusManual,
-			Error:      errorText(fetchErr),
-			FetchedAt:  now,
-		}
-		s.storeSnapshot(snapshot)
-		return rateFromSnapshot(snapshot, cfg), nil
-	}
-
-	return QuoteRate{}, fmt.Errorf("%w: %s", ErrRateUnavailable, errorText(fetchErr))
+	return rateFromSnapshot(&result, cfg), nil
 }
 
 // View 返回后台展示用的最近一次汇率快照，不触发外部请求。
@@ -132,6 +143,11 @@ func (s *RateService) View(cfg Config) RateView {
 	if snapshot == nil {
 		return view
 	}
+	if snapshot.Status != RateStatusManual && snapshot.Status != RateStatusUnavailable {
+		if time.Since(snapshot.FetchedAt) > refreshTTL(cfg) {
+			snapshot.Status = RateStatusStale
+		}
+	}
 	view.MarketRate = snapshot.MarketRate
 	view.EffectiveRate = effectiveRate(snapshot.MarketRate, cfg.USDT.MarkupRate)
 	view.Source = snapshot.Source
@@ -142,20 +158,77 @@ func (s *RateService) View(cfg Config) RateView {
 	return view
 }
 
+func (s *RateService) refresh(ctx context.Context, cfg Config) (QuoteRate, error) {
+	now := time.Now()
+	market, source, fetchErr := s.fetchMarketRate(ctx)
+	if fetchErr == nil {
+		if err := validateMarketRate(market, s.lastMarketRate(), cfg.USDT.MaxDeviationRate); err != nil {
+			fetchErr = err
+		} else {
+			snapshot := &rateSnapshot{
+				MarketRate:    market,
+				Source:        source,
+				Status:        rateStatusForSource(source),
+				FetchedAt:     now,
+				LastAttemptAt: now,
+			}
+			s.storeSnapshot(snapshot)
+			return rateFromSnapshot(snapshot, cfg), nil
+		}
+	}
+
+	// 外部 API 全失败：优先使用未超过 max stale 的缓存，再用后台手工兜底价。
+	if cached := s.currentSnapshot(); cached != nil && !cached.FetchedAt.IsZero() {
+		age := now.Sub(cached.FetchedAt)
+		if age >= 0 && age <= time.Duration(cfg.USDT.MaxStaleSeconds)*time.Second {
+			stale := *cached
+			stale.Status = RateStatusStale
+			stale.Error = errorText(fetchErr)
+			stale.LastAttemptAt = now
+			// 记录最近尝试时间，刷新间隔内不再重复打上游；FetchedAt 仍保留真实旧值。
+			s.storeSnapshot(&stale)
+			return rateFromSnapshot(&stale, cfg), nil
+		}
+	}
+
+	if cfg.USDT.ManualFallbackRate.GreaterThan(decimal.Zero) {
+		snapshot := &rateSnapshot{
+			MarketRate:    cfg.USDT.ManualFallbackRate,
+			Source:        "manual",
+			Status:        RateStatusManual,
+			Error:         errorText(fetchErr),
+			FetchedAt:     now,
+			LastAttemptAt: now,
+		}
+		s.storeSnapshot(snapshot)
+		return rateFromSnapshot(snapshot, cfg), nil
+	}
+
+	return QuoteRate{}, fmt.Errorf("%w: %s", ErrRateUnavailable, errorText(fetchErr))
+}
+
 func (s *RateService) freshSnapshot(cfg Config) (*rateSnapshot, bool) {
 	snapshot := s.currentSnapshot()
 	if snapshot == nil || snapshot.FetchedAt.IsZero() {
 		return nil, false
 	}
-	ttl := time.Duration(cfg.USDT.RefreshSeconds) * time.Second
-	if ttl < time.Minute {
-		ttl = time.Minute
+	lastAttempt := snapshot.LastAttemptAt
+	if lastAttempt.IsZero() {
+		lastAttempt = snapshot.FetchedAt
 	}
-	if time.Since(snapshot.FetchedAt) <= ttl {
+	if time.Since(lastAttempt) <= refreshTTL(cfg) {
 		copy := *snapshot
 		return &copy, true
 	}
 	return nil, false
+}
+
+func refreshTTL(cfg Config) time.Duration {
+	ttl := time.Duration(cfg.USDT.RefreshSeconds) * time.Second
+	if ttl < time.Minute {
+		return time.Minute
+	}
+	return ttl
 }
 
 func (s *RateService) currentSnapshot() *rateSnapshot {

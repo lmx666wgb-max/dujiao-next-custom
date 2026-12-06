@@ -33,8 +33,6 @@ func (s *Service) GetUserDashboard(userID uint) (Dashboard, error) {
 			return dashboard, err
 		}
 		dashboard.Enabled = setting.Enabled
-		dashboard.MinWithdrawAmount = setting.MinWithdrawAmount
-		dashboard.WithdrawChannels = append([]string{}, setting.WithdrawChannels...)
 	}
 	if s.withdrawals != nil {
 		policy := s.withdrawals.PublicPolicy(context.Background())

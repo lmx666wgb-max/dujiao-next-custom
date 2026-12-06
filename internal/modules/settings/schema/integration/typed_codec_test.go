@@ -58,7 +58,7 @@ func TestDashboardSettingCodecPreservesDefaultsAndAcceptedNumberShapes(t *testin
 	}
 }
 
-func TestAffiliateSettingCodecNormalizesAndDetachesWithdrawChannels(t *testing.T) {
+func TestAffiliateSettingCodecNormalizesAndOmitsLegacyWithdrawalFields(t *testing.T) {
 	setting := NormalizeAffiliateSetting(AffiliateSetting{
 		Enabled:           true,
 		CommissionRate:    123.456,
@@ -80,13 +80,11 @@ func TestAffiliateSettingCodecNormalizesAndDetachesWithdrawChannels(t *testing.T
 	}
 
 	encoded := EncodeAffiliateSetting(setting)
-	channels, ok := encoded["withdraw_channels"].([]string)
-	if !ok {
-		t.Fatalf("affiliate channels encoded with unexpected type: %T", encoded["withdraw_channels"])
+	if _, exists := encoded["withdraw_channels"]; exists {
+		t.Fatalf("withdraw_channels must be owned by withdrawal_config: %#v", encoded)
 	}
-	channels[0] = "mutated"
-	if setting.WithdrawChannels[0] != "usdt" {
-		t.Fatalf("affiliate encoded channels share backing storage: %#v", setting.WithdrawChannels)
+	if _, exists := encoded["min_withdraw_amount"]; exists {
+		t.Fatalf("min_withdraw_amount must be owned by withdrawal_config: %#v", encoded)
 	}
 }
 

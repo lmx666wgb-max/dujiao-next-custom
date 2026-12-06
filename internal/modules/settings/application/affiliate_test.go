@@ -56,13 +56,10 @@ func TestUpdateAffiliateSettingNormalize(t *testing.T) {
 		t.Fatalf("expected confirm days clamp to 0, got %d", setting.ConfirmDays)
 	}
 	if setting.MinWithdrawAmount != 0 {
-		t.Fatalf("expected min withdraw amount clamp to 0, got %v", setting.MinWithdrawAmount)
+		t.Fatalf("expected deprecated min withdraw amount cleared, got %v", setting.MinWithdrawAmount)
 	}
-	if len(setting.WithdrawChannels) != 2 {
-		t.Fatalf("expected 2 withdraw channels, got %v", setting.WithdrawChannels)
-	}
-	if setting.WithdrawChannels[0] != "usdt" || setting.WithdrawChannels[1] != "paypal" {
-		t.Fatalf("unexpected withdraw channels: %v", setting.WithdrawChannels)
+	if len(setting.WithdrawChannels) != 0 {
+		t.Fatalf("expected deprecated withdraw channels cleared, got %v", setting.WithdrawChannels)
 	}
 
 	saved, ok := repo.store[constants.SettingKeyAffiliateConfig]

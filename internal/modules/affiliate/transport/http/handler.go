@@ -218,6 +218,8 @@ func respondWithdrawError(c *gin.Context, err error) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.forbidden", nil)
 	case errors.Is(err, affiliateapp.ErrNotOpened):
 		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+	case errors.Is(err, affiliateapp.ErrWithdrawAmountBelowMin):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.affiliate_withdraw_amount_below_min", nil)
 	case errors.Is(err, affiliateapp.ErrWithdrawAmountInvalid):
 		ginutil.RespondError(c, response.CodeBadRequest, "error.affiliate_withdraw_amount_integer", nil)
 	case errors.Is(err, affiliateapp.ErrWithdrawChannelInvalid):

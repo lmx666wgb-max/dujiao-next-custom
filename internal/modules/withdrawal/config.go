@@ -126,8 +126,14 @@ func ValidateConfig(cfg Config) error {
 	if cfg.Alipay.MinAmount.LessThan(decimal.Zero) {
 		return fmt.Errorf("%w: 支付宝最低额不能为负数", ErrConfigInvalid)
 	}
+	if !cfg.Alipay.MinAmount.IsInteger() {
+		return fmt.Errorf("%w: 支付宝最低提现额必须为整数", ErrConfigInvalid)
+	}
 	if cfg.USDT.MinAmount.LessThan(decimal.Zero) {
 		return fmt.Errorf("%w: USDT 最低额不能为负数", ErrConfigInvalid)
+	}
+	if !cfg.USDT.MinAmount.IsInteger() {
+		return fmt.Errorf("%w: USDT 最低提现额必须为整数", ErrConfigInvalid)
 	}
 	if cfg.USDT.FeeAmount.LessThan(decimal.Zero) {
 		return fmt.Errorf("%w: USDT 固定手续费不能为负数", ErrConfigInvalid)

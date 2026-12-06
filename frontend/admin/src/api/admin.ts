@@ -324,8 +324,10 @@ export interface AdminAffiliateSetting {
   enabled: boolean
   commission_rate: number
   confirm_days: number
-  min_withdraw_amount: number
-  withdraw_channels: string[]
+  /** @deprecated 已迁移到 withdrawal_config，仅旧数据读取兼容 */
+  min_withdraw_amount?: number
+  /** @deprecated 已迁移到 withdrawal_config，仅旧数据读取兼容 */
+  withdraw_channels?: string[]
 }
 
 export interface AdminWithdrawalConfig {

@@ -23,6 +23,11 @@ func BuildRunner(cfg *config.Config, mode string) (*Runner, error) {
 
 	var services []Service
 
+	// 汇率预热与后台刷新：所有合法模式都启动，保证 API 与 worker 报价使用同一份内存快照。
+	if (mode == ModeAll || mode == ModeAPI || mode == ModeWorker) && dependencies.WithdrawalService != nil {
+		services = append(services, NewWithdrawalRateService(dependencies.WithdrawalService))
+	}
+
 	// 初始化 HTTP 服务
 	if mode == ModeAll || mode == ModeAPI {
 		engine := httpserver.SetupRouter(cfg, dependencies)

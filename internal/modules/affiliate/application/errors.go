@@ -9,6 +9,7 @@ var (
 	ErrCodeInvalid                  = errors.New("affiliate code invalid")
 	ErrProfileStatusInvalid         = errors.New("affiliate profile status invalid")
 	ErrWithdrawAmountInvalid        = errors.New("affiliate withdraw amount invalid")
+	ErrWithdrawAmountBelowMin       = errors.New("affiliate withdraw amount below minimum")
 	ErrWithdrawChannelInvalid       = errors.New("affiliate withdraw channel invalid")
 	ErrWithdrawInsufficient         = errors.New("affiliate withdraw insufficient")
 	ErrWithdrawRateUnavailable      = errors.New("affiliate withdraw rate unavailable")

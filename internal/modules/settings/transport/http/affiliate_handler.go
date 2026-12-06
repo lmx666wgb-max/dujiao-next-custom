@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/dujiao-next/internal/cache"
+	withdrawalapp "github.com/dujiao-next/internal/modules/withdrawal"
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
 
 	settingsintegration "github.com/dujiao-next/internal/modules/settings/schema/integration"
@@ -20,24 +21,43 @@ type AffiliateAdminService interface {
 
 // AffiliateHandler 处理后台推广返利设置请求。
 type AffiliateHandler struct {
-	affiliate AffiliateAdminService
+	affiliate  AffiliateAdminService
+	withdrawal *withdrawalapp.Service
 }
 
-func NewAffiliateHandler(affiliate AffiliateAdminService) *AffiliateHandler {
+func NewAffiliateHandler(affiliate AffiliateAdminService, withdrawals ...*withdrawalapp.Service) *AffiliateHandler {
 	if affiliate == nil {
 		panic("settings affiliate handler: affiliate is nil")
 	}
-	return &AffiliateHandler{affiliate: affiliate}
+	handler := &AffiliateHandler{affiliate: affiliate}
+	if len(withdrawals) > 0 {
+		handler.withdrawal = withdrawals[0]
+	}
+	return handler
 }
 
-// GetAffiliate 获取推广返利设置。
+// GetAffiliate 获取推广返利设置。返回返利字段，并附带 withdrawal 合并读模型；
+// 旧的 min_withdraw_amount / withdraw_channels 仅随旧数据返回，不再作为可写字段。
 func (h *AffiliateHandler) GetAffiliate(c *gin.Context) {
 	setting, err := h.affiliate.GetAffiliateSetting()
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.settings_fetch_failed", err)
 		return
 	}
-	response.Success(c, setting)
+	payload := gin.H{
+		"enabled":             setting.Enabled,
+		"commission_rate":     setting.CommissionRate,
+		"confirm_days":        setting.ConfirmDays,
+		"min_withdraw_amount": setting.MinWithdrawAmount,
+		"withdraw_channels":   setting.WithdrawChannels,
+	}
+	if h.withdrawal != nil {
+		cfg, loadErr := h.withdrawal.LoadConfig()
+		if loadErr == nil {
+			payload["withdrawal"] = cfg
+		}
+	}
+	response.Success(c, payload)
 }
 
 // UpdateAffiliate 更新推广返利设置。

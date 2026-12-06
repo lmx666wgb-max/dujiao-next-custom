@@ -329,6 +329,8 @@ func (h *ChannelHandler) ApplyAffiliateWithdraw(c *gin.Context) {
 			channelresponse.Error(c, http.StatusBadRequest, response.CodeBadRequest, "affiliate_disabled", "error.forbidden", nil)
 		case errors.Is(err, affiliateapp.ErrNotOpened):
 			channelresponse.Error(c, http.StatusBadRequest, response.CodeBadRequest, "affiliate_not_opened", "error.bad_request", nil)
+		case errors.Is(err, affiliateapp.ErrWithdrawAmountBelowMin):
+			channelresponse.Error(c, http.StatusBadRequest, response.CodeBadRequest, "affiliate_withdraw_amount_below_min", "error.affiliate_withdraw_amount_below_min", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawAmountInvalid):
 			channelresponse.Error(c, http.StatusBadRequest, response.CodeBadRequest, "affiliate_withdraw_amount_invalid", "error.affiliate_withdraw_amount_integer", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawChannelInvalid):

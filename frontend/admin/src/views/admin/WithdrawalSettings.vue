@@ -11,7 +11,9 @@ import { Switch } from '@/components/ui/switch'
 import { notifyError, notifySuccess } from '@/utils/notify'
 
 const { locale } = useI18n()
-const loading = ref(false)
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+const loading = ref(true)
+const ready = ref(false)
 const refreshing = ref(false)
 const rate = ref<AdminWithdrawalRate | null>(null)
 
@@ -44,6 +46,8 @@ const copy = computed(() => {
       alipayEnabled: 'Enable Alipay',
       alipayMin: 'Minimum amount (CNY)',
       alipayFee: 'Fee rate (%)',
+      integerHint: 'Whole numbers only; decimals cannot be saved.',
+      integerRequired: 'Minimum withdrawal amounts must be whole numbers.',
       usdtEnabled: 'Enable USDT-TRC20',
       usdtMin: 'Minimum amount (USDT)',
       usdtFee: 'Fixed fee (USDT)',
@@ -85,6 +89,8 @@ const copy = computed(() => {
       alipayEnabled: '啟用支付寶',
       alipayMin: '最低提現額（CNY）',
       alipayFee: '手續費率（%）',
+      integerHint: '只允許整數，填寫小數無法保存。',
+      integerRequired: '最低提現額必須為整數。',
       usdtEnabled: '啟用 USDT-TRC20',
       usdtMin: '最低提現額（USDT）',
       usdtFee: '固定手續費（USDT）',
@@ -125,6 +131,8 @@ const copy = computed(() => {
     alipayEnabled: '启用支付宝',
     alipayMin: '最低提现额（CNY）',
     alipayFee: '手续费率（%）',
+    integerHint: '只允许整数，填写小数无法保存。',
+    integerRequired: '最低提现额必须为整数。',
     usdtEnabled: '启用 USDT-TRC20',
     usdtMin: '最低提现额（USDT）',
     usdtFee: '固定手续费（USDT）',
@@ -192,6 +200,7 @@ const loadSettings = async () => {
     notifyError(err?.response?.data?.message || copy.value.loadFailed)
   } finally {
     loading.value = false
+    ready.value = true
   }
 }
 
@@ -218,17 +227,24 @@ const buildPayload = (): AdminWithdrawalConfig => ({
   },
 })
 
-const saveSettings = async () => {
+const saveSettings = async (): Promise<boolean> => {
+  if (loading.value || !ready.value) return false
+  if (!Number.isInteger(form.alipayMin) || !Number.isInteger(form.usdtMin)) {
+    notifyError(copy.value.integerRequired)
+    return false
+  }
   loading.value = true
   try {
     const response = await adminAPI.updateWithdrawalSettings(buildPayload())
     const data = response.data?.data
     if (data?.config) applyConfig(data.config)
     rate.value = data?.rate || rate.value
-    notifySuccess(copy.value.saved)
+    if (!props.embedded) notifySuccess(copy.value.saved)
     if (form.autoRate) void refreshRate(true)
+    return true
   } catch (err: any) {
     notifyError(err?.response?.data?.message || copy.value.saveFailed)
+    return false
   } finally {
     loading.value = false
   }
@@ -273,11 +289,18 @@ const statusText = computed(() => {
 })
 
 onMounted(loadSettings)
+
+defineExpose({
+  load: loadSettings,
+  save: saveSettings,
+  loading,
+  ready,
+})
 </script>
 
 <template>
   <div class="space-y-6">
-    <div class="flex flex-col gap-2">
+    <div v-if="!props.embedded" class="flex flex-col gap-2">
       <h1 class="text-2xl font-semibold">{{ copy.title }}</h1>
       <p class="text-sm text-muted-foreground">{{ copy.subtitle }}</p>
     </div>
@@ -298,7 +321,7 @@ onMounted(loadSettings)
       </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
       <div class="rounded-2xl border border-border bg-card p-6">
         <div class="mb-5 flex items-center justify-between">
           <div class="flex items-center gap-2">
@@ -310,7 +333,8 @@ onMounted(loadSettings)
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-2">
             <Label>{{ copy.alipayMin }}</Label>
-            <Input v-model.number="form.alipayMin" type="number" min="0" step="0.01" />
+            <Input v-model.number="form.alipayMin" type="number" min="0" step="1" />
+            <p class="text-xs text-muted-foreground">{{ copy.integerHint }}</p>
           </div>
           <div class="space-y-2">
             <Label>{{ copy.alipayFee }}</Label>
@@ -318,8 +342,8 @@ onMounted(loadSettings)
           </div>
         </div>
         <p class="mt-4 rounded-xl bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
-          10.00 CNY → 手续费 {{ (10 * form.alipayFeePercent / 100).toFixed(2) }} CNY，到账
-          {{ (10 - 10 * form.alipayFeePercent / 100).toFixed(2) }} CNY
+          {{ (Number(form.alipayMin) || 0).toFixed(2) }} CNY → 手续费 {{ ((Number(form.alipayMin) || 0) * form.alipayFeePercent / 100).toFixed(2) }} CNY，到账
+          {{ ((Number(form.alipayMin) || 0) - (Number(form.alipayMin) || 0) * form.alipayFeePercent / 100).toFixed(2) }} CNY
         </p>
       </div>
 
@@ -334,7 +358,8 @@ onMounted(loadSettings)
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-2">
             <Label>{{ copy.usdtMin }}</Label>
-            <Input v-model.number="form.usdtMin" type="number" min="0" step="0.01" />
+            <Input v-model.number="form.usdtMin" type="number" min="0" step="1" />
+            <p class="text-xs text-muted-foreground">{{ copy.integerHint }}</p>
           </div>
           <div class="space-y-2">
             <Label>{{ copy.usdtFee }}</Label>
@@ -417,7 +442,7 @@ onMounted(loadSettings)
       <p class="mt-4 text-xs text-muted-foreground">{{ rate?.mode === 'manual' ? copy.manualHint : copy.note }}</p>
     </div>
 
-    <div class="flex justify-end">
+    <div v-if="!props.embedded" class="flex justify-end">
       <Button class="w-full sm:w-auto" :disabled="loading" @click="saveSettings">{{ copy.save }}</Button>
     </div>
   </div>

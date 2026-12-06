@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/dujiao-next/internal/constants"
+	"github.com/dujiao-next/internal/logger"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 
 	"github.com/shopspring/decimal"
@@ -42,6 +43,103 @@ func (s *Service) SetRateService(rates *RateService) {
 		return
 	}
 	s.rates = rates
+}
+
+// StartRateRefresh 启动后台汇率预热与定时刷新。首屏只读缓存，不等待外部 API。
+func (s *Service) StartRateRefresh(ctx context.Context) {
+	if s == nil || s.rates == nil {
+		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	go s.runRateRefresh(ctx)
+}
+
+func (s *Service) runRateRefresh(ctx context.Context) {
+	warmed := false
+	refresh := func() {
+		cfg := s.GetConfig()
+		if cfg.USDT.RateMode == RateModeManual {
+			return
+		}
+		refreshCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		_, err := s.rates.Get(refreshCtx, cfg, false)
+		cancel()
+		if err != nil {
+			if ctx.Err() == nil {
+				logger.Debugw("withdrawal_rate_refresh_failed", "error", err)
+			}
+			return
+		}
+		if !warmed {
+			warmed = true
+			logger.Infow("withdrawal_rate_warmup_succeeded")
+		}
+	}
+
+	refresh()
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			refresh()
+		}
+	}
+}
+
+// MigrateLegacyAffiliateWithdrawal 把旧 affiliate_config 中的提现最低额与渠道一次性迁入
+// withdrawal_config。仅当 withdrawal_config 还没有 alipay/usdt 分区时执行，避免覆盖新配置。
+func (s *Service) MigrateLegacyAffiliateWithdrawal() (bool, error) {
+	if s == nil || s.settings == nil {
+		return false, nil
+	}
+	withdrawalRaw, err := s.settings.GetByKey(constants.SettingKeyWithdrawalConfig)
+	if err != nil {
+		return false, err
+	}
+	if mapValue(withdrawalRaw["alipay"]) != nil || mapValue(withdrawalRaw["usdt"]) != nil {
+		return false, nil
+	}
+	affiliateRaw, err := s.settings.GetByKey(constants.SettingKeyAffiliateConfig)
+	if err != nil {
+		return false, err
+	}
+	if affiliateRaw == nil {
+		return false, nil
+	}
+	minAmount := decimalValue(affiliateRaw["min_withdraw_amount"], decimal.Zero)
+	channels := settingsValueList(affiliateRaw["withdraw_channels"])
+	if minAmount.LessThanOrEqual(decimal.Zero) && len(channels) == 0 {
+		return false, nil
+	}
+
+	cfg := DefaultConfig()
+	if minAmount.GreaterThan(decimal.Zero) {
+		// 阶段 2 起提现金额只允许整数，旧小数统一向上取整。
+		integerMin := decimal.NewFromInt(minAmount.Ceil().IntPart())
+		cfg.Alipay.MinAmount = integerMin
+		cfg.USDT.MinAmount = integerMin
+	}
+	if len(channels) > 0 {
+		cfg.Alipay.Enabled = false
+		cfg.USDT.Enabled = false
+		for _, channel := range channels {
+			switch strings.ToLower(strings.TrimSpace(channel)) {
+			case ChannelAlipay, "支付宝":
+				cfg.Alipay.Enabled = true
+			case ChannelUSDTTRC20, "usdt", "trc20", "usdt-trc20":
+				cfg.USDT.Enabled = true
+			}
+		}
+	}
+	if _, err := s.settings.Update(constants.SettingKeyWithdrawalConfig, ConfigToMap(cfg)); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // LoadConfig 读取并归一化设置；读取失败时返回默认配置和错误。
@@ -92,13 +190,18 @@ func (s *Service) RateView() RateView {
 	return s.rates.View(s.GetConfig())
 }
 
-// RefreshRate 强制刷新汇率。
+// RefreshRate 强制刷新汇率。后台手动刷新最多等待 2 秒，超时由前端提示稍后重试。
 func (s *Service) RefreshRate(ctx context.Context) (RateView, error) {
 	if s == nil || s.rates == nil {
 		return RateView{Status: RateStatusUnavailable}, ErrRateUnavailable
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	refreshCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
 	cfg := s.GetConfig()
-	rate, err := s.rates.Get(ctx, cfg, true)
+	rate, err := s.rates.Get(refreshCtx, cfg, true)
 	if err != nil {
 		return RateView{Status: RateStatusUnavailable, MarkupRate: cfg.USDT.MarkupRate}, err
 	}
@@ -178,6 +281,19 @@ func (s *Service) quoteAlipay(cfg Config, gross decimal.Decimal, debitCurrency s
 	}, nil
 }
 
+func (s *Service) quoteRate(ctx context.Context, cfg Config) (QuoteRate, error) {
+	if rate, err := s.rates.GetCached(cfg); err == nil {
+		return rate, nil
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	// 缓存完全不可用时才允许等待外部 API，且最多 2 秒，不阻塞下单主流程过久。
+	refreshCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	return s.rates.Get(refreshCtx, cfg, false)
+}
+
 func (s *Service) quoteUSDT(ctx context.Context, cfg Config, gross decimal.Decimal, debitCurrency string) (Quote, error) {
 	if !cfg.USDT.Enabled {
 		return Quote{}, ErrChannelInvalid
@@ -199,7 +315,7 @@ func (s *Service) quoteUSDT(ctx context.Context, cfg Config, gross decimal.Decim
 	if s == nil || s.rates == nil {
 		return Quote{}, ErrRateUnavailable
 	}
-	rate, err := s.rates.Get(ctx, cfg, false)
+	rate, err := s.quoteRate(ctx, cfg)
 	if err != nil {
 		return Quote{}, err
 	}
@@ -275,7 +391,7 @@ func (s *Service) PublicPolicy(ctx context.Context) PublicPolicy {
 		}
 		return policy
 	}
-	rate, err := s.rates.Get(ctx, cfg, false)
+	rate, err := s.rates.GetCached(cfg)
 	if err != nil {
 		policy.USDT.Enabled = false
 		policy.USDT.UnavailableReason = "rate_unavailable"
@@ -366,4 +482,28 @@ func (s *Service) String() string {
 		cfg.USDT.FeeAmount.StringFixed(2),
 		cfg.USDT.MarkupRate.InexactFloat64(),
 	)
+}
+
+func settingsValueList(value interface{}) []string {
+	switch typed := value.(type) {
+	case []string:
+		return typed
+	case []interface{}:
+		result := make([]string, 0, len(typed))
+		for _, item := range typed {
+			text := strings.TrimSpace(fmt.Sprint(item))
+			if text != "" {
+				result = append(result, text)
+			}
+		}
+		return result
+	case string:
+		text := strings.TrimSpace(typed)
+		if text == "" {
+			return nil
+		}
+		return []string{text}
+	default:
+		return nil
+	}
 }

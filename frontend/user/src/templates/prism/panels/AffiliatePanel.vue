@@ -47,6 +47,9 @@
             </div>
           </div>
         </div>
+        <p v-if="formatUpdatedAt" class="mt-2 text-right text-xs text-muted-foreground">
+          {{ t('personalCenter.affiliate.updatedAt', { time: formatUpdatedAt }) }}
+        </p>
       </template>
 
       <div v-else class="rounded-xl border border-dashed p-5">
@@ -407,6 +410,7 @@ import {
   AFFILIATE_WITHDRAW_STATUS_REJECTED,
 } from '@/constants/affiliate'
 import { useAppStore } from '@/stores/app'
+import { useUserAuthStore } from '@/stores/userAuth'
 import { pageAlertVariant, pageAlertToneClass, type PageAlert } from '@/utils/alerts'
 import type { BadgeTone } from '@/utils/status'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -420,6 +424,16 @@ import PaginationNav from '../components/PaginationNav.vue'
 
 const { t, locale } = useI18n()
 const appStore = useAppStore()
+const userAuthStore = useUserAuthStore()
+
+const AFFILIATE_CACHE_VERSION = 'v2'
+const AFFILIATE_CACHE_TTL = 5 * 60 * 1000
+const cacheUpdatedAt = ref<Date | null>(null)
+
+const dashboardCacheKey = computed(() => {
+  const userID = Number(userAuthStore.user?.id || 0)
+  return userID > 0 ? `affiliate_dashboard:${AFFILIATE_CACHE_VERSION}:${userID}` : ''
+})
 
 const loading = ref(true)
 const opening = ref(false)
@@ -627,13 +641,54 @@ const formatDate = (raw?: string) => {
 const commissionStatusValue = () => (commissionStatus.value === '__all__' ? '' : commissionStatus.value)
 const withdrawStatusValue = () => (withdrawStatus.value === '__all__' ? '' : withdrawStatus.value)
 
+const readCachedDashboard = (): AffiliateDashboardData | null => {
+  const key = dashboardCacheKey.value
+  if (!key || typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { saved_at?: number; data?: AffiliateDashboardData }
+    if (!parsed?.data || !parsed.saved_at || Date.now() - parsed.saved_at > AFFILIATE_CACHE_TTL) {
+      window.localStorage.removeItem(key)
+      return null
+    }
+    cacheUpdatedAt.value = new Date(parsed.saved_at)
+    return parsed.data
+  } catch {
+    window.localStorage.removeItem(key)
+    return null
+  }
+}
+
+const writeCachedDashboard = (data: AffiliateDashboardData) => {
+  const key = dashboardCacheKey.value
+  if (!key || typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(key, JSON.stringify({ saved_at: Date.now(), data }))
+  } catch {
+    // localStorage 配额不足时不影响页面使用。
+  }
+}
+
+const formatUpdatedAt = computed(() => {
+  if (!cacheUpdatedAt.value) return ''
+  const localeTag = locale.value === 'en-US' ? 'en-US' : locale.value === 'zh-TW' ? 'zh-TW' : 'zh-CN'
+  return cacheUpdatedAt.value.toLocaleTimeString(localeTag, { hour: '2-digit', minute: '2-digit' })
+})
+
 const loadDashboard = async () => {
   try {
     const response = await affiliateAPI.dashboard()
     dashboard.value = response.data.data || null
+    if (dashboard.value) {
+      cacheUpdatedAt.value = new Date()
+      writeCachedDashboard(dashboard.value)
+    }
     return true
   } catch (err: any) {
-    dashboard.value = null
+    if (!dashboard.value) {
+      dashboard.value = null
+    }
     panelAlert.value = {
       level: 'error',
       message: err?.message || t('personalCenter.affiliate.errors.loadFailed'),
@@ -700,14 +755,20 @@ const reloadOpenedData = async () => {
 }
 
 const initialize = async () => {
-  loading.value = true
-  panelAlert.value = null
-  await appStore.loadConfig()
-  const dashboardLoaded = await loadDashboard()
-  if (dashboardLoaded) {
-    await reloadOpenedData()
+  const cached = readCachedDashboard()
+  if (cached) {
+    dashboard.value = cached
+    loading.value = false
+  } else {
+    loading.value = true
   }
+  panelAlert.value = null
+  const configPromise = appStore.loadConfig()
+  const dashboardPromise = loadDashboard()
+  const listPromise = Promise.allSettled([loadCommissions(1), loadWithdraws(1)])
+  await Promise.allSettled([configPromise, dashboardPromise])
   loading.value = false
+  await listPromise
 }
 
 const openAffiliate = async () => {

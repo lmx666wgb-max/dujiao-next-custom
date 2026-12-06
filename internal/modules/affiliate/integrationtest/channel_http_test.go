@@ -24,6 +24,7 @@ import (
 	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	settingsstore "github.com/dujiao-next/internal/modules/settings/infrastructure/gormstore"
 	settingsintegration "github.com/dujiao-next/internal/modules/settings/schema/integration"
+	withdrawalapp "github.com/dujiao-next/internal/modules/withdrawal"
 	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/dujiao-next/internal/config"
@@ -130,6 +131,7 @@ func setupChannelAffiliateHandlerTest(t *testing.T) (*gorm.DB, *httptest.Server)
 	}
 
 	affiliateSvc := affiliateapp.NewService(affiliateRepo, userRepo, channelAffiliateOrderReader{db: db}, nil, nil, settingSvc)
+	affiliateSvc.SetWithdrawalService(withdrawalapp.NewService(settingSvc))
 	userAuthSvc := userauthapp.NewService(&config.Config{}, userRepo, identityRepo, emailVerifyRepo, nil, nil, nil)
 	userAuthSvc.SetAuthUnitOfWork(userauthgormstore.New(db))
 	handler := affiliatetransport.NewChannelHandler(
@@ -213,8 +215,11 @@ func TestChannelAffiliateOpenAndDashboard(t *testing.T) {
 		t.Fatalf("expected min_withdraw_amount=10, got=%v", dashboardPayload.Data["min_withdraw_amount"])
 	}
 	withdrawChannels, ok := dashboardPayload.Data["withdraw_channels"].([]any)
-	if !ok || len(withdrawChannels) != 3 {
-		t.Fatalf("expected 3 withdraw channels, got=%T len=%d", dashboardPayload.Data["withdraw_channels"], len(withdrawChannels))
+	if !ok || len(withdrawChannels) != 2 {
+		t.Fatalf("expected 2 withdraw channels, got=%T len=%d", dashboardPayload.Data["withdraw_channels"], len(withdrawChannels))
+	}
+	if withdrawChannels[0] != "alipay" || withdrawChannels[1] != "usdt_trc20" {
+		t.Fatalf("unexpected withdraw channels: %#v", withdrawChannels)
 	}
 }
 

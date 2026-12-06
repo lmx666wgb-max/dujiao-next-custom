@@ -83,6 +83,7 @@
       "withdrawAvailable": "Available",
       "withdrawPending": "Pending",
       "withdrawMin": "Minimum",
+      "updatedAt": "Updated at {time}",
       "withdrawAll": "Withdraw All",
       "withdrawAmountHint": "Minimum {min}, maximum {max}",
       "withdrawPolicyNotice": "Paid commissions are not clawed back after an order refund; refunds during withdrawal review are handled manually by the admin.",

@@ -78,7 +78,8 @@ func (s *Service) UpdateAffiliateSetting(setting settingsintegration.AffiliateSe
 	if _, err := s.Update(constants.SettingKeyAffiliateConfig, map[string]interface{}(settingsintegration.EncodeAffiliateSetting(normalized))); err != nil {
 		return settingsintegration.DefaultAffiliateSetting(), err
 	}
-	return normalized, nil
+	// 旧提现字段不再持久化，更新后按真实存储解码返回，避免调用方误以为仍然生效。
+	return settingsintegration.DecodeAffiliateSetting(settingsintegration.EncodeAffiliateSetting(normalized), settingsintegration.DefaultAffiliateSetting()), nil
 }
 
 // GetUpstreamSyncConfig 获取上游同步配置。

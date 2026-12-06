@@ -85,7 +85,9 @@ func (s *Service) ApplyWithdraw(userID uint, input WithdrawApplyInput) (*affilia
 			switch {
 			case errors.Is(err, withdrawal.ErrChannelInvalid):
 				return nil, ErrWithdrawChannelInvalid
-			case errors.Is(err, withdrawal.ErrAmountBelowMin), errors.Is(err, withdrawal.ErrAmountInvalid):
+			case errors.Is(err, withdrawal.ErrAmountBelowMin):
+				return nil, ErrWithdrawAmountBelowMin
+			case errors.Is(err, withdrawal.ErrAmountInvalid):
 				return nil, ErrWithdrawAmountInvalid
 			case errors.Is(err, withdrawal.ErrRateUnavailable):
 				return nil, ErrWithdrawRateUnavailable
@@ -98,7 +100,7 @@ func (s *Service) ApplyWithdraw(userID uint, input WithdrawApplyInput) (*affilia
 	} else {
 		minAmount := decimal.NewFromFloat(setting.MinWithdrawAmount).Round(2)
 		if amount.LessThan(minAmount) {
-			return nil, ErrWithdrawAmountInvalid
+			return nil, ErrWithdrawAmountBelowMin
 		}
 		if len(setting.WithdrawChannels) > 0 && !containsWithdrawChannel(setting.WithdrawChannels, channel) {
 			return nil, ErrWithdrawChannelInvalid

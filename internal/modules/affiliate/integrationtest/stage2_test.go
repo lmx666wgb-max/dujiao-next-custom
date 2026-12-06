@@ -9,7 +9,9 @@ import (
 	userstore "github.com/dujiao-next/internal/modules/identity/user/infrastructure/gormstore"
 	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	settingsintegration "github.com/dujiao-next/internal/modules/settings/schema/integration"
+	withdrawalapp "github.com/dujiao-next/internal/modules/withdrawal"
 	"github.com/dujiao-next/internal/testkit/memorysettings"
+	"github.com/shopspring/decimal"
 )
 
 // 阶段2：用户端 dashboard 必须带全站开关、最低提现和渠道，关闭后仍能读取已有档案。
@@ -30,7 +32,14 @@ func TestGetUserDashboardReturnsAffiliateSettingState(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("init affiliate setting: %v", err)
 	}
+	withdrawalSvc := withdrawalapp.NewService(settings)
+	withdrawalCfg := withdrawalapp.DefaultConfig()
+	withdrawalCfg.Alipay.MinAmount = decimal.NewFromInt(5)
+	if _, err := withdrawalSvc.UpdateConfig(withdrawalapp.ConfigToMap(withdrawalCfg)); err != nil {
+		t.Fatalf("init withdrawal setting: %v", err)
+	}
 	svc := affiliateapp.NewService(store, userstore.New(db), nil, nil, nil, settings)
+	svc.SetWithdrawalService(withdrawalSvc)
 
 	dashboard, err := svc.GetUserDashboard(user.ID)
 	if err != nil {
@@ -42,8 +51,8 @@ func TestGetUserDashboardReturnsAffiliateSettingState(t *testing.T) {
 	if dashboard.MinWithdrawAmount != 5 {
 		t.Fatalf("min withdraw = %v, want 5", dashboard.MinWithdrawAmount)
 	}
-	if len(dashboard.WithdrawChannels) != 2 || dashboard.WithdrawChannels[0] != "alipay" || dashboard.WithdrawChannels[1] != "usdt" {
-		t.Fatalf("withdraw channels = %#v, want [alipay usdt]", dashboard.WithdrawChannels)
+	if len(dashboard.WithdrawChannels) != 2 || dashboard.WithdrawChannels[0] != "alipay" || dashboard.WithdrawChannels[1] != "usdt_trc20" {
+		t.Fatalf("withdraw channels = %#v, want [alipay usdt_trc20]", dashboard.WithdrawChannels)
 	}
 	if !dashboard.Opened || dashboard.AffiliateCode != profile.AffiliateCode {
 		t.Fatalf("dashboard profile = opened:%v code:%s, want opened:true code:%s", dashboard.Opened, dashboard.AffiliateCode, profile.AffiliateCode)

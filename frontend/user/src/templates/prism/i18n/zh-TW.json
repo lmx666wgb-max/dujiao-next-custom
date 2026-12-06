@@ -83,6 +83,7 @@
       "withdrawAvailable": "可提現",
       "withdrawPending": "待確認",
       "withdrawMin": "最低提現",
+      "updatedAt": "更新於 {time}",
       "withdrawAll": "全部提現",
       "withdrawAmountHint": "最低 {min}，最多 {max}",
       "withdrawPolicyNotice": "已打款佣金遇訂單退款不追償；提現審核中的訂單退款由後台人工判斷。",

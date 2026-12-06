@@ -64,6 +64,7 @@
       "withdrawAvailable": "可提现",
       "withdrawPending": "待确认",
       "withdrawMin": "最低提现",
+      "updatedAt": "更新于 {time}",
       "withdrawAll": "全部提现",
       "withdrawAmountHint": "最低 {min}，最多 {max}",
       "withdrawPolicyNotice": "已打款佣金遇订单退款不追偿；提现审核中的订单退款由后台人工判断。",

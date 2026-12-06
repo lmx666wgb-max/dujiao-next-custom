@@ -104,14 +104,13 @@ func DecodeAffiliateSetting(raw jsonmap.JSON, fallback AffiliateSetting) Affilia
 }
 
 // EncodeAffiliateSetting 把 typed setting 编码为稳定的持久化 JSON。
+// 最低提现额与渠道已迁移到 withdrawal_config，这里不再写入；旧字段仅保留读取兼容。
 func EncodeAffiliateSetting(setting AffiliateSetting) jsonmap.JSON {
 	normalized := NormalizeAffiliateSetting(setting)
 	return jsonmap.JSON{
-		"enabled":             normalized.Enabled,
-		"commission_rate":     normalized.CommissionRate,
-		"confirm_days":        normalized.ConfirmDays,
-		"min_withdraw_amount": normalized.MinWithdrawAmount,
-		"withdraw_channels":   settingsvalue.CloneStringSlice(normalized.WithdrawChannels),
+		"enabled":         normalized.Enabled,
+		"commission_rate": normalized.CommissionRate,
+		"confirm_days":    normalized.ConfirmDays,
 	}
 }
 

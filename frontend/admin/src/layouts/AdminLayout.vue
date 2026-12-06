@@ -388,12 +388,6 @@ const navGroups = computed<NavGroup[]>(() => {
           permission: 'GET:/admin/settings/affiliate',
         },
         {
-          label: locale.value === 'en-US' ? 'Withdrawal settings' : locale.value === 'zh-TW' ? '提現設置' : '提现设置',
-          to: '/affiliates/withdrawal-settings',
-          icon: BadgeDollarSign,
-          permission: 'GET:/admin/settings/withdrawal',
-        },
-        {
           label: t('admin.navItems.affiliatesUsers'),
           to: '/affiliates/users',
           icon: Users,
