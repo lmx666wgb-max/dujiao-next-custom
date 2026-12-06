@@ -225,7 +225,8 @@ func (s *PaymentService) loadManualConfirmPayment(orderID, paymentID uint) (*pay
 }
 
 // GetWalletRechargeDetail 根据充值单 ID 查询充值单及其关联的支付记录。
-// 充值单不存在时返回 ErrRechargeNotFound；关联支付查询失败时保留充值单并返回错误。
+// 充值单不存在时返回 ErrRechargeNotFound；支付记录不存在时保留充值单并返回 nil
+// 支付，由后台展示“支付记录不存在”，避免历史订单详情整体失败。
 func (s *PaymentService) GetWalletRechargeDetail(id uint) (*walletdomain.RechargeOrder, *paymentdomain.Payment, error) {
 	recharge, err := s.walletRepo.GetRechargeOrderByID(id)
 	if err != nil {
@@ -234,8 +235,17 @@ func (s *PaymentService) GetWalletRechargeDetail(id uint) (*walletdomain.Recharg
 	if recharge == nil {
 		return nil, nil, walletcontract.ErrRechargeNotFound
 	}
+	if recharge.PaymentID == 0 {
+		return recharge, nil, nil
+	}
 	payment, err := s.GetPayment(recharge.PaymentID)
-	return recharge, payment, err
+	if err != nil {
+		if errors.Is(err, ErrPaymentNotFound) {
+			return recharge, nil, nil
+		}
+		return recharge, nil, err
+	}
+	return recharge, payment, nil
 }
 
 // ManualConfirmWalletRechargeInput 管理端人工确认充值支付的输入。

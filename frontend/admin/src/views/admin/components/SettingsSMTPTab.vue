@@ -169,10 +169,11 @@ defineExpose({ save, submitting, smtpTesting })
 
         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div class="flex items-center gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3">
-            <Switch id="smtp-order-notification" v-model="form.order_notification_enabled" :disabled="!form.enabled" />
+            <Switch id="smtp-order-notification" v-model="form.order_notification_enabled" />
             <div>
               <Label for="smtp-order-notification" class="text-sm font-medium">{{ t('admin.settings.smtp.orderNotificationEnabled') }}</Label>
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.smtp.orderNotificationHint') }}</p>
+              <p v-if="!form.enabled" class="text-xs text-warning">{{ t('admin.settings.smtp.orderNotificationDisabledHint') }}</p>
             </div>
           </div>
         </div>

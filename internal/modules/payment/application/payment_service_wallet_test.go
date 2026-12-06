@@ -118,6 +118,37 @@ func setupPaymentServiceWalletTest(t *testing.T) (*PaymentService, *gorm.DB) {
 	return paymentSvc, db
 }
 
+func TestGetWalletRechargeDetailMissingPaymentReturnsRecharge(t *testing.T) {
+	svc, db := setupPaymentServiceWalletTest(t)
+	recharge := &walletdomain.RechargeOrder{
+		RechargeNo:      "RC-DETAIL-MISSING-PAYMENT",
+		UserID:          1,
+		PaymentID:       9005,
+		ChannelID:       1,
+		ProviderType:    constants.PaymentProviderOfficial,
+		ChannelType:     constants.PaymentChannelTypeStripe,
+		InteractionMode: constants.PaymentInteractionRedirect,
+		Amount:          money.FromDecimal(decimal.NewFromInt(10)),
+		PayableAmount:   money.FromDecimal(decimal.NewFromInt(10)),
+		Currency:        "CNY",
+		Status:          constants.WalletRechargeStatusPending,
+	}
+	if err := db.Create(recharge).Error; err != nil {
+		t.Fatalf("create recharge failed: %v", err)
+	}
+
+	got, payment, err := svc.GetWalletRechargeDetail(recharge.ID)
+	if err != nil {
+		t.Fatalf("expected missing payment to be tolerated, got error: %v", err)
+	}
+	if got == nil || got.ID != recharge.ID {
+		t.Fatalf("expected recharge %d, got %#v", recharge.ID, got)
+	}
+	if payment != nil {
+		t.Fatalf("expected nil payment, got %#v", payment)
+	}
+}
+
 func TestCreateWalletRechargePaymentUsesSiteCurrency(t *testing.T) {
 	for _, tc := range []struct {
 		name         string

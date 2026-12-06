@@ -41,6 +41,7 @@ const requestID = ref('')
 let loadVersion = 0
 const canConfirm = computed(() => ['pending', 'expired', 'failed', 'canceled'].includes(item.value?.status || ''))
 const showRefund = computed(() => !refundWindowExpired.value && ['success', 'partially_refunded', 'refunded'].includes(item.value?.status || ''))
+const paymentMissing = computed(() => !payment.value && Number(item.value?.payment_id || 0) > 0)
 const canRefund = computed(() => showRefund.value && ['success', 'partially_refunded'].includes(item.value?.status || '') && Number(refundableAmount.value) > 0)
 const money = (value?: string | number) => formatMoney(value, item.value?.currency)
 const providerTypeLabel = (value?: string) => providerTypeLabelMap(t, value)
@@ -216,7 +217,7 @@ const submitManualRefund = async () => {
               </TableBody>
             </Table>
           </div>
-          <div v-else class="text-xs text-muted-foreground">{{ t('admin.payments.empty') }}</div>
+          <div v-else class="text-xs text-muted-foreground">{{ t(paymentMissing ? 'admin.walletRecharges.detail.paymentMissing' : 'admin.payments.empty') }}</div>
         </div>
         <div v-if="showRefund" class="rounded-xl border border-border bg-muted/20 p-4">
           <h3 class="text-sm font-semibold text-foreground mb-3">{{ t('admin.walletRecharges.detail.refund') }}</h3>

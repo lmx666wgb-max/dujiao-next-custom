@@ -26,7 +26,9 @@ import SettingsHomeAnnouncementTab from './components/SettingsHomeAnnouncementTa
 import SettingsUpstreamSyncTab from './components/SettingsUpstreamSyncTab.vue'
 
 const { t } = useI18n()
-const loading = ref(false)
+const initialLoading = ref(true)
+const saving = ref(false)
+const ready = ref(false)
 const smtpTabRef = ref<InstanceType<typeof SettingsSMTPTab>>()
 const captchaTabRef = ref<InstanceType<typeof SettingsCaptchaTab>>()
 const orderEmailTemplateTabRef = ref<InstanceType<typeof SettingsOrderEmailTemplateTab>>()
@@ -52,9 +54,15 @@ const footerLinksMaxCount = 20
 const registrationForm = reactive({
   registration_enabled: true,
   invite_only_enabled: false,
-  email_verification_enabled: true,
+  email_verification_enabled: null as boolean | null,
   email_domain_allowlist_enabled: false,
   allowed_email_domains_text: '',
+})
+const emailVerificationEnabled = computed({
+  get: () => registrationForm.email_verification_enabled === true,
+  set: (value: boolean) => {
+    registrationForm.email_verification_enabled = value
+  },
 })
 const orderPaymentExpireMinutes = ref(15)
 const guestOrderPasswordRequired = ref(false)
@@ -383,7 +391,8 @@ const notifyErrorIfNeeded = (err: unknown, fallback: string) => {
 }
 
 const fetchSettings = async () => {
-  loading.value = true
+  const isInitialLoad = !ready.value
+  if (isInitialLoad) initialLoading.value = true
   try {
     const [siteRes, orderRes, guestOrderPasswordRes, smtpRes, captchaRes, telegramRes, googleRes, dashboardRes, registrationRes, orderEmailTmplRes] = await Promise.all([
       adminAPI.getSettings({ key: 'site_config' }),
@@ -614,7 +623,8 @@ const fetchSettings = async () => {
   } catch (err) {
     notifyErrorIfNeeded(err, t('admin.settings.alerts.saveFailed'))
   } finally {
-    loading.value = false
+    initialLoading.value = false
+    ready.value = true
   }
 }
 
@@ -624,7 +634,7 @@ const saveRegistrationSettings = async () => {
     value: {
       registration_enabled: registrationForm.registration_enabled,
       invite_only_enabled: registrationForm.invite_only_enabled,
-      email_verification_enabled: registrationForm.email_verification_enabled,
+      email_verification_enabled: registrationForm.email_verification_enabled ?? true,
       email_domain_allowlist_enabled: registrationForm.email_domain_allowlist_enabled,
       allowed_email_domains: splitAllowedEmailDomains(registrationForm.allowed_email_domains_text),
     },
@@ -825,7 +835,7 @@ const saveSettings = async () => {
     await upstreamSyncTabRef.value?.save()
     return
   }
-  loading.value = true
+  saving.value = true
   try {
     if (currentTab.value === 'telegram') {
       await saveTelegramAuthSettings()
@@ -843,7 +853,7 @@ const saveSettings = async () => {
   } catch (err) {
     notifyErrorIfNeeded(err, t('admin.settings.alerts.saveFailed'))
   } finally {
-    loading.value = false
+    saving.value = false
   }
 }
 
@@ -871,14 +881,19 @@ onMounted(() => {
             {{ lang.name }}
           </button>
         </div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="loading || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || storefrontFeaturesTabRef?.submitting || storefrontFeaturesTabRef?.loading || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
-          <span v-if="loading" class="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
-          {{ loading ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
+        <Button size="sm" class="w-full sm:w-auto" :disabled="initialLoading || saving || !ready || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || storefrontFeaturesTabRef?.submitting || storefrontFeaturesTabRef?.loading || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
+          <span v-if="initialLoading || saving" class="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
+          {{ initialLoading ? t('admin.settings.actions.loading') : saving ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
         </Button>
       </div>
     </div>
 
-    <Tabs v-model="currentTab" class="flex flex-col gap-6">
+    <div v-if="!ready" class="flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-6 py-16 text-sm text-muted-foreground">
+      <span class="h-4 w-4 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
+      {{ t('admin.settings.actions.loading') }}
+    </div>
+
+    <Tabs v-if="ready" v-model="currentTab" class="flex flex-col gap-6">
       <TabsList class="h-auto w-full flex-nowrap justify-start gap-1 overflow-x-auto md:flex-wrap">
         <TabsTrigger v-for="tab in tabs" :key="tab.value" :value="tab.value" class="shrink-0">{{ tab.label }}</TabsTrigger>
       </TabsList>
@@ -908,7 +923,7 @@ onMounted(() => {
             </div>
           </div>
           <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
-            <Switch id="email-verification-enabled" v-model="registrationForm.email_verification_enabled" />
+            <Switch id="email-verification-enabled" v-model="emailVerificationEnabled" :disabled="!ready" />
             <div>
               <Label for="email-verification-enabled" class="text-sm font-medium">{{ t('admin.settings.registration.emailVerificationEnabled') }}</Label>
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.registration.emailVerificationEnabledDesc') }}</p>

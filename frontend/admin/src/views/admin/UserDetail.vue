@@ -9,12 +9,16 @@ import { BadgeCheck, Copy, BadgeAlert } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Card, CardContent } from '@/components/ui/card'
+import { Dialog, DialogHeader, DialogTitle, DialogScrollContent } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import ListPagination from '@/components/ListPagination.vue'
 import type { AcceptableValue } from 'reka-ui'
 import { copyText } from '@/utils/clipboard'
 import { confirmAction } from '@/utils/confirm'
+import { notifyError, notifySuccess } from '@/utils/notify'
 import {
   formatOAuthIdentityAccount,
   formatOAuthIdentityUsername,
@@ -84,6 +88,25 @@ const walletAdjustForm = reactive({
   remark: '',
 })
 const siteCurrency = ref('CNY')
+const profileDialogOpen = ref(false)
+const profileSaving = ref(false)
+const profileError = ref('')
+const profileForm = reactive({
+  nickname: '',
+  email: '',
+  locale: 'zh-CN',
+  admin_note: '',
+  email_verified: false,
+})
+const passwordDialogOpen = ref(false)
+const passwordSaving = ref(false)
+const passwordError = ref('')
+const passwordForm = reactive({
+  password: '',
+  confirm_password: '',
+})
+const statusUpdating = ref(false)
+const statusError = ref('')
 
 const fetchUser = async () => {
   if (!Number.isFinite(userId.value) || userId.value <= 0) return
@@ -91,6 +114,7 @@ const fetchUser = async () => {
   try {
     const response = await adminAPI.getUser(userId.value)
     user.value = response.data.data
+    memberLevelSelection.value = String(user.value?.member_level_id || 0)
   } catch (err: any) {
     userError.value = err?.message || t('admin.userDetail.fetchFailed')
   }
@@ -109,6 +133,7 @@ const fetchSiteCurrency = async () => {
 
 const memberLevels = ref<AdminMemberLevel[]>([])
 const memberLevelUpdating = ref(false)
+const memberLevelSelection = ref('0')
 
 const fetchMemberLevels = async () => {
   try {
@@ -127,15 +152,38 @@ const currentMemberLevelName = computed(() => {
   return getLocalizedText(level.name)
 })
 
+const levelNameById = (levelId: number) => {
+  if (!levelId) return '-'
+  const level = memberLevels.value.find((item) => item.id === levelId)
+  return level ? getLocalizedText(level.name) : `#${levelId}`
+}
+
 const handleMemberLevelChange = async (value: AcceptableValue) => {
   const levelId = Number(value)
   if (!Number.isFinite(levelId) || !user.value) return
+  const previousId = Number(user.value.member_level_id || 0)
+  if (levelId === previousId) return
+  const userLabel = user.value.email || `#${userId.value}`
+  memberLevelSelection.value = String(levelId)
+  const confirmed = await confirmAction({
+    title: t('admin.userDetail.confirm.levelTitle'),
+    description: t('admin.userDetail.confirm.levelDescription', {
+      object: userLabel,
+      before: levelNameById(previousId),
+      after: levelNameById(levelId),
+    }),
+  })
+  if (!confirmed) {
+    memberLevelSelection.value = String(previousId)
+    return
+  }
   memberLevelUpdating.value = true
   try {
     await adminAPI.setUserMemberLevel(userId.value, levelId)
     user.value.member_level_id = levelId
-  } catch {
-    // revert
+  } catch (err: any) {
+    memberLevelSelection.value = String(previousId)
+    notifyError(err?.message || t('admin.userDetail.confirm.levelFailed'))
   } finally {
     memberLevelUpdating.value = false
   }
@@ -327,6 +375,141 @@ const walletTypeLabel = (type?: string) => {
 
 const walletBalanceDisplay = computed(() => formatMoney(walletAccount.value?.balance, siteCurrency.value))
 
+const userLabel = () => user.value?.email || `#${userId.value}`
+
+const openProfileDialog = () => {
+  if (!user.value) return
+  profileForm.nickname = String(user.value.display_name || '')
+  profileForm.email = String(user.value.email || '')
+  profileForm.locale = String(user.value.locale || 'zh-CN')
+  profileForm.admin_note = String(user.value.admin_note || '')
+  profileForm.email_verified = Boolean(user.value.email_verified_at || user.value.email_verified)
+  profileError.value = ''
+  profileDialogOpen.value = true
+}
+
+const saveProfile = async () => {
+  if (!user.value || profileSaving.value) return
+  profileError.value = ''
+  const payload: Record<string, unknown> = {}
+  const changes: string[] = []
+  const nickname = profileForm.nickname.trim()
+  const email = profileForm.email.trim()
+  if (!email) {
+    profileError.value = t('admin.userDetail.profile.emailRequired')
+    return
+  }
+  if (nickname && nickname !== String(user.value.display_name || '')) {
+    payload.nickname = nickname
+    changes.push(`${t('admin.userDetail.fields.nickname')}：${user.value.display_name || '-'} → ${nickname}`)
+  }
+  if (email !== String(user.value.email || '')) {
+    payload.email = email
+    changes.push(`${t('admin.userDetail.fields.email')}：${user.value.email || '-'} → ${email}`)
+  }
+  if (profileForm.locale !== String(user.value.locale || '')) {
+    payload.locale = profileForm.locale
+    changes.push(`${t('admin.userDetail.fields.locale')}：${formatLocale(user.value.locale)} → ${formatLocale(profileForm.locale)}`)
+  }
+  if (profileForm.admin_note !== String(user.value.admin_note || '')) {
+    payload.admin_note = profileForm.admin_note
+    changes.push(`${t('admin.userDetail.fields.adminNote')}：${user.value.admin_note || '-'} → ${profileForm.admin_note || '-'}`)
+  }
+  const currentVerified = Boolean(user.value.email_verified_at || user.value.email_verified)
+  if (profileForm.email_verified !== currentVerified) {
+    payload.email_verified = profileForm.email_verified
+    changes.push(`${t('admin.userDetail.fields.emailVerified')}：${currentVerified ? t('admin.userDetail.emailVerification.verified') : t('admin.userDetail.emailVerification.unverified')} → ${profileForm.email_verified ? t('admin.userDetail.emailVerification.verified') : t('admin.userDetail.emailVerification.unverified')}`)
+  }
+  if (Object.keys(payload).length === 0) {
+    profileError.value = t('admin.userDetail.profile.noChanges')
+    return
+  }
+  const confirmed = await confirmAction({
+    title: t('admin.userDetail.confirm.profileTitle'),
+    description: t('admin.userDetail.confirm.profileDescription', {
+      object: userLabel(),
+      changes: changes.join('；'),
+      impact: payload.email ? t('admin.userDetail.confirm.profileEmailImpact') : t('admin.userDetail.confirm.profileImpact'),
+    }),
+  })
+  if (!confirmed) return
+  profileSaving.value = true
+  try {
+    await adminAPI.updateUser(userId.value, payload as Partial<AdminUser>)
+    profileDialogOpen.value = false
+    await fetchUser()
+    notifySuccess(t('admin.userDetail.profile.saveSuccess'))
+  } catch (err: any) {
+    profileError.value = err?.message || t('admin.userDetail.profile.saveFailed')
+  } finally {
+    profileSaving.value = false
+  }
+}
+
+const openPasswordDialog = () => {
+  passwordForm.password = ''
+  passwordForm.confirm_password = ''
+  passwordError.value = ''
+  passwordDialogOpen.value = true
+}
+
+const savePassword = async () => {
+  if (!user.value || passwordSaving.value) return
+  passwordError.value = ''
+  if (passwordForm.password.length < 8) {
+    passwordError.value = t('admin.userDetail.password.tooShort')
+    return
+  }
+  if (passwordForm.password !== passwordForm.confirm_password) {
+    passwordError.value = t('admin.userDetail.password.mismatch')
+    return
+  }
+  const confirmed = await confirmAction({
+    title: t('admin.userDetail.confirm.passwordTitle'),
+    description: t('admin.userDetail.confirm.passwordDescription', { object: userLabel() }),
+  })
+  if (!confirmed) return
+  passwordSaving.value = true
+  try {
+    await adminAPI.updateUser(userId.value, { password: passwordForm.password } as Partial<AdminUser>)
+    passwordDialogOpen.value = false
+    notifySuccess(t('admin.userDetail.password.saveSuccess'))
+  } catch (err: any) {
+    passwordError.value = err?.message || t('admin.userDetail.password.saveFailed')
+  } finally {
+    passwordSaving.value = false
+  }
+}
+
+const toggleUserStatus = async () => {
+  if (!user.value || statusUpdating.value) return
+  const nextStatus = user.value.status === 'active' ? 'disabled' : 'active'
+  const currentLabel = statusLabel(user.value.status)
+  const nextLabel = statusLabel(nextStatus)
+  const confirmed = await confirmAction({
+    title: t('admin.userDetail.confirm.statusTitle'),
+    description: t('admin.userDetail.confirm.statusDescription', {
+      object: userLabel(),
+      before: currentLabel,
+      after: nextLabel,
+      impact: nextStatus === 'disabled' ? t('admin.userDetail.confirm.disableImpact') : t('admin.userDetail.confirm.enableImpact'),
+    }),
+    variant: nextStatus === 'disabled' ? 'destructive' : 'default',
+  })
+  if (!confirmed) return
+  statusError.value = ''
+  statusUpdating.value = true
+  try {
+    await adminAPI.updateUser(userId.value, { status: nextStatus } as Partial<AdminUser>)
+    await fetchUser()
+    notifySuccess(t('admin.userDetail.status.updateSuccess'))
+  } catch (err: any) {
+    statusError.value = err?.message || t('admin.userDetail.status.updateFailed')
+  } finally {
+    statusUpdating.value = false
+  }
+}
+
 const submitWalletAdjust = async () => {
   if (!Number.isFinite(userId.value) || userId.value <= 0) return
   walletError.value = ''
@@ -342,6 +525,21 @@ const submitWalletAdjust = async () => {
     walletError.value = t('admin.userDetail.wallet.errors.remarkRequired')
     return
   }
+  const isAdd = walletAdjustForm.operation === 'add'
+  const balanceBefore = Number(walletAccount.value?.balance ?? user.value?.wallet_balance ?? 0)
+  const balanceAfter = isAdd ? balanceBefore + value : balanceBefore - value
+  const confirmed = await confirmAction({
+    title: t('admin.userDetail.confirm.walletTitle'),
+    description: t('admin.userDetail.confirm.walletDescription', {
+      object: userLabel(),
+      before: formatMoney(balanceBefore, siteCurrency.value),
+      change: `${isAdd ? '+' : '-'}${formatMoney(value, siteCurrency.value)}`,
+      after: formatMoney(balanceAfter, siteCurrency.value),
+      impact: t('admin.userDetail.confirm.walletImpact'),
+    }),
+    variant: isAdd ? 'default' : 'destructive',
+  })
+  if (!confirmed) return
   walletSubmitting.value = true
   try {
     const response = await adminAPI.adjustUserWallet(userId.value, {
@@ -491,6 +689,12 @@ watch(
         <h1 class="text-2xl font-semibold">{{ t('admin.userDetail.title') }}</h1>
       </div>
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Button size="sm" variant="outline" class="w-full sm:w-auto" @click="openProfileDialog">
+          {{ t('admin.userDetail.actions.editProfile') }}
+        </Button>
+        <Button size="sm" variant="outline" class="w-full sm:w-auto" @click="openPasswordDialog">
+          {{ t('admin.userDetail.actions.resetPassword') }}
+        </Button>
         <Button as-child size="sm" variant="outline" class="w-full sm:w-auto">
           <router-link :to="orderListLink">{{ t('admin.userDetail.actions.orders') }}</router-link>
         </Button>
@@ -540,6 +744,16 @@ watch(
               {{ statusLabel(user?.status) }}
             </span>
           </div>
+          <Button
+            size="xs"
+            variant="outline"
+            class="mt-2 w-full"
+            :disabled="statusUpdating"
+            @click="toggleUserStatus"
+          >
+            {{ statusUpdating ? t('admin.userDetail.status.updating') : user?.status === 'active' ? t('admin.userDetail.status.disable') : t('admin.userDetail.status.enable') }}
+          </Button>
+          <div v-if="statusError" class="mt-1 text-xs text-danger-fg">{{ statusError }}</div>
         </CardContent>
       </Card>
       <Card class="rounded-lg border-border bg-background shadow-none">
@@ -580,7 +794,7 @@ watch(
           <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.memberLevel') }}</div>
           <div class="mt-1">
             <Select
-              :model-value="String(user?.member_level_id || 0)"
+              :model-value="memberLevelSelection"
               :disabled="memberLevelUpdating"
               @update:model-value="handleMemberLevelChange"
             >
@@ -1025,5 +1239,78 @@ watch(
         />
       </div>
     </div>
+
+    <Dialog v-model:open="profileDialogOpen">
+      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
+        <DialogHeader>
+          <DialogTitle>{{ t('admin.userDetail.profile.title') }}</DialogTitle>
+        </DialogHeader>
+        <div class="space-y-4">
+          <div class="space-y-2">
+            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.userDetail.fields.nickname') }}</label>
+            <Input v-model="profileForm.nickname" maxlength="64" />
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.userDetail.fields.email') }}</label>
+            <Input v-model="profileForm.email" type="email" />
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.userDetail.fields.locale') }}</label>
+            <Select v-model="profileForm.locale">
+              <SelectTrigger class="h-9 w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="zh-CN">{{ t('admin.common.lang.zhCN') }}</SelectItem>
+                <SelectItem value="zh-TW">{{ t('admin.common.lang.zhTW') }}</SelectItem>
+                <SelectItem value="en-US">{{ t('admin.common.lang.enUS') }}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.userDetail.fields.emailVerified') }}</label>
+            <div class="flex items-center gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2">
+              <Switch v-model="profileForm.email_verified" />
+              <span class="text-sm">{{ profileForm.email_verified ? t('admin.userDetail.emailVerification.verified') : t('admin.userDetail.emailVerification.unverified') }}</span>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.userDetail.fields.adminNote') }}</label>
+            <Textarea v-model="profileForm.admin_note" rows="3" />
+          </div>
+          <div v-if="profileError" class="rounded-lg border border-danger-border p-3 text-sm text-danger-fg">{{ profileError }}</div>
+        </div>
+        <div class="mt-6 flex justify-end gap-2">
+          <Button variant="outline" @click="profileDialogOpen = false">{{ t('admin.common.cancel') }}</Button>
+          <Button :disabled="profileSaving" @click="saveProfile">
+            {{ profileSaving ? t('admin.userDetail.profile.saving') : t('admin.userDetail.profile.save') }}
+          </Button>
+        </div>
+      </DialogScrollContent>
+    </Dialog>
+
+    <Dialog v-model:open="passwordDialogOpen">
+      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">
+        <DialogHeader>
+          <DialogTitle>{{ t('admin.userDetail.password.title') }}</DialogTitle>
+        </DialogHeader>
+        <div class="space-y-4">
+          <div class="space-y-2">
+            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.userDetail.password.newPassword') }}</label>
+            <Input v-model="passwordForm.password" type="password" autocomplete="new-password" />
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.userDetail.password.confirmPassword') }}</label>
+            <Input v-model="passwordForm.confirm_password" type="password" autocomplete="new-password" />
+          </div>
+          <p class="text-xs text-muted-foreground">{{ t('admin.userDetail.password.hint') }}</p>
+          <div v-if="passwordError" class="rounded-lg border border-danger-border p-3 text-sm text-danger-fg">{{ passwordError }}</div>
+        </div>
+        <div class="mt-6 flex justify-end gap-2">
+          <Button variant="outline" @click="passwordDialogOpen = false">{{ t('admin.common.cancel') }}</Button>
+          <Button variant="destructive" :disabled="passwordSaving" @click="savePassword">
+            {{ passwordSaving ? t('admin.userDetail.password.saving') : t('admin.userDetail.password.save') }}
+          </Button>
+        </div>
+      </DialogScrollContent>
+    </Dialog>
   </div>
 </template>
