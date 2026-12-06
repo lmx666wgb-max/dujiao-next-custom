@@ -50,6 +50,7 @@ func (store *Store) Upsert(key string, value jsonmap.JSON) (jsonmap.JSON, error)
 		if err := store.db.Create(&record).Error; err != nil {
 			return nil, err
 		}
+		store.checkpoint()
 		return record.ValueJSON, nil
 	}
 	if err != nil {
@@ -60,5 +61,19 @@ func (store *Store) Upsert(key string, value jsonmap.JSON) (jsonmap.JSON, error)
 	if err := store.db.Save(&record).Error; err != nil {
 		return nil, err
 	}
+	store.checkpoint()
 	return record.ValueJSON, nil
+}
+
+// checkpoint 把设置写入尽快落盘。SQLite 在 Docker/Windows 绑定挂载上可能无法
+// 持久化独立的 WAL 文件，若只依赖自动检查点，容器重建后最后一次保存会丢失。
+// PASSIVE 不阻塞现有读者，失败时仍保留正常的 WAL 行为。
+func (store *Store) checkpoint() {
+	if store == nil || store.db == nil || store.db.Dialector == nil {
+		return
+	}
+	if store.db.Dialector.Name() != "sqlite" {
+		return
+	}
+	_ = store.db.Exec("PRAGMA wal_checkpoint(PASSIVE)").Error
 }
