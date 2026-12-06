@@ -133,24 +133,34 @@
                 tone="info"
                 mono
               />
-              <StatCard :label="t('personalCenter.memberLevel.currentLevel')" :icon="Crown" tone="accent">
+              <StatCard
+                :label="t('personalCenter.memberLevel.currentLevel')"
+                :icon="Crown"
+                tone="accent"
+                class="max-[360px]:order-first max-[360px]:col-span-2"
+                wrap-value
+                compact-value
+              >
                 <template #value>
-                  <span class="flex items-center gap-1.5">
+                  <span class="flex min-w-0 items-center gap-1.5">
                     <img
                       v-if="isImagePath(userProfileStore.currentLevel?.icon)"
                       :src="getImageUrl(userProfileStore.currentLevel!.icon)"
-                      class="h-5 w-5 shrink-0 object-contain"
+                      class="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5"
                       alt=""
                     />
-                    <span class="truncate">{{ levelName(userProfileStore.currentLevel) }}</span>
+                    <span class="min-w-0 break-words leading-tight" :title="levelName(userProfileStore.currentLevel)">
+                      {{ levelName(userProfileStore.currentLevel) }}
+                    </span>
                   </span>
                 </template>
               </StatCard>
-              <StatCard :label="t('personalCenter.memberLevel.discountRate')" :value="discountText" :icon="Percent" tone="warning" />
+              <StatCard :label="t('personalCenter.memberLevel.discountRate')" :value="discountText" :icon="Percent" tone="warning" compact-mobile />
               <StatCard
                 :label="t('personalCenter.overview.accountLabel')"
                 :icon="ShieldCheck"
                 :tone="emailVerifiedVariant === 'success' ? 'success' : 'warning'"
+                class="max-[360px]:col-span-2"
               >
                 <template #value>
                   <Badge :variant="emailVerifiedVariant" size="sm">{{ emailVerifiedLabel }}</Badge>
@@ -173,7 +183,9 @@
                   </div>
                   <div class="min-w-0">
                     <p class="text-xs font-medium text-muted-foreground">{{ t('personalCenter.memberLevel.currentLevel') }}</p>
-                    <p class="mt-0.5 truncate text-base font-bold">{{ levelName(userProfileStore.currentLevel) }}</p>
+                    <p class="mt-0.5 break-words text-base font-bold leading-tight" :title="levelName(userProfileStore.currentLevel)">
+                      {{ levelName(userProfileStore.currentLevel) }}
+                    </p>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">

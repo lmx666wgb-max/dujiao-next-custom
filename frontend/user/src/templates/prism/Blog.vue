@@ -27,24 +27,20 @@
         </label>
       </div>
 
-      <div v-if="loading && !hasLoaded" class="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <div v-for="i in 4" :key="i" class="theme-skeleton h-[280px] rounded-[16px]"></div>
+      <div v-if="loading && !hasLoaded" class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+        <div v-for="i in 6" :key="i" class="theme-skeleton h-24 rounded-[16px] sm:h-[300px]"></div>
       </div>
 
       <div v-else-if="posts.length > 0">
-        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           <article
-            v-for="(post, index) in posts"
+            v-for="post in posts"
             :key="post.id"
-            class="at-post-card prism-card group flex cursor-pointer flex-col rounded-[16px] bg-card p-2"
-            :class="isFeaturedPost(index) && 'md:col-span-2 md:h-[360px] md:flex-row md:p-2.5'"
+            class="at-post-card prism-card group flex cursor-pointer flex-row rounded-[16px] bg-card p-2 sm:flex-col sm:overflow-hidden sm:p-0"
             @click="goToPost(post.slug)"
           >
             <div
-              class="prism-stage flex shrink-0 items-center justify-center overflow-hidden rounded-[14px]"
-              :class="isFeaturedPost(index)
-                ? 'aspect-[16/10] md:aspect-auto md:h-full md:w-[46%]'
-                : 'aspect-[16/10]'"
+              class="prism-stage flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[12px] sm:h-[176px] sm:w-full sm:rounded-none lg:h-[156px]"
               :style="{ '--h': placeholderHue(post.id) }"
             >
               <img
@@ -56,35 +52,29 @@
               />
               <span
                 v-else
-                class="select-none text-6xl font-extrabold tracking-[-0.05em] text-[hsl(var(--h)_42%_var(--at-glyph-l))] opacity-85"
+                class="select-none text-4xl font-extrabold tracking-[-0.05em] text-[hsl(var(--h)_42%_var(--at-glyph-l))] opacity-85 sm:text-6xl"
                 aria-hidden="true"
               >
                 {{ Array.from(getLocalizedText(post.title).trim())[0] }}
               </span>
             </div>
 
-            <div
-              class="flex flex-1 flex-col p-4"
-              :class="isFeaturedPost(index) && 'md:w-[54%] md:justify-center md:p-7'"
-            >
-              <div class="flex items-center gap-2 text-xs text-muted-foreground">
-                <span class="inline-flex h-5 items-center rounded-[5px] border bg-background px-1.5 text-[12px] font-semibold text-foreground/80">
+            <div class="flex min-w-0 flex-1 flex-col p-2.5 sm:p-4">
+              <div class="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground sm:text-xs">
+                <span class="inline-flex h-5 shrink-0 items-center rounded-[5px] border bg-background px-1.5 text-[11px] font-semibold text-foreground/80 sm:text-[12px]">
                   {{ t('nav.blog') }}
                 </span>
-                <time class="font-mono tabular-nums">{{ formatDate(post.published_at) }}</time>
+                <time class="truncate font-mono tabular-nums">{{ formatDate(post.published_at) }}</time>
               </div>
-              <h2
-                class="mt-2.5 line-clamp-2 font-bold leading-snug tracking-[-0.02em] text-foreground"
-                :class="isFeaturedPost(index) ? 'text-xl md:text-[26px]' : 'text-[16.5px]'"
-              >
+              <h2 class="mt-1.5 line-clamp-2 text-[15px] font-bold leading-snug tracking-[-0.02em] text-foreground sm:mt-2 sm:text-[17px]">
                 <RouterLink :to="`/blog/${post.slug}`" class="focus-visible:outline-2 focus-visible:outline-primary" @click.stop>
                   {{ getLocalizedText(post.title) }}
                 </RouterLink>
               </h2>
-              <p class="mt-2 line-clamp-3 text-[13.5px] leading-relaxed text-muted-foreground">
+              <p class="mt-1.5 hidden line-clamp-2 text-[13px] leading-relaxed text-muted-foreground sm:block">
                 {{ getLocalizedText(post.summary) }}
               </p>
-              <div class="mt-auto pt-4">
+              <div class="mt-auto hidden pt-3 sm:block">
                 <span class="inline-flex items-center gap-1 text-xs font-semibold text-foreground/80 transition-colors group-hover:text-foreground">
                   {{ t('blog.readMore') }}
                   <ArrowRight class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -129,10 +119,6 @@ const {
   loading, hasLoaded, posts, currentPage, totalPages, searchKeyword,
   getLocalizedText, formatDate, goToPost, changePage,
 } = usePostList('blog', { title: () => t('nav.blog'), canonicalPath: '/blog' })
-
-/** 单篇或 3 篇以上时，首篇做全宽 featured；正好 2 篇时保持等宽两列。 */
-const isFeaturedPost = (index: number) =>
-  index === 0 && (posts.value.length === 1 || posts.value.length >= 3)
 </script>
 
 <style scoped>
