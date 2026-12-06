@@ -34,6 +34,8 @@
               <p class="mt-1.5 text-xs text-muted-foreground">{{ t('auth.invite.registerHint') }}</p>
             </div>
 
+            <AffiliateCodeField v-if="affiliateCode" :code="affiliateCode" />
+
             <div>
               <label class="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground">
                 <Mail class="h-3.5 w-3.5 opacity-60" />
@@ -201,13 +203,14 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import AffiliateCodeField from '@/components/auth/AffiliateCodeField.vue'
 import { useRegister } from '../../../composables/useRegister'
 
 const { t } = useI18n()
 
 const {
   userAuthStore, brandSiteName,
-  email, emailLocalPart, selectedEmailDomain, password, showPassword, code, agreed, inviteCode, inviteOnlyEnabled, loginLink,
+  email, emailLocalPart, selectedEmailDomain, password, showPassword, code, agreed, inviteCode, affiliateCode, inviteOnlyEnabled, loginLink,
   passwordStrength, error, sending, countdown,
   captchaPayload, turnstileToken, imageCaptchaRef, turnstileRef,
   captchaProvider, sendCodeCaptchaEnabled, turnstileSiteKey,

@@ -49,27 +49,32 @@ type GoogleBinding struct {
 // LoginWithGoogle verifies a Google ID token and completes the normal JWT/2FA
 // login flow.
 func (s *Service) LoginWithGoogle(input LoginWithGoogleInput) (*UserLoginResult, error) {
+	return s.LoginWithGoogleWithAffiliate(input.Context, input.Credential, "")
+}
+
+// LoginWithGoogleWithAffiliate 在 Google 首次建号时绑定推广码。
+// 已存在账号不会补绑，推广码只对首次注册生效。
+func (s *Service) LoginWithGoogleWithAffiliate(ctx context.Context, credential, affiliateCode string) (*UserLoginResult, error) {
 	if s == nil || s.googleAuthService == nil || s.userOAuthIdentityRepo == nil || s.authUnitOfWork == nil {
 		return nil, googleauthapp.ErrGoogleAuthConfigInvalid
 	}
-	ctx := input.Context
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	verified, err := s.googleAuthService.VerifyCredential(ctx, input.Credential)
+	verified, err := s.googleAuthService.VerifyCredential(ctx, credential)
 	if err != nil {
 		return nil, err
 	}
-	return s.loginVerifiedGoogle(ctx, verified, "")
+	return s.loginVerifiedGoogle(ctx, verified, "", affiliateCode)
 }
 
 // LoginVerifiedGoogle completes login after the dedicated Google verifier has
 // authenticated and normalized the credential.
 func (s *Service) LoginVerifiedGoogle(verified *googleauthapp.VerifiedIdentity) (*UserLoginResult, error) {
-	return s.loginVerifiedGoogle(context.Background(), verified, "")
+	return s.loginVerifiedGoogle(context.Background(), verified, "", "")
 }
 
-func (s *Service) loginVerifiedGoogle(ctx context.Context, verified *googleauthapp.VerifiedIdentity, inviteCode string) (*UserLoginResult, error) {
+func (s *Service) loginVerifiedGoogle(ctx context.Context, verified *googleauthapp.VerifiedIdentity, inviteCode, affiliateCode string) (*UserLoginResult, error) {
 	if s == nil || s.userOAuthIdentityRepo == nil || s.authUnitOfWork == nil {
 		return nil, googleauthapp.ErrGoogleAuthConfigInvalid
 	}
@@ -97,6 +102,8 @@ func (s *Service) loginVerifiedGoogle(ctx context.Context, verified *googleautha
 		var userBefore *userdomain.User
 		var registration registrationPolicy
 		registrationLoaded := false
+		var referrerProfileID *uint
+		var referrerCode string
 		if identityBefore == nil {
 			userBefore, lookupErr = s.userRepo.GetByEmail(verified.Email)
 			if lookupErr != nil {
@@ -108,6 +115,10 @@ func (s *Service) loginVerifiedGoogle(ctx context.Context, verified *googleautha
 					return nil, lookupErr
 				}
 				registrationLoaded = true
+				referrerProfileID, referrerCode, lookupErr = s.resolveAffiliateReferral(affiliateCode)
+				if lookupErr != nil {
+					return nil, lookupErr
+				}
 			}
 		}
 
@@ -118,10 +129,12 @@ func (s *Service) loginVerifiedGoogle(ctx context.Context, verified *googleautha
 			userBefore,
 			registration,
 			registrationLoaded,
+			referrerProfileID,
+			referrerCode,
 		)
 		if txErr != nil {
 			if errors.Is(txErr, ErrInviteCodeRequired) {
-				return s.inviteRequiredResult(inviteTicketClaims{Provider: inviteTicketProviderGoogle, Google: verified})
+				return s.inviteRequiredResult(inviteTicketClaims{Provider: inviteTicketProviderGoogle, Google: verified, AffiliateCode: affiliateCode})
 			}
 			if errors.Is(txErr, errGoogleLoginMappingChanged) && attempt == 0 {
 				continue
@@ -183,6 +196,8 @@ func (s *Service) loginGoogleTransaction(
 	userBefore *userdomain.User,
 	registration registrationPolicy,
 	registrationLoaded bool,
+	referrerProfileID *uint,
+	referrerCode string,
 ) (resolvedUser *userdomain.User, createdUser bool, resultErr error) {
 	resultErr = s.authUnitOfWork.WithinTransaction(ctx, func(tx AuthTransaction) error {
 		if identityBefore != nil {
@@ -259,6 +274,12 @@ func (s *Service) loginGoogleTransaction(
 			user, err = newGoogleUser(verified)
 			if err != nil {
 				return err
+			}
+			if referrerProfileID != nil {
+				now := time.Now()
+				user.ReferrerAffiliateProfileID = referrerProfileID
+				user.ReferrerAffiliateCode = referrerCode
+				user.ReferrerBoundAt = &now
 			}
 			if err = createRegisteredUser(tx, user, registration); err != nil {
 				return err

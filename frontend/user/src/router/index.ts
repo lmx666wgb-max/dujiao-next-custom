@@ -3,7 +3,7 @@ import { nextTick } from 'vue'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
-import { captureAffiliateFromRoute } from '../utils/affiliate'
+import { captureAffiliateFromRoute, getAffiliateCode } from '../utils/affiliate'
 import { templateView } from '../templates/registry'
 import { GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH } from '../utils/googleRedirect'
 import { waitForListScrollSignal } from '../utils/listScrollSignal'
@@ -439,11 +439,21 @@ router.beforeEach(async (to, from, next) => {
     }
     const userAuthStore = useUserAuthStore()
     const appStore = useAppStore()
-    void captureAffiliateFromRoute(to)
+    // 先完成推广码校验与落盘，再做结算登录判断；否则直接打开 /checkout?aff=xxx
+    // 时归因尚未写入，游客会被放行。
+    await captureAffiliateFromRoute(to)
 
     // Ensure config is loaded before checking template mode
     if (!appStore.config) {
         await appStore.loadConfig()
+    }
+
+    // 通过推广链接进入的访客必须登录/注册后才能下单，避免佣金绕过注册绑定。
+    // 游客查单、商品浏览、公告、客服等功能不受影响。
+    if ((to.name === 'checkout' || to.name === 'payment') && !userAuthStore.isAuthenticated && getAffiliateCode()) {
+        const redirect = encodeURIComponent(to.fullPath)
+        next(`/auth/login?redirect=${redirect}`)
+        return
     }
 
     if (to.meta.requiresUserAuth) {

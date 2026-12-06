@@ -1115,6 +1115,8 @@
       "emailPlaceholder": "請輸入信箱",
       "emailLocalPlaceholder": "請輸入信箱前綴",
       "emailDomainSelectHint": "請選擇信箱後綴，系統會自動組成完整信箱",
+      "affiliateCodeLabel": "推廣碼",
+      "affiliateCodeHint": "來自推廣連結，已自動鎖定；註冊成功後長期綁定，不可修改",
       "passwordLabel": "密碼",
       "passwordPlaceholder": "設定登入密碼",
       "codeLabel": "驗證碼",

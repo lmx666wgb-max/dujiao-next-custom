@@ -30,6 +30,7 @@ var (
 	ErrGuestEmailRequired        = errors.New("guest email required")
 	ErrGuestPasswordRequired     = errors.New("guest password required")
 	ErrGuestPasswordTooShort     = errors.New("guest password too short")
+	ErrAffiliateLoginRequired    = errors.New("affiliate attribution requires login")
 	ErrInvalidEmail              = errors.New("invalid email")
 	ErrProductPurchaseNotAllowed = errors.New("product purchase not allowed")
 	ErrGuestCouponNotAllowed     = errors.New("guest coupon not allowed")
@@ -383,6 +384,7 @@ var guestOrderCommonErrorRules = []mappedError{
 	{target: ErrGuestEmailRequired, code: response.CodeBadRequest, key: "error.guest_email_required"},
 	{target: ErrGuestPasswordRequired, code: response.CodeBadRequest, key: "error.guest_password_required"},
 	{target: ErrGuestPasswordTooShort, code: response.CodeBadRequest, key: "error.guest_password_too_short"},
+	{target: ErrAffiliateLoginRequired, code: response.CodeForbidden, key: "error.affiliate_login_required"},
 	{target: ErrInvalidEmail, code: response.CodeBadRequest, key: "error.email_invalid"},
 	{target: ErrProductPurchaseNotAllowed, code: response.CodeBadRequest, key: "error.product_purchase_not_allowed"},
 	{target: productdomain.ErrMaxPurchaseExceeded, code: response.CodeBadRequest, key: "error.product_max_purchase_exceeded"},

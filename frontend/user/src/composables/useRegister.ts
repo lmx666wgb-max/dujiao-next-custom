@@ -8,6 +8,7 @@ import type { CaptchaPayload } from '../api'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useFormValidation, getPasswordStrength } from './useFormValidation'
+import { captureAffiliateFromRoute, getAffiliateCode } from '../utils/affiliate'
 
 /**
  * 用户注册页共享逻辑（classic + vault 双模板共用）。
@@ -34,6 +35,8 @@ export function useRegister() {
   const agreed = ref(false)
   // 支持站长分发 /auth/register?invite=CODE 预填邀请码
   const inviteCode = ref(typeof route.query.invite === 'string' ? route.query.invite.trim() : '')
+  // 推广链接带来的推广码只用于注册绑定，界面灰色只读，不允许手动修改。
+  const affiliateCode = ref('')
 
   const passwordStrength = computed(() => getPasswordStrength(password.value))
   const error = ref('')
@@ -227,6 +230,7 @@ export function useRegister() {
         code: emailVerificationEnabled.value ? code.value : '',
         agreement_accepted: agreed.value,
         invite_code: inviteOnlyEnabled.value ? inviteCode.value.trim() : undefined,
+        affiliate_code: affiliateCode.value || undefined,
       })
       router.push('/me/orders')
     } catch (err: any) {
@@ -238,6 +242,10 @@ export function useRegister() {
   const handleRegister = debounceAsync(performRegister, 200)
 
   onMounted(async () => {
+    // 直接打开 /auth/register?aff=CODE 时，等待点击归因写入后再读取，
+    // 避免注册页刚挂载时读不到推广码。
+    await captureAffiliateFromRoute(route)
+    affiliateCode.value = getAffiliateCode()
     await appStore.loadConfig(true)
   })
 
@@ -252,6 +260,7 @@ export function useRegister() {
     code,
     agreed,
     inviteCode,
+    affiliateCode,
     inviteOnlyEnabled,
     loginLink,
     passwordStrength,

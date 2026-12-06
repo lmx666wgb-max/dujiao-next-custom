@@ -1063,6 +1063,8 @@
       "emailPlaceholder": "请输入邮箱",
       "emailLocalPlaceholder": "请输入邮箱前缀",
       "emailDomainSelectHint": "请选择邮箱后缀，系统会自动组成完整邮箱",
+      "affiliateCodeLabel": "推广码",
+      "affiliateCodeHint": "来自推广链接，已自动锁定；注册成功后长期绑定，不可修改",
       "passwordLabel": "密码",
       "passwordPlaceholder": "设置登录密码",
       "codeLabel": "验证码",

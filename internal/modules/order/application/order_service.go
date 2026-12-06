@@ -64,6 +64,7 @@ type OrderMemberLevelService interface {
 // AffiliateOrderLifecycle 是订单域调用推广返利用例的最小端口。
 type AffiliateOrderLifecycle interface {
 	ResolveOrderAffiliateSnapshot(userID uint, rawCode, rawVisitorKey string) (*uint, string, error)
+	ResolveBoundAffiliate(userID uint) (*uint, string, error)
 	HandleOrderPaid(orderID uint) error
 	HandleOrderCanceled(orderID uint, reason string) error
 }
@@ -513,12 +514,25 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 		affiliateCode = ""
 		affiliateVisitorKey = ""
 	} else if s.affiliateSvc != nil {
-		resolvedID, resolvedCode, resolveErr := s.affiliateSvc.ResolveOrderAffiliateSnapshot(input.UserID, affiliateCode, affiliateVisitorKey)
-		if resolveErr != nil {
-			return nil, resolveErr
+		if input.IsGuest {
+			// 推广链接带来的访客不能游客下单：先按点击/推广码检测归因，
+			// 有归因就要求登录或注册，佣金只认注册时建立的长期绑定。
+			resolvedID, resolvedCode, resolveErr := s.affiliateSvc.ResolveOrderAffiliateSnapshot(0, affiliateCode, affiliateVisitorKey)
+			if resolveErr != nil {
+				return nil, resolveErr
+			}
+			if resolvedID != nil {
+				return nil, ErrAffiliateLoginRequired
+			}
+			affiliateCode = resolvedCode
+		} else {
+			resolvedID, resolvedCode, resolveErr := s.affiliateSvc.ResolveBoundAffiliate(input.UserID)
+			if resolveErr != nil {
+				return nil, resolveErr
+			}
+			affiliateProfileID = resolvedID
+			affiliateCode = resolvedCode
 		}
-		affiliateProfileID = resolvedID
-		affiliateCode = resolvedCode
 	}
 
 	if len(input.Items) == 0 {

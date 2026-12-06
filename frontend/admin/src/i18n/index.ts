@@ -2772,6 +2772,8 @@ const messages = {
           lastLoginAt: '最后登录',
           adminNote: '管理员备注',
           twofa: '两步验证 (2FA)',
+          referrerAffiliateCode: '推广绑定',
+          referrerBoundAt: '绑定时间',
         },
         twofa: {
           enabled: '已启用',
@@ -7808,6 +7810,8 @@ const messages = {
           lastLoginAt: '最後登入',
           adminNote: '管理員備註',
           twofa: '兩步驗證 (2FA)',
+          referrerAffiliateCode: '推廣綁定',
+          referrerBoundAt: '綁定時間',
         },
         twofa: {
           enabled: '已啟用',
@@ -12844,6 +12848,8 @@ const messages = {
           lastLoginAt: 'Last login',
           adminNote: 'Admin Note',
           twofa: 'Two-factor (2FA)',
+          referrerAffiliateCode: 'Affiliate binding',
+          referrerBoundAt: 'Bound at',
         },
         twofa: {
           enabled: 'Enabled',

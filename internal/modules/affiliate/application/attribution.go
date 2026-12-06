@@ -60,6 +60,70 @@ func (s *Service) ResolveOrderAffiliateSnapshot(userID uint, rawCode, rawVisitor
 	return &profileID, profile.AffiliateCode, nil
 }
 
+// ResolveReferralCode 在注册时把推广码解析为可长期绑定的推广档案。
+// programEnabled=false 表示推广功能关闭，调用方应忽略推广码；
+// programEnabled=true 且 profileID=0 表示推广码无效或推广账号不可推广。
+func (s *Service) ResolveReferralCode(rawCode string) (uint, string, bool, error) {
+	code := affiliatedomain.NormalizeCode(rawCode)
+	if s.repo == nil || s.settings == nil {
+		return 0, code, true, nil
+	}
+	setting, err := s.settings.GetAffiliateSetting()
+	if err != nil {
+		return 0, code, false, err
+	}
+	if !setting.Enabled {
+		return 0, code, false, nil
+	}
+	if code == "" {
+		return 0, code, true, nil
+	}
+	profile, err := s.repo.GetProfileByCode(code)
+	if err != nil {
+		return 0, code, true, err
+	}
+	if profile == nil || strings.TrimSpace(profile.Status) != constants.AffiliateProfileStatusActive {
+		return 0, code, true, nil
+	}
+	return profile.ID, profile.AffiliateCode, true, nil
+}
+
+// ResolveBoundAffiliate 返回用户注册时长期绑定的推广档案。
+// 订单佣金只认这条绑定关系，不再按最近点击或下单时携带的推广码归因。
+func (s *Service) ResolveBoundAffiliate(userID uint) (*uint, string, error) {
+	if s.repo == nil || s.userRepo == nil || userID == 0 {
+		return nil, "", nil
+	}
+	if s.settings != nil {
+		setting, err := s.settings.GetAffiliateSetting()
+		if err != nil {
+			return nil, "", err
+		}
+		if !setting.Enabled {
+			return nil, "", nil
+		}
+	}
+	user, err := s.userRepo.GetByID(userID)
+	if err != nil {
+		return nil, "", err
+	}
+	if user == nil || user.ReferrerAffiliateProfileID == nil || *user.ReferrerAffiliateProfileID == 0 {
+		return nil, "", nil
+	}
+	profile, err := s.repo.GetProfileByID(*user.ReferrerAffiliateProfileID)
+	if err != nil {
+		return nil, "", err
+	}
+	if profile == nil || strings.TrimSpace(profile.Status) != constants.AffiliateProfileStatusActive {
+		return nil, "", nil
+	}
+	if profile.UserID == userID {
+		return nil, "", nil
+	}
+	profileID := profile.ID
+	return &profileID, profile.AffiliateCode, nil
+}
+
 // TrackClick 记录推广点击，并返回该推广码当前是否可用于归因。
 //
 // 返回值 valid 只表示“推广码有效且推广账号可推广”，不表示本次点击一定新建了记录：

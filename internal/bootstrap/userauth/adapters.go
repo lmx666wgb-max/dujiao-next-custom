@@ -418,6 +418,16 @@ func (a userLoginTransportAdapter) Register(ctx context.Context, email, password
 	return user, token, expiresAt, err
 }
 
+// RegisterWithAffiliate 转发带推广码的注册请求，确保 transport 的可选接口断言能够命中。
+func (a userLoginTransportAdapter) RegisterWithAffiliate(ctx context.Context, email, password, code, inviteCode, affiliateCode string, agreementAccepted, emailVerificationEnabled bool) (*userdomain.User, string, time.Time, error) {
+	user, token, expiresAt, err := a.auth.RegisterWithAffiliate(email, password, code, inviteCode, affiliateCode, agreementAccepted, emailVerificationEnabled)
+	if err != nil {
+		return user, token, expiresAt, mapUserAuthTransportError(err)
+	}
+	token, err = a.auth.BindUserTokenTenant(token, resellercontract.RequestResellerID(ctx))
+	return user, token, expiresAt, err
+}
+
 func (a userLoginTransportAdapter) LoginStep1(ctx context.Context, email, password string, rememberMe bool) (*userauthtransport.AuthLoginResult, error) {
 	res, err := a.auth.LoginStep1(email, password, rememberMe)
 	if err != nil {
@@ -661,6 +671,7 @@ func mapUserAuthTransportError(err error) error {
 		{userauthapp.ErrInviteCodeRequired, userauthtransport.ErrInviteCodeRequired},
 		{userauthapp.ErrInviteCodeInvalid, userauthtransport.ErrInviteCodeInvalid},
 		{userauthapp.ErrInviteTicketInvalid, userauthtransport.ErrInviteTicketInvalid},
+		{userauthapp.ErrAffiliateCodeInvalid, userauthtransport.ErrAffiliateCodeInvalid},
 		{userauthapp.ErrAgreementRequired, userauthtransport.ErrAgreementRequired},
 		{userauthapp.ErrInvalidCredentials, userauthtransport.ErrInvalidCredentials},
 		{userauthapp.ErrEmailNotVerified, userauthtransport.ErrEmailNotVerified},

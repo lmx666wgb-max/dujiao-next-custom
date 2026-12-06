@@ -118,9 +118,10 @@ func (s *Service) createUserInTransaction(ctx context.Context, user *userdomain.
 }
 
 type inviteTicketClaims struct {
-	Provider string                            `json:"provider"`
-	Google   *googleauthapp.VerifiedIdentity   `json:"google,omitempty"`
-	Telegram *telegramauthapp.IdentityVerified `json:"telegram,omitempty"`
+	Provider      string                            `json:"provider"`
+	AffiliateCode string                            `json:"affiliate_code,omitempty"`
+	Google        *googleauthapp.VerifiedIdentity   `json:"google,omitempty"`
+	Telegram      *telegramauthapp.IdentityVerified `json:"telegram,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -184,7 +185,7 @@ func (s *Service) CompleteInviteRegistration(ctx context.Context, ticket, invite
 		if identity != nil || existing != nil {
 			return nil, ErrInviteTicketInvalid
 		}
-		return s.loginVerifiedGoogle(ctx, verified, inviteCode)
+		return s.loginVerifiedGoogle(ctx, verified, inviteCode, claims.AffiliateCode)
 	case claims.Provider == inviteTicketProviderTG && claims.Telegram != nil:
 		verified := claims.Telegram
 		identity, err := s.getTelegramIdentityByVerifiedID(verified)
@@ -198,7 +199,7 @@ func (s *Service) CompleteInviteRegistration(ctx context.Context, ticket, invite
 		if identity != nil || existing != nil {
 			return nil, ErrInviteTicketInvalid
 		}
-		return s.loginVerifiedTelegram(verified, inviteCode)
+		return s.loginVerifiedTelegram(verified, inviteCode, claims.AffiliateCode)
 	default:
 		return nil, ErrInviteTicketInvalid
 	}

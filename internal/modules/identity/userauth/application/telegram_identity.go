@@ -30,7 +30,7 @@ func (s *Service) getActiveUserByID(userID uint) (*userdomain.User, error) {
 	return user, nil
 }
 
-func (s *Service) findOrCreateTelegramUser(verified *telegramauthapp.IdentityVerified, inviteCode string) (*userdomain.User, error) {
+func (s *Service) findOrCreateTelegramUser(verified *telegramauthapp.IdentityVerified, inviteCode, affiliateCode string) (*userdomain.User, error) {
 	if verified == nil {
 		return nil, telegramauthapp.ErrTelegramAuthPayloadInvalid
 	}
@@ -55,6 +55,10 @@ func (s *Service) findOrCreateTelegramUser(verified *telegramauthapp.IdentityVer
 	if err := s.precheckInviteCode(policy); err != nil {
 		return nil, err
 	}
+	referrerProfileID, referrerCode, err := s.resolveAffiliateReferral(affiliateCode)
+	if err != nil {
+		return nil, err
+	}
 
 	randomSuffix, err := randomNumericCode(16)
 	if err != nil {
@@ -76,6 +80,11 @@ func (s *Service) findOrCreateTelegramUser(verified *telegramauthapp.IdentityVer
 		LastLoginAt:           &now,
 		CreatedAt:             now,
 		UpdatedAt:             now,
+	}
+	if referrerProfileID != nil {
+		user.ReferrerAffiliateProfileID = referrerProfileID
+		user.ReferrerAffiliateCode = referrerCode
+		user.ReferrerBoundAt = &now
 	}
 	if err := s.createUserInTransaction(context.Background(), user, policy); err != nil {
 		return nil, err

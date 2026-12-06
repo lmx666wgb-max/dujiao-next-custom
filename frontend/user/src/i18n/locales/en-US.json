@@ -1115,6 +1115,8 @@
       "emailPlaceholder": "Enter email",
       "emailLocalPlaceholder": "Enter email prefix",
       "emailDomainSelectHint": "Choose an email domain; the full email address is composed automatically",
+      "affiliateCodeLabel": "Affiliate code",
+      "affiliateCodeHint": "Captured from the affiliate link and locked. It stays bound to this account after registration and cannot be changed.",
       "passwordLabel": "Password",
       "passwordPlaceholder": "Set login password",
       "codeLabel": "Verification code",

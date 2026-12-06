@@ -131,7 +131,7 @@ func (s *Service) provisionTelegramChannelIdentity(verified *telegramauthapp.Ide
 	}
 	created := placeholderUser == nil
 
-	user, err = s.findOrCreateTelegramUser(verified, inviteCode)
+	user, err = s.findOrCreateTelegramUser(verified, inviteCode, "")
 	if err != nil {
 		return nil, nil, false, err
 	}

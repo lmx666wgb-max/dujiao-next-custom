@@ -49,6 +49,11 @@ const writeAttribution = (code: string) => {
         expires_at: useAppStore().getServerTime() + AFFILIATE_TTL_MS,
     }
     localStorage.setItem(AFFILIATE_STORAGE_KEY, JSON.stringify(payload))
+    // 同步一份短生命周期 Cookie，供 Google/Telegram 等需要服务端回调的注册入口读取。
+    // 它不参与价格计算，只用于新用户首次建号时绑定推广关系。
+    if (typeof document !== 'undefined') {
+        document.cookie = `dj_affiliate_code=${encodeURIComponent(code)}; Path=/; Max-Age=${Math.floor(AFFILIATE_TTL_MS / 1000)}; SameSite=Lax`
+    }
 }
 
 const ensureVisitorKey = () => {
@@ -81,6 +86,9 @@ export const getAffiliateVisitorKey = () => {
 export const clearAffiliateCode = () => {
     if (typeof window === 'undefined') return
     localStorage.removeItem(AFFILIATE_STORAGE_KEY)
+    if (typeof document !== 'undefined') {
+        document.cookie = 'dj_affiliate_code=; Path=/; Max-Age=0; SameSite=Lax'
+    }
 }
 
 export const captureAffiliateFromRoute = async (route: RouteLocationNormalizedLoaded | RouteLocationNormalized) => {

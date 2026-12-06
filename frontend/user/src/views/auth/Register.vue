@@ -32,6 +32,8 @@
             <p class="mt-1.5 text-xs text-muted-foreground">{{ t('auth.invite.registerHint') }}</p>
           </div>
 
+          <AffiliateCodeField v-if="affiliateCode" :code="affiliateCode" />
+
           <div>
             <label class="mb-2 flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
               <Mail class="h-3.5 w-3.5 opacity-60" />
@@ -212,6 +214,7 @@
 import { useI18n } from 'vue-i18n'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
+import AffiliateCodeField from '../../components/auth/AffiliateCodeField.vue'
 import { ChevronLeft, Mail, Lock, ShieldCheck, Eye, EyeOff, UserPlus, Ticket } from 'lucide-vue-next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -224,7 +227,7 @@ const { t } = useI18n()
 
 const {
   userAuthStore, brandSiteName,
-  email, emailLocalPart, selectedEmailDomain, password, showPassword, code, agreed, inviteCode, inviteOnlyEnabled, loginLink,
+  email, emailLocalPart, selectedEmailDomain, password, showPassword, code, agreed, inviteCode, affiliateCode, inviteOnlyEnabled, loginLink,
   passwordStrength, error, sending, countdown,
   captchaPayload, turnstileToken, imageCaptchaRef, turnstileRef,
   captchaProvider, sendCodeCaptchaEnabled, turnstileSiteKey,

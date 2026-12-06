@@ -310,7 +310,8 @@ export function useCheckout() {
     return hasPositiveAmount(amount) ? `-${formatPrice(amount, currency)}` : formatPrice(amount, currency)
   }
 
-  const checkoutMode = ref<'guest' | 'member'>('guest')
+  // 有推广归因时不允许游客下单，默认进入会员登录流程；无归因保留游客购买。
+  const checkoutMode = ref<'guest' | 'member'>(getAffiliateCode() ? 'member' : 'guest')
   const guestEmail = ref('')
   const guestPassword = ref('')
   const guestPasswordRequired = computed(() => resolveGuestPasswordRequired(appStore.config))

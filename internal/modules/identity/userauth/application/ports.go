@@ -52,9 +52,10 @@ type GoogleRedirectStore interface {
 // GoogleRedirectHandoff stores verified claims only. Raw Google credentials
 // must never cross this application boundary into the redirect state store.
 type GoogleRedirectHandoff struct {
-	Flow      string
-	UserID    uint
-	Tenant    GoogleRedirectTenant
-	Identity  googleauthapp.VerifiedIdentity
-	CreatedAt time.Time
+	Flow          string
+	UserID        uint
+	Tenant        GoogleRedirectTenant
+	Identity      googleauthapp.VerifiedIdentity
+	AffiliateCode string
+	CreatedAt     time.Time
 }

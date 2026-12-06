@@ -32,10 +32,11 @@ type GoogleRedirectTenant struct {
 // GoogleRedirectIntent binds a browser redirect to its original flow, user
 // (for binding), and storefront tenant.
 type GoogleRedirectIntent struct {
-	Flow      string
-	UserID    uint
-	Tenant    GoogleRedirectTenant
-	CreatedAt time.Time
+	Flow          string
+	UserID        uint
+	Tenant        GoogleRedirectTenant
+	AffiliateCode string
+	CreatedAt     time.Time
 }
 
 // GoogleRedirectCompletion is returned after Google credentials have been
@@ -53,6 +54,18 @@ func (s *Service) CreateGoogleRedirectIntent(
 	flow string,
 	userID uint,
 	tenant GoogleRedirectTenant,
+) (string, error) {
+	return s.CreateGoogleRedirectIntentWithAffiliate(ctx, flow, userID, tenant, "")
+}
+
+// CreateGoogleRedirectIntentWithAffiliate 在登录跳转 state 中携带推广码，
+// 只影响首次 Google 建号，不影响已存在账号登录。
+func (s *Service) CreateGoogleRedirectIntentWithAffiliate(
+	ctx context.Context,
+	flow string,
+	userID uint,
+	tenant GoogleRedirectTenant,
+	affiliateCode string,
 ) (string, error) {
 	if err := s.validateGoogleRedirectDependencies(); err != nil {
 		return "", err
@@ -76,10 +89,11 @@ func (s *Service) CreateGoogleRedirectIntent(
 		ctx = context.Background()
 	}
 	intent := GoogleRedirectIntent{
-		Flow:      flow,
-		UserID:    userID,
-		Tenant:    normalizedTenant,
-		CreatedAt: time.Now().UTC(),
+		Flow:          flow,
+		UserID:        userID,
+		Tenant:        normalizedTenant,
+		AffiliateCode: strings.TrimSpace(affiliateCode),
+		CreatedAt:     time.Now().UTC(),
 	}
 	if err = s.googleRedirectStore.PutIntent(ctx, state, intent, GoogleRedirectIntentTTL); err != nil {
 		return "", errors.Join(ErrGoogleRedirectUnavailable, err)
@@ -140,11 +154,12 @@ func (s *Service) CompleteGoogleRedirect(
 		return completion, err
 	}
 	handoff := GoogleRedirectHandoff{
-		Flow:      intent.Flow,
-		UserID:    intent.UserID,
-		Tenant:    intent.Tenant,
-		Identity:  *verified,
-		CreatedAt: time.Now().UTC(),
+		Flow:          intent.Flow,
+		UserID:        intent.UserID,
+		Tenant:        intent.Tenant,
+		Identity:      *verified,
+		AffiliateCode: intent.AffiliateCode,
+		CreatedAt:     time.Now().UTC(),
 	}
 	if err = s.googleRedirectStore.PutHandoff(ctx, handle, handoff, GoogleRedirectHandoffTTL); err != nil {
 		return completion, errors.Join(ErrGoogleRedirectUnavailable, err)
@@ -173,7 +188,7 @@ func (s *Service) ExchangeGoogleRedirectLogin(
 	if err = s.validateGoogleRedirectHandoffRuntime(handoff); err != nil {
 		return nil, err
 	}
-	return s.loginVerifiedGoogle(ctx, &handoff.Identity, "")
+	return s.loginVerifiedGoogle(ctx, &handoff.Identity, "", handoff.AffiliateCode)
 }
 
 // ExchangeGoogleRedirectBind atomically consumes a bind handoff. The

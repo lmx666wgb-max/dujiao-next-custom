@@ -3,6 +3,7 @@ package userauthhttp
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	userdomain "github.com/dujiao-next/internal/modules/identity/user/domain"
@@ -35,6 +36,12 @@ type UserLoginAuth interface {
 	LoginStep1(ctx context.Context, email, password string, rememberMe bool) (*AuthLoginResult, error)
 }
 
+// UserRegisterWithAffiliate 是支持推广码绑定的注册端口。
+// 使用可选接口扩展，避免影响仅实现基础注册的测试替身。
+type UserRegisterWithAffiliate interface {
+	RegisterWithAffiliate(ctx context.Context, email, password, code, inviteCode, affiliateCode string, agreementAccepted, emailVerificationEnabled bool) (*userdomain.User, string, time.Time, error)
+}
+
 // UserLoginHandler 处理公开的注册与登录 HTTP 请求。
 type UserLoginHandler struct {
 	settings UserLoginSettings
@@ -59,6 +66,7 @@ type UserRegisterRequest struct {
 	Password          string `json:"password" binding:"required"`
 	Code              string `json:"code"`
 	InviteCode        string `json:"invite_code"`
+	AffiliateCode     string `json:"affiliate_code"`
 	AgreementAccepted bool   `json:"agreement_accepted"`
 }
 
@@ -100,12 +108,30 @@ func (h *UserLoginHandler) UserRegister(c *gin.Context) {
 		return
 	}
 
-	user, token, expiresAt, err := h.auth.Register(c.Request.Context(), req.Email, req.Password, req.Code, req.InviteCode, req.AgreementAccepted, emailVerificationEnabled)
+	var user *userdomain.User
+	var token string
+	var expiresAt time.Time
+	if withAffiliate, ok := h.auth.(UserRegisterWithAffiliate); ok && strings.TrimSpace(req.AffiliateCode) != "" {
+		user, token, expiresAt, err = withAffiliate.RegisterWithAffiliate(
+			c.Request.Context(),
+			req.Email,
+			req.Password,
+			req.Code,
+			req.InviteCode,
+			req.AffiliateCode,
+			req.AgreementAccepted,
+			emailVerificationEnabled,
+		)
+	} else {
+		user, token, expiresAt, err = h.auth.Register(c.Request.Context(), req.Email, req.Password, req.Code, req.InviteCode, req.AgreementAccepted, emailVerificationEnabled)
+	}
 	if err != nil {
 		if respondInviteCodeError(c, err) {
 			return
 		}
 		switch {
+		case errors.Is(err, ErrAffiliateCodeInvalid):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.affiliate_code_invalid", nil)
 		case errors.Is(err, ErrInvalidEmail):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.email_invalid", nil)
 		case errors.Is(err, ErrEmailExists):
@@ -209,9 +235,10 @@ func (h *UserLoginHandler) UserLogin(c *gin.Context) {
 }
 
 var (
-	ErrInviteCodeRequired  = errors.New("invite code required")
-	ErrInviteCodeInvalid   = errors.New("invite code invalid")
-	ErrInviteTicketInvalid = errors.New("invite ticket invalid")
+	ErrInviteCodeRequired   = errors.New("invite code required")
+	ErrInviteCodeInvalid    = errors.New("invite code invalid")
+	ErrInviteTicketInvalid  = errors.New("invite ticket invalid")
+	ErrAffiliateCodeInvalid = errors.New("affiliate code invalid")
 )
 
 // UserInviteService 是第三方登录补填邀请码端点所需的端口。

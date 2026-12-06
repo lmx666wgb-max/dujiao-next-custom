@@ -47,6 +47,12 @@ type UserTelegramService interface {
 	UnbindTelegram(userID uint) error
 }
 
+// UserTelegramAffiliateLogin 是支持 Telegram 首次建号绑定推广码的可选端口。
+type UserTelegramAffiliateLogin interface {
+	LoginWithTelegramWithAffiliate(ctx context.Context, payload TelegramAuthPayload, affiliateCode string) (*AuthLoginResult, error)
+	LoginWithTelegramMiniAppWithAffiliate(ctx context.Context, initData, affiliateCode string) (*AuthLoginResult, error)
+}
+
 // UserTelegramHandler 处理 Telegram widget/MiniApp 登录与绑定 HTTP 请求。
 type UserTelegramHandler struct {
 	service  UserTelegramService
@@ -197,7 +203,17 @@ func (h *UserTelegramHandler) UserTelegramLogin(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", err)
 		return
 	}
-	res, err := h.service.LoginWithTelegram(c.Request.Context(), req.payload())
+	affiliateCode, _ := c.Cookie("dj_affiliate_code")
+	var res *AuthLoginResult
+	var err error
+	if affiliateCode != "" {
+		if withAffiliate, ok := h.service.(UserTelegramAffiliateLogin); ok {
+			res, err = withAffiliate.LoginWithTelegramWithAffiliate(c.Request.Context(), req.payload(), affiliateCode)
+		}
+	}
+	if res == nil && err == nil {
+		res, err = h.service.LoginWithTelegram(c.Request.Context(), req.payload())
+	}
 	if err != nil {
 		h.respondTelegramLoginError(c, err)
 		return
@@ -213,7 +229,17 @@ func (h *UserTelegramHandler) UserTelegramMiniAppLogin(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", err)
 		return
 	}
-	res, err := h.service.LoginWithTelegramMiniApp(c.Request.Context(), req.initData())
+	affiliateCode, _ := c.Cookie("dj_affiliate_code")
+	var res *AuthLoginResult
+	var err error
+	if affiliateCode != "" {
+		if withAffiliate, ok := h.service.(UserTelegramAffiliateLogin); ok {
+			res, err = withAffiliate.LoginWithTelegramMiniAppWithAffiliate(c.Request.Context(), req.initData(), affiliateCode)
+		}
+	}
+	if res == nil && err == nil {
+		res, err = h.service.LoginWithTelegramMiniApp(c.Request.Context(), req.initData())
+	}
 	if err != nil {
 		h.respondTelegramLoginError(c, err)
 		return

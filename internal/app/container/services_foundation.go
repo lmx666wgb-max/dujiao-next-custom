@@ -130,6 +130,7 @@ func (c *Container) initIdentityAndCatalogServices() {
 	c.AffiliateService = affiliateapp.NewService(c.AffiliateRepo, c.UserStore, c.OrderStore, c.ProductRepo, c.ProductSKURepo, c.SettingService)
 	c.AffiliateService.SetWithdrawalService(c.WithdrawalService)
 	c.UserAuthService.SetAffiliateAutoOpener(c.AffiliateService)
+	c.UserAuthService.SetAffiliateReferralResolver(c.AffiliateService)
 	productServices := catalogproductbootstrap.New(catalogproductbootstrap.Dependencies{
 		Products:          c.ProductRepo,
 		SKUs:              c.ProductSKURepo,

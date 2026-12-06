@@ -15,6 +15,7 @@ import (
 	userdomain "github.com/dujiao-next/internal/modules/identity/user/domain"
 	userstore "github.com/dujiao-next/internal/modules/identity/user/infrastructure/gormstore"
 	userauthapp "github.com/dujiao-next/internal/modules/identity/userauth/application"
+	userauthtransport "github.com/dujiao-next/internal/modules/identity/userauth/transport/http"
 	resellercontract "github.com/dujiao-next/internal/modules/reseller/contract"
 	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	settingsstore "github.com/dujiao-next/internal/modules/settings/infrastructure/gormstore"
@@ -25,6 +26,8 @@ import (
 )
 
 type noopVerifySender struct{}
+
+var _ userauthtransport.UserRegisterWithAffiliate = userLoginTransportAdapter{}
 
 func (noopVerifySender) SendVerifyCode(_, _, _, _ string, _ mailbrand.Brand) error { return nil }
 

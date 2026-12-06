@@ -84,6 +84,16 @@ type UserGoogleService interface {
 	ExchangeGoogleRedirectBind(ctx context.Context, handle string, userID uint, tenant GoogleRedirectTenant) (*GoogleBindingResult, error)
 }
 
+// UserGoogleAffiliateLogin 是支持首次 Google 建号绑定推广码的可选端口。
+type UserGoogleAffiliateLogin interface {
+	LoginWithGoogleWithAffiliate(ctx context.Context, credential, affiliateCode string) (*AuthLoginResult, error)
+}
+
+// UserGoogleRedirectAffiliateIntent 是支持 Google 跳转登录携带推广码的可选端口。
+type UserGoogleRedirectAffiliateIntent interface {
+	CreateGoogleRedirectIntentWithAffiliate(ctx context.Context, flow string, userID uint, tenant GoogleRedirectTenant, affiliateCode string) (string, error)
+}
+
 // UserGoogleHandler handles Google Identity Services login and binding.
 type UserGoogleHandler struct {
 	service  UserGoogleService
@@ -201,7 +211,17 @@ func (h *UserGoogleHandler) UserGoogleLogin(c *gin.Context) {
 		respondGoogleCredentialRequestError(c, tooLarge, err)
 		return
 	}
-	result, err := h.service.LoginWithGoogle(c.Request.Context(), request.Credential)
+	affiliateCode, _ := c.Cookie("dj_affiliate_code")
+	var result *AuthLoginResult
+	var err error
+	if affiliateCode != "" {
+		if withAffiliate, ok := h.service.(UserGoogleAffiliateLogin); ok {
+			result, err = withAffiliate.LoginWithGoogleWithAffiliate(c.Request.Context(), request.Credential, affiliateCode)
+		}
+	}
+	if result == nil && err == nil {
+		result, err = h.service.LoginWithGoogle(c.Request.Context(), request.Credential)
+	}
 	if err != nil {
 		h.respondGoogleLoginError(c, err)
 		return
@@ -262,7 +282,17 @@ func (h *UserGoogleHandler) createGoogleRedirectIntent(c *gin.Context, flow stri
 		respondGoogleRedirectAPIError(c, ErrGoogleRedirectTenantMismatch)
 		return
 	}
-	state, err := h.service.CreateGoogleRedirectIntent(c.Request.Context(), flow, userID, tenant)
+	affiliateCode, _ := c.Cookie("dj_affiliate_code")
+	var state string
+	var err error
+	if affiliateCode != "" {
+		if withAffiliate, ok := h.service.(UserGoogleRedirectAffiliateIntent); ok {
+			state, err = withAffiliate.CreateGoogleRedirectIntentWithAffiliate(c.Request.Context(), flow, userID, tenant, affiliateCode)
+		}
+	}
+	if state == "" && err == nil {
+		state, err = h.service.CreateGoogleRedirectIntent(c.Request.Context(), flow, userID, tenant)
+	}
 	if err != nil {
 		respondGoogleRedirectAPIError(c, err)
 		return

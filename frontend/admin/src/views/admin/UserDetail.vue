@@ -556,6 +556,15 @@ watch(
       </Card>
       <Card class="rounded-lg border-border bg-background shadow-none">
         <CardContent class="p-3">
+          <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.referrerAffiliateCode') }}</div>
+          <div class="text-sm font-mono text-foreground">{{ user?.referrer_affiliate_code || '-' }}</div>
+          <div v-if="user?.referrer_bound_at" class="mt-1 text-xs text-muted-foreground">
+            {{ t('admin.userDetail.fields.referrerBoundAt') }}: {{ formatDate(String(user.referrer_bound_at || '')) }}
+          </div>
+        </CardContent>
+      </Card>
+      <Card class="rounded-lg border-border bg-background shadow-none">
+        <CardContent class="p-3">
           <div class="text-xs text-muted-foreground">{{ t('admin.userDetail.fields.lastLoginAt') }}</div>
           <div class="text-sm text-foreground">{{ formatDate(user?.last_login_at) }}</div>
         </CardContent>

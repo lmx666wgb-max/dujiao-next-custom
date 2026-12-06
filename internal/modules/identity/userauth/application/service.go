@@ -51,6 +51,7 @@ type Service struct {
 	googleRedirectStore   GoogleRedirectStore
 	memberLevelSvc        MemberLevelAssigner
 	affiliateAutoOpener   AffiliateProfileAutoOpener
+	affiliateReferral     AffiliateReferralResolver
 	authUnitOfWork        AuthUnitOfWork
 	inviteCodes           InviteCodeChecker
 }
@@ -63,6 +64,18 @@ type MemberLevelAssigner interface {
 // 使用接口注入，避免身份模块直接依赖推广模块的具体实现。
 type AffiliateProfileAutoOpener interface {
 	EnsureDefaultProfile(userID uint) error
+}
+
+// AffiliateReferralResolver 在注册时解析推广码并返回可长期绑定的推广档案。
+// programEnabled=false 表示推广功能关闭，此时忽略推广码；programEnabled=true
+// 且 profileID=0 表示推广码无效。
+type AffiliateReferralResolver interface {
+	ResolveReferralCode(rawCode string) (profileID uint, normalizedCode string, programEnabled bool, err error)
+}
+
+// SetAffiliateReferralResolver 设置注册推广码解析器。
+func (s *Service) SetAffiliateReferralResolver(resolver AffiliateReferralResolver) {
+	s.affiliateReferral = resolver
 }
 
 // SetMemberLevelService 设置会员等级服务
@@ -82,6 +95,35 @@ func (s *Service) ensureDefaultAffiliateProfile(userID uint) {
 	if err := s.affiliateAutoOpener.EnsureDefaultProfile(userID); err != nil {
 		logger.Warnw("affiliate_default_profile_open_failed", "user_id", userID, "error", err)
 	}
+}
+
+// resolveAffiliateReferral 在注册时解析推广码。推广功能关闭时忽略推广码；
+// 推广功能开启但码无效时拒绝注册，避免用户误以为已经绑定成功。
+func (s *Service) resolveAffiliateReferral(rawCode string) (*uint, string, error) {
+	code := strings.TrimSpace(rawCode)
+	if code == "" {
+		return nil, "", nil
+	}
+	// 未注入解析器时，生产环境属于装配错误；直接拒绝，不能静默丢绑定。
+	if s.affiliateReferral == nil {
+		logger.Warnw("affiliate_referral_resolver_missing", "affiliate_code", code)
+		return nil, "", ErrAffiliateCodeInvalid
+	}
+	profileID, normalizedCode, programEnabled, err := s.affiliateReferral.ResolveReferralCode(code)
+	if err != nil {
+		return nil, "", err
+	}
+	if !programEnabled {
+		return nil, "", nil
+	}
+	if profileID == 0 {
+		return nil, "", ErrAffiliateCodeInvalid
+	}
+	if strings.TrimSpace(normalizedCode) == "" {
+		normalizedCode = code
+	}
+	id := profileID
+	return &id, normalizedCode, nil
 }
 
 // SetGoogleAuthService injects the runtime-configurable Google credential verifier.
@@ -309,6 +351,16 @@ func (s *Service) SendVerifyCode(ctx context.Context, email, purpose, locale, in
 
 // Register 用户注册
 func (s *Service) Register(email, password, code, inviteCode string, agreementAccepted bool, emailVerificationEnabled bool) (*userdomain.User, string, time.Time, error) {
+	return s.register(email, password, code, inviteCode, "", agreementAccepted, emailVerificationEnabled)
+}
+
+// RegisterWithAffiliate 用户注册，并绑定推广链接带来的推广码。
+// 推广码只在注册时生效；已登录老用户不会补绑。
+func (s *Service) RegisterWithAffiliate(email, password, code, inviteCode, affiliateCode string, agreementAccepted bool, emailVerificationEnabled bool) (*userdomain.User, string, time.Time, error) {
+	return s.register(email, password, code, inviteCode, affiliateCode, agreementAccepted, emailVerificationEnabled)
+}
+
+func (s *Service) register(email, password, code, inviteCode, affiliateCode string, agreementAccepted bool, emailVerificationEnabled bool) (*userdomain.User, string, time.Time, error) {
 	if !agreementAccepted {
 		return nil, "", time.Time{}, ErrAgreementRequired
 	}
@@ -338,6 +390,11 @@ func (s *Service) Register(email, password, code, inviteCode string, agreementAc
 		return nil, "", time.Time{}, ErrEmailExists
 	}
 
+	referrerProfileID, referrerCode, err := s.resolveAffiliateReferral(affiliateCode)
+	if err != nil {
+		return nil, "", time.Time{}, err
+	}
+
 	if emailVerificationEnabled {
 		if _, err := s.verifyCode(normalized, constants.VerifyPurposeRegister, code); err != nil {
 			return nil, "", time.Time{}, err
@@ -359,6 +416,11 @@ func (s *Service) Register(email, password, code, inviteCode string, agreementAc
 		EmailVerifiedAt: &now,
 		CreatedAt:       now,
 		UpdatedAt:       now,
+	}
+	if referrerProfileID != nil {
+		user.ReferrerAffiliateProfileID = referrerProfileID
+		user.ReferrerAffiliateCode = referrerCode
+		user.ReferrerBoundAt = &now
 	}
 
 	if err := s.createUserInTransaction(context.Background(), user, policy); err != nil {
