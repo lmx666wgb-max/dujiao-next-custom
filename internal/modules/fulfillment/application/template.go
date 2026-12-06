@@ -7,10 +7,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dujiao-next/internal/logger"
 	fulfillmentdomain "github.com/dujiao-next/internal/modules/fulfillment/domain"
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/jsonslice"
+	"github.com/dujiao-next/internal/shared/templatevars"
 )
 
 var templateTokenPattern = regexp.MustCompile(`\{\{\s*([a-zA-Z0-9_]+)\s*\}\}`)
@@ -174,7 +176,7 @@ func (s *Service) PreviewTemplate(input TemplatePreviewInput) (*TemplatePreviewR
 	}
 	now := time.Now()
 	variables := s.buildTemplateVariables(order, strings.TrimSpace(input.CardsText), normalizeManualDeliveryData(input.DeliveryData), now)
-	content, warnings := RenderTemplateContent(template.Content, variables)
+	content, warnings := s.renderTemplateContent(template.Content, variables)
 	if strings.TrimSpace(content) == "" {
 		return nil, ErrTemplateInvalid
 	}
@@ -182,7 +184,7 @@ func (s *Service) PreviewTemplate(input TemplatePreviewInput) (*TemplatePreviewR
 		Content:   content,
 		Warnings:  warnings,
 		Template:  template,
-		Variables: variables,
+		Variables: s.mergeTemplateVariablesForPreview(variables),
 	}, nil
 }
 
@@ -385,11 +387,16 @@ func (s *Service) buildTemplateVariables(order *orderdomain.Order, cardsText str
 	variables := map[string]string{}
 	if order != nil {
 		variables["order_no"] = order.OrderNo
+		variables["status"] = strings.TrimSpace(order.Status)
+		variables["amount"] = order.TotalAmount.String()
+		variables["currency"] = strings.TrimSpace(order.Currency)
 		variables["delivery_time"] = now.Format("2006-01-02 15:04")
 		variables["product_name"] = orderProductName(order)
 		variables["buyer_email"] = s.orderBuyerEmail(order)
 		brand, _ := s.settingService.GetSiteBrand()
 		variables["shop_name"] = brand.SiteName
+		variables["site_name"] = brand.SiteName
+		variables["site_url"] = brand.SiteURL
 		if brand.SiteURL != "" {
 			orderPath := "/orders/" + order.OrderNo
 			if order.UserID == 0 {
@@ -486,25 +493,53 @@ func countCardLines(cardsText string) int {
 	return count
 }
 
-// RenderTemplateContent 单次扫描替换变量；替换结果不会被二次扫描。
-func RenderTemplateContent(content string, variables map[string]string) (string, []string) {
-	unknown := make([]string, 0)
-	seenUnknown := map[string]struct{}{}
-	rendered := templateTokenPattern.ReplaceAllStringFunc(content, func(token string) string {
-		match := templateTokenPattern.FindStringSubmatch(token)
-		if len(match) != 2 {
-			return ""
-		}
-		key := match[1]
-		value, ok := variables[key]
-		if !ok {
-			if _, seen := seenUnknown[key]; !seen {
-				seenUnknown[key] = struct{}{}
-				unknown = append(unknown, key)
-			}
-			return ""
-		}
-		return value
+// CustomTemplateVariableKeys 返回全局自定义变量 key，供后台未知变量提示排除。
+func (s *Service) CustomTemplateVariableKeys() []string {
+	variables := s.templateCustomVariables()
+	keys := make([]string, 0, len(variables))
+	for _, item := range variables {
+		keys = append(keys, item.Key)
+	}
+	return keys
+}
+
+// templateCustomVariables 读取全局自定义变量；读取失败时降级为空，不阻断交付。
+func (s *Service) templateCustomVariables() []templatevars.CustomVariable {
+	if s == nil || s.settingService == nil {
+		return nil
+	}
+	variables, err := s.settingService.GetTemplateCustomVariables()
+	if err != nil {
+		logger.Warnw("fulfillment_template_custom_variables_load_failed", "error", err)
+		return nil
+	}
+	return variables
+}
+
+func (s *Service) renderTemplateContent(content string, variables map[string]string) (string, []string) {
+	return templatevars.Render(content, variables, s.templateCustomVariables(), templatevars.Options{
+		TrimTemplate:     false,
+		TrimResult:       true,
+		EscapeCustomHTML: true,
+		NewlineToBR:      true,
 	})
-	return strings.TrimSpace(rendered), unknown
+}
+
+func (s *Service) mergeTemplateVariablesForPreview(variables map[string]string) map[string]string {
+	result := make(map[string]string, len(variables))
+	for key, value := range variables {
+		result[key] = value
+	}
+	for _, item := range s.templateCustomVariables() {
+		result[item.Key] = item.Value
+	}
+	return result
+}
+
+// RenderTemplateContent 保留包级入口，供测试或外部只读调用；实际模板渲染走 Service 以合并自定义变量。
+func RenderTemplateContent(content string, variables map[string]string) (string, []string) {
+	return templatevars.Render(content, variables, nil, templatevars.Options{
+		TrimTemplate: false,
+		TrimResult:   true,
+	})
 }

@@ -120,6 +120,7 @@ func registerAdminRoutes(
 	settingstransport.RegisterAdminGoogleAuthRoutes(authorized, settingsbootstrap.NewGoogleAuthHandler(c, cfg))
 	notificationtransport.RegisterAdminRoutes(authorized, adminNotificationHandler)
 	settingstransport.RegisterAdminOrderEmailTemplateRoutes(authorized, settingstransport.NewOrderEmailTemplateHandler(c.SettingService))
+	settingstransport.RegisterAdminTemplateVariableRoutes(authorized, settingstransport.NewTemplateVariableHandler(c.SettingService, c.FulfillmentStore))
 	settingstransport.RegisterAdminAffiliateRoutes(authorized, settingstransport.NewAffiliateHandler(c.SettingService, c.WithdrawalService))
 	settingstransport.RegisterAdminWithdrawalRoutes(authorized, settingstransport.NewWithdrawalHandler(c.WithdrawalService))
 	settingstransport.RegisterAdminTelegramBotRoutes(authorized, settingstransport.NewTelegramBotHandler(c.SettingService))

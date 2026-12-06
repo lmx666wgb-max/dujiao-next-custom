@@ -176,8 +176,33 @@ export interface AdminDeliveryTemplate {
   unknown_variables?: string[]
 }
 
-export interface AdminFulfillmentRevision {
-  id: number
+export type AdminTemplateVariableScope = 'orderEmail' | 'delivery' | 'both'
+
+export interface AdminSystemTemplateVariable {
+  key: string
+  label_zh: string
+  applies_to: AdminTemplateVariableScope
+  sample: string
+  description: string
+  system: boolean
+  editable: boolean
+  deletable: boolean
+}
+
+export interface AdminCustomTemplateVariable {
+  key: string
+  label: string
+  value: string
+  created_at?: string
+  updated_at?: string
+}
+
+export interface AdminTemplateVariableBundle {
+  system: AdminSystemTemplateVariable[]
+  custom: AdminCustomTemplateVariable[]
+}
+
+export interface AdminFulfillmentRevision {  id: number
   fulfillment_id: number
   order_id: number
   version: number

@@ -17,6 +17,7 @@ import (
 	settingsmessaging "github.com/dujiao-next/internal/modules/settings/schema/messaging"
 	"github.com/dujiao-next/internal/shared/mailbrand"
 	"github.com/dujiao-next/internal/shared/money"
+	"github.com/dujiao-next/internal/shared/templatevars"
 
 	"github.com/shopspring/decimal"
 )
@@ -250,6 +251,58 @@ func TestBuildOrderStatusContentFromTemplateIncludesSiteBrand(t *testing.T) {
 	}
 	if !strings.Contains(body, "站点：示例站点 https://example.com/shop") {
 		t.Fatalf("body should contain site_name and site_url, got: %s", body)
+	}
+}
+
+func TestBuildOrderStatusContentFromTemplateCustomVariables(t *testing.T) {
+	tmpl := settingsmessaging.DefaultOrderEmailTemplateSetting()
+	tmpl.Templates.DeliveredWithContent.ZHCN.Body = "订单 {{order_no}}\n客服：{{custom_support}}\n说明：{{instructions}}"
+	tmpl.Templates.DeliveredWithContent.ZHCN.Subject = "已交付 {{custom_support}}"
+
+	input := notificationcontract.OrderStatusEmailInput{
+		OrderNo:         "DJ-CUSTOM-001",
+		Status:          "delivered",
+		Amount:          money.FromDecimal(decimal.NewFromInt(10)),
+		Currency:        "CNY",
+		SiteName:        "示例站点",
+		SiteURL:         "https://example.com",
+		FulfillmentInfo: "卡密：ABC-123",
+		Instructions:    "请在 24 小时内兑换",
+		CustomVariables: []templatevars.CustomVariable{
+			{Key: "custom_support", Label: "客服微信", Value: "miaomiao-service"},
+		},
+	}
+
+	subject, body := buildOrderStatusContentFromTemplate(input, i18n.LocaleZH, tmpl)
+	if subject != "已交付 miaomiao-service" {
+		t.Fatalf("unexpected subject: %q", subject)
+	}
+	if !strings.Contains(body, "客服：miaomiao-service") {
+		t.Fatalf("custom variable not rendered: %q", body)
+	}
+	if !strings.Contains(body, "说明：请在 24 小时内兑换") {
+		t.Fatalf("instructions not rendered: %q", body)
+	}
+	if strings.Count(body, "请在 24 小时内兑换") != 1 {
+		t.Fatalf("instructions should not be appended twice: %q", body)
+	}
+}
+
+func TestBuildOrderStatusContentEscapesCustomVariable(t *testing.T) {
+	tmpl := settingsmessaging.DefaultOrderEmailTemplateSetting()
+	tmpl.Templates.Paid.ZHCN.Body = "客服：{{custom_support}}"
+	input := notificationcontract.OrderStatusEmailInput{
+		OrderNo:  "DJ-ESC-001",
+		Status:   "paid",
+		Amount:   money.FromDecimal(decimal.NewFromInt(10)),
+		Currency: "CNY",
+		CustomVariables: []templatevars.CustomVariable{
+			{Key: "custom_support", Label: "客服", Value: "a<script>\nb"},
+		},
+	}
+	_, body := buildOrderStatusContentFromTemplate(input, i18n.LocaleZH, tmpl)
+	if !strings.Contains(body, "a&lt;script&gt;<br>b") {
+		t.Fatalf("custom value should be escaped and newline converted: %q", body)
 	}
 }
 

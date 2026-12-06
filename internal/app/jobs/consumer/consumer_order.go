@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/dujiao-next/internal/constants"
 	"github.com/dujiao-next/internal/htmltext"
@@ -13,6 +14,7 @@ import (
 	"github.com/dujiao-next/internal/queue"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/mailbrand"
+	"github.com/dujiao-next/internal/shared/templatevars"
 	"github.com/dujiao-next/internal/telegramidentity"
 	"github.com/hibiken/asynq"
 
@@ -127,6 +129,15 @@ func (c *Consumer) handleOrderStatusEmail(ctx context.Context, task *asynq.Task)
 			tmplSetting = &setting
 		}
 	}
+	var customVariables []templatevars.CustomVariable
+	if c.SettingService != nil {
+		variables, varErr := c.SettingService.GetTemplateCustomVariables()
+		if varErr != nil {
+			logger.Warnw("worker_order_status_email_load_custom_variables_failed", "order_id", order.ID, "error", varErr)
+		} else {
+			customVariables = variables
+		}
+	}
 	payloadText := buildOrderFulfillmentEmailPayload(order)
 	emailBrand, brandErr := c.resolveOrderEmailBrand(ctx, order)
 	if brandErr != nil {
@@ -142,16 +153,21 @@ func (c *Consumer) handleOrderStatusEmail(ctx context.Context, task *asynq.Task)
 		)
 	}
 	input := notificationcontract.OrderStatusEmailInput{
-		OrderNo:      order.OrderNo,
-		Status:       status,
-		Amount:       order.TotalAmount,
-		RefundAmount: refundDetails.Amount,
-		RefundReason: refundDetails.Reason,
-		Currency:     order.Currency,
-		SiteName:     emailBrand.SiteName,
-		SiteURL:      emailBrand.SiteURL,
-		IsGuest:      order.UserID == 0,
-		MailBrand:    emailBrand,
+		OrderNo:         order.OrderNo,
+		Status:          status,
+		Amount:          order.TotalAmount,
+		RefundAmount:    refundDetails.Amount,
+		RefundReason:    refundDetails.Reason,
+		Currency:        order.Currency,
+		SiteName:        emailBrand.SiteName,
+		SiteURL:         emailBrand.SiteURL,
+		ProductName:     orderEmailProductName(order),
+		BuyerEmail:      receiverEmail,
+		DeliveryTime:    time.Now().Format("2006-01-02 15:04"),
+		OrderURL:        orderEmailOrderURL(emailBrand.SiteURL, order),
+		IsGuest:         order.UserID == 0,
+		MailBrand:       emailBrand,
+		CustomVariables: customVariables,
 	}
 	if fulfillmentdomain.ShouldAttachFulfillmentPayload(payloadText) {
 		// 交付内容过大，正文不放交付内容，以附件形式发送
@@ -461,6 +477,63 @@ func buildOrderInstructionsEmailText(order *orderdomain.Order, locale string) st
 		}
 	}
 	return strings.Join(parts, "\n\n")
+}
+
+// orderEmailProductName 返回邮件展示用的商品名称，最多三个。
+func orderEmailProductName(order *orderdomain.Order) string {
+	if order == nil {
+		return ""
+	}
+	names := make([]string, 0, len(order.Items))
+	seen := map[string]struct{}{}
+	for _, item := range order.Items {
+		name := localizedEmailTitle(item.TitleJSON, order.GuestLocale)
+		if name == "" {
+			continue
+		}
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		names = append(names, name)
+	}
+	if len(names) > 3 {
+		names = append(names[:3], "等")
+	}
+	return strings.Join(names, "、")
+}
+
+func localizedEmailTitle(raw jsonmap.JSON, locale string) string {
+	for _, key := range []string{strings.TrimSpace(locale), "zh-CN", "zh-TW", "en-US", "en"} {
+		if key == "" {
+			continue
+		}
+		if value, ok := raw[key]; ok {
+			if text, ok := value.(string); ok && strings.TrimSpace(text) != "" {
+				return strings.TrimSpace(text)
+			}
+		}
+	}
+	for _, value := range raw {
+		if text, ok := value.(string); ok && strings.TrimSpace(text) != "" {
+			return strings.TrimSpace(text)
+		}
+	}
+	return ""
+}
+
+func orderEmailOrderURL(siteURL string, order *orderdomain.Order) string {
+	if order == nil {
+		return ""
+	}
+	base := strings.TrimRight(strings.TrimSpace(siteURL), "/")
+	if base == "" || strings.TrimSpace(order.OrderNo) == "" {
+		return ""
+	}
+	if order.UserID == 0 {
+		return base + "/guest/orders/" + order.OrderNo
+	}
+	return base + "/orders/" + order.OrderNo
 }
 
 func localizedInstructionsText(raw jsonmap.JSON, locale string) string {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import type { AdminCategory, AdminDeliveryTemplate, AdminProduct } from '@/api/types'
@@ -13,16 +13,25 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import TableStatusSwitch from '@/components/admin/TableStatusSwitch.vue'
+import TemplateVariablePicker from '@/components/admin/templates/TemplateVariablePicker.vue'
+import TemplateCustomVariablesDialog from '@/components/admin/templates/TemplateCustomVariablesDialog.vue'
+import { useTemplateVariables } from '@/composables/useTemplateVariables'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
+import { extractTemplateKeys, insertTemplateToken, unknownTemplateKeys } from '@/utils/templateVariables'
 import { formatDate, getLocalizedText } from '@/utils/format'
-import { notifyError, notifySuccess } from '@/utils/notify'
+import { notifyError, notifyInfo, notifySuccess } from '@/utils/notify'
 
 const { t } = useI18n()
 
-const SYSTEM_VARIABLES = [
-  'cards', 'card_count', 'product_name', 'order_no', 'buyer_email',
-  'delivery_time', 'shop_name', 'order_url', 'note',
-]
+const variableStore = useTemplateVariables('delivery')
+const showVariablesDialog = ref(false)
+const variableSaving = ref(false)
+const variableDialogError = ref('')
+const showSamplePreview = ref(false)
+const samplePreviewing = ref(false)
+const samplePreviewContent = ref('')
+const sampleWarnings = ref<string[]>([])
+const contentInput = ref<{ $el?: HTMLTextAreaElement } | null>(null)
 
 const loading = ref(true)
 const { refreshing, refreshList } = useListRefresh()
@@ -117,24 +126,9 @@ const changePageSize = (size: number) => {
   fetchTemplates(1)
 }
 
-const parseVariables = (content: string) => {
-  const result: string[] = []
-  const seen = new Set<string>()
-  const pattern = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g
-  let match: RegExpExecArray | null
-  while ((match = pattern.exec(content))) {
-    const key = match[1] || ''
-    if (!key || seen.has(key)) continue
-    seen.add(key)
-    result.push(key)
-  }
-  return result
-}
-
-const contentVariables = (content: string) => parseVariables(content || '')
-const unknownVariables = computed(() => parseVariables(form.content).filter((key) => !SYSTEM_VARIABLES.includes(key)))
-const hasCardsVariable = computed(() => parseVariables(form.content).includes('cards'))
-const tokenLabel = (key: string) => `{{${key}}}`
+const contentVariables = (content: string) => extractTemplateKeys(content || '')
+const unknownVariables = computed(() => unknownTemplateKeys(form.content, variableStore.availableKeys.value))
+const hasCardsVariable = computed(() => contentVariables(form.content).includes('cards'))
 
 const scopeLabel = (template: AdminDeliveryTemplate) => {
   if (template.scope_type === 'all') return t('admin.deliveryTemplates.scope.all')
@@ -193,8 +187,19 @@ const toggleDeliveryType = (value: string) => {
   }
 }
 
-const appendVariable = (key: string) => {
-  form.content = `${form.content}${form.content && !form.content.endsWith('\n') ? '\n' : ''}{{${key}}}`
+const insertVariable = async (key: string) => {
+  const token = `{{${key}}}`
+  const element = contentInput.value?.$el
+  const next = insertTemplateToken(
+    form.content,
+    token,
+    element?.selectionStart ?? form.content.length,
+    element?.selectionEnd ?? form.content.length,
+  )
+  form.content = next.value
+  await nextTick()
+  element?.focus()
+  element?.setSelectionRange(next.cursor, next.cursor)
 }
 
 const validateForm = () => {
@@ -227,6 +232,9 @@ const submitTemplate = async () => {
       notifySuccess(t('admin.deliveryTemplates.alerts.created'))
     }
     showEditor.value = false
+    if (unknownVariables.value.length) {
+      notifyInfo(t('admin.templateVariables.unknownSaved', { vars: unknownVariables.value.join(', ') }))
+    }
     await fetchTemplates(editingTemplate.value ? pagination.value.page : 1)
   } catch (err: any) {
     editorError.value = err?.message || t('admin.deliveryTemplates.errors.saveFailed')
@@ -308,9 +316,57 @@ const runPreview = async () => {
   }
 }
 
+const saveVariable = async (payload: { originalKey: string; key: string; label: string; value: string }) => {
+  variableSaving.value = true
+  variableDialogError.value = ''
+  try {
+    if (payload.originalKey) {
+      await variableStore.updateVariable(payload.originalKey, payload)
+    } else {
+      await variableStore.createVariable(payload)
+    }
+    notifySuccess(t('admin.templateVariables.alerts.saved'))
+    showVariablesDialog.value = false
+  } catch (err: any) {
+    variableDialogError.value = err?.message || t('admin.templateVariables.errors.saveFailed')
+  } finally {
+    variableSaving.value = false
+  }
+}
+
+const removeVariable = async (key: string) => {
+  variableSaving.value = true
+  variableDialogError.value = ''
+  try {
+    await variableStore.deleteVariable(key)
+    notifySuccess(t('admin.templateVariables.alerts.deleted'))
+  } catch (err: any) {
+    variableDialogError.value = err?.message || t('admin.templateVariables.errors.deleteFailed')
+  } finally {
+    variableSaving.value = false
+  }
+}
+
+const openSamplePreview = async () => {
+  showSamplePreview.value = true
+  samplePreviewing.value = true
+  sampleWarnings.value = []
+  samplePreviewContent.value = ''
+  try {
+    const response = await adminAPI.previewTemplateVariables({ scope: 'delivery', content: form.content })
+    samplePreviewContent.value = response.data.data?.body || ''
+    sampleWarnings.value = response.data.data?.warnings || []
+  } catch (err: any) {
+    samplePreviewContent.value = err?.message || t('admin.templateVariables.previewFailed')
+  } finally {
+    samplePreviewing.value = false
+  }
+}
+
 onMounted(() => {
   fetchTemplates()
   fetchOptions()
+  variableStore.load()
 })
 </script>
 
@@ -494,36 +550,44 @@ onMounted(() => {
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <label class="text-xs font-medium text-muted-foreground">{{ t('admin.deliveryTemplates.form.content') }}</label>
-                  <Button type="button" size="sm" variant="outline" class="h-7" @click="openPreview">
-                    {{ t('admin.deliveryTemplates.preview.run') }}
-                  </Button>
+                  <div class="flex items-center gap-1.5">
+                    <Button type="button" size="sm" variant="outline" class="h-7" @click="openSamplePreview">
+                      {{ t('admin.templateVariables.previewSample') }}
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" class="h-7" @click="openPreview">
+                      {{ t('admin.deliveryTemplates.preview.run') }}
+                    </Button>
+                  </div>
                 </div>
-                <Textarea v-model="form.content" rows="9" class="font-mono text-xs" :placeholder="t('admin.deliveryTemplates.form.contentPlaceholder')" />
+                <Textarea
+                  ref="contentInput"
+                  v-model="form.content"
+                  rows="9"
+                  class="font-mono text-xs"
+                  :placeholder="t('admin.deliveryTemplates.form.contentPlaceholder')"
+                />
+                <div class="text-[11px] text-muted-foreground">
+                  {{ t('admin.templateVariables.currentVariables', { count: contentVariables(form.content).length }) }}
+                </div>
                 <div v-if="!hasCardsVariable" class="rounded-md border border-status-warn-border bg-status-warn-bg px-2 py-1.5 text-[11px] text-status-warn-fg">
                   {{ t('admin.deliveryTemplates.form.noCardsWarning') }}
                 </div>
                 <div v-if="unknownVariables.length" class="rounded-md border border-status-warn-border bg-status-warn-bg px-2 py-1.5 text-[11px] text-status-warn-fg">
-                  {{ t('admin.deliveryTemplates.form.unknownWarning', { vars: unknownVariables.join(', ') }) }}
+                  {{ t('admin.templateVariables.unknownWarning', { vars: unknownVariables.join(', ') }) }}
                 </div>
               </div>
             </div>
 
             <div class="space-y-4">
-              <div class="rounded-lg border border-border bg-muted/20 p-3">
-                <div class="text-xs font-medium text-muted-foreground">{{ t('admin.deliveryTemplates.form.variables') }}</div>
-                <p class="mt-1 text-[11px] text-muted-foreground">{{ t('admin.deliveryTemplates.form.variablesHint') }}</p>
-                <div class="mt-2 flex flex-wrap gap-1.5">
-                  <button
-                    v-for="key in SYSTEM_VARIABLES"
-                    :key="key"
-                    type="button"
-                    class="rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground hover:border-primary"
-                    @click="appendVariable(key)"
-                  >
-                    {{ tokenLabel(key) }}
-                  </button>
-                </div>
-              </div>
+              <TemplateVariablePicker
+                scope="delivery"
+                :system-variables="variableStore.systemVariables.value"
+                :custom-variables="variableStore.customVariables.value"
+                :loading="variableStore.loading.value"
+                compact
+                @insert="insertVariable"
+                @manage="showVariablesDialog = true"
+              />
 
               <div class="space-y-3 rounded-lg border border-border bg-background p-3">
                 <label class="flex items-center justify-between gap-3 text-xs text-foreground">
@@ -598,6 +662,33 @@ onMounted(() => {
           <Button variant="destructive" class="w-full sm:w-auto" :disabled="deleting" @click="confirmDelete">
             {{ deleting ? t('admin.common.submitting') : t('admin.common.delete') }}
           </Button>
+        </div>
+      </DialogScrollContent>
+    </Dialog>
+
+    <TemplateCustomVariablesDialog
+      v-model:open="showVariablesDialog"
+      :variables="variableStore.customVariables.value"
+      :saving="variableSaving"
+      :error="variableDialogError"
+      @save="saveVariable"
+      @remove="removeVariable"
+    />
+
+    <Dialog v-model:open="showSamplePreview">
+      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-2xl p-4 sm:p-6">
+        <DialogHeader>
+          <DialogTitle>{{ t('admin.templateVariables.previewTitle') }}</DialogTitle>
+        </DialogHeader>
+        <div class="space-y-3">
+          <p class="text-xs text-muted-foreground">{{ t('admin.templateVariables.previewHint') }}</p>
+          <div v-if="samplePreviewing" class="rounded-lg bg-muted/30 p-4 text-sm text-muted-foreground">
+            {{ t('admin.common.loading') }}
+          </div>
+          <pre v-else class="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted/30 p-3 font-mono text-xs text-foreground">{{ samplePreviewContent || '—' }}</pre>
+          <div v-if="sampleWarnings.length" class="rounded-md border border-status-warn-border bg-status-warn-bg px-3 py-2 text-xs text-status-warn-fg">
+            {{ t('admin.templateVariables.unknownWarning', { vars: sampleWarnings.join(', ') }) }}
+          </div>
         </div>
       </DialogScrollContent>
     </Dialog>

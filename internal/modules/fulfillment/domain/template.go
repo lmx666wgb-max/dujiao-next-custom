@@ -1,50 +1,33 @@
 package domain
 
 import (
-	"regexp"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/dujiao-next/internal/shared/jsonslice"
+	"github.com/dujiao-next/internal/shared/templatevars"
 )
 
-var templateTokenPattern = regexp.MustCompile(`\{\{\s*([a-zA-Z0-9_]+)\s*\}\}`)
-
 // KnownTemplateVariables 系统内置变量。
-var KnownTemplateVariables = []string{
-	"cards", "card_count", "product_name", "order_no", "buyer_email",
-	"delivery_time", "shop_name", "order_url", "note",
-}
+var KnownTemplateVariables = templatevars.SystemKeysForScope(templatevars.ScopeDelivery)
 
 // IsKnownTemplateVariable 判断变量是否由系统提供。
 func IsKnownTemplateVariable(key string) bool {
-	for _, item := range KnownTemplateVariables {
-		if item == key {
-			return true
-		}
-	}
-	return false
+	return templatevars.IsSystemKey(key)
 }
 
 // UnknownTemplateVariables 返回模板中系统不认识的变量名。
 func UnknownTemplateVariables(content string) []string {
-	result := make([]string, 0)
-	seen := map[string]struct{}{}
-	for _, match := range templateTokenPattern.FindAllStringSubmatch(content, -1) {
-		if len(match) != 2 {
-			continue
-		}
-		key := match[1]
-		if IsKnownTemplateVariable(key) {
-			continue
-		}
-		if _, ok := seen[key]; ok {
-			continue
-		}
-		seen[key] = struct{}{}
-		result = append(result, key)
-	}
+	return UnknownTemplateVariablesWithKnown(content, nil)
+}
+
+// UnknownTemplateVariablesWithKnown 返回模板中不在系统变量和 extra 内的变量名。
+func UnknownTemplateVariablesWithKnown(content string, extra []string) []string {
+	known := make([]string, 0, len(KnownTemplateVariables)+len(extra))
+	known = append(known, KnownTemplateVariables...)
+	known = append(known, extra...)
+	result := templatevars.UnknownKeys(content, known)
 	sort.Strings(result)
 	return result
 }

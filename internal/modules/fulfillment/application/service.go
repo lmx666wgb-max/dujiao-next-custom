@@ -361,7 +361,7 @@ func (s *Service) CreateAuto(orderID uint) (*fulfillmentdomain.Fulfillment, erro
 			}
 			variables["cards"] = cardsText
 			variables["card_count"] = fmt.Sprintf("%d", len(secretLines))
-			rendered, _ := RenderTemplateContent(template.Content, variables)
+			rendered, _ := s.renderTemplateContent(template.Content, variables)
 			if strings.TrimSpace(rendered) != "" {
 				payload = rendered
 			} else {
@@ -672,7 +672,7 @@ func (s *Service) prepareManualDelivery(order *orderdomain.Order, input CreateMa
 	warnings := make([]string, 0)
 	if payload == "" {
 		if template != nil {
-			rendered, unknown := RenderTemplateContent(template.Content, variables)
+			rendered, unknown := s.renderTemplateContent(template.Content, variables)
 			warnings = append(warnings, unknown...)
 			payload = rendered
 		}
@@ -705,7 +705,7 @@ func (s *Service) prepareAutoDelivery(order *orderdomain.Order, cardsText string
 	fallback := false
 	warnings := make([]string, 0)
 	if template != nil {
-		rendered, unknown := RenderTemplateContent(template.Content, variables)
+		rendered, unknown := s.renderTemplateContent(template.Content, variables)
 		warnings = append(warnings, unknown...)
 		if strings.TrimSpace(rendered) != "" {
 			payload = rendered

@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogHeader, DialogScrollContent, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { notifyError, notifySuccess } from '@/utils/notify'
+import TemplateVariablePicker from '@/components/admin/templates/TemplateVariablePicker.vue'
+import TemplateCustomVariablesDialog from '@/components/admin/templates/TemplateCustomVariablesDialog.vue'
+import { useTemplateVariables } from '@/composables/useTemplateVariables'
+import { extractTemplateKeys, insertTemplateToken, unknownTemplateKeys } from '@/utils/templateVariables'
+import { notifyError, notifyInfo, notifySuccess } from '@/utils/notify'
 import { orderEmailSceneKeys } from '@/utils/orderEmailTemplates'
 
 const { t } = useI18n()
@@ -44,6 +49,121 @@ const emit = defineEmits<{
 const submitting = ref(false)
 const resetting = ref(false)
 const currentScene = ref<SceneKey>('default')
+const activeField = ref<'subject' | 'body'>('body')
+const subjectInput = ref<{ $el?: HTMLInputElement } | null>(null)
+const bodyInput = ref<{ $el?: HTMLTextAreaElement } | null>(null)
+
+const variableStore = useTemplateVariables('orderEmail')
+const showVariablesDialog = ref(false)
+const variableSaving = ref(false)
+const variableDialogError = ref('')
+const showSamplePreview = ref(false)
+const samplePreviewing = ref(false)
+const sampleSubject = ref('')
+const sampleBody = ref('')
+const sampleWarnings = ref<string[]>([])
+
+const unknownVariables = computed(() => {
+  const known = variableStore.availableKeys.value
+  const seen = new Set<string>()
+  const result: string[] = []
+  sceneKeys.forEach((scene) => {
+    supportedLanguages.forEach((lang) => {
+      const item = form.templates[scene]?.[lang]
+      if (!item) return
+      ;[...unknownTemplateKeys(item.subject, known), ...unknownTemplateKeys(item.body, known)].forEach((key) => {
+        if (seen.has(key)) return
+        seen.add(key)
+        result.push(key)
+      })
+    })
+  })
+  return result
+})
+
+const variableCount = computed(() => {
+  const item = form.templates[currentScene.value][props.currentLang]
+  return new Set([...extractTemplateKeys(item.subject), ...extractTemplateKeys(item.body)]).size
+})
+
+const focusField = (field: 'subject' | 'body') => {
+  activeField.value = field
+}
+
+const insertVariable = async (key: string) => {
+  const token = `{{${key}}}`
+  const target = activeField.value
+  const model = form.templates[currentScene.value][props.currentLang]
+  const element = target === 'subject' ? subjectInput.value?.$el : bodyInput.value?.$el
+  const currentValue = target === 'subject' ? model.subject : model.body
+  const next = insertTemplateToken(
+    currentValue,
+    token,
+    element?.selectionStart ?? currentValue.length,
+    element?.selectionEnd ?? currentValue.length,
+  )
+  if (target === 'subject') {
+    model.subject = next.value
+  } else {
+    model.body = next.value
+  }
+  await nextTick()
+  element?.focus()
+  element?.setSelectionRange(next.cursor, next.cursor)
+}
+
+const saveVariable = async (payload: { originalKey: string; key: string; label: string; value: string }) => {
+  variableSaving.value = true
+  variableDialogError.value = ''
+  try {
+    if (payload.originalKey) {
+      await variableStore.updateVariable(payload.originalKey, payload)
+    } else {
+      await variableStore.createVariable(payload)
+    }
+    notifySuccess(t('admin.templateVariables.alerts.saved'))
+    showVariablesDialog.value = false
+  } catch (err: any) {
+    variableDialogError.value = err?.message || t('admin.templateVariables.errors.saveFailed')
+  } finally {
+    variableSaving.value = false
+  }
+}
+
+const removeVariable = async (key: string) => {
+  variableSaving.value = true
+  variableDialogError.value = ''
+  try {
+    await variableStore.deleteVariable(key)
+    notifySuccess(t('admin.templateVariables.alerts.deleted'))
+  } catch (err: any) {
+    variableDialogError.value = err?.message || t('admin.templateVariables.errors.deleteFailed')
+  } finally {
+    variableSaving.value = false
+  }
+}
+
+const openSamplePreview = async () => {
+  showSamplePreview.value = true
+  samplePreviewing.value = true
+  sampleWarnings.value = []
+  sampleSubject.value = ''
+  sampleBody.value = ''
+  try {
+    const response = await adminAPI.previewTemplateVariables({
+      scope: 'orderEmail',
+      subject: form.templates[currentScene.value][props.currentLang].subject,
+      content: form.templates[currentScene.value][props.currentLang].body,
+    })
+    sampleSubject.value = response.data.data?.subject || ''
+    sampleBody.value = response.data.data?.body || ''
+    sampleWarnings.value = response.data.data?.warnings || []
+  } catch (err: any) {
+    sampleBody.value = err?.message || t('admin.templateVariables.previewFailed')
+  } finally {
+    samplePreviewing.value = false
+  }
+}
 
 const createLocalizedTemplate = (): OrderEmailLocalizedTemplate => ({ subject: '', body: '' })
 const createSceneTemplate = (): OrderEmailSceneTemplate => ({
@@ -86,17 +206,9 @@ syncFromProps()
 
 watch(() => props.data, syncFromProps, { deep: true })
 
-const templateVariables = [
-  { key: 'order_no', label: () => t('admin.settings.orderEmailTemplate.variableList.order_no') },
-  { key: 'status', label: () => t('admin.settings.orderEmailTemplate.variableList.status') },
-  { key: 'amount', label: () => t('admin.settings.orderEmailTemplate.variableList.amount') },
-  { key: 'refund_amount', label: () => t('admin.settings.orderEmailTemplate.variableList.refund_amount') },
-  { key: 'refund_reason', label: () => t('admin.settings.orderEmailTemplate.variableList.refund_reason') },
-  { key: 'currency', label: () => t('admin.settings.orderEmailTemplate.variableList.currency') },
-  { key: 'fulfillment_info', label: () => t('admin.settings.orderEmailTemplate.variableList.fulfillment_info') },
-  { key: 'site_name', label: () => t('admin.settings.orderEmailTemplate.variableList.site_name') },
-  { key: 'site_url', label: () => t('admin.settings.orderEmailTemplate.variableList.site_url') },
-]
+onMounted(() => {
+  variableStore.load()
+})
 
 const notifyErrorIfNeeded = (err: unknown, fallback: string) => {
   const known = err as Error & { __notified?: boolean }
@@ -124,6 +236,9 @@ const save = async () => {
     })
     await adminAPI.updateOrderEmailTemplateSettings(payload)
     notifySuccess(t('admin.settings.alerts.saveSuccess'))
+    if (unknownVariables.value.length) {
+      notifyInfo(t('admin.templateVariables.unknownSaved', { vars: unknownVariables.value.join(', ') }))
+    }
     emit('saved')
   } catch (err) {
     notifyErrorIfNeeded(err, t('admin.settings.alerts.saveFailed'))
@@ -158,22 +273,14 @@ defineExpose({ save, submitting })
       </div>
 
       <div class="space-y-6 p-6">
-        <!-- 可用变量提示 -->
-        <div class="rounded-lg border border-status-info-border bg-status-info-bg p-4 dark:border-status-info-border dark:bg-status-info-bg">
-          <h3 class="mb-2 text-sm font-medium text-status-info-fg dark:text-status-info-fg">
-            {{ t('admin.settings.orderEmailTemplate.variables') }}
-          </h3>
-          <div class="flex flex-wrap gap-2">
-            <span
-              v-for="v in templateVariables"
-              :key="v.key"
-              class="inline-flex items-center gap-1 rounded-md bg-status-info-bg px-2 py-1 text-xs font-mono dark:bg-status-info-bg"
-            >
-              <code class="text-status-info-fg dark:text-status-info-fg" v-text="'{{' + v.key + '}}'"></code>
-              <span class="text-status-info-fg dark:text-status-info-fg">{{ v.label() }}</span>
-            </span>
-          </div>
-        </div>
+        <TemplateVariablePicker
+          scope="orderEmail"
+          :system-variables="variableStore.systemVariables.value"
+          :custom-variables="variableStore.customVariables.value"
+          :loading="variableStore.loading.value"
+          @insert="insertVariable"
+          @manage="showVariablesDialog = true"
+        />
 
         <!-- 场景选择 -->
         <div class="space-y-2">
@@ -192,13 +299,36 @@ defineExpose({ save, submitting })
 
         <!-- 当前场景模板编辑 -->
         <div class="space-y-4 rounded-lg border border-border p-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs text-muted-foreground">
+              {{ t('admin.templateVariables.currentVariables', { count: variableCount }) }}
+            </div>
+            <Button type="button" size="sm" variant="outline" class="h-7" @click="openSamplePreview">
+              {{ t('admin.templateVariables.previewSample') }}
+            </Button>
+          </div>
           <div class="space-y-2">
             <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.orderEmailTemplate.subject') }}</label>
-            <Input v-model="form.templates[currentScene][currentLang].subject" />
+            <Input
+              ref="subjectInput"
+              v-model="form.templates[currentScene][currentLang].subject"
+              @focus="focusField('subject')"
+              @click="focusField('subject')"
+            />
           </div>
           <div class="space-y-2">
             <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.orderEmailTemplate.body') }}</label>
-            <Textarea v-model="form.templates[currentScene][currentLang].body" rows="8" class="font-mono text-sm" />
+            <Textarea
+              ref="bodyInput"
+              v-model="form.templates[currentScene][currentLang].body"
+              rows="8"
+              class="font-mono text-sm"
+              @focus="focusField('body')"
+              @click="focusField('body')"
+            />
+          </div>
+          <div v-if="unknownVariables.length" class="rounded-md border border-status-warn-border bg-status-warn-bg px-3 py-2 text-[11px] text-status-warn-fg">
+            {{ t('admin.templateVariables.unknownWarning', { vars: unknownVariables.join(', ') }) }}
           </div>
         </div>
 
@@ -222,5 +352,41 @@ defineExpose({ save, submitting })
         </div>
       </div>
     </div>
+
+    <TemplateCustomVariablesDialog
+      v-model:open="showVariablesDialog"
+      :variables="variableStore.customVariables.value"
+      :saving="variableSaving"
+      :error="variableDialogError"
+      @save="saveVariable"
+      @remove="removeVariable"
+    />
+
+    <Dialog v-model:open="showSamplePreview">
+      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-2xl p-4 sm:p-6">
+        <DialogHeader>
+          <DialogTitle>{{ t('admin.templateVariables.previewTitle') }}</DialogTitle>
+        </DialogHeader>
+        <div class="space-y-3">
+          <p class="text-xs text-muted-foreground">{{ t('admin.templateVariables.previewHint') }}</p>
+          <div v-if="samplePreviewing" class="rounded-lg bg-muted/30 p-4 text-sm text-muted-foreground">
+            {{ t('admin.common.loading') }}
+          </div>
+          <template v-else>
+            <div class="space-y-1">
+              <div class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.orderEmailTemplate.subject') }}</div>
+              <pre class="whitespace-pre-wrap break-words rounded-lg bg-muted/30 p-3 text-sm text-foreground">{{ sampleSubject || '—' }}</pre>
+            </div>
+            <div class="space-y-1">
+              <div class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.orderEmailTemplate.body') }}</div>
+              <pre class="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted/30 p-3 text-sm text-foreground">{{ sampleBody || '—' }}</pre>
+            </div>
+            <div v-if="sampleWarnings.length" class="rounded-md border border-status-warn-border bg-status-warn-bg px-3 py-2 text-xs text-status-warn-fg">
+              {{ t('admin.templateVariables.unknownWarning', { vars: sampleWarnings.join(', ') }) }}
+            </div>
+          </template>
+        </div>
+      </DialogScrollContent>
+    </Dialog>
   </div>
 </template>

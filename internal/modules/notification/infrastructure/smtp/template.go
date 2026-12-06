@@ -2,28 +2,34 @@ package smtp
 
 import (
 	"fmt"
-	"regexp"
-	"strings"
+
+	"github.com/dujiao-next/internal/shared/templatevars"
 )
 
-var templateVarPattern = regexp.MustCompile(`\{\{\s*([a-zA-Z0-9_]+)\s*\}\}`)
-
-// renderTemplate 渲染 {{variable}} 模板
+// renderTemplate 渲染 {{variable}} 模板，保持既有邮件渲染语义。
 func renderTemplate(tmpl string, variables map[string]interface{}) string {
-	tmpl = strings.TrimSpace(tmpl)
-	if tmpl == "" {
-		return ""
+	system := make(map[string]string, len(variables))
+	for key, value := range variables {
+		system[key] = fmt.Sprintf("%v", value)
 	}
-	return templateVarPattern.ReplaceAllStringFunc(tmpl, func(matched string) string {
-		submatch := templateVarPattern.FindStringSubmatch(matched)
-		if len(submatch) != 2 {
-			return matched
-		}
-		key := strings.TrimSpace(submatch[1])
-		value, ok := variables[key]
-		if !ok {
-			return ""
-		}
-		return strings.TrimSpace(fmt.Sprintf("%v", value))
+	rendered, _ := templatevars.Render(tmpl, system, nil, templatevars.Options{
+		TrimTemplate: true,
+		TrimResult:   false,
 	})
+	return rendered
+}
+
+// renderTemplateWithCustom 渲染系统变量与全局自定义变量。
+func renderTemplateWithCustom(tmpl string, variables map[string]interface{}, custom []templatevars.CustomVariable) string {
+	system := make(map[string]string, len(variables))
+	for key, value := range variables {
+		system[key] = fmt.Sprintf("%v", value)
+	}
+	rendered, _ := templatevars.Render(tmpl, system, custom, templatevars.Options{
+		TrimTemplate:     true,
+		TrimResult:       false,
+		EscapeCustomHTML: true,
+		NewlineToBR:      true,
+	})
+	return rendered
 }

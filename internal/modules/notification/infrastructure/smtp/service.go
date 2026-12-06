@@ -20,6 +20,7 @@ import (
 	notificationcontract "github.com/dujiao-next/internal/modules/notification/contract"
 	settingsmessaging "github.com/dujiao-next/internal/modules/settings/schema/messaging"
 	"github.com/dujiao-next/internal/shared/mailbrand"
+	"github.com/dujiao-next/internal/shared/templatevars"
 	"github.com/dujiao-next/internal/telegramidentity"
 )
 
@@ -135,6 +136,11 @@ func buildOrderStatusContentFromTemplate(input notificationcontract.OrderStatusE
 		"currency":         strings.TrimSpace(input.Currency),
 		"site_name":        strings.TrimSpace(input.SiteName),
 		"site_url":         strings.TrimSpace(input.SiteURL),
+		"product_name":     strings.TrimSpace(input.ProductName),
+		"buyer_email":      strings.TrimSpace(input.BuyerEmail),
+		"delivery_time":    strings.TrimSpace(input.DeliveryTime),
+		"shop_name":        strings.TrimSpace(input.SiteName),
+		"order_url":        strings.TrimSpace(input.OrderURL),
 		"fulfillment_info": strings.TrimSpace(input.FulfillmentInfo),
 		"instructions":     strings.TrimSpace(input.Instructions),
 	}
@@ -143,12 +149,12 @@ func buildOrderStatusContentFromTemplate(input notificationcontract.OrderStatusE
 		variables["refund_reason"] = strings.TrimSpace(input.RefundReason)
 	}
 
-	subject := renderTemplate(localeTmpl.Subject, variables)
-	body := renderTemplate(localeTmpl.Body, variables)
+	subject := renderTemplateWithCustom(localeTmpl.Subject, variables, input.CustomVariables)
+	body := renderTemplateWithCustom(localeTmpl.Body, variables, input.CustomVariables)
 
 	// 存量兼容：历史自定义模板未引用 {{instructions}} 时自动在末尾追加使用说明，避免因占位符缺失导致说明丢失。
 	// 只在交付含内容场景生效（此时 input.Instructions 才会被填充）。
-	if strings.TrimSpace(input.Instructions) != "" && !strings.Contains(localeTmpl.Body, "{{instructions}}") {
+	if strings.TrimSpace(input.Instructions) != "" && !templatevars.ContainsKey(localeTmpl.Body, "instructions") {
 		body = strings.TrimRight(body, "\n") + "\n\n" + strings.TrimSpace(input.Instructions)
 	}
 

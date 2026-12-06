@@ -39,6 +39,14 @@ func RegisterAdminOrderEmailTemplateRoutes(admin gin.IRoutes, handler *OrderEmai
 	admin.POST("/settings/order-email-template/reset", handler.ResetOrderEmailTemplate)
 }
 
+func RegisterAdminTemplateVariableRoutes(admin gin.IRoutes, handler *TemplateVariableHandler) {
+	admin.GET("/settings/template-variables", handler.GetTemplateVariables)
+	admin.POST("/settings/template-variables", handler.CreateTemplateVariable)
+	admin.POST("/settings/template-variables/preview", handler.PreviewTemplateVariables)
+	admin.PUT("/settings/template-variables/:key", handler.UpdateTemplateVariable)
+	admin.DELETE("/settings/template-variables/:key", handler.DeleteTemplateVariable)
+}
+
 func RegisterAdminTelegramBotRoutes(admin gin.IRoutes, handler *TelegramBotHandler) {
 	admin.GET("/settings/telegram-bot", handler.GetTelegramBotConfig)
 	admin.PUT("/settings/telegram-bot", handler.UpdateTelegramBotConfig)

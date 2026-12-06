@@ -12,6 +12,7 @@ import (
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/mailbrand"
 	"github.com/dujiao-next/internal/shared/money"
+	"github.com/dujiao-next/internal/shared/templatevars"
 )
 
 type SettingsReader interface {
@@ -33,12 +34,17 @@ type OrderStatusEmailInput struct {
 	Currency          string
 	SiteName          string
 	SiteURL           string
+	ProductName       string
+	BuyerEmail        string
+	DeliveryTime      string
+	OrderURL          string
 	FulfillmentInfo   string
 	Instructions      string
 	IsGuest           bool
 	AttachmentName    string
 	AttachmentContent string
 	MailBrand         mailbrand.Brand
+	CustomVariables   []templatevars.CustomVariable
 }
 
 type DispatchQueue interface {

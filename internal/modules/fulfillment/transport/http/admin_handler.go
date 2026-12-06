@@ -262,7 +262,7 @@ func (h *AdminHandler) AdminListDeliveryTemplates(c *gin.Context) {
 	}
 	items := make([]AdminTemplateResponse, 0, len(rows))
 	for i := range rows {
-		items = append(items, toTemplateResponse(rows[i]))
+		items = append(items, h.toTemplateResponse(rows[i]))
 	}
 	response.Success(c, gin.H{"items": items, "total": total, "page": page, "page_size": pageSize})
 }
@@ -278,7 +278,7 @@ func (h *AdminHandler) AdminGetDeliveryTemplate(c *gin.Context) {
 		h.respondTemplateError(c, err, "error.delivery_template_fetch_failed")
 		return
 	}
-	response.Success(c, toTemplateResponse(*template))
+	response.Success(c, h.toTemplateResponse(*template))
 }
 
 func (h *AdminHandler) AdminCreateDeliveryTemplate(c *gin.Context) {
@@ -309,7 +309,7 @@ func (h *AdminHandler) AdminCreateDeliveryTemplate(c *gin.Context) {
 		h.respondTemplateError(c, err, "error.delivery_template_create_failed")
 		return
 	}
-	response.Success(c, toTemplateResponse(*template))
+	response.Success(c, h.toTemplateResponse(*template))
 }
 
 func (h *AdminHandler) AdminUpdateDeliveryTemplate(c *gin.Context) {
@@ -346,7 +346,7 @@ func (h *AdminHandler) AdminUpdateDeliveryTemplate(c *gin.Context) {
 		h.respondTemplateError(c, err, "error.delivery_template_update_failed")
 		return
 	}
-	response.Success(c, toTemplateResponse(*template))
+	response.Success(c, h.toTemplateResponse(*template))
 }
 
 func (h *AdminHandler) AdminDeleteDeliveryTemplate(c *gin.Context) {
@@ -405,10 +405,14 @@ func (h *AdminHandler) AdminDownloadFulfillment(c *gin.Context) {
 	c.Data(200, "text/plain; charset=utf-8", []byte(payload))
 }
 
-func toTemplateResponse(template fulfillmentdomain.DeliveryTemplate) AdminTemplateResponse {
+func (h *AdminHandler) toTemplateResponse(template fulfillmentdomain.DeliveryTemplate) AdminTemplateResponse {
+	extra := []string{}
+	if provider, ok := h.service.(interface{ CustomTemplateVariableKeys() []string }); ok {
+		extra = provider.CustomTemplateVariableKeys()
+	}
 	return AdminTemplateResponse{
 		DeliveryTemplate: template,
-		UnknownVariables: fulfillmentdomain.UnknownTemplateVariables(template.Content),
+		UnknownVariables: fulfillmentdomain.UnknownTemplateVariablesWithKnown(template.Content, extra),
 	}
 }
 

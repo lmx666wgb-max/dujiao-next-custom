@@ -152,6 +152,7 @@ func TestRouteDomainFilesPreserveTrustBoundaries(t *testing.T) {
 				`settingstransport.RegisterAdminTelegramAuthRoutes(authorized,`,
 				`settingstransport.RegisterAdminGoogleAuthRoutes(authorized,`,
 				`settingstransport.RegisterAdminOrderEmailTemplateRoutes(authorized,`,
+				`settingstransport.RegisterAdminTemplateVariableRoutes(authorized,`,
 				`settingstransport.RegisterAdminAffiliateRoutes(authorized,`,
 				`settingstransport.RegisterAdminTelegramBotRoutes(authorized,`,
 				`uploadtransport.RegisterAdminRoutes(authorized,`,
