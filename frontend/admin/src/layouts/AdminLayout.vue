@@ -60,6 +60,7 @@ import { useAdminAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import { applySiteIcon } from '@/utils/favicon'
+import { getImageUrl } from '@/utils/image'
 import { adminUrl } from '@/utils/adminBase'
 
 interface NavGroupItem {
@@ -118,7 +119,13 @@ const accentOptions: Array<{ value: AccentKey; label: string; swatch: string }> 
   { value: 'clay', label: '赤陶', swatch: '#a65438' },
   { value: 'amber', label: '琥珀', swatch: '#87570d' },
 ]
-const brandInitial = computed(() => t('admin.brand').trim().slice(0, 1) || 'D')
+const brandInitialFallback = computed(() => t('admin.brand').trim().slice(0, 1) || 'D')
+const brandName = ref('')
+const brandLogo = ref('')
+const brandLogoFailed = ref(false)
+const brandDisplayName = computed(() => brandName.value.trim() || t('admin.brand'))
+const brandInitial = computed(() => brandDisplayName.value.trim().slice(0, 1) || brandInitialFallback.value)
+const brandLogoUrl = computed(() => (brandLogo.value ? getImageUrl(brandLogo.value) : ''))
 const appVersion = ref('')
 const siteUrl = ref('')
 
@@ -802,6 +809,9 @@ onMounted(() => {
   adminAPI.getPublicConfig().then((res) => {
     const payload = res.data?.data
     applySiteIcon(payload?.brand?.site_icon)
+    brandName.value = String(payload?.brand?.site_name || '').trim()
+    brandLogo.value = String(payload?.brand?.site_logo || '').trim()
+    brandLogoFailed.value = false
     const ver = payload?.app_version
     if (typeof ver === 'string') {
       appVersion.value = ver
@@ -830,13 +840,19 @@ onBeforeUnmount(() => {
       >
         <div class="py-5" :class="sidebarCollapsed ? 'px-2' : 'px-4'">
           <div v-if="!sidebarCollapsed" class="flex items-center gap-3">
-            <div class="paper-brand-mark">{{ brandInitial }}</div>
+            <div class="paper-brand-mark overflow-hidden" :title="brandDisplayName">
+              <img v-if="brandLogoUrl && !brandLogoFailed" :src="brandLogoUrl" alt="" class="h-full w-full object-cover" @error="brandLogoFailed = true" />
+              <span v-else>{{ brandInitial }}</span>
+            </div>
             <div class="min-w-0">
-              <div class="paper-brand-name truncate">{{ t('admin.brand') }}</div>
+              <div class="paper-brand-name truncate" :title="brandDisplayName">{{ brandDisplayName }}</div>
               <div class="paper-brand-sub truncate">{{ t('admin.layout.controlRoom') }}</div>
             </div>
           </div>
-          <div v-else class="paper-brand-mark mx-auto">{{ brandInitial }}</div>
+          <div v-else class="paper-brand-mark mx-auto overflow-hidden" :title="brandDisplayName">
+            <img v-if="brandLogoUrl && !brandLogoFailed" :src="brandLogoUrl" alt="" class="h-full w-full object-cover" @error="brandLogoFailed = true" />
+            <span v-else>{{ brandInitial }}</span>
+          </div>
         </div>
         <div v-if="!sidebarCollapsed" class="px-3 pb-3">
           <Input
@@ -958,9 +974,12 @@ onBeforeUnmount(() => {
           <SheetTitle class="sr-only">{{ t('admin.layout.navigation') }}</SheetTitle>
           <div class="px-4 py-5">
             <div class="flex items-center gap-3">
-              <div class="paper-brand-mark">{{ brandInitial }}</div>
+              <div class="paper-brand-mark overflow-hidden" :title="brandDisplayName">
+                <img v-if="brandLogoUrl && !brandLogoFailed" :src="brandLogoUrl" alt="" class="h-full w-full object-cover" @error="brandLogoFailed = true" />
+                <span v-else>{{ brandInitial }}</span>
+              </div>
               <div class="min-w-0">
-                <div class="paper-brand-name truncate">{{ t('admin.brand') }}</div>
+                <div class="paper-brand-name truncate" :title="brandDisplayName">{{ brandDisplayName }}</div>
                 <div class="paper-brand-sub truncate">{{ t('admin.layout.controlRoom') }}</div>
               </div>
             </div>
@@ -1079,8 +1098,11 @@ onBeforeUnmount(() => {
               <Menu class="h-5 w-5" aria-hidden="true" />
             </Button>
             <div class="flex items-center gap-2 md:hidden">
-              <div class="paper-brand-mark">{{ brandInitial }}</div>
-              <span class="hidden truncate text-sm font-semibold text-foreground min-[430px]:inline">{{ t('admin.brand') }}</span>
+              <div class="paper-brand-mark overflow-hidden" :title="brandDisplayName">
+                <img v-if="brandLogoUrl && !brandLogoFailed" :src="brandLogoUrl" alt="" class="h-full w-full object-cover" @error="brandLogoFailed = true" />
+                <span v-else>{{ brandInitial }}</span>
+              </div>
+              <span class="hidden truncate text-sm font-semibold text-foreground min-[430px]:inline" :title="brandDisplayName">{{ brandDisplayName }}</span>
             </div>
             <Button
               size="icon-sm"

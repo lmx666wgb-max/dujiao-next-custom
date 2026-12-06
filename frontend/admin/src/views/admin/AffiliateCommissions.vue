@@ -12,6 +12,7 @@ import {
 } from '@/constants/affiliate'
 import IdCell from '@/components/IdCell.vue'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import TableSkeleton from '@/components/TableSkeleton.vue'
@@ -27,6 +28,12 @@ const loading = ref(true)
 const exporting = ref(false)
 const { refreshing, refreshList } = useListRefresh()
 const rows = ref<AdminAffiliateCommission[]>([])
+const detailsOpen = ref(false)
+const selectedRow = ref<AdminAffiliateCommission | null>(null)
+const openDetails = (item: AdminAffiliateCommission) => {
+  selectedRow.value = item
+  detailsOpen.value = true
+}
 const pagination = ref({
   page: 1,
   page_size: 20,
@@ -181,40 +188,48 @@ onMounted(() => {
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[1000px]">
+      <Table :dense="false" class="min-w-[1084px] table-fixed">
+        <colgroup>
+          <col style="width: 64px" />
+          <col style="width: 190px" />
+          <col style="width: 180px" />
+          <col style="width: 110px" />
+          <col style="width: 90px" />
+          <col style="width: 130px" />
+          <col style="width: 100px" />
+          <col style="width: 120px" />
+          <col style="width: 100px" />
+        </colgroup>
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
-          <TableRow>
-            <TableHead class="px-6 py-3">{{ t('admin.affiliatesCommissions.table.id') }}</TableHead>
-            <TableHead class="min-w-[160px] px-6 py-3">{{ t('admin.affiliatesCommissions.table.user') }}</TableHead>
-            <TableHead class="min-w-[160px] px-6 py-3">{{ t('admin.affiliatesCommissions.table.orderNo') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.affiliatesCommissions.table.baseAmount') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.affiliatesCommissions.table.rate') }}</TableHead>
-            <TableHead class="px-6 py-3">{{ t('admin.affiliatesCommissions.table.commission') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.affiliatesCommissions.table.status') }}</TableHead>
-            <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.affiliatesCommissions.table.confirmAt') }}</TableHead>
-            <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.affiliatesCommissions.table.availableAt') }}</TableHead>
-            <TableHead class="min-w-[140px] px-6 py-3">{{ t('admin.affiliatesCommissions.table.createdAt') }}</TableHead>
+          <TableRow class="h-10">
+            <TableHead class="px-4 py-2">{{ t('admin.affiliatesCommissions.table.id') }}</TableHead>
+            <TableHead class="px-4 py-2">{{ t('admin.affiliatesCommissions.table.user') }}</TableHead>
+            <TableHead class="px-4 py-2">{{ t('admin.affiliatesCommissions.table.orderNo') }}</TableHead>
+            <TableHead class="px-4 py-2 text-right">{{ t('admin.affiliatesCommissions.table.baseAmount') }}</TableHead>
+            <TableHead class="px-4 py-2 text-right">{{ t('admin.affiliatesCommissions.table.rate') }}</TableHead>
+            <TableHead class="px-4 py-2 text-right">{{ t('admin.affiliatesCommissions.table.commission') }}</TableHead>
+            <TableHead class="px-4 py-2 text-center">{{ t('admin.affiliatesCommissions.table.status') }}</TableHead>
+            <TableHead class="px-4 py-2 text-right">{{ t('admin.affiliatesCommissions.table.createdAt') }}</TableHead>
+            <TableHead class="px-4 py-2 text-right">{{ t('admin.affiliatesCommissions.actions.details') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
           <TableRow v-if="loading">
-            <TableCell :colspan="10" class="p-0">
-              <TableSkeleton :columns="10" :rows="5" />
+            <TableCell :colspan="9" class="p-0">
+              <TableSkeleton :columns="9" :rows="5" />
             </TableCell>
           </TableRow>
           <TableRow v-else-if="rows.length === 0">
-            <TableCell colspan="10" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.affiliatesCommissions.empty') }}</TableCell>
+            <TableCell colspan="9" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.affiliatesCommissions.empty') }}</TableCell>
           </TableRow>
-          <TableRow v-for="item in rows" :key="item.id" class="hover:bg-muted/30">
-            <TableCell class="px-6 py-4">
+          <TableRow v-for="item in rows" :key="item.id" class="h-14 hover:bg-muted/30">
+            <TableCell class="px-4 py-2 align-middle">
               <IdCell :value="item.id" />
             </TableCell>
-            <TableCell class="min-w-[160px] px-6 py-4 text-xs text-muted-foreground">
-              <div class="text-foreground">
-                <span class="break-words">{{ item?.affiliate_profile?.user?.display_name || '-' }}</span>
-              </div>
-              <div v-if="item?.affiliate_profile?.user?.email" class="mt-0.5 break-all">{{ item.affiliate_profile.user.email }}</div>
-              <div class="mt-0.5 break-all">
+            <TableCell class="px-4 py-2 align-middle text-xs text-muted-foreground">
+              <div class="truncate text-foreground" :title="item?.affiliate_profile?.user?.display_name || '-'">{{ item?.affiliate_profile?.user?.display_name || '-' }}</div>
+              <div v-if="item?.affiliate_profile?.user?.email" class="truncate text-[10px]" :title="item.affiliate_profile.user.email">{{ item.affiliate_profile.user.email }}</div>
+              <div class="truncate text-[10px]">
                 <a
                   v-if="resolveAffiliateUserID(item) > 0"
                   :href="userDetailLink(resolveAffiliateUserID(item))"
@@ -228,25 +243,26 @@ onMounted(() => {
                 <span class="ml-1 font-mono text-muted-foreground">/ {{ item?.affiliate_profile?.code || '-' }}</span>
               </div>
             </TableCell>
-            <TableCell class="min-w-[160px] px-6 py-4 font-mono text-xs text-foreground break-all">
-              {{ item?.order?.order_no || '-' }}
+            <TableCell class="px-4 py-2 align-middle font-mono text-xs text-foreground">
+              <span class="block truncate" :title="item?.order?.order_no || '-'">{{ item?.order?.order_no || '-' }}</span>
             </TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.base_amount || '0.00' }}</TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.rate_percent || '0.00' }}%</TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs text-foreground">
+            <TableCell class="px-4 py-2 text-right align-middle font-mono text-xs text-foreground">{{ item.base_amount || '0.00' }}</TableCell>
+            <TableCell class="px-4 py-2 text-right align-middle font-mono text-xs text-foreground">{{ item.rate_percent || '0.00' }}%</TableCell>
+            <TableCell class="px-4 py-2 text-right align-middle font-mono text-xs text-foreground">
               <div>{{ item.commission_amount || '0.00' }}</div>
-              <div v-if="Number(item.pending_refund_amount || 0) > 0" class="mt-1 text-[11px] text-status-danger-fg">
+              <div v-if="Number(item.pending_refund_amount || 0) > 0" class="mt-0.5 text-[10px] text-status-danger-fg">
                 {{ t('admin.affiliatesCommissions.table.pendingRefund', { amount: item.pending_refund_amount }) }}
               </div>
             </TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs">
-              <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item.status)">
+            <TableCell class="px-4 py-2 text-center align-middle">
+              <span class="inline-flex rounded-full border px-2 py-0.5 text-[11px]" :class="statusClass(item.status)">
                 {{ statusLabel(item.status) }}
               </span>
             </TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(item.confirm_at) || '-' }}</TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(item.available_at) || '-' }}</TableCell>
-            <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(item.created_at) }}</TableCell>
+            <TableCell class="px-4 py-2 text-right align-middle text-xs text-muted-foreground">{{ formatDate(item.created_at) }}</TableCell>
+            <TableCell class="px-4 py-2 text-right align-middle">
+              <Button size="sm" variant="ghost" class="h-7 px-2 text-xs" @click="openDetails(item)">{{ t('admin.affiliatesCommissions.actions.details') }}</Button>
+            </TableCell>
           </TableRow>
         </TableBody>
       </Table>
@@ -261,5 +277,62 @@ onMounted(() => {
         @change-page-size="changePageSize"
       />
     </div>
+
+    <Dialog v-model:open="detailsOpen">
+      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-2xl p-4 sm:p-6">
+        <DialogHeader>
+          <DialogTitle>{{ t('admin.affiliatesCommissions.title') }} #{{ selectedRow?.id }}</DialogTitle>
+        </DialogHeader>
+        <div v-if="selectedRow" class="space-y-4 text-sm">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesCommissions.table.user') }}</div>
+              <div class="mt-1 break-all">{{ selectedRow?.affiliate_profile?.user?.display_name || '-' }}</div>
+            </div>
+            <div>
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesCommissions.table.orderNo') }}</div>
+              <div class="mt-1 break-all font-mono text-xs">{{ selectedRow?.order?.order_no || '-' }}</div>
+            </div>
+            <div>
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesCommissions.table.baseAmount') }}</div>
+              <div class="mt-1 font-mono">{{ selectedRow.base_amount || '0.00' }}</div>
+            </div>
+            <div>
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesCommissions.table.rate') }}</div>
+              <div class="mt-1 font-mono">{{ selectedRow.rate_percent || '0.00' }}%</div>
+            </div>
+            <div>
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesCommissions.table.commission') }}</div>
+              <div class="mt-1 font-mono font-semibold">{{ selectedRow.commission_amount || '0.00' }}</div>
+            </div>
+            <div>
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesCommissions.table.status') }}</div>
+              <div class="mt-1">
+                <span class="inline-flex rounded-full border px-2 py-0.5 text-[11px]" :class="statusClass(selectedRow.status)">{{ statusLabel(selectedRow.status) }}</span>
+              </div>
+            </div>
+            <div>
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesCommissions.table.confirmAt') }}</div>
+              <div class="mt-1">{{ formatDate(selectedRow.confirm_at) || '-' }}</div>
+            </div>
+            <div>
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesCommissions.table.availableAt') }}</div>
+              <div class="mt-1">{{ formatDate(selectedRow.available_at) || '-' }}</div>
+            </div>
+            <div>
+              <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesCommissions.table.createdAt') }}</div>
+              <div class="mt-1">{{ formatDate(selectedRow.created_at) }}</div>
+            </div>
+            <div>
+              <div class="text-xs text-muted-foreground">返利用户 ID / 联盟 ID</div>
+              <div class="mt-1 break-all font-mono text-xs">#{{ resolveAffiliateUserID(selectedRow) }} / {{ selectedRow?.affiliate_profile?.code || '-' }}</div>
+            </div>
+            <div v-if="Number(selectedRow.pending_refund_amount || 0) > 0" class="sm:col-span-2 rounded-lg border border-status-danger-border bg-status-danger-bg px-3 py-2 text-status-danger-fg">
+              {{ t('admin.affiliatesCommissions.table.pendingRefund', { amount: selectedRow.pending_refund_amount }) }}
+            </div>
+          </div>
+        </div>
+      </DialogScrollContent>
+    </Dialog>
   </div>
 </template>

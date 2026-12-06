@@ -16,11 +16,13 @@ const props = withDefaults(defineProps<{
   multiple?: boolean
   scene?: string
   dialogOnly?: boolean
+  size?: 'default' | 'sm'
 }>(), {
   modelValue: '',
   multiple: false,
   scene: 'common',
   dialogOnly: false,
+  size: 'default',
 })
 
 const emit = defineEmits<{
@@ -280,12 +282,13 @@ defineExpose({ openPicker })
   <!-- ═══ Trigger Area ═══ -->
   <div
     v-if="!dialogOnly"
-    class="relative rounded-xl border-2 border-dashed transition-colors"
+    class="relative border-2 border-dashed transition-colors"
     :class="[
+      size === 'sm' ? 'inline-block w-[72px] rounded-lg' : 'rounded-xl',
       isDragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40',
       uploading ? 'pointer-events-none' : 'cursor-pointer',
     ]"
-    @click="hasImage ? undefined : triggerDirectUpload()"
+    @click="size === 'sm' ? openPicker() : (hasImage ? undefined : triggerDirectUpload())"
     @drop.prevent="handleTriggerDrop"
     @dragover.prevent="isDragOver = true"
     @dragleave="isDragOver = false"
@@ -293,17 +296,21 @@ defineExpose({ openPicker })
     <input ref="fileInput" type="file" class="hidden" accept="image/*" :multiple="multiple" @change="handleDirectUpload" />
 
     <!-- Has image(s) -->
-    <div v-if="hasImage" class="p-4">
+    <div v-if="hasImage" :class="size === 'sm' ? 'p-0.5' : 'p-4'">
       <div class="flex flex-wrap gap-3">
         <div
           v-for="img in currentImages"
           :key="img"
           class="group relative overflow-hidden rounded-lg border border-border bg-muted"
-          :class="multiple ? 'h-24 w-24' : 'h-36 w-full max-w-xs'"
+          :class="size === 'sm' ? 'h-16 w-16' : (multiple ? 'h-24 w-24' : 'h-36 w-full max-w-xs')"
         >
           <img :src="getImageUrl(img)" class="h-full w-full object-contain" />
+          <div v-if="size === 'sm'" class="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/45">
+            <button type="button" class="text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100" @click.stop="openPicker">{{ t('admin.mediaPicker.changeImage') }}</button>
+            <button type="button" class="absolute -right-0 -top-0 flex h-5 w-5 items-center justify-center rounded-bl-md bg-danger-solid text-xs text-on-danger" @click.stop="removeImage(img)">&times;</button>
+          </div>
           <!-- Hover overlay -->
-          <div class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/35 opacity-100 transition-opacity sm:bg-black/50 sm:opacity-0 sm:group-hover:opacity-100">
+          <div v-else class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/35 opacity-100 transition-opacity sm:bg-black/50 sm:opacity-0 sm:group-hover:opacity-100">
             <button
               type="button"
               class="flex h-11 w-[calc(100%-12px)] items-center justify-center truncate rounded-md bg-white/90 px-2 text-ui-xs font-medium text-gray-900 shadow-sm hover:bg-white sm:h-7"
@@ -331,7 +338,7 @@ defineExpose({ openPicker })
         </button>
       </div>
       <!-- Action bar -->
-      <div class="mt-3 flex items-center gap-2 border-t border-border pt-3">
+      <div v-if="size !== 'sm'" class="mt-3 flex items-center gap-2 border-t border-border pt-3">
         <button
           type="button"
           class="inline-flex h-11 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-ui-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent sm:h-8"
@@ -352,6 +359,9 @@ defineExpose({ openPicker })
     </div>
 
     <!-- Empty state -->
+    <div v-else-if="size === 'sm'" class="flex h-[68px] items-center justify-center text-muted-foreground">
+      <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+    </div>
     <div v-else class="flex flex-col items-center justify-center py-8 text-center">
       <div class="mb-3 rounded-full bg-muted p-3">
         <svg class="h-6 w-6 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z" /></svg>

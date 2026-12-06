@@ -2,12 +2,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useDebounceFn } from '@vueuse/core'
 import { adminAPI } from '@/api/admin'
 import type { AdminProduct, AdminProductSKU } from '@/api/types'
 import { PackagePlus, Upload } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import ProductPicker from '@/components/admin/ProductPicker.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getLocalizedText } from '@/utils/format'
 import { formatCurrentLocaleSkuSpec } from '@/utils/sku'
@@ -190,11 +189,10 @@ const loadProductInfo = async () => {
   }
 }
 
-const handleSearchProducts = async () => {
+const handleProductSearch = async (keyword: string) => {
+  productKeyword.value = keyword
   await loadProductOptions()
 }
-
-const debouncedSearchProducts = useDebounceFn(handleSearchProducts, 300)
 
 const handleProductSelectionChange = async () => {
   skuFilterValue.value = '__all__'
@@ -234,39 +232,18 @@ onMounted(async () => {
       </div>
 
       <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
-        <div class="flex flex-col gap-2 md:col-span-4 sm:flex-row sm:items-center">
-          <Input
-            v-model="productKeyword"
-            :placeholder="t('admin.cardSecrets.productSearchPlaceholder')"
-            @update:modelValue="debouncedSearchProducts"
-            @keyup.enter="handleSearchProducts"
+        <div class="md:col-span-7">
+          <ProductPicker
+            v-model="selectedProductValue"
+            :options="productOptions"
+            :loading="productOptionsLoading"
+            allow-all
+            @search="handleProductSearch"
+            @change="handleProductSelectionChange"
           />
-          <Button
-            size="sm"
-            variant="outline"
-            class="h-9 w-full shrink-0 sm:w-auto"
-            :disabled="productOptionsLoading"
-            @click="handleSearchProducts"
-          >
-            {{ productOptionsLoading ? t('admin.common.loading') : t('admin.cardSecrets.searchProducts') }}
-          </Button>
         </div>
 
-        <div class="md:col-span-4">
-          <Select v-model="selectedProductValue" @update:modelValue="handleProductSelectionChange">
-            <SelectTrigger class="h-10">
-              <SelectValue :placeholder="t('admin.cardSecrets.productSelectPlaceholder')" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">{{ t('admin.cardSecrets.productAll') }}</SelectItem>
-              <SelectItem v-for="product in productOptions" :key="product.id" :value="String(product.id)">
-                {{ buildProductLabel(product) }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div class="md:col-span-4">
+        <div class="md:col-span-5">
           <Select v-model="skuFilterValue" :disabled="skuFilterDisabled">
             <SelectTrigger class="h-10">
               <SelectValue :placeholder="t('admin.cardSecrets.skuPlaceholder')" />

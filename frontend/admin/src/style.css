@@ -1638,49 +1638,94 @@ table.affiliate-users-table tbody tr.dense-row > td:last-child {
 
 .batch-strip {
   display: flex;
+  align-items: stretch;
   gap: 6px;
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding-bottom: 4px;
 }
 
 .batch-strip-scroll {
-  display: contents;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  flex: none;
 }
 
 .batch-chip {
-  width: 220px !important;
-  min-width: 220px;
+  display: flex;
+  width: 248px !important;
+  min-width: 248px;
+  height: 64px !important;
+  min-height: 64px !important;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
   margin-top: 0 !important;
-  padding: 6px 10px !important;
+  padding: 5px 10px !important;
   border-radius: 10px !important;
 }
 
-.batch-chip .mt-3 {
-  margin-top: 4px;
+.batch-chip-all {
+  width: 180px !important;
+  min-width: 180px;
 }
 
-.batch-chip > p {
-  display: none;
+.batch-chip-sub {
+  display: block;
 }
 
-.batch-chip .line-clamp-2 {
-  display: none;
+.batch-empty {
+  display: flex;
+  width: 248px;
+  height: 56px;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
 }
 
-.batch-chip .text-sm {
-  font-size: var(--text-ui-xs);
+.batch-stat {
+  display: inline-flex;
+  height: 16px;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0 5px;
+  white-space: nowrap;
+  line-height: 1;
 }
 
-.batch-chip .text-xs,
-.batch-chip .text-\[11px\] {
-  font-size: var(--text-ui-xs);
-  line-height: 1.45;
+.batch-stat-ok {
+  border-color: var(--status-ok-border);
+  background: var(--status-ok-bg);
+  color: var(--status-ok-fg);
+}
+
+.batch-stat-warn {
+  border-color: var(--status-warn-border);
+  background: var(--status-warn-bg);
+  color: var(--status-warn-fg);
+}
+
+.batch-stat-muted {
+  border-color: hsl(var(--border));
+  background: hsl(var(--muted) / 0.6);
+  color: hsl(var(--muted-foreground));
 }
 
 @media (max-width: 767px) {
   .batch-chip {
-    width: 180px !important;
-    min-width: 180px;
+    width: 210px !important;
+    min-width: 210px;
+  }
+
+  .batch-chip-all {
+    width: 150px !important;
+    min-width: 150px;
+  }
+
+  .batch-empty {
+    width: 210px;
   }
 }
 
@@ -1924,8 +1969,9 @@ table.affiliate-users-table tbody tr.dense-row > td:last-child {
   }
 
   .batch-chip {
-    height: 44px;
-    padding: 4px 8px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    padding: 5px 9px !important;
   }
 
   .card-secrets-filter {

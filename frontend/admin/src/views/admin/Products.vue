@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { MoreHorizontal } from 'lucide-vue-next'
 import { notifyError, notifySuccess } from '@/utils/notify'
 import TableSkeleton from '@/components/TableSkeleton.vue'
+import IdCell from '@/components/IdCell.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import type { ListFetchOptions } from '@/composables/useListRefresh'
 import { confirmAction } from '@/utils/confirm'
@@ -308,6 +309,20 @@ const fetchCategories = async () => {
 const getProductCategoryLabel = (category?: AdminCategory) => {
   if (!category) return ''
   return buildAdminCategoryPath(category, categoryMap.value, (item) => getLocalizedText(item.name))
+}
+
+const categoryBadgeTones = [
+  'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+  'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
+  'border-slate-400/40 bg-slate-500/10 text-slate-700 dark:text-slate-300',
+]
+
+const productCategoryBadgeClass = (category?: AdminCategory) => {
+  if (!category) return categoryBadgeTones[5]
+  return categoryBadgeTones[Math.abs(Number(category.id || 0)) % categoryBadgeTones.length]
 }
 
 const fetchSiteCurrency = async () => {
@@ -683,19 +698,30 @@ watch(
     </div>
 
     <div class="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
-      <Table class="min-w-[1080px]">
+      <Table :dense="false" class="min-w-[1148px] table-fixed">
+        <colgroup>
+          <col style="width: 48px" />
+          <col style="width: 380px" />
+          <col style="width: 130px" />
+          <col style="width: 120px" />
+          <col style="width: 100px" />
+          <col style="width: 80px" />
+          <col style="width: 90px" />
+          <col style="width: 100px" />
+          <col style="width: 100px" />
+        </colgroup>
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
-          <TableRow>
-            <TableHead class="w-9 px-3 py-2">
+          <TableRow class="h-10">
+            <TableHead class="px-2 py-2">
               <Checkbox :model-value="allSelected ? true : (selectedIds.size > 0 ? 'indeterminate' : false)" @update:model-value="toggleSelectAll" />
             </TableHead>
-            <TableHead class="min-w-[260px] px-3 py-2">{{ t('admin.products.table.name') }}</TableHead>
-            <TableHead class="min-w-[110px] px-3 py-2">{{ t('admin.products.table.category') }}</TableHead>
-            <TableHead class="px-3 py-2">{{ t('admin.products.table.price') }}</TableHead>
-            <TableHead class="w-[98px] px-3 py-2">库存</TableHead>
-            <TableHead class="px-3 py-2">已售</TableHead>
-            <TableHead class="px-3 py-2">{{ t('admin.products.table.status') }}</TableHead>
-            <TableHead class="px-3 py-2">更新</TableHead>
+            <TableHead class="px-3 py-2">{{ t('admin.products.table.name') }}</TableHead>
+            <TableHead class="px-3 py-2">{{ t('admin.products.table.category') }}</TableHead>
+            <TableHead class="px-3 py-2 text-right">{{ t('admin.products.table.price') }}</TableHead>
+            <TableHead class="px-3 py-2 text-right">库存</TableHead>
+            <TableHead class="px-3 py-2 text-right">已售</TableHead>
+            <TableHead class="px-3 py-2 text-center">{{ t('admin.products.table.status') }}</TableHead>
+            <TableHead class="px-3 py-2 text-right">更新</TableHead>
             <TableHead class="px-3 py-2 text-right">{{ t('admin.products.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
@@ -708,54 +734,60 @@ watch(
           <TableRow v-else-if="products.length === 0">
             <TableCell colspan="9" class="px-6 py-10 text-center text-muted-foreground">{{ t('admin.products.empty') }}</TableCell>
           </TableRow>
-          <TableRow v-for="product in products" :key="product.id" class="hover:bg-muted/30">
-            <TableCell class="w-9 px-3 py-2">
+          <TableRow v-for="product in products" :key="product.id" class="h-14 hover:bg-muted/30">
+            <TableCell class="px-2 py-2 align-middle">
               <Checkbox :model-value="selectedIds.has(product.id)" @update:model-value="() => toggleSelect(product.id)" />
             </TableCell>
-            <TableCell class="min-w-[260px] px-3 py-2">
+            <TableCell class="px-3 py-2 align-middle">
               <div class="flex min-w-0 items-center gap-2.5">
                 <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40 text-ui-xs text-muted-foreground">
-                  <img v-if="getFirstImageUrl(product.images)" :src="getFirstImageUrl(product.images)" class="h-full w-full object-cover" />
+                  <img v-if="getFirstImageUrl(product.images)" :src="getFirstImageUrl(product.images)" alt="" loading="lazy" class="h-full w-full object-cover" />
                   <span v-else>{{ t('admin.common.noImage') }}</span>
                 </div>
-                <div class="flex min-w-0 items-center gap-1.5">
-                  <span class="max-w-[44%] truncate text-ui-xs font-medium text-foreground">{{ getLocalizedText(product.title) }}</span>
-                  <span class="shrink-0 rounded-full border border-border px-1.5 py-px text-ui-xs text-muted-foreground">
-                    {{ product.fulfillment_type === 'auto' ? t('admin.products.fulfillmentType.auto') : t('admin.products.fulfillmentType.manual') }}
-                  </span>
-                  <span class="max-w-[44%] truncate font-mono text-ui-xs text-muted-foreground">· {{ product.slug }}</span>
+                <div class="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <span class="min-w-0 truncate text-ui-xs font-medium text-foreground" :title="getLocalizedText(product.title)">{{ getLocalizedText(product.title) }}</span>
+                    <span class="shrink-0 rounded-full border border-border bg-card px-1.5 py-px text-[10px] font-medium text-muted-foreground">
+                      {{ product.fulfillment_type === 'auto' ? t('admin.products.fulfillmentType.auto') : t('admin.products.fulfillmentType.manual') }}
+                    </span>
+                  </div>
+                  <div class="flex min-w-0 items-center gap-1.5">
+                    <IdCell :value="product.id" />
+                    <span class="min-w-0 truncate font-mono text-[10px] text-muted-foreground" :title="product.slug">/{{ product.slug }}</span>
+                  </div>
                 </div>
               </div>
             </TableCell>
-            <TableCell class="min-w-[110px] px-3 py-2">
+            <TableCell class="px-3 py-2 align-middle">
               <button
                 type="button"
-                class="inline-flex max-w-[140px] items-center truncate rounded-full border border-border bg-muted/20 px-2 py-0.5 text-ui-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                class="inline-flex max-w-full items-center truncate rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors hover:brightness-95"
+                :class="productCategoryBadgeClass(product.category)"
                 :title="t('admin.common.clickToEdit')"
                 @click="startEditCategory(product)"
               >
-                {{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }}
+                <span class="truncate">{{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }}</span>
               </button>
             </TableCell>
-            <TableCell class="px-3 py-2 font-mono text-ui-xs text-foreground">
-              {{ formatPrice(product.price_amount, siteCurrency) }}
-              <span v-if="formatWholesaleSummary(product)" class="ml-1 rounded-full bg-muted/70 px-1.5 py-px text-ui-xs text-status-ok-fg dark:text-status-ok-fg">批</span>
+            <TableCell class="px-3 py-2 text-right align-middle font-mono text-ui-xs text-foreground">
+              <div class="whitespace-nowrap">{{ formatPrice(product.price_amount, siteCurrency) }}</div>
+              <span v-if="formatWholesaleSummary(product)" class="mt-0.5 inline-flex rounded-full bg-muted/70 px-1.5 py-px text-[10px] text-status-ok-fg dark:text-status-ok-fg">批</span>
             </TableCell>
-            <TableCell class="w-[98px] px-3 py-2">
+            <TableCell class="px-3 py-2 text-right align-middle">
               <span class="stock-pill" :class="productStockClass(product)">
                 <span v-if="productStockLabel(product)" class="stock-pill-label">{{ productStockLabel(product) }}</span>
                 <b class="stock-pill-value">{{ productStockValueText(product) }}</b>
               </span>
             </TableCell>
-            <TableCell class="px-3 py-2 font-mono text-ui-xs text-muted-foreground">{{ productSoldValue(product).toLocaleString() }}</TableCell>
-            <TableCell class="px-3 py-2">
-              <button type="button" class="inline-flex items-center gap-1 text-ui-xs font-semibold" :class="product.is_active ? 'text-[var(--paper-ok)]' : 'text-[var(--paper-ink-3)]'" :title="product.is_active ? t('admin.products.status.clickToDeactivate') : t('admin.products.status.clickToActivate')" @click="toggleStatus(product)">
+            <TableCell class="px-3 py-2 text-right align-middle font-mono text-ui-xs text-muted-foreground">{{ productSoldValue(product).toLocaleString() }}</TableCell>
+            <TableCell class="px-3 py-2 text-center align-middle">
+              <button type="button" class="inline-flex items-center gap-1.5 text-ui-xs font-semibold" :class="product.is_active ? 'text-[var(--paper-ok)]' : 'text-[var(--paper-ink-3)]'" :title="product.is_active ? t('admin.products.status.clickToDeactivate') : t('admin.products.status.clickToActivate')" @click="toggleStatus(product)">
                 <span class="state-dot" :class="product.is_active ? 'ok' : ''"></span>
                 {{ productStatusText(product) }}
               </button>
             </TableCell>
-            <TableCell class="px-3 py-2 font-mono text-ui-xs text-muted-foreground">{{ formatDenseDate(product.updated_at) }}</TableCell>
-            <TableCell class="px-3 py-2 text-right">
+            <TableCell class="px-3 py-2 text-right align-middle font-mono text-ui-xs text-muted-foreground">{{ formatDenseDate(product.updated_at) }}</TableCell>
+            <TableCell class="px-3 py-2 text-right align-middle">
               <div class="flex items-center justify-end gap-1.5">
                 <button type="button" class="text-ui-xs font-semibold text-[var(--paper-accent)] hover:underline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</button>
                 <Popover :open="desktopActionMenu === product.id" @update:open="(value) => { desktopActionMenu = value ? product.id : null; if (value) mobileActionMenu = null }">
@@ -838,15 +870,22 @@ watch(
                   </PopoverContent>
                 </Popover>
               </div>
-              <div class="mt-0.5 flex min-w-0 items-center justify-between gap-2">
-                <span class="mobile-dense-meta min-w-0">{{ product.slug }}</span>
-                <span class="mobile-dense-money">{{ formatPrice(product.price_amount, siteCurrency) }}</span>
+              <div class="mt-1 flex min-w-0 items-center justify-between gap-2">
+                <div class="flex min-w-0 items-center gap-1.5">
+                  <IdCell :value="product.id" />
+                  <span class="min-w-0 truncate font-mono text-[10px] text-muted-foreground">{{ product.slug }}</span>
+                </div>
+                <span class="mobile-dense-money shrink-0">{{ formatPrice(product.price_amount, siteCurrency) }}</span>
               </div>
-              <div class="mobile-dense-meta mt-0.5 flex min-w-0 items-center gap-1 truncate">
-                <span class="min-w-0 truncate">{{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }}</span>
-                <span class="shrink-0">· 库存</span>
-                <span class="mobile-stock-pill" :class="productStockClass(product)">{{ productStockText(product) }}</span>
-                <span class="shrink-0">· 已售 {{ productSoldValue(product) }}</span>
+              <div class="mt-1 flex min-w-0 items-center gap-1.5">
+                <span class="inline-flex max-w-[40%] items-center truncate rounded-full border px-1.5 py-px text-[10px] font-medium" :class="productCategoryBadgeClass(product.category)">
+                  <span class="truncate">{{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }}</span>
+                </span>
+                <span class="shrink-0 rounded-full border border-border bg-muted/40 px-1.5 py-px text-[10px] text-muted-foreground">
+                  {{ product.fulfillment_type === 'auto' ? t('admin.products.fulfillmentType.auto') : t('admin.products.fulfillmentType.manual') }}
+                </span>
+                <span class="mobile-dense-meta shrink-0 whitespace-nowrap">库存 <span class="mobile-stock-pill" :class="productStockClass(product)">{{ productStockText(product) }}</span></span>
+                <span class="mobile-dense-meta shrink-0">已售 {{ productSoldValue(product) }}</span>
               </div>
             </div>
           </div>

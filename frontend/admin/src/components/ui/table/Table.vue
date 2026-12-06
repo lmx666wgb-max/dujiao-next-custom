@@ -2,9 +2,12 @@
 import { onBeforeUnmount, onMounted, ref, type HTMLAttributes } from "vue"
 import { cn } from "@/lib/utils"
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   class?: HTMLAttributes["class"]
-}>()
+  dense?: boolean
+}>(), {
+  dense: true,
+})
 
 const tableRef = ref<HTMLTableElement | null>(null)
 let observer: MutationObserver | null = null
@@ -53,6 +56,7 @@ const scheduleDecorate = () => {
 }
 
 onMounted(() => {
+  if (!props.dense) return
   decorate()
   if (!tableRef.value) return
   observer = new MutationObserver(scheduleDecorate)
@@ -71,7 +75,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="table-shell relative w-full overflow-auto">
-    <table ref="tableRef" :class="cn('dense-table w-full caption-bottom text-sm', props.class)">
+    <table ref="tableRef" :class="cn('w-full caption-bottom text-sm', props.dense && 'dense-table', props.class)">
       <slot />
     </table>
   </div>

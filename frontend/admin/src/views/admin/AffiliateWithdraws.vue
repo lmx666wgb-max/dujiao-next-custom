@@ -289,44 +289,54 @@ onMounted(() => {
     </div>
 
     <div class="rounded-xl border border-border bg-card overflow-x-auto">
-      <Table class="min-w-[1580px]">
+      <Table :dense="false" class="min-w-[1264px] table-fixed">
+        <colgroup>
+          <col style="width: 64px" />
+          <col style="width: 190px" />
+          <col style="width: 100px" />
+          <col style="width: 80px" />
+          <col style="width: 100px" />
+          <col style="width: 90px" />
+          <col style="width: 100px" />
+          <col style="width: 170px" />
+          <col style="width: 90px" />
+          <col style="width: 100px" />
+          <col style="width: 180px" />
+        </colgroup>
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
-          <TableRow>
-            <TableHead class="px-6 py-3">{{ t('admin.affiliatesWithdraws.table.id') }}</TableHead>
-            <TableHead class="min-w-[100px] px-6 py-3">{{ t('admin.affiliatesWithdraws.table.user') }}</TableHead>
-            <TableHead class="px-6 py-3">申请金额</TableHead>
-            <TableHead class="px-6 py-3">手续费</TableHead>
-            <TableHead class="px-6 py-3">实际到账</TableHead>
-            <TableHead class="px-6 py-3">用户汇率</TableHead>
-            <TableHead class="min-w-[100px] px-6 py-3">{{ t('admin.affiliatesWithdraws.table.channel') }}</TableHead>
-            <TableHead class="min-w-[160px] px-6 py-3">{{ t('admin.affiliatesWithdraws.table.account') }}</TableHead>
-            <TableHead class="min-w-[90px] px-6 py-3">{{ t('admin.affiliatesWithdraws.table.status') }}</TableHead>
-            <TableHead class="min-w-[130px] px-6 py-3">{{ t('admin.affiliatesWithdraws.table.refund') }}</TableHead>
-            <TableHead class="min-w-[160px] px-6 py-3">{{ t('admin.affiliatesWithdraws.table.rejectReason') }}</TableHead>
-            <TableHead class="min-w-[100px] px-6 py-3">{{ t('admin.affiliatesWithdraws.table.processedBy') }}</TableHead>
-            <TableHead class="min-w-[100px] px-6 py-3">{{ t('admin.affiliatesWithdraws.table.createdAt') }}</TableHead>
-            <TableHead class="min-w-[150px] px-6 py-3 text-right">{{ t('admin.affiliatesWithdraws.table.action') }}</TableHead>
+          <TableRow class="h-10">
+            <TableHead class="px-4 py-3">{{ t('admin.affiliatesWithdraws.table.id') }}</TableHead>
+            <TableHead class="px-4 py-3">{{ t('admin.affiliatesWithdraws.table.user') }}</TableHead>
+            <TableHead class="px-4 py-3">申请金额</TableHead>
+            <TableHead class="px-4 py-3">手续费</TableHead>
+            <TableHead class="px-4 py-3">实际到账</TableHead>
+            <TableHead class="px-4 py-3">用户汇率</TableHead>
+            <TableHead class="px-4 py-3">{{ t('admin.affiliatesWithdraws.table.channel') }}</TableHead>
+            <TableHead class="px-4 py-3">{{ t('admin.affiliatesWithdraws.table.account') }}</TableHead>
+            <TableHead class="px-4 py-3">{{ t('admin.affiliatesWithdraws.table.status') }}</TableHead>
+            <TableHead class="px-4 py-3">{{ t('admin.affiliatesWithdraws.table.createdAt') }}</TableHead>
+            <TableHead class="px-4 py-3 text-right">{{ t('admin.affiliatesWithdraws.table.action') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody class="divide-y divide-border">
           <TableRow v-if="loading">
-            <TableCell :colspan="14" class="p-0">
+            <TableCell :colspan="11" class="p-0">
               <TableSkeleton :columns="14" :rows="5" />
             </TableCell>
           </TableRow>
           <TableRow v-else-if="rows.length === 0">
-            <TableCell colspan="14" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.affiliatesWithdraws.empty') }}</TableCell>
+            <TableCell colspan="11" class="px-4 py-8 text-center text-muted-foreground">{{ t('admin.affiliatesWithdraws.empty') }}</TableCell>
           </TableRow>
-          <TableRow v-for="item in rows" :key="item.id" class="hover:bg-muted/30">
-            <TableCell class="px-6 py-4">
+          <TableRow v-for="item in rows" :key="item.id" class="h-14 hover:bg-muted/30">
+            <TableCell class="px-4 py-2 align-middle">
               <IdCell :value="item.id" />
             </TableCell>
-            <TableCell class="min-w-[100px] px-6 py-4 text-xs text-muted-foreground">
-              <div class="text-foreground">
-                <span class="break-words">{{ item?.affiliate_profile?.user?.display_name || '-' }}</span>
+            <TableCell class="px-4 py-2 align-middle text-xs text-muted-foreground">
+              <div class="min-w-0 truncate text-foreground" :title="item?.affiliate_profile?.user?.display_name || '-'">
+                <span class="block truncate">{{ item?.affiliate_profile?.user?.display_name || '-' }}</span>
               </div>
-              <div v-if="item?.affiliate_profile?.user?.email" class="mt-0.5 break-all">{{ item.affiliate_profile.user.email }}</div>
-              <div class="mt-0.5 break-all">
+              <div v-if="item?.affiliate_profile?.user?.email" class="mt-0.5 truncate" :title="item.affiliate_profile.user.email">{{ item.affiliate_profile.user.email }}</div>
+              <div class="mt-0.5 min-w-0 truncate">
                 <a
                   v-if="resolveAffiliateUserID(item) > 0"
                   :href="userDetailLink(resolveAffiliateUserID(item))"
@@ -340,42 +350,26 @@ onMounted(() => {
                 <span class="ml-1 font-mono text-muted-foreground">/ {{ item?.affiliate_profile?.code || '-' }}</span>
               </div>
             </TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ grossText(item) }}</TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs text-muted-foreground">{{ feeText(item) }}</TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs font-semibold text-foreground">{{ netText(item) }}</TableCell>
-            <TableCell class="px-6 py-4 font-mono text-xs text-primary">{{ rateText(item) }}</TableCell>
-            <TableCell class="min-w-[100px] px-6 py-4 text-xs text-foreground break-words">{{ channelLabel(item.channel) }}</TableCell>
-            <TableCell class="min-w-[160px] px-6 py-4 text-xs text-muted-foreground break-all">{{ item.account || '-' }}</TableCell>
-            <TableCell class="min-w-[90px] px-6 py-4 text-xs">
+            <TableCell class="px-4 py-2 align-middle font-mono text-xs text-foreground">{{ grossText(item) }}</TableCell>
+            <TableCell class="px-4 py-2 align-middle font-mono text-xs text-muted-foreground">{{ feeText(item) }}</TableCell>
+            <TableCell class="px-4 py-2 align-middle font-mono text-xs font-semibold text-foreground">{{ netText(item) }}</TableCell>
+            <TableCell class="px-4 py-2 align-middle font-mono text-xs text-primary">{{ rateText(item) }}</TableCell>
+            <TableCell class="px-4 py-2 align-middle text-xs text-foreground"><span class="block truncate" :title="channelLabel(item.channel)">{{ channelLabel(item.channel) }}</span></TableCell>
+            <TableCell class="px-4 py-2 align-middle text-xs text-muted-foreground"><span class="block truncate" :title="item.account || '-'">{{ item.account || '-' }}</span></TableCell>
+            <TableCell class="px-4 py-2 align-middle text-xs">
               <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item.status)">
                 {{ statusLabel(item.status) }}
               </span>
             </TableCell>
-            <TableCell class="min-w-[130px] px-6 py-4 text-xs">
-              <div v-if="item.has_refunded_orders" class="space-y-1">
-                <span class="inline-flex rounded-full border border-status-danger-border bg-status-danger-bg px-2 py-0.5 text-[11px] text-status-danger-fg">
-                  {{ t('admin.affiliatesWithdraws.refund.badge') }}
-                </span>
-                <div v-if="hasPendingRefund(item)" class="font-mono text-[11px] text-status-danger-fg">
-                  {{ t('admin.affiliatesWithdraws.refund.pending', { amount: item.refunded_commission_amount }) }}
-                </div>
-              </div>
-              <span v-else class="text-muted-foreground">-</span>
-            </TableCell>
-            <TableCell class="min-w-[160px] px-6 py-4 text-xs text-muted-foreground break-words">{{ item.reject_reason || '-' }}</TableCell>
-            <TableCell class="min-w-[100px] px-6 py-4 text-xs text-muted-foreground">
-              <div class="break-words">{{ processorName(item) }}</div>
-              <div class="mt-0.5">{{ formatDate(item.processed_at) || '-' }}</div>
-            </TableCell>
-            <TableCell class="min-w-[100px] px-6 py-4 text-xs text-muted-foreground">{{ formatDate(item.created_at) }}</TableCell>
-            <TableCell class="min-w-[150px] px-6 py-4 text-right">
-              <div class="flex flex-wrap items-center justify-end gap-2">
-                <Button size="sm" variant="ghost" @click="openDetails(item)">{{ t('admin.affiliatesWithdraws.actions.details') }}</Button>
+            <TableCell class="px-4 py-2 align-middle text-xs text-muted-foreground whitespace-nowrap">{{ formatDate(item.created_at) }}</TableCell>
+            <TableCell class="px-4 py-2 align-middle text-right">
+              <div class="flex flex-wrap items-center justify-end gap-1.5">
+                <Button size="sm" variant="ghost" class="h-7 px-2" @click="openDetails(item)">{{ t('admin.affiliatesWithdraws.actions.details') }}</Button>
                 <template v-if="item.status === AFFILIATE_WITHDRAW_STATUS_PENDING_REVIEW">
-                  <Button size="sm" variant="outline" :disabled="operating" @click="openReject(item)">
+                  <Button size="sm" variant="outline" class="h-7 px-2" :disabled="operating" @click="openReject(item)">
                     {{ t('admin.affiliatesWithdraws.actions.reject') }}
                   </Button>
-                  <Button size="sm" :disabled="operating" @click="payWithdraw(item)">
+                  <Button size="sm" class="h-7 px-2" :disabled="operating" @click="payWithdraw(item)">
                     {{ t('admin.affiliatesWithdraws.actions.pay') }}
                   </Button>                </template>
               </div>
@@ -428,7 +422,7 @@ onMounted(() => {
             </div>
             <div>
               <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesWithdraws.table.channel') }}</div>
-              <div class="mt-1">{{ selectedRow.channel || '-' }}</div>
+              <div class="mt-1">{{ channelLabel(selectedRow.channel) || '-' }}</div>
             </div>
             <div>
               <div class="text-xs text-muted-foreground">{{ t('admin.affiliatesWithdraws.table.account') }}</div>

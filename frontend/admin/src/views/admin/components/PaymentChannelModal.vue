@@ -1243,124 +1243,145 @@ const closeModal = () => {
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) closeModal() }">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-3xl p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
+    <DialogScrollContent class="w-[calc(100vw-1rem)] max-h-[90dvh] max-w-3xl overflow-y-auto p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
       <DialogHeader>
         <DialogTitle>{{ isEditing ? t('admin.paymentChannels.modal.editTitle') : t('admin.paymentChannels.modal.createTitle') }}</DialogTitle>
       </DialogHeader>
       <form class="space-y-4" @submit.prevent="handleSubmit">
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.name') }}</label>
-            <Input v-model="form.name" required :placeholder="t('admin.paymentChannels.modal.namePlaceholder')" />
+        <section class="space-y-3">
+          <h3 class="text-sm font-semibold text-foreground">{{ t('admin.paymentChannels.modal.groupBasic') }}</h3>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
+            <div class="col-span-1 flex min-w-0 items-end gap-3 md:col-span-2">
+              <div class="shrink-0">
+                <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.paymentChannels.modal.icon') }}</label>
+                <MediaPicker v-model="form.icon" scene="common" size="sm" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.paymentChannels.modal.name') }}</label>
+                <Input v-model="form.name" required :placeholder="t('admin.paymentChannels.modal.namePlaceholder')" />
+              </div>
+            </div>
           </div>
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.icon') }}</label>
-            <MediaPicker v-model="form.icon" scene="common" />
-          </div>
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.providerType') }}</label>
-            <Select v-model="form.provider_type">
-              <SelectTrigger class="h-9 w-full">
-                <SelectValue :placeholder="t('admin.paymentChannels.providerTypes.official')" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="official">{{ t('admin.paymentChannels.providerTypes.official') }}</SelectItem>
-                <SelectItem value="dujiaopay">
-                  <span class="flex w-full items-center justify-between gap-2">
-                    <span>{{ t('admin.paymentChannels.providerTypes.dujiaopay') }}</span>
-                    <span class="shrink-0 rounded border border-status-ok-border bg-status-ok-bg px-1.5 py-0.5 text-[10px] font-semibold leading-none text-status-ok-fg dark:text-status-ok-fg">
-                      {{ t('admin.paymentChannels.providerOfficialCertified') }}
+        </section>
+
+        <section class="space-y-3">
+          <h3 class="text-sm font-semibold text-foreground">{{ t('admin.paymentChannels.modal.groupPayment') }}</h3>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
+            <div class="min-w-0">
+              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.providerType') }}</label>
+              <Select v-model="form.provider_type">
+                <SelectTrigger class="h-9 w-full">
+                  <SelectValue :placeholder="t('admin.paymentChannels.providerTypes.official')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="official">{{ t('admin.paymentChannels.providerTypes.official') }}</SelectItem>
+                  <SelectItem value="dujiaopay">
+                    <span class="flex w-full items-center justify-between gap-2">
+                      <span>{{ t('admin.paymentChannels.providerTypes.dujiaopay') }}</span>
+                      <span class="shrink-0 rounded border border-status-ok-border bg-status-ok-bg px-1.5 py-0.5 text-[10px] font-semibold leading-none text-status-ok-fg dark:text-status-ok-fg">
+                        {{ t('admin.paymentChannels.providerOfficialCertified') }}
+                      </span>
                     </span>
-                  </span>
-                </SelectItem>
-                <SelectItem value="epay">{{ t('admin.paymentChannels.providerTypes.epay') }}</SelectItem>
-                <SelectItem value="bepusdt">{{ t('admin.paymentChannels.providerTypes.bepusdt') }}</SelectItem>
-                <SelectItem value="epusdt">{{ t('admin.paymentChannels.providerTypes.epusdt') }}</SelectItem>
-                <SelectItem value="okpay">{{ t('admin.paymentChannels.providerTypes.okpay') }}</SelectItem>
-                <SelectItem value="tokenpay">{{ t('admin.paymentChannels.providerTypes.tokenpay') }}</SelectItem>
-              </SelectContent>
-            </Select>
+                  </SelectItem>
+                  <SelectItem value="epay">{{ t('admin.paymentChannels.providerTypes.epay') }}</SelectItem>
+                  <SelectItem value="bepusdt">{{ t('admin.paymentChannels.providerTypes.bepusdt') }}</SelectItem>
+                  <SelectItem value="epusdt">{{ t('admin.paymentChannels.providerTypes.epusdt') }}</SelectItem>
+                  <SelectItem value="okpay">{{ t('admin.paymentChannels.providerTypes.okpay') }}</SelectItem>
+                  <SelectItem value="tokenpay">{{ t('admin.paymentChannels.providerTypes.tokenpay') }}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div v-if="form.provider_type !== 'tokenpay' && form.provider_type !== 'bepusdt' && form.provider_type !== 'epusdt' && form.provider_type !== 'dujiaopay'" class="min-w-0">
+              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.channelType') }}</label>
+              <Select v-model="form.channel_type">
+                <SelectTrigger class="h-9 w-full">
+                  <SelectValue :placeholder="t('admin.paymentChannels.channelTypes.wechat')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="option in formChannelOptions" :key="option.value" :value="option.value">
+                    {{ t(option.label) }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div class="min-w-0">
+              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.interactionMode') }}</label>
+              <Select v-model="form.interaction_mode">
+                <SelectTrigger class="h-9 w-full">
+                  <SelectValue :placeholder="t('admin.paymentChannels.interactionModes.qr')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="option in interactionModeOptions" :key="option.value" :value="option.value">
+                    {{ t(option.label) }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div class="min-w-0">
+              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.sortOrder') }}</label>
+              <Input v-model.number="form.sort_order" type="number" placeholder="10" />
+            </div>
+            <div class="min-w-0 md:col-span-2">
+              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paymentTypes') }}</label>
+              <MultiSelect
+                v-model="form.payment_types"
+                :options="paymentTypeOptions"
+                :placeholder="t('admin.paymentChannels.modal.paymentTypesPlaceholder')"
+              />
+            </div>
+            <div class="min-w-0 md:col-span-2">
+              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paymentRoles') }}</label>
+              <MultiSelect
+                v-model="form.payment_roles"
+                :options="paymentRoleOptions"
+                :placeholder="t('admin.paymentChannels.modal.paymentRolesPlaceholder')"
+              />
+            </div>
+            <div class="min-w-0 md:col-span-2">
+              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.memberLevels') }}</label>
+              <MultiSelect
+                v-model="form.member_levels"
+                :options="memberLevelOptions"
+                :placeholder="t('admin.paymentChannels.modal.memberLevelsPlaceholder')"
+                :disabled="memberLevels.length === 0"
+              />
+            </div>
           </div>
-          <div v-if="form.provider_type !== 'tokenpay' && form.provider_type !== 'bepusdt' && form.provider_type !== 'epusdt' && form.provider_type !== 'dujiaopay'" class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.channelType') }}</label>
-            <Select v-model="form.channel_type">
-              <SelectTrigger class="h-9 w-full">
-                <SelectValue :placeholder="t('admin.paymentChannels.channelTypes.wechat')" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="option in formChannelOptions" :key="option.value" :value="option.value">
-                  {{ t(option.label) }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
+        </section>
+
+        <section class="space-y-3">
+          <h3 class="text-sm font-semibold text-foreground">{{ t('admin.paymentChannels.modal.groupLimits') }}</h3>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
+            <div class="min-w-0">
+              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.feeRate') }}</label>
+              <Input v-model="form.fee_rate" type="number" step="0.01" min="0" max="100" :placeholder="t('admin.paymentChannels.modal.feeRatePlaceholder')" />
+            </div>
+            <div class="min-w-0">
+              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.fixedFee') }}</label>
+              <Input v-model="form.fixed_fee" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.fixedFeePlaceholder')" />
+            </div>
+            <div class="min-w-0">
+              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.minAmount') }}</label>
+              <Input v-model="form.min_amount" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.minAmountPlaceholder')" />
+            </div>
+            <div class="min-w-0">
+              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.maxAmount') }}</label>
+              <Input v-model="form.max_amount" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.maxAmountPlaceholder')" />
+            </div>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center md:col-span-2">
+              <Switch v-model="form.hide_amount_out_range" />
+              <Label class="text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.hideAmountOutRange') }}</Label>
+            </div>
           </div>
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.interactionMode') }}</label>
-            <Select v-model="form.interaction_mode">
-              <SelectTrigger class="h-9 w-full">
-                <SelectValue :placeholder="t('admin.paymentChannels.interactionModes.qr')" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="option in interactionModeOptions" :key="option.value" :value="option.value">
-                  {{ t(option.label) }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.sortOrder') }}</label>
-            <Input v-model.number="form.sort_order" type="number" placeholder="10" />
-          </div>
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.feeRate') }}</label>
-            <Input v-model="form.fee_rate" type="number" step="0.01" min="0" max="100" :placeholder="t('admin.paymentChannels.modal.feeRatePlaceholder')" />
-          </div>
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.fixedFee') }}</label>
-            <Input v-model="form.fixed_fee" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.fixedFeePlaceholder')" />
-          </div>
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.minAmount') }}</label>
-            <Input v-model="form.min_amount" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.minAmountPlaceholder')" />
-          </div>
-          <div class="min-w-0">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.maxAmount') }}</label>
-            <Input v-model="form.max_amount" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.maxAmountPlaceholder')" />
-          </div>
-          <div class="mt-2 flex flex-col gap-2 sm:mt-6 sm:flex-row sm:items-center">
-            <Switch v-model="form.hide_amount_out_range" />
-            <Label class="text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.hideAmountOutRange') }}</Label>
-          </div>
-          <div class="min-w-0 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paymentTypes') }}</label>
-            <MultiSelect
-              v-model="form.payment_types"
-              :options="paymentTypeOptions"
-              :placeholder="t('admin.paymentChannels.modal.paymentTypesPlaceholder')"
-            />
-          </div>
-          <div class="min-w-0 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.paymentRoles') }}</label>
-            <MultiSelect
-              v-model="form.payment_roles"
-              :options="paymentRoleOptions"
-              :placeholder="t('admin.paymentChannels.modal.paymentRolesPlaceholder')"
-            />
-          </div>
-          <div class="min-w-0 md:col-span-2">
-            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.memberLevels') }}</label>
-            <MultiSelect
-              v-model="form.member_levels"
-              :options="memberLevelOptions"
-              :placeholder="t('admin.paymentChannels.modal.memberLevelsPlaceholder')"
-              :disabled="memberLevels.length === 0"
-            />
-          </div>
-          <div class="mt-2 flex flex-col gap-2 sm:mt-6 sm:flex-row sm:items-center">
+        </section>
+
+        <section class="space-y-3">
+          <h3 class="text-sm font-semibold text-foreground">{{ t('admin.paymentChannels.modal.groupAdvanced') }}</h3>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Switch v-model="form.is_active" />
             <Label class="text-xs text-muted-foreground">{{ t('admin.common.enabled') }}</Label>
           </div>
-        </div>
+        </section>
 
         <div v-if="form.provider_type === 'epay'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
           <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.epaySection') }}</div>
@@ -1908,7 +1929,7 @@ const closeModal = () => {
           {{ error }}
         </div>
 
-        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <div class="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
           <Button class="w-full sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
           <Button class="w-full sm:w-auto" type="submit">{{ t('admin.common.save') }}</Button>
         </div>

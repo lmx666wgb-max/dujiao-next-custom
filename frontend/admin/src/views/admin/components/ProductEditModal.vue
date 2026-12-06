@@ -970,7 +970,7 @@ watch(
                 {{ section.label }}
               </button>
             </div>
-            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div id="product-section-basic" class="col-span-1 md:col-span-2 scroll-mt-4">
             <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.title', { lang: getCurrentLangName() }) }}</label>
             <Input v-model="form.title[currentLang]" required :placeholder="t('admin.products.form.titlePlaceholder')" />
@@ -981,22 +981,6 @@ watch(
             <Input v-model="form.slug" :placeholder="t('admin.products.form.slugPlaceholder')" />
             <p class="mt-1 text-ui-xs text-muted-foreground">{{ slugGenerating ? t('admin.products.form.slugGenerating') : t('admin.products.form.slugTip') }}</p>
           </div>
-
-          <details class="col-span-1 rounded-xl border border-border bg-muted/20 p-4" :open="hasSeoContent">
-            <summary class="cursor-pointer select-none text-ui-sm font-semibold text-foreground">{{ t('admin.products.form.seoMeta') }}</summary>
-            <div class="mt-4 space-y-4">
-              <div>
-                <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.seoMetaKeywords', { lang: getCurrentLangName() }) }}</label>
-                <Input v-model="form.seo_meta.keywords[currentLang]" :placeholder="t('admin.products.form.seoMetaKeywordsPlaceholder')" />
-                <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.seoMetaKeywordsTip') }}</p>
-              </div>
-              <div>
-                <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.seoMetaDescription', { lang: getCurrentLangName() }) }}</label>
-                <Textarea v-model="form.seo_meta.description[currentLang]" :placeholder="t('admin.products.form.seoMetaDescriptionPlaceholder')" class="min-h-[80px]" />
-                <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.seoMetaDescriptionTip') }}</p>
-              </div>
-            </div>
-          </details>
 
           <div class="col-span-1">
             <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.category') }}</label>
@@ -1022,6 +1006,23 @@ watch(
             </Select>
             <p class="mt-1 text-ui-xs text-muted-foreground">{{ getCategoryLeafTip() }}</p>
           </div>
+
+          <details class="col-span-1 rounded-xl md:col-span-2 border border-border bg-muted/20 p-4" :open="hasSeoContent">
+            <summary class="cursor-pointer select-none text-ui-sm font-semibold text-foreground">{{ t('admin.products.form.seoMeta') }}</summary>
+            <div class="mt-4 space-y-4">
+              <div>
+                <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.seoMetaKeywords', { lang: getCurrentLangName() }) }}</label>
+                <Input v-model="form.seo_meta.keywords[currentLang]" :placeholder="t('admin.products.form.seoMetaKeywordsPlaceholder')" />
+                <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.seoMetaKeywordsTip') }}</p>
+              </div>
+              <div>
+                <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.seoMetaDescription', { lang: getCurrentLangName() }) }}</label>
+                <Textarea v-model="form.seo_meta.description[currentLang]" :placeholder="t('admin.products.form.seoMetaDescriptionPlaceholder')" class="min-h-[80px]" />
+                <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.seoMetaDescriptionTip') }}</p>
+              </div>
+            </div>
+          </details>
+
 
           <div class="col-span-1">
             <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.purchaseType') }}</label>

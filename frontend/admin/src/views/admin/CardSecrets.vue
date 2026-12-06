@@ -2,11 +2,11 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useDebounceFn } from '@vueuse/core'
 import { adminAPI, type AdminCardSecretQueryPayload } from '@/api/admin'
 import type { AdminProduct, AdminProductSKU, AdminCardSecret, AdminCardSecretBatch } from '@/api/types'
 import { Upload, PackagePlus } from 'lucide-vue-next'
 import IdCell from '@/components/IdCell.vue'
+import ProductPicker from '@/components/admin/ProductPicker.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -95,14 +95,6 @@ const buildSkuLabel = (sku: AdminProductSKU | null | undefined) => {
   if (specText) return specText
   if (sku?.id) return `#${sku.id}`
   return '-'
-}
-
-const buildProductLabel = (product: AdminProduct | null | undefined) => {
-  const id = Number(product?.id || 0)
-  const name = getLocalizedText(product?.title || {})
-  if (id > 0 && name) return `#${id} ${name}`
-  if (id > 0) return `#${id}`
-  return name || '-'
 }
 
 const currentProductId = computed(() => parseProductId())
@@ -477,11 +469,10 @@ const refreshAfterMutations = async () => {
   }
 }
 
-const handleSearchProducts = async () => {
+const handleProductSearch = async (keyword: string) => {
+  productKeyword.value = keyword
   await loadProductOptions()
 }
-
-const debouncedSearchProducts = useDebounceFn(handleSearchProducts, 300)
 
 const handleProductSelectionChange = async () => {
   skuFilterValue.value = '__all__'
@@ -759,39 +750,18 @@ onMounted(async () => {
 
     <div class="card-secrets-filter rounded-xl border border-border bg-card p-4 shadow-sm">
       <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
-        <div class="flex flex-col gap-2 md:col-span-4 sm:flex-row sm:items-center">
-          <Input
-            v-model="productKeyword"
-            :placeholder="t('admin.cardSecrets.productSearchPlaceholder')"
-            @update:modelValue="debouncedSearchProducts"
-            @keyup.enter="handleSearchProducts"
+        <div class="md:col-span-5">
+          <ProductPicker
+            v-model="selectedProductValue"
+            :options="productOptions"
+            :loading="productOptionsLoading"
+            allow-all
+            @search="handleProductSearch"
+            @change="handleProductSelectionChange"
           />
-          <Button
-            size="sm"
-            variant="outline"
-            class="h-9 w-full shrink-0 sm:w-auto"
-            :disabled="productOptionsLoading"
-            @click="handleSearchProducts"
-          >
-            {{ productOptionsLoading ? t('admin.common.loading') : t('admin.cardSecrets.searchProducts') }}
-          </Button>
         </div>
 
-        <div class="md:col-span-3">
-          <Select v-model="selectedProductValue" @update:modelValue="handleProductSelectionChange">
-            <SelectTrigger class="h-10">
-              <SelectValue :placeholder="t('admin.cardSecrets.productSelectPlaceholder')" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">{{ t('admin.cardSecrets.productAll') }}</SelectItem>
-              <SelectItem v-for="product in productOptions" :key="product.id" :value="String(product.id)">
-                {{ buildProductLabel(product) }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div class="md:col-span-3">
+        <div class="md:col-span-4">
           <Select v-model="skuFilterValue" :disabled="skuFilterDisabled" @update:modelValue="handleSkuSelectionChange">
             <SelectTrigger class="h-10">
               <SelectValue :placeholder="t('admin.cardSecrets.skuPlaceholder')" />
@@ -805,7 +775,7 @@ onMounted(async () => {
           </Select>
         </div>
 
-        <div class="md:col-span-2">
+        <div class="md:col-span-3">
           <Button class="w-full" variant="outline" :disabled="refreshing" @click="refreshCurrentList">{{ t('admin.common.refresh') }}</Button>
         </div>
       </div>
@@ -871,58 +841,46 @@ onMounted(async () => {
       <div class="batch-strip">
         <button
           type="button"
-          class="batch-chip w-full rounded-xl border px-4 py-3 text-left transition hover:border-primary/40 hover:bg-primary/5"
+          class="batch-chip batch-chip-all rounded-xl border text-left transition hover:border-primary/40 hover:bg-primary/5"
           :class="!currentBatchId ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-background'"
           @click="filterByBatch(null)"
         >
-          <div class="flex items-center justify-between gap-3">
-            <span class="text-sm font-medium text-foreground">{{ t('admin.cardSecrets.batch.navigatorAll') }}</span>
-            <span class="text-xs text-muted-foreground">{{ batchPagination.total }}</span>
+          <div class="flex min-w-0 items-center justify-between gap-2">
+            <span class="truncate text-ui-xs font-semibold text-foreground">{{ t('admin.cardSecrets.batch.navigatorAll') }}</span>
+            <span class="shrink-0 rounded-full bg-muted px-1.5 py-px text-[10px] text-muted-foreground">{{ batchPagination.total }}</span>
           </div>
-          <p class="mt-2 text-xs text-muted-foreground">{{ t('admin.cardSecrets.batch.navigatorAllDesc') }}</p>
+          <p class="batch-chip-sub mt-1 line-clamp-1 text-[10px] text-muted-foreground">{{ t('admin.cardSecrets.batch.navigatorAllDesc') }}</p>
         </button>
 
-        <div class="batch-strip-scroll max-h-[20rem] space-y-3 overflow-y-auto pr-1">
-          <div v-if="batchesLoading" class="space-y-3">
-            <div v-for="index in 4" :key="index" class="animate-pulse rounded-xl border border-border bg-muted/30 p-4">
-              <div class="h-4 w-1/2 rounded bg-muted" />
-              <div class="mt-3 h-3 w-3/4 rounded bg-muted" />
-              <div class="mt-2 h-3 w-2/3 rounded bg-muted" />
+        <div class="batch-strip-scroll">
+          <div v-if="batchesLoading" class="flex gap-1.5">
+            <div v-for="index in 4" :key="index" class="batch-chip animate-pulse rounded-xl border border-border bg-muted/30">
+              <div class="h-3 w-2/3 rounded bg-muted" />
+              <div class="mt-2 h-2.5 w-1/2 rounded bg-muted" />
             </div>
           </div>
-          <div v-else-if="batches.length === 0" class="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
+          <div v-else-if="batches.length === 0" class="batch-empty rounded-xl border border-dashed border-border text-center text-xs text-muted-foreground">
             {{ t('admin.cardSecrets.emptyBatches') }}
           </div>
           <button
             v-for="batch in batches"
             :key="batch.id"
             type="button"
-            class="batch-chip w-full rounded-xl border px-4 py-3 text-left transition hover:border-primary/40 hover:bg-primary/5"
+            class="batch-chip rounded-xl border text-left transition hover:border-primary/40 hover:bg-primary/5"
             :class="currentBatchId === Number(batch.id || 0) ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-background'"
+            :title="batch.note ? `${batch.batch_no || `#${batch.id}`} · ${batch.note}` : (batch.batch_no || `#${batch.id}`)"
             @click="filterByBatch(batch)"
           >
-            <div class="flex items-start justify-between gap-3">
-              <div class="space-y-1">
-                <p class="text-sm font-medium text-foreground">{{ batch.batch_no || `#${batch.id}` }}</p>
-                <p class="text-xs text-muted-foreground">#{{ batch.id }} · {{ batchSkuLabel(batch) }}</p>
-              </div>
-              <span class="rounded-full bg-muted px-2 py-1 text-ui-xs text-muted-foreground">
-                {{ batch.total_count }}
-              </span>
+            <div class="flex min-w-0 items-center gap-2">
+              <span class="min-w-0 flex-1 truncate text-ui-xs font-semibold text-foreground">{{ batch.batch_no || `#${batch.id}` }}</span>
+              <span class="shrink-0 rounded-full bg-muted px-1.5 py-px text-[10px] text-muted-foreground">{{ batch.total_count }}</span>
             </div>
-            <div class="mt-3 flex flex-wrap gap-2 text-ui-xs">
-              <span class="rounded-full border border-status-ok-border bg-status-ok-bg px-2 py-1 text-status-ok-fg">
-                {{ t('admin.cardSecrets.stats.available') }} {{ batch.available_count }}
-              </span>
-              <span class="rounded-full border border-status-warn-border bg-status-warn-bg px-2 py-1 text-status-warn-fg">
-                {{ t('admin.cardSecrets.stats.reserved') }} {{ batch.reserved_count }}
-              </span>
-              <span class="rounded-full border border-border bg-muted/40 px-2 py-1 text-muted-foreground">
-                {{ t('admin.cardSecrets.stats.used') }} {{ batch.used_count }}
-              </span>
+            <div class="mt-0.5 min-w-0 truncate text-[10px] text-muted-foreground">#{{ batch.id }} · {{ batchSkuLabel(batch) }} · {{ formatDate(batch.created_at) }}</div>
+            <div class="mt-1 flex items-center gap-1 text-[10px]">
+              <span class="batch-stat batch-stat-ok">{{ t('admin.cardSecrets.stats.available') }} {{ batch.available_count }}</span>
+              <span class="batch-stat batch-stat-warn">{{ t('admin.cardSecrets.stats.reserved') }} {{ batch.reserved_count }}</span>
+              <span class="batch-stat batch-stat-muted">{{ t('admin.cardSecrets.stats.used') }} {{ batch.used_count }}</span>
             </div>
-            <p v-if="batch.note" class="mt-3 line-clamp-2 text-xs text-muted-foreground">{{ batch.note }}</p>
-            <p class="mt-3 text-ui-xs text-muted-foreground">{{ formatDate(batch.created_at) }}</p>
           </button>
         </div>
       </div>
