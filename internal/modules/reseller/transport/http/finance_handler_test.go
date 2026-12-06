@@ -56,7 +56,7 @@ func (s financeServiceStub) ListAdminWithdrawRequests(filter resellermodule.Admi
 	return nil, 0, s.err
 }
 
-func (s financeServiceStub) ReviewWithdraw(adminID, withdrawID uint, action, reason string) (*resellerdomain.WithdrawRequest, error) {
+func (s financeServiceStub) ReviewWithdraw(adminID, withdrawID uint, action, reason string, payout ...resellermodule.WithdrawPayout) (*resellerdomain.WithdrawRequest, error) {
 	return nil, s.err
 }
 

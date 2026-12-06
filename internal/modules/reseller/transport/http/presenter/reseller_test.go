@@ -1,7 +1,10 @@
 package presenter
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
+	"time"
 
 	resellerdomain "github.com/dujiao-next/internal/modules/reseller/domain"
 
@@ -114,5 +117,35 @@ func TestResellerSiteConfigRespUsesSafeFields(t *testing.T) {
 	}
 	if len(resp.FooterLinks) != 1 {
 		t.Fatalf("expected footer links unwrapped, got %+v", resp.FooterLinks)
+	}
+}
+
+func TestResellerWithdrawHidesMarketRateAndMarkup(t *testing.T) {
+	row := &resellerdomain.WithdrawRequest{
+		ID:            1,
+		Amount:        money.FromDecimal(decimal.RequireFromString("2.00")),
+		Currency:      "USDT",
+		Channel:       "usdt_trc20",
+		Status:        resellerdomain.WithdrawStatusPending,
+		GrossAmount:   money.FromDecimal(decimal.RequireFromString("2.00")),
+		GrossCurrency: "USDT",
+		NetAmount:     money.FromDecimal(decimal.RequireFromString("1.00")),
+		NetCurrency:   "USDT",
+		DebitAmount:   money.FromDecimal(decimal.RequireFromString("14.12")),
+		DebitCurrency: "CNY",
+		MarketRate:    decimal.RequireFromString("6.66"),
+		MarkupRate:    decimal.RequireFromString("0.06"),
+		EffectiveRate: decimal.RequireFromString("7.0596"),
+		CreatedAt:     time.Now(),
+	}
+
+	resp := NewResellerWithdrawResp(row)
+	data, _ := json.Marshal(resp)
+	text := string(data)
+	if strings.Contains(text, `"market_rate"`) || strings.Contains(text, `"markup_rate"`) {
+		t.Fatalf("market rate or markup leaked: %s", text)
+	}
+	if !strings.Contains(text, `"effective_rate"`) {
+		t.Fatalf("effective_rate should appear: %s", text)
 	}
 }

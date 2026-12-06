@@ -10,6 +10,7 @@ import (
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
 
 	resellermodule "github.com/dujiao-next/internal/modules/reseller/contract"
+	"github.com/dujiao-next/internal/modules/withdrawal"
 	"github.com/dujiao-next/internal/platform/http/ginutil"
 	"github.com/dujiao-next/internal/platform/http/response"
 
@@ -25,7 +26,7 @@ type AdminFinanceQueryService interface {
 
 // AdminWithdrawReviewService 是后台提现审核写操作所需的最小用例接口。
 type AdminWithdrawReviewService interface {
-	ReviewWithdraw(adminID, withdrawID uint, action, reason string) (*resellerdomain.WithdrawRequest, error)
+	ReviewWithdraw(adminID, withdrawID uint, action, reason string, payout ...resellermodule.WithdrawPayout) (*resellerdomain.WithdrawRequest, error)
 }
 
 // AdminFinanceHandler 处理后台分销财务请求。
@@ -45,7 +46,9 @@ func NewAdminFinanceHandler(query AdminFinanceQueryService, reviewer AdminWithdr
 }
 
 type reviewWithdrawRequest struct {
-	Reason string `json:"reason"`
+	Reason          string `json:"reason"`
+	PayoutTxID      string `json:"payout_txid"`
+	PayoutReference string `json:"payout_reference"`
 }
 
 // ListLedgerEntries 管理端分销账务流水列表。
@@ -151,7 +154,17 @@ func (h *AdminFinanceHandler) PayWithdraw(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
 		return
 	}
-	row, err := h.reviewer.ReviewWithdraw(adminID, id, "pay", "")
+	var req reviewWithdrawRequest
+	if c.Request.ContentLength > 0 {
+		if err := c.ShouldBindJSON(&req); err != nil {
+			ginutil.RespondBindError(c, err)
+			return
+		}
+	}
+	row, err := h.reviewer.ReviewWithdraw(
+		adminID, id, "pay", "",
+		resellermodule.WithdrawPayout{TxID: req.PayoutTxID, Reference: req.PayoutReference},
+	)
 	if err != nil {
 		respondAdminWithdrawReviewError(c, err)
 		return
@@ -165,6 +178,10 @@ func respondAdminWithdrawReviewError(c *gin.Context, err error) {
 		ginutil.RespondError(c, response.CodeNotFound, "error.bad_request", nil)
 	case errors.Is(err, resellermodule.ErrWithdrawStatusInvalid):
 		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+	case errors.Is(err, withdrawal.ErrTxIDInvalid),
+		errors.Is(err, withdrawal.ErrPayoutRefRequired),
+		errors.Is(err, withdrawal.ErrTxIDAlreadyUsed):
+		ginutil.RespondErrorWithMsg(c, response.CodeBadRequest, err.Error(), nil)
 	default:
 		ginutil.RespondError(c, response.CodeInternal, "error.save_failed", err)
 	}

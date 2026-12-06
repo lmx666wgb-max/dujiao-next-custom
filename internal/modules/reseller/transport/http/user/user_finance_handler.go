@@ -61,7 +61,7 @@ func (h *UserFinanceHandler) GetDashboard(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeInternal, "error.user_fetch_failed", err)
 		return
 	}
-	response.Success(c, dto.NewResellerDashboardResp(data.Opened, data.Profile, data.Balances, data.WithdrawEnabled, data.WithdrawDisabledReason))
+	response.Success(c, dto.NewResellerDashboardResp(data.Opened, data.Profile, data.Balances, data.WithdrawEnabled, data.WithdrawDisabledReason, data.WithdrawPolicy))
 }
 
 // ListBalanceAccounts 查询当前用户的分销余额账户。

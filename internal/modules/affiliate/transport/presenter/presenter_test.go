@@ -108,6 +108,30 @@ func TestWithdrawOmitsSensitiveFields(t *testing.T) {
 	}
 }
 
+func TestWithdrawHidesMarketRateAndMarkup(t *testing.T) {
+	withdraw := &affiliatedomain.WithdrawRequest{
+		ID:            1,
+		Amount:        newMoney("2.00"),
+		Channel:       "usdt_trc20",
+		Status:        "pending",
+		MarketRate:    decimal.RequireFromString("6.66"),
+		MarkupRate:    decimal.RequireFromString("0.06"),
+		EffectiveRate: decimal.RequireFromString("7.0596"),
+		CreatedAt:     time.Now(),
+	}
+
+	resp := NewWithdraw(withdraw)
+	data, _ := json.Marshal(resp)
+	jsonStr := string(data)
+
+	if strings.Contains(jsonStr, `"market_rate"`) || strings.Contains(jsonStr, `"markup_rate"`) {
+		t.Fatalf("market rate or markup leaked: %s", jsonStr)
+	}
+	if !strings.Contains(jsonStr, `"effective_rate"`) {
+		t.Fatalf("effective_rate should appear: %s", jsonStr)
+	}
+}
+
 func ptrUint(v uint) *uint {
 	return &v
 }

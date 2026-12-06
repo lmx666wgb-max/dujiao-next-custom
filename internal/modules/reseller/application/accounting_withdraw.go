@@ -1,6 +1,8 @@
 package application
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -10,6 +12,7 @@ import (
 	resellerdomain "github.com/dujiao-next/internal/modules/reseller/domain"
 
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
+	"github.com/dujiao-next/internal/modules/withdrawal"
 
 	"github.com/dujiao-next/internal/shared/money"
 	"github.com/shopspring/decimal"
@@ -17,11 +20,20 @@ import (
 
 // AccountingWithdrawService 分销提现申请与审核用例。
 type AccountingWithdrawService struct {
-	store resellercontract.AccountingWithdrawStore
+	store       resellercontract.AccountingWithdrawStore
+	withdrawals *withdrawal.Service
 }
 
 func NewAccountingWithdrawService(store resellercontract.AccountingWithdrawStore) *AccountingWithdrawService {
 	return &AccountingWithdrawService{store: store}
+}
+
+// SetWithdrawalService 注入统一提现策略。
+func (s *AccountingWithdrawService) SetWithdrawalService(service *withdrawal.Service) {
+	if s == nil || service == nil {
+		return
+	}
+	s.withdrawals = service
 }
 
 func (s *AccountingWithdrawService) ApplyUserWithdraw(userID uint, input resellercontract.WithdrawApplyInput) (*resellerdomain.WithdrawRequest, error) {
@@ -46,7 +58,7 @@ func (s *AccountingWithdrawService) ApplyWithdraw(resellerID uint, input reselle
 		return nil, resellercontract.ErrAccountingUnavailable
 	}
 	amount := input.Amount.Round(2)
-	currency := strings.TrimSpace(input.Currency)
+	currency := strings.ToUpper(strings.TrimSpace(input.Currency))
 	channel := strings.TrimSpace(input.Channel)
 	account := strings.TrimSpace(input.Account)
 	if amount.LessThanOrEqual(decimal.Zero) {
@@ -58,8 +70,16 @@ func (s *AccountingWithdrawService) ApplyWithdraw(resellerID uint, input reselle
 	if channel == "" || account == "" {
 		return nil, resellercontract.ErrWithdrawAmountInvalid
 	}
+	quote, err := s.quoteApply(amount, currency, channel, account)
+	if err != nil {
+		return nil, err
+	}
+	debitAmount := quote.DebitAmount.Round(2)
+	if debitAmount.LessThanOrEqual(decimal.Zero) {
+		return nil, resellercontract.ErrWithdrawAmountInvalid
+	}
 	var createdID uint
-	err := s.store.WithinWithdrawTransaction(func(store resellercontract.AccountingWithdrawStore) error {
+	err = s.store.WithinWithdrawTransaction(func(store resellercontract.AccountingWithdrawStore) error {
 		balance, err := store.GetOrCreateBalanceAccountForUpdate(resellerID, currency)
 		if err != nil {
 			return err
@@ -75,14 +95,14 @@ func (s *AccountingWithdrawService) ApplyWithdraw(resellerID uint, input reselle
 		if err != nil {
 			return err
 		}
-		if amount.GreaterThan(availableSums[resellerdomain.LedgerStatusAvailable].Round(2)) {
+		if debitAmount.GreaterThan(availableSums[resellerdomain.LedgerStatusAvailable].Round(2)) {
 			return resellercontract.ErrWithdrawInsufficient
 		}
 		ledgers, err := store.ListAvailableLedgerEntriesForUpdate(resellerID, currency)
 		if err != nil {
 			return err
 		}
-		remaining := amount
+		remaining := debitAmount
 		selectedIDs := make([]uint, 0)
 		now := time.Now()
 		for i := range ledgers {
@@ -125,14 +145,33 @@ func (s *AccountingWithdrawService) ApplyWithdraw(resellerID uint, input reselle
 			return resellercontract.ErrWithdrawInsufficient
 		}
 		req := &resellerdomain.WithdrawRequest{
-			ResellerID: resellerID,
-			Amount:     money.FromDecimal(amount),
-			Currency:   currency,
-			Channel:    channel,
-			Account:    account,
-			Status:     resellerdomain.WithdrawStatusPending,
-			CreatedAt:  now,
-			UpdatedAt:  now,
+			ResellerID:     resellerID,
+			Amount:         money.FromDecimal(quote.GrossAmount),
+			Currency:       currency,
+			Channel:        quote.Channel,
+			Account:        account,
+			GrossAmount:    money.FromDecimal(quote.GrossAmount),
+			GrossCurrency:  quote.GrossCurrency,
+			FeeMode:        quote.FeeMode,
+			FeeRate:        quote.FeeRate.Round(4),
+			FeeAmount:      money.FromDecimal(quote.FeeAmount),
+			FeeCurrency:    quote.FeeCurrency,
+			NetAmount:      money.FromDecimal(quote.NetAmount),
+			NetCurrency:    quote.NetCurrency,
+			DebitAmount:    money.FromDecimal(quote.DebitAmount),
+			DebitCurrency:  quote.DebitCurrency,
+			MarketRate:     quote.MarketRate.Round(8),
+			MarkupRate:     quote.MarkupRate.Round(4),
+			EffectiveRate:  quote.EffectiveRate.Round(8),
+			RateSource:     quote.RateSource,
+			Network:        quote.Network,
+			Status:         resellerdomain.WithdrawStatusPending,
+			CreatedAt:      now,
+			UpdatedAt:      now,
+		}
+		if !quote.RateFetchedAt.IsZero() {
+			fetchedAt := quote.RateFetchedAt
+			req.RateFetchedAt = &fetchedAt
 		}
 		if err := store.CreateWithdrawRequest(req); err != nil {
 			return err
@@ -152,13 +191,53 @@ func (s *AccountingWithdrawService) ApplyWithdraw(resellerID uint, input reselle
 	return s.store.GetWithdrawRequestByID(createdID)
 }
 
-func (s *AccountingWithdrawService) ReviewWithdraw(adminID uint, withdrawID uint, action string, rejectReason string) (*resellerdomain.WithdrawRequest, error) {
+func (s *AccountingWithdrawService) quoteApply(amount decimal.Decimal, currency, channel, account string) (withdrawal.Quote, error) {
+	if s.withdrawals == nil {
+		return withdrawal.Quote{
+			Channel:       channel,
+			GrossAmount:   amount,
+			GrossCurrency: currency,
+			FeeMode:       "legacy",
+			FeeCurrency:   currency,
+			NetAmount:     amount,
+			NetCurrency:   currency,
+			DebitAmount:   amount,
+			DebitCurrency: currency,
+			RateSource:    "legacy",
+		}, nil
+	}
+	if err := withdrawal.ValidateAccount(channel, account); err != nil {
+		return withdrawal.Quote{}, resellercontract.ErrWithdrawAccountInvalid
+	}
+	quote, err := s.withdrawals.Quote(context.Background(), channel, amount, currency)
+	if err == nil {
+		return quote, nil
+	}
+	switch {
+	case errors.Is(err, withdrawal.ErrChannelInvalid):
+		return withdrawal.Quote{}, resellercontract.ErrWithdrawChannelInvalid
+	case errors.Is(err, withdrawal.ErrAmountBelowMin), errors.Is(err, withdrawal.ErrAmountInvalid):
+		return withdrawal.Quote{}, resellercontract.ErrWithdrawAmountInvalid
+	case errors.Is(err, withdrawal.ErrBalanceCurrency):
+		return withdrawal.Quote{}, resellercontract.ErrWithdrawCurrencyUnavailable
+	case errors.Is(err, withdrawal.ErrRateUnavailable):
+		return withdrawal.Quote{}, resellercontract.ErrWithdrawRateUnavailable
+	default:
+		return withdrawal.Quote{}, resellercontract.ErrWithdrawAmountInvalid
+	}
+}
+
+func (s *AccountingWithdrawService) ReviewWithdraw(adminID uint, withdrawID uint, action string, rejectReason string, payout ...resellercontract.WithdrawPayout) (*resellerdomain.WithdrawRequest, error) {
 	if s == nil || s.store == nil || withdrawID == 0 {
 		return nil, productcontract.ErrNotFound
 	}
 	act := strings.ToLower(strings.TrimSpace(action))
 	if act != resellercontract.WithdrawActionReject && act != resellercontract.WithdrawActionPay {
 		return nil, resellercontract.ErrWithdrawStatusInvalid
+	}
+	proof := resellercontract.WithdrawPayout{}
+	if len(payout) > 0 {
+		proof = payout[0]
 	}
 	err := s.store.WithinWithdrawTransaction(func(store resellercontract.AccountingWithdrawStore) error {
 		req, err := store.GetWithdrawRequestByIDForUpdate(withdrawID)
@@ -185,8 +264,26 @@ func (s *AccountingWithdrawService) ReviewWithdraw(adminID uint, withdrawID uint
 				return err
 			}
 		} else {
+			if s.withdrawals != nil {
+				if channel, channelErr := withdrawal.NormalizeChannel(req.Channel); channelErr == nil {
+					if err := withdrawal.ValidatePayout(channel, proof.TxID, proof.Reference); err != nil {
+						return err
+					}
+					if strings.TrimSpace(proof.TxID) != "" {
+						used, err := store.WithdrawTxIDExists(strings.TrimSpace(proof.TxID), req.ID)
+						if err != nil {
+							return err
+						}
+						if used {
+							return withdrawal.ErrTxIDAlreadyUsed
+						}
+					}
+				}
+			}
 			req.Status = resellerdomain.WithdrawStatusPaid
 			req.RejectReason = ""
+			req.PayoutTxID = strings.TrimSpace(proof.TxID)
+			req.PayoutReference = strings.TrimSpace(proof.Reference)
 			if err := store.BatchUpdateLedgerEntriesByWithdrawID(withdrawID, map[string]interface{}{
 				"status": resellerdomain.LedgerStatusWithdrawn,
 			}); err != nil {

@@ -1,6 +1,7 @@
 package application
 
 import (
+	"context"
 	"math"
 	"strings"
 	"time"
@@ -34,6 +35,14 @@ func (s *Service) GetUserDashboard(userID uint) (Dashboard, error) {
 		dashboard.Enabled = setting.Enabled
 		dashboard.MinWithdrawAmount = setting.MinWithdrawAmount
 		dashboard.WithdrawChannels = append([]string{}, setting.WithdrawChannels...)
+	}
+	if s.withdrawals != nil {
+		policy := s.withdrawals.PublicPolicy(context.Background())
+		dashboard.WithdrawalPolicy = &policy
+		dashboard.WithdrawChannels = append([]string{}, policy.Channels...)
+		if parsed, err := decimal.NewFromString(policy.Alipay.MinAmount); err == nil {
+			dashboard.MinWithdrawAmount = parsed.InexactFloat64()
+		}
 	}
 	if userID == 0 || s.repo == nil {
 		return dashboard, nil

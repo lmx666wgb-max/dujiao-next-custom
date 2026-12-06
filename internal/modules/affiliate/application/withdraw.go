@@ -1,6 +1,8 @@
 package application
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -8,6 +10,7 @@ import (
 	affiliatedomain "github.com/dujiao-next/internal/modules/affiliate/domain"
 
 	"github.com/dujiao-next/internal/constants"
+	"github.com/dujiao-next/internal/modules/withdrawal"
 	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/shopspring/decimal"
@@ -30,17 +33,55 @@ func (s *Service) ApplyWithdraw(userID uint, input WithdrawApplyInput) (*affilia
 	if amount.LessThanOrEqual(decimal.Zero) {
 		return nil, ErrWithdrawAmountInvalid
 	}
-	minAmount := decimal.NewFromFloat(setting.MinWithdrawAmount).Round(2)
-	if amount.LessThan(minAmount) {
-		return nil, ErrWithdrawAmountInvalid
-	}
 	channel := strings.TrimSpace(input.Channel)
 	account := strings.TrimSpace(input.Account)
 	if channel == "" || account == "" {
 		return nil, ErrWithdrawChannelInvalid
 	}
-	if len(setting.WithdrawChannels) > 0 && !containsWithdrawChannel(setting.WithdrawChannels, channel) {
-		return nil, ErrWithdrawChannelInvalid
+
+	quote := withdrawal.Quote{
+		Channel:       channel,
+		GrossAmount:   amount,
+		GrossCurrency: withdrawal.CurrencyCNY,
+		FeeMode:       "legacy",
+		FeeCurrency:   withdrawal.CurrencyCNY,
+		NetAmount:     amount,
+		NetCurrency:   withdrawal.CurrencyCNY,
+		DebitAmount:   amount,
+		DebitCurrency: withdrawal.CurrencyCNY,
+		RateSource:    "legacy",
+	}
+	if s.withdrawals != nil {
+		if err := withdrawal.ValidateAccount(channel, account); err != nil {
+			return nil, ErrWithdrawChannelInvalid
+		}
+		value, err := s.withdrawals.Quote(context.Background(), channel, amount, withdrawal.CurrencyCNY)
+		if err != nil {
+			switch {
+			case errors.Is(err, withdrawal.ErrChannelInvalid):
+				return nil, ErrWithdrawChannelInvalid
+			case errors.Is(err, withdrawal.ErrAmountBelowMin), errors.Is(err, withdrawal.ErrAmountInvalid):
+				return nil, ErrWithdrawAmountInvalid
+			case errors.Is(err, withdrawal.ErrRateUnavailable):
+				return nil, ErrWithdrawRateUnavailable
+			default:
+				return nil, ErrWithdrawAmountInvalid
+			}
+		}
+		quote = value
+		channel = value.Channel
+	} else {
+		minAmount := decimal.NewFromFloat(setting.MinWithdrawAmount).Round(2)
+		if amount.LessThan(minAmount) {
+			return nil, ErrWithdrawAmountInvalid
+		}
+		if len(setting.WithdrawChannels) > 0 && !containsWithdrawChannel(setting.WithdrawChannels, channel) {
+			return nil, ErrWithdrawChannelInvalid
+		}
+	}
+	debitAmount := quote.DebitAmount.Round(2)
+	if debitAmount.LessThanOrEqual(decimal.Zero) {
+		return nil, ErrWithdrawAmountInvalid
 	}
 	if err := s.ConfirmDueCommissions(time.Now()); err != nil {
 		return nil, err
@@ -64,7 +105,7 @@ func (s *Service) ApplyWithdraw(userID uint, input WithdrawApplyInput) (*affilia
 			return err
 		}
 
-		remaining := amount
+		remaining := debitAmount
 		selectedIDs := make([]uint, 0)
 		now := time.Now()
 		for _, commission := range commissions {
@@ -132,12 +173,32 @@ func (s *Service) ApplyWithdraw(userID uint, input WithdrawApplyInput) (*affilia
 
 		req := &affiliatedomain.WithdrawRequest{
 			AffiliateProfileID: profile.ID,
-			Amount:             money.FromDecimal(amount),
-			Channel:            channel,
+			Amount:             money.FromDecimal(quote.GrossAmount),
+			Channel:            quote.Channel,
 			Account:            account,
+			GrossAmount:        money.FromDecimal(quote.GrossAmount),
+			GrossCurrency:      quote.GrossCurrency,
+			FeeMode:            quote.FeeMode,
+			FeeRate:            quote.FeeRate.Round(4),
+			FeeAmount:          money.FromDecimal(quote.FeeAmount),
+			FeeCurrency:        quote.FeeCurrency,
+			NetAmount:          money.FromDecimal(quote.NetAmount),
+			NetCurrency:        quote.NetCurrency,
+			DebitAmount:        money.FromDecimal(quote.DebitAmount),
+			DebitCurrency:      quote.DebitCurrency,
+			MarketRate:         quote.MarketRate.Round(8),
+			MarkupRate:         quote.MarkupRate.Round(4),
+			EffectiveRate:      quote.EffectiveRate.Round(8),
+			RateSource:         quote.RateSource,
+			RateFetchedAt:      nil,
+			Network:            quote.Network,
 			Status:             constants.AffiliateWithdrawStatusPendingReview,
 			CreatedAt:          now,
 			UpdatedAt:          now,
+		}
+		if !quote.RateFetchedAt.IsZero() {
+			fetchedAt := quote.RateFetchedAt
+			req.RateFetchedAt = &fetchedAt
 		}
 		if err := repoTx.CreateWithdraw(req); err != nil {
 			return err
@@ -171,8 +232,14 @@ func (s *Service) ApplyWithdraw(userID uint, input WithdrawApplyInput) (*affilia
 	return req, nil
 }
 
+// WithdrawPayout 审核打款凭证。
+type WithdrawPayout struct {
+	TxID      string
+	Reference string
+}
+
 // ReviewWithdraw 管理端审核提现申请
-func (s *Service) ReviewWithdraw(adminID, withdrawID uint, action, rejectReason string) (*affiliatedomain.WithdrawRequest, error) {
+func (s *Service) ReviewWithdraw(adminID, withdrawID uint, action, rejectReason string, payout ...WithdrawPayout) (*affiliatedomain.WithdrawRequest, error) {
 	if withdrawID == 0 || s.repo == nil {
 		return nil, ErrNotFound
 	}
@@ -183,6 +250,10 @@ func (s *Service) ReviewWithdraw(adminID, withdrawID uint, action, rejectReason 
 	rejectReason = strings.TrimSpace(rejectReason)
 	if act == constants.AffiliateWithdrawActionReject && rejectReason == "" {
 		return nil, ErrWithdrawRejectReasonRequired
+	}
+	proof := WithdrawPayout{}
+	if len(payout) > 0 {
+		proof = payout[0]
 	}
 
 	err := s.repo.WithinTransaction(func(repoTx affiliatecontract.Store) error {
@@ -216,8 +287,26 @@ func (s *Service) ReviewWithdraw(adminID, withdrawID uint, action, rejectReason 
 				}
 			}
 		} else {
+			if s.withdrawals != nil {
+				if channel, channelErr := withdrawal.NormalizeChannel(req.Channel); channelErr == nil {
+					if err := withdrawal.ValidatePayout(channel, proof.TxID, proof.Reference); err != nil {
+						return err
+					}
+					if strings.TrimSpace(proof.TxID) != "" {
+						used, err := repoTx.WithdrawTxIDExists(strings.TrimSpace(proof.TxID), req.ID)
+						if err != nil {
+							return err
+						}
+						if used {
+							return withdrawal.ErrTxIDAlreadyUsed
+						}
+					}
+				}
+			}
 			req.Status = constants.AffiliateWithdrawStatusPaid
 			req.RejectReason = ""
+			req.PayoutTxID = strings.TrimSpace(proof.TxID)
+			req.PayoutReference = strings.TrimSpace(proof.Reference)
 			ids := make([]uint, 0, len(commissions))
 			for _, commission := range commissions {
 				ids = append(ids, commission.ID)

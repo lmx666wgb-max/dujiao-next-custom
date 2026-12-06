@@ -1,21 +1,32 @@
 package application
 
 import (
+	"context"
 	"errors"
 	"strings"
 
 	resellercontract "github.com/dujiao-next/internal/modules/reseller/contract"
 
 	resellerdomain "github.com/dujiao-next/internal/modules/reseller/domain"
+	"github.com/dujiao-next/internal/modules/withdrawal"
 )
 
 // AccountingQueryService 分销财务只读查询用例。
 type AccountingQueryService struct {
-	store resellercontract.AccountingQueryStore
+	store       resellercontract.AccountingQueryStore
+	withdrawals *withdrawal.Service
 }
 
 func NewAccountingQueryService(store resellercontract.AccountingQueryStore) *AccountingQueryService {
 	return &AccountingQueryService{store: store}
+}
+
+// SetWithdrawalService 注入统一提现策略。
+func (s *AccountingQueryService) SetWithdrawalService(service *withdrawal.Service) {
+	if s == nil || service == nil {
+		return
+	}
+	s.withdrawals = service
 }
 
 // RequireActiveProfile 校验分销资料处于可结算的激活状态。
@@ -77,12 +88,18 @@ func (s *AccountingQueryService) GetUserFinanceDashboard(userID uint) (resellerc
 		return resellercontract.UserFinanceDashboard{}, err
 	}
 	withdrawEnabled, withdrawDisabledReason := WithdrawAvailability(profile)
+	var policy *withdrawal.PublicPolicy
+	if s.withdrawals != nil {
+		value := s.withdrawals.PublicPolicy(context.Background())
+		policy = &value
+	}
 	return resellercontract.UserFinanceDashboard{
 		Opened:                 true,
 		Profile:                profile,
 		Balances:               balances,
 		WithdrawEnabled:        withdrawEnabled,
 		WithdrawDisabledReason: withdrawDisabledReason,
+		WithdrawPolicy:         policy,
 	}, nil
 }
 

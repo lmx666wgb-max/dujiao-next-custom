@@ -38,6 +38,7 @@ import (
 	procurementdomain "github.com/dujiao-next/internal/modules/procurement/domain"
 	promotiondomain "github.com/dujiao-next/internal/modules/promotion/domain"
 	reconciliationdomain "github.com/dujiao-next/internal/modules/reconciliation/domain"
+	resellerdomain "github.com/dujiao-next/internal/modules/reseller/domain"
 	resellerstore "github.com/dujiao-next/internal/modules/reseller/infrastructure/gormstore"
 	settingsstore "github.com/dujiao-next/internal/modules/settings/infrastructure/gormstore"
 	siteconnectiondomain "github.com/dujiao-next/internal/modules/siteconnection/domain"
@@ -119,6 +120,9 @@ func AutoMigrate() error {
 	if err := resellerstore.Migrate(db); err != nil {
 		return err
 	}
+	if err := ensureWithdrawalQuoteBackfill(db); err != nil {
+		return err
+	}
 	if err := ensureDefaultDeliveryTemplate(db); err != nil {
 		return err
 	}
@@ -193,6 +197,97 @@ func backfillPendingOrderRiskIPs(db *gorm.DB) error {
 		}
 		return nil
 	})
+}
+
+// ensureWithdrawalQuoteBackfill 给统一提现改造前的历史申请补齐展示字段。
+// 历史记录没有手续费和汇率，按原金额到账、原币种扣减处理，避免后台出现空值。
+func ensureWithdrawalQuoteBackfill(db *gorm.DB) error {
+	if err := db.Model(&affiliatedomain.WithdrawRequest{}).
+		Where("gross_amount = 0 OR gross_amount IS NULL").
+		UpdateColumn("gross_amount", gorm.Expr("amount")).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&affiliatedomain.WithdrawRequest{}).
+		Where("net_amount = 0 OR net_amount IS NULL").
+		UpdateColumn("net_amount", gorm.Expr("amount")).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&affiliatedomain.WithdrawRequest{}).
+		Where("debit_amount = 0 OR debit_amount IS NULL").
+		UpdateColumn("debit_amount", gorm.Expr("amount")).Error; err != nil {
+		return err
+	}
+	// 历史推广提现的币种按原渠道回填：USDT 渠道是 USDT 金额，其余按 CNY。
+	// 不能统一写 CNY，否则旧 USDT 申请会在后台显示成人民币。
+	// 同时修正已经被旧版本错误回填成 CNY 的 USDT 历史记录。
+	affiliateUSDTChannel := "LOWER(COALESCE(channel, '')) IN ('usdt', 'trc20', 'usdt-trc20', 'usdt_trc20')"
+	affiliateCurrency := gorm.Expr(
+		"CASE WHEN " + affiliateUSDTChannel + " THEN 'USDT' ELSE 'CNY' END",
+	)
+	if err := db.Model(&affiliatedomain.WithdrawRequest{}).
+		Where("gross_currency = '' OR gross_currency IS NULL OR (gross_currency = 'CNY' AND "+affiliateUSDTChannel+")").
+		UpdateColumn("gross_currency", affiliateCurrency).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&affiliatedomain.WithdrawRequest{}).
+		Where("fee_currency = '' OR fee_currency IS NULL OR (fee_currency = 'CNY' AND "+affiliateUSDTChannel+")").
+		UpdateColumn("fee_currency", affiliateCurrency).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&affiliatedomain.WithdrawRequest{}).
+		Where("net_currency = '' OR net_currency IS NULL OR (net_currency = 'CNY' AND "+affiliateUSDTChannel+")").
+		UpdateColumn("net_currency", affiliateCurrency).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&affiliatedomain.WithdrawRequest{}).
+		Where("debit_currency = '' OR debit_currency IS NULL OR (debit_currency = 'CNY' AND "+affiliateUSDTChannel+")").
+		UpdateColumn("debit_currency", affiliateCurrency).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&affiliatedomain.WithdrawRequest{}).
+		Where("rate_source = '' OR rate_source IS NULL").
+		UpdateColumn("rate_source", "legacy").Error; err != nil {
+		return err
+	}
+
+	if err := db.Model(&resellerdomain.WithdrawRequest{}).
+		Where("gross_amount = 0 OR gross_amount IS NULL").
+		UpdateColumn("gross_amount", gorm.Expr("amount")).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&resellerdomain.WithdrawRequest{}).
+		Where("net_amount = 0 OR net_amount IS NULL").
+		UpdateColumn("net_amount", gorm.Expr("amount")).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&resellerdomain.WithdrawRequest{}).
+		Where("debit_amount = 0 OR debit_amount IS NULL").
+		UpdateColumn("debit_amount", gorm.Expr("amount")).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&resellerdomain.WithdrawRequest{}).
+		Where("gross_currency = '' OR gross_currency IS NULL").
+		UpdateColumn("gross_currency", gorm.Expr("currency")).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&resellerdomain.WithdrawRequest{}).
+		Where("fee_currency = '' OR fee_currency IS NULL").
+		UpdateColumn("fee_currency", gorm.Expr("currency")).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&resellerdomain.WithdrawRequest{}).
+		Where("net_currency = '' OR net_currency IS NULL").
+		UpdateColumn("net_currency", gorm.Expr("currency")).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&resellerdomain.WithdrawRequest{}).
+		Where("debit_currency = '' OR debit_currency IS NULL").
+		UpdateColumn("debit_currency", gorm.Expr("currency")).Error; err != nil {
+		return err
+	}
+	return db.Model(&resellerdomain.WithdrawRequest{}).
+		Where("rate_source = '' OR rate_source IS NULL").
+		UpdateColumn("rate_source", "legacy").Error
 }
 
 // ensureDefaultDeliveryTemplate 保证系统始终有一个默认交付模板。

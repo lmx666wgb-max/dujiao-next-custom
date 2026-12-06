@@ -11,6 +11,7 @@ import (
 
 	"github.com/dujiao-next/internal/constants"
 	affiliateapp "github.com/dujiao-next/internal/modules/affiliate/application"
+	"github.com/dujiao-next/internal/modules/withdrawal"
 	"github.com/dujiao-next/internal/platform/http/ginutil"
 	"github.com/dujiao-next/internal/platform/http/response"
 
@@ -25,7 +26,7 @@ type AdminService interface {
 	ListAdminWithdraws(filter affiliateapp.AdminWithdrawListFilter) ([]affiliatedomain.WithdrawRequest, int64, error)
 	UpdateAffiliateProfileStatus(profileID uint, status string) (*affiliatedomain.Profile, error)
 	BatchUpdateAffiliateProfileStatus(profileIDs []uint, status string) (int64, error)
-	ReviewWithdraw(adminID, withdrawID uint, action, reason string) (*affiliatedomain.WithdrawRequest, error)
+	ReviewWithdraw(adminID, withdrawID uint, action, reason string, payout ...affiliateapp.WithdrawPayout) (*affiliatedomain.WithdrawRequest, error)
 }
 
 type profileStatusRequest struct {
@@ -38,7 +39,9 @@ type batchProfileStatusRequest struct {
 }
 
 type reviewWithdrawRequest struct {
-	Reason string `json:"reason"`
+	Reason          string `json:"reason"`
+	PayoutTxID      string `json:"payout_txid"`
+	PayoutReference string `json:"payout_reference"`
 }
 
 // AdminHandler 处理后台推广返利管理请求。
@@ -356,15 +359,27 @@ func (h *AdminHandler) PayAffiliateWithdraw(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
 		return
 	}
-	row, err := h.svc.ReviewWithdraw(adminID, id, constants.AffiliateWithdrawActionPay, "")
+	var req reviewWithdrawRequest
+	if c.Request.ContentLength > 0 {
+		if err := c.ShouldBindJSON(&req); err != nil {
+			ginutil.RespondBindError(c, err)
+			return
+		}
+	}
+	row, err := h.svc.ReviewWithdraw(
+		adminID, id, constants.AffiliateWithdrawActionPay, "",
+		affiliateapp.WithdrawPayout{TxID: req.PayoutTxID, Reference: req.PayoutReference},
+	)
 	if err != nil {
 		switch {
 		case errors.Is(err, affiliateapp.ErrNotFound):
 			ginutil.RespondError(c, response.CodeNotFound, "error.bad_request", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawStatusInvalid):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
-		case errors.Is(err, affiliateapp.ErrWithdrawRejectReasonRequired):
-			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		case errors.Is(err, withdrawal.ErrTxIDInvalid),
+			errors.Is(err, withdrawal.ErrPayoutRefRequired),
+			errors.Is(err, withdrawal.ErrTxIDAlreadyUsed):
+			ginutil.RespondErrorWithMsg(c, response.CodeBadRequest, err.Error(), nil)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.save_failed", err)
 		}

@@ -6,6 +6,7 @@ import (
 	"github.com/dujiao-next/internal/logger"
 	affiliatecontract "github.com/dujiao-next/internal/modules/affiliate/contract"
 	usercontract "github.com/dujiao-next/internal/modules/identity/user/contract"
+	"github.com/dujiao-next/internal/modules/withdrawal"
 )
 
 const (
@@ -32,6 +33,7 @@ type Service struct {
 	skuRepo     affiliatecontract.SKUReader
 	settings    affiliatecontract.SettingsReader
 	notifier    Notifier
+	withdrawals *withdrawal.Service
 }
 
 // NewService 创建推广返利服务
@@ -57,6 +59,13 @@ func NewService(
 func (s *Service) SetNotifier(notifier Notifier) {
 	if s != nil {
 		s.notifier = notifier
+	}
+}
+
+// SetWithdrawalService 注入统一提现策略；未注入时保留旧版推广设置行为。
+func (s *Service) SetWithdrawalService(service *withdrawal.Service) {
+	if s != nil && service != nil {
+		s.withdrawals = service
 	}
 }
 

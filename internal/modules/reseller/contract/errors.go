@@ -39,6 +39,12 @@ var (
 	ErrWithdrawInsufficient = errors.New("reseller withdraw insufficient")
 	// ErrWithdrawCurrencyUnavailable 表示提现币种不可用。
 	ErrWithdrawCurrencyUnavailable = errors.New("reseller withdraw currency unavailable")
+	// ErrWithdrawChannelInvalid 表示提现渠道不合法。
+	ErrWithdrawChannelInvalid = errors.New("reseller withdraw channel invalid")
+	// ErrWithdrawAccountInvalid 表示收款账号不合法。
+	ErrWithdrawAccountInvalid = errors.New("reseller withdraw account invalid")
+	// ErrWithdrawRateUnavailable 表示汇率暂不可用。
+	ErrWithdrawRateUnavailable = errors.New("reseller withdraw rate unavailable")
 	// ErrWithdrawStatusInvalid 表示提现状态流转不合法。
 	ErrWithdrawStatusInvalid = errors.New("reseller withdraw status invalid")
 	// ErrBalanceAccountFrozen 表示余额账户已冻结。

@@ -70,6 +70,24 @@ func (r *Store) UpdateWithdrawRequest(req *resellerdomain.WithdrawRequest) error
 		Updates(req).Error
 }
 
+// WithdrawTxIDExists 检查 TxID 是否已被其他提现单使用。
+func (r *Store) WithdrawTxIDExists(txID string, excludeID uint) (bool, error) {
+	txID = strings.TrimSpace(txID)
+	if txID == "" {
+		return false, nil
+	}
+	query := r.db.Model(&resellerdomain.WithdrawRequest{}).
+		Where("payout_txid = ? AND deleted_at IS NULL", txID)
+	if excludeID != 0 {
+		query = query.Where("id <> ?", excludeID)
+	}
+	var count int64
+	if err := query.Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
 // ListWithdrawRequests 分页列出分销提现申请。
 func (r *Store) ListWithdrawRequests(filter resellercontract.WithdrawListFilter) ([]resellerdomain.WithdrawRequest, int64, error) {
 	rows := make([]resellerdomain.WithdrawRequest, 0)

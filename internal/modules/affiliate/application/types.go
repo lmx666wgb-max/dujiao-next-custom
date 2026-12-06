@@ -4,6 +4,7 @@ import (
 	"time"
 
 	affiliatedomain "github.com/dujiao-next/internal/modules/affiliate/domain"
+	"github.com/dujiao-next/internal/modules/withdrawal"
 	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/shopspring/decimal"
@@ -41,6 +42,7 @@ type Dashboard struct {
 	WithdrawnCommission money.Amount `json:"withdrawn_commission"`
 	MinWithdrawAmount   float64      `json:"min_withdraw_amount"`
 	WithdrawChannels    []string     `json:"withdraw_channels"`
+	WithdrawalPolicy    *withdrawal.PublicPolicy `json:"withdrawal_policy,omitempty"`
 }
 
 // SKURate 是单个规格对推广员生效的返利比例。

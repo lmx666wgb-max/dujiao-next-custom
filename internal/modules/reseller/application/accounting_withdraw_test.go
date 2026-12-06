@@ -78,3 +78,6 @@ func (accountingWithdrawStoreStub) GetWithdrawRequestByIDForUpdate(id uint) (*re
 func (accountingWithdrawStoreStub) UpdateWithdrawRequest(req *resellerdomain.WithdrawRequest) error {
 	return nil
 }
+func (accountingWithdrawStoreStub) WithdrawTxIDExists(txID string, excludeID uint) (bool, error) {
+	return false, nil
+}

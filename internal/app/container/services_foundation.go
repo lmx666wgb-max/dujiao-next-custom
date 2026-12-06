@@ -28,6 +28,7 @@ import (
 	settingssecurity "github.com/dujiao-next/internal/modules/settings/schema/security"
 	uploadapp "github.com/dujiao-next/internal/modules/upload/application"
 	uploadlocal "github.com/dujiao-next/internal/modules/upload/infrastructure/localstore"
+	withdrawalapp "github.com/dujiao-next/internal/modules/withdrawal"
 	"github.com/dujiao-next/internal/platform/database/gormdb"
 )
 
@@ -45,6 +46,7 @@ func (c *Container) initPolicyAndSettingServices() {
 	}
 
 	c.SettingService = settingsapp.NewService(c.SettingRepo, c.Config.Order)
+	c.WithdrawalService = withdrawalapp.NewService(c.SettingService)
 	c.EmailBrandResolver = mailbrandwiring.New(c.SettingService, c.ResellerStore)
 	c.ResellerDomainResolver = reseller.NewDomainResolver(c.ResellerStore, c.Config.Reseller)
 	c.ResellerPricingResolver = orderapp.NewResellerPricingResolver(c.ResellerStore)
@@ -53,6 +55,8 @@ func (c *Container) initPolicyAndSettingServices() {
 	c.ResellerProductSettingService = reseller.NewProductSettingService(c.ResellerStore, c.ProductRepo)
 	c.ResellerAccountingQuery = reseller.NewAccountingQueryService(c.ResellerStore)
 	c.ResellerAccountingWithdraw = reseller.NewAccountingWithdrawService(c.ResellerStore)
+	c.ResellerAccountingQuery.SetWithdrawalService(c.WithdrawalService)
+	c.ResellerAccountingWithdraw.SetWithdrawalService(c.WithdrawalService)
 	c.ResellerAccountingLedger = reseller.NewAccountingLedgerService(
 		c.ResellerStore,
 		c.Config.Reseller.SettlementConfirmDays,
@@ -124,6 +128,7 @@ func (c *Container) initIdentityAndCatalogServices() {
 		MaxHeight:         c.Config.Upload.MaxHeight,
 	}, uploadlocal.New("uploads"))
 	c.AffiliateService = affiliateapp.NewService(c.AffiliateRepo, c.UserStore, c.OrderStore, c.ProductRepo, c.ProductSKURepo, c.SettingService)
+	c.AffiliateService.SetWithdrawalService(c.WithdrawalService)
 	c.UserAuthService.SetAffiliateAutoOpener(c.AffiliateService)
 	productServices := catalogproductbootstrap.New(catalogproductbootstrap.Dependencies{
 		Products:          c.ProductRepo,

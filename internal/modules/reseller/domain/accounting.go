@@ -8,6 +8,8 @@ import (
 	admindomain "github.com/dujiao-next/internal/modules/identity/admin/domain"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/money"
+
+	"github.com/shopspring/decimal"
 )
 
 // LedgerEntry 分销商资金流水。
@@ -36,19 +38,37 @@ func (LedgerEntry) TableName() string { return "reseller_ledger_entries" }
 
 // WithdrawRequest 分销商提现申请。
 type WithdrawRequest struct {
-	ID           uint         `gorm:"primarykey" json:"id"`
-	ResellerID   uint         `gorm:"not null;index" json:"reseller_id"`
-	Amount       money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"amount"`
-	Currency     string       `gorm:"type:varchar(16);not null;index" json:"currency"`
-	Channel      string       `gorm:"type:varchar(64);not null" json:"channel"`
-	Account      string       `gorm:"type:varchar(255);not null" json:"account"`
-	Status       string       `gorm:"type:varchar(32);not null;index" json:"status"`
-	RejectReason string       `gorm:"type:text" json:"reject_reason,omitempty"`
-	ProcessedBy  *uint        `gorm:"index" json:"processed_by,omitempty"`
-	ProcessedAt  *time.Time   `gorm:"index" json:"processed_at,omitempty"`
-	CreatedAt    time.Time    `gorm:"index" json:"created_at"`
-	UpdatedAt    time.Time    `gorm:"index" json:"updated_at"`
-	DeletedAt    *time.Time   `gorm:"index" json:"-"`
+	ID             uint            `gorm:"primarykey" json:"id"`
+	ResellerID     uint            `gorm:"not null;index" json:"reseller_id"`
+	Amount         money.Amount    `gorm:"type:decimal(20,2);not null;default:0" json:"amount"`
+	Currency       string          `gorm:"type:varchar(16);not null;index" json:"currency"`
+	Channel        string          `gorm:"type:varchar(64);not null" json:"channel"`
+	Account        string          `gorm:"type:varchar(255);not null" json:"account"`
+	GrossAmount    money.Amount    `gorm:"type:decimal(20,2);not null;default:0" json:"gross_amount"`
+	GrossCurrency  string          `gorm:"type:varchar(16)" json:"gross_currency,omitempty"`
+	FeeMode        string          `gorm:"type:varchar(16)" json:"fee_mode,omitempty"`
+	FeeRate        decimal.Decimal `gorm:"type:decimal(10,4);not null;default:0" json:"fee_rate"`
+	FeeAmount      money.Amount    `gorm:"type:decimal(20,2);not null;default:0" json:"fee_amount"`
+	FeeCurrency    string          `gorm:"type:varchar(16)" json:"fee_currency,omitempty"`
+	NetAmount      money.Amount    `gorm:"type:decimal(20,2);not null;default:0" json:"net_amount"`
+	NetCurrency    string          `gorm:"type:varchar(16)" json:"net_currency,omitempty"`
+	DebitAmount    money.Amount    `gorm:"type:decimal(20,2);not null;default:0" json:"debit_amount"`
+	DebitCurrency  string          `gorm:"type:varchar(16)" json:"debit_currency,omitempty"`
+	MarketRate     decimal.Decimal `gorm:"type:decimal(20,8);not null;default:0" json:"market_rate"`
+	MarkupRate     decimal.Decimal `gorm:"type:decimal(10,4);not null;default:0" json:"markup_rate"`
+	EffectiveRate  decimal.Decimal `gorm:"type:decimal(20,8);not null;default:0" json:"effective_rate"`
+	RateSource     string          `gorm:"type:varchar(32)" json:"rate_source,omitempty"`
+	RateFetchedAt  *time.Time      `gorm:"index" json:"rate_fetched_at,omitempty"`
+	Network        string          `gorm:"type:varchar(16)" json:"network,omitempty"`
+	PayoutTxID     string          `gorm:"column:payout_txid;type:varchar(128);index" json:"payout_txid,omitempty"`
+	PayoutReference string         `gorm:"type:varchar(128)" json:"payout_reference,omitempty"`
+	Status         string          `gorm:"type:varchar(32);not null;index" json:"status"`
+	RejectReason   string          `gorm:"type:text" json:"reject_reason,omitempty"`
+	ProcessedBy    *uint           `gorm:"index" json:"processed_by,omitempty"`
+	ProcessedAt    *time.Time      `gorm:"index" json:"processed_at,omitempty"`
+	CreatedAt      time.Time       `gorm:"index" json:"created_at"`
+	UpdatedAt      time.Time       `gorm:"index" json:"updated_at"`
+	DeletedAt      *time.Time      `gorm:"index" json:"-"`
 
 	Profile   *Profile           `gorm:"foreignKey:ResellerID" json:"profile,omitempty"`
 	Processor *admindomain.Admin `gorm:"foreignKey:ProcessedBy" json:"processor,omitempty"`

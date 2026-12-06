@@ -208,6 +208,8 @@ func (h *Handler) ApplyAffiliateWithdraw(c *gin.Context) {
 			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
 		case errors.Is(err, affiliateapp.ErrWithdrawInsufficient):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		case errors.Is(err, affiliateapp.ErrWithdrawRateUnavailable):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.save_failed", err)
 		}

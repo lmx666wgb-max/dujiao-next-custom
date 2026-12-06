@@ -4,6 +4,7 @@ import (
 	"time"
 
 	resellerdomain "github.com/dujiao-next/internal/modules/reseller/domain"
+	"github.com/dujiao-next/internal/modules/withdrawal"
 
 	"github.com/shopspring/decimal"
 )
@@ -60,6 +61,7 @@ type UserFinanceDashboard struct {
 	Balances               []resellerdomain.BalanceAccount
 	WithdrawEnabled        bool
 	WithdrawDisabledReason string
+	WithdrawPolicy         *withdrawal.PublicPolicy
 }
 
 // UserLedgerListFilter 用户侧账务流水列表过滤条件。
@@ -86,6 +88,12 @@ type UserWithdrawListFilter struct {
 	PageSize int
 	Currency string
 	Status   string
+}
+
+// WithdrawPayout 审核打款凭证。
+type WithdrawPayout struct {
+	TxID      string
+	Reference string
 }
 
 // WithdrawApplyInput 分销提现申请输入。
@@ -163,6 +171,7 @@ type AccountingWithdrawStore interface {
 	GetWithdrawRequestByID(id uint) (*resellerdomain.WithdrawRequest, error)
 	GetWithdrawRequestByIDForUpdate(id uint) (*resellerdomain.WithdrawRequest, error)
 	UpdateWithdrawRequest(req *resellerdomain.WithdrawRequest) error
+	WithdrawTxIDExists(txID string, excludeID uint) (bool, error)
 }
 
 // LedgerScope 表示分销商 + 币种的账户维度。

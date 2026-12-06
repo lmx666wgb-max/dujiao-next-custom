@@ -189,6 +189,7 @@ func (h *ChannelHandler) GetAffiliateDashboard(c *gin.Context) {
 		"withdrawn_commission": dashboard.WithdrawnCommission,
 		"min_withdraw_amount":  dashboard.MinWithdrawAmount,
 		"withdraw_channels":    dashboard.WithdrawChannels,
+		"withdrawal_policy":    dashboard.WithdrawalPolicy,
 	})
 }
 

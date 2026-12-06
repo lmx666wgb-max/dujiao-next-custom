@@ -6,6 +6,7 @@ import (
 	settingsmessaging "github.com/dujiao-next/internal/modules/settings/schema/messaging"
 	settingssecurity "github.com/dujiao-next/internal/modules/settings/schema/security"
 	settingsstorefront "github.com/dujiao-next/internal/modules/settings/schema/storefront"
+	"github.com/dujiao-next/internal/modules/withdrawal"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 )
 
@@ -48,6 +49,13 @@ var defaultSettingRegistry = MustNewRegistry(
 	Definition{
 		Key:       constants.SettingKeyAffiliateConfig,
 		Normalize: settingsintegration.NormalizeAffiliateSettingJSON,
+	},
+	Definition{
+		Key:       constants.SettingKeyWithdrawalConfig,
+		Normalize: withdrawal.NormalizeConfigJSON,
+		Validate: func(value jsonmap.JSON) error {
+			return withdrawal.ValidateConfig(withdrawal.DecodeConfig(value))
+		},
 	},
 	Definition{
 		Key:       constants.SettingKeyTelegramBotConfig,

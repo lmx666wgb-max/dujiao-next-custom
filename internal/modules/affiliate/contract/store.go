@@ -126,6 +126,7 @@ type Store interface {
 	UpdateWithdraw(request *domain.WithdrawRequest) error
 	GetWithdrawByID(id uint) (*domain.WithdrawRequest, error)
 	GetWithdrawByIDForUpdate(id uint) (*domain.WithdrawRequest, error)
+	WithdrawTxIDExists(txID string, excludeID uint) (bool, error)
 	ListWithdraws(filter WithdrawListFilter) ([]domain.WithdrawRequest, int64, error)
 	GetProfileStatsBatch(profileIDs []uint) (map[uint]ProfileStatsAggregate, error)
 	GetAdminOverview(from, to *time.Time) (AdminOverviewSnapshot, error)

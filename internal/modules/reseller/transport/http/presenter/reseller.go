@@ -6,8 +6,11 @@ import (
 	resellerdomain "github.com/dujiao-next/internal/modules/reseller/domain"
 
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+	"github.com/dujiao-next/internal/modules/withdrawal"
 
 	"github.com/dujiao-next/internal/shared/jsonmap"
+
+	"github.com/shopspring/decimal"
 )
 
 type ResellerProfileSummaryResp struct {
@@ -40,15 +43,33 @@ type ResellerLedgerResp struct {
 }
 
 type ResellerWithdrawResp struct {
-	ID           uint       `json:"id"`
-	Amount       string     `json:"amount"`
-	Currency     string     `json:"currency"`
-	Channel      string     `json:"channel"`
-	Account      string     `json:"account"`
-	Status       string     `json:"status"`
-	RejectReason string     `json:"reject_reason,omitempty"`
-	ProcessedAt  *time.Time `json:"processed_at,omitempty"`
-	CreatedAt    time.Time  `json:"created_at"`
+	ID              uint            `json:"id"`
+	Amount          string          `json:"amount"`
+	Currency        string          `json:"currency"`
+	Channel         string          `json:"channel"`
+	Account         string          `json:"account"`
+	Status          string          `json:"status"`
+	RejectReason    string          `json:"reject_reason,omitempty"`
+	GrossAmount     string          `json:"gross_amount"`
+	GrossCurrency   string          `json:"gross_currency"`
+	FeeMode         string          `json:"fee_mode"`
+	FeeRate         decimal.Decimal `json:"fee_rate"`
+	FeeAmount       string          `json:"fee_amount"`
+	FeeCurrency     string          `json:"fee_currency"`
+	NetAmount       string          `json:"net_amount"`
+	NetCurrency     string          `json:"net_currency"`
+	DebitAmount     string          `json:"debit_amount"`
+	DebitCurrency   string          `json:"debit_currency"`
+	MarketRate      decimal.Decimal `json:"-"`
+	MarkupRate      decimal.Decimal `json:"-"`
+	EffectiveRate   decimal.Decimal `json:"effective_rate"`
+	RateSource      string          `json:"rate_source,omitempty"`
+	RateFetchedAt   *time.Time      `json:"rate_fetched_at,omitempty"`
+	Network         string          `json:"network,omitempty"`
+	PayoutTxID      string          `json:"payout_txid,omitempty"`
+	PayoutReference string          `json:"payout_reference,omitempty"`
+	ProcessedAt     *time.Time      `json:"processed_at,omitempty"`
+	CreatedAt       time.Time       `json:"created_at"`
 }
 
 type ResellerDashboardResp struct {
@@ -57,6 +78,7 @@ type ResellerDashboardResp struct {
 	Balances               []ResellerBalanceResp       `json:"balances,omitempty"`
 	WithdrawEnabled        bool                        `json:"withdraw_enabled"`
 	WithdrawDisabledReason string                      `json:"withdraw_disabled_reason,omitempty"`
+	WithdrawPolicy         *withdrawal.PublicPolicy    `json:"withdraw_policy,omitempty"`
 }
 
 type ResellerManagementProfileResp struct {
@@ -594,16 +616,62 @@ func NewResellerWithdrawResp(row *resellerdomain.WithdrawRequest) ResellerWithdr
 	if row == nil {
 		return ResellerWithdrawResp{}
 	}
+	gross := row.GrossAmount
+	if gross.IsZero() {
+		gross = row.Amount
+	}
+	net := row.NetAmount
+	if net.IsZero() {
+		net = row.Amount
+	}
+	debit := row.DebitAmount
+	if debit.IsZero() {
+		debit = row.Amount
+	}
+	grossCurrency := row.GrossCurrency
+	if grossCurrency == "" {
+		grossCurrency = row.Currency
+	}
+	feeCurrency := row.FeeCurrency
+	if feeCurrency == "" {
+		feeCurrency = row.Currency
+	}
+	netCurrency := row.NetCurrency
+	if netCurrency == "" {
+		netCurrency = row.Currency
+	}
+	debitCurrency := row.DebitCurrency
+	if debitCurrency == "" {
+		debitCurrency = row.Currency
+	}
 	return ResellerWithdrawResp{
-		ID:           row.ID,
-		Amount:       row.Amount.String(),
-		Currency:     row.Currency,
-		Channel:      row.Channel,
-		Account:      row.Account,
-		Status:       row.Status,
-		RejectReason: row.RejectReason,
-		ProcessedAt:  row.ProcessedAt,
-		CreatedAt:    row.CreatedAt,
+		ID:              row.ID,
+		Amount:          row.Amount.String(),
+		Currency:        row.Currency,
+		Channel:         row.Channel,
+		Account:         row.Account,
+		Status:          row.Status,
+		RejectReason:    row.RejectReason,
+		GrossAmount:     gross.String(),
+		GrossCurrency:   grossCurrency,
+		FeeMode:         row.FeeMode,
+		FeeRate:         row.FeeRate,
+		FeeAmount:       row.FeeAmount.String(),
+		FeeCurrency:     feeCurrency,
+		NetAmount:       net.String(),
+		NetCurrency:     netCurrency,
+		DebitAmount:     debit.String(),
+		DebitCurrency:   debitCurrency,
+		MarketRate:      row.MarketRate,
+		MarkupRate:      row.MarkupRate,
+		EffectiveRate:   row.EffectiveRate,
+		RateSource:      row.RateSource,
+		RateFetchedAt:   row.RateFetchedAt,
+		Network:         row.Network,
+		PayoutTxID:      row.PayoutTxID,
+		PayoutReference: row.PayoutReference,
+		ProcessedAt:     row.ProcessedAt,
+		CreatedAt:       row.CreatedAt,
 	}
 }
 
@@ -615,9 +683,13 @@ func NewResellerWithdrawRespList(rows []resellerdomain.WithdrawRequest) []Resell
 	return result
 }
 
-func NewResellerDashboardResp(opened bool, profile *resellerdomain.Profile, balances []resellerdomain.BalanceAccount, withdrawEnabled bool, withdrawDisabledReason string) ResellerDashboardResp {
+func NewResellerDashboardResp(opened bool, profile *resellerdomain.Profile, balances []resellerdomain.BalanceAccount, withdrawEnabled bool, withdrawDisabledReason string, policy ...*withdrawal.PublicPolicy) ResellerDashboardResp {
 	if !opened {
 		return ResellerDashboardResp{Opened: false}
+	}
+	var withdrawPolicy *withdrawal.PublicPolicy
+	if len(policy) > 0 {
+		withdrawPolicy = policy[0]
 	}
 	return ResellerDashboardResp{
 		Opened:                 true,
@@ -625,5 +697,6 @@ func NewResellerDashboardResp(opened bool, profile *resellerdomain.Profile, bala
 		Balances:               NewResellerBalanceRespList(balances),
 		WithdrawEnabled:        withdrawEnabled,
 		WithdrawDisabledReason: withdrawDisabledReason,
+		WithdrawPolicy:         withdrawPolicy,
 	}
 }

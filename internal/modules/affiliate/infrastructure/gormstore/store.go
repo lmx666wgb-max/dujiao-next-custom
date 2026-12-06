@@ -533,6 +533,24 @@ func (r *Store) GetWithdrawByIDForUpdate(id uint) (*affiliatedomain.WithdrawRequ
 	return &row, nil
 }
 
+// WithdrawTxIDExists 检查 TxID 是否已被其他提现单使用。
+func (r *Store) WithdrawTxIDExists(txID string, excludeID uint) (bool, error) {
+	txID = strings.TrimSpace(txID)
+	if txID == "" {
+		return false, nil
+	}
+	query := r.db.Model(&affiliatedomain.WithdrawRequest{}).
+		Where("payout_txid = ? AND deleted_at IS NULL", txID)
+	if excludeID != 0 {
+		query = query.Where("id <> ?", excludeID)
+	}
+	var count int64
+	if err := query.Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
 // ListWithdraws 查询提现申请列表
 func (r *Store) ListWithdraws(filter affiliatecontract.WithdrawListFilter) ([]affiliatedomain.WithdrawRequest, int64, error) {
 	query := r.db.Model(&affiliatedomain.WithdrawRequest{}).
@@ -661,7 +679,7 @@ func (r *Store) GetAdminOverview(from, to *time.Time) (affiliatecontract.AdminOv
 		Count  int64
 	}
 	if err := applyRange(r.db.Model(&affiliatedomain.WithdrawRequest{}).Where("deleted_at IS NULL")).
-		Select("status, COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count").
+		Select("status, COALESCE(SUM(CASE WHEN debit_amount > 0 THEN debit_amount ELSE amount END), 0) AS total, COUNT(*) AS count").
 		Group("status").
 		Scan(&withdrawRows).Error; err != nil {
 		return snapshot, err

@@ -96,6 +96,9 @@ var userFinanceErrorRules = []mappedError{
 	{target: resellermodule.ErrWithdrawAmountInvalid, code: response.CodeBadRequest, key: "error.reseller_withdraw_amount_invalid"},
 	{target: resellermodule.ErrWithdrawCurrencyUnavailable, code: response.CodeBadRequest, key: "error.reseller_withdraw_currency_unavailable"},
 	{target: resellermodule.ErrWithdrawInsufficient, code: response.CodeBadRequest, key: "error.reseller_withdraw_insufficient"},
+	{target: resellermodule.ErrWithdrawChannelInvalid, code: response.CodeBadRequest, key: "error.bad_request"},
+	{target: resellermodule.ErrWithdrawAccountInvalid, code: response.CodeBadRequest, key: "error.bad_request"},
+	{target: resellermodule.ErrWithdrawRateUnavailable, code: response.CodeBadRequest, key: "error.bad_request"},
 	{target: resellermodule.ErrBalanceAccountFrozen, code: response.CodeBadRequest, key: "error.reseller_balance_frozen"},
 }
 
