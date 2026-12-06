@@ -133,13 +133,13 @@
                 :placeholder="t('personalCenter.affiliate.withdrawAmountPlaceholder')"
                 @blur="withdrawTouched = true"
               />
-              <Button type="button" variant="outline" class="h-11 shrink-0" :disabled="availableAmount <= 0" @click="fillAllWithdraw">
+              <Button type="button" variant="outline" class="h-11 shrink-0" :disabled="maxWithdrawable <= 0" @click="fillAllWithdraw">
                 {{ t('personalCenter.affiliate.withdrawAll') }}
               </Button>
             </div>
             <p v-if="withdrawAmountError" class="mt-1 text-xs text-destructive">{{ withdrawAmountError }}</p>
             <p v-else class="mt-1 text-xs text-muted-foreground">
-              {{ t('personalCenter.affiliate.withdrawAmountHint', { min: formatAmount(minWithdrawAmount), max: formatAmount(availableAmount) }) }}
+              {{ t('personalCenter.affiliate.withdrawAmountHint', { min: formatAmount(minWithdrawAmount), max: formatAmount(maxWithdrawable) }) }}
             </p>
           </div>
           <div>
@@ -147,14 +147,14 @@
             <Select v-if="withdrawChannels.length > 0" v-model="withdrawForm.channel">
               <SelectTrigger class="h-11 w-full"><SelectValue :placeholder="t('personalCenter.affiliate.withdrawChannelPlaceholder')" /></SelectTrigger>
               <SelectContent>
-                <SelectItem v-for="channel in withdrawChannels" :key="channel" :value="channel">{{ channel }}</SelectItem>
+                <SelectItem v-for="channel in withdrawChannels" :key="channel" :value="channel">{{ channelLabel(channel) }}</SelectItem>
               </SelectContent>
             </Select>
             <Input v-else v-model="withdrawForm.channel" type="text" class="h-11" :placeholder="t('personalCenter.affiliate.withdrawChannelPlaceholder')" />
           </div>
           <div>
             <Label class="mb-2 block">{{ t('personalCenter.affiliate.withdrawAccountLabel') }}</Label>
-            <Input v-model="withdrawForm.account" type="text" class="h-11" :placeholder="t('personalCenter.affiliate.withdrawAccountPlaceholder')" />
+            <Input v-model="withdrawForm.account" type="text" class="h-11" :placeholder="accountPlaceholder" />
           </div>
           <div class="flex items-end">
             <Button type="submit" :disabled="submittingWithdraw" class="h-11 w-full px-5 font-bold">
@@ -162,6 +162,16 @@
             </Button>
           </div>
         </form>
+        <div v-if="policyHint" class="mt-3 rounded-xl border border-border bg-muted/30 px-4 py-3 text-xs text-muted-foreground">
+          <div>{{ policyHint }}</div>
+          <div class="mt-1">当前可提现：<span class="font-mono text-foreground">¥{{ availableAmount.toFixed(2) }}</span><span v-if="isUSDTChannel"> · 最多 {{ maxWithdrawable.toFixed(2) }} USDT</span></div>
+          <div v-if="withdrawEstimate" class="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-4">
+            <div>提现金额：<span class="font-mono text-foreground">{{ withdrawEstimate.gross }}</span></div>
+            <div v-if="withdrawEstimate.cny">折合人民币：<span class="font-mono text-foreground">{{ withdrawEstimate.cny }}</span></div>
+            <div>手续费：<span class="font-mono text-foreground">{{ withdrawEstimate.fee }}</span></div>
+            <div>实际到账：<span class="font-mono font-semibold text-primary">{{ withdrawEstimate.net }}</span></div>
+          </div>
+        </div>
       </div>
 
       <div class="rounded-2xl border bg-card p-7 shadow-sm">
@@ -453,12 +463,31 @@ const appConfigChannels = computed(() => {
 })
 
 const withdrawChannels = computed(() => {
+  const fromPolicy = dashboard.value?.withdrawal_policy?.channels
   const fromDashboard = dashboard.value?.withdraw_channels
-  const source = Array.isArray(fromDashboard) && fromDashboard.length > 0 ? fromDashboard : appConfigChannels.value
+  const source =
+    Array.isArray(fromPolicy) && fromPolicy.length > 0
+      ? fromPolicy
+      : Array.isArray(fromDashboard) && fromDashboard.length > 0
+        ? fromDashboard
+        : appConfigChannels.value
   return Array.from(new Set(source.map((item) => String(item || '').trim()).filter(Boolean)))
 })
 
+const isUSDTChannel = computed(() => withdrawForm.channel === 'usdt_trc20')
+const channelLabel = (channel?: string) => {
+  if (channel === 'usdt_trc20') return 'USDT-TRC20'
+  if (channel === 'alipay') return '支付宝'
+  return channel || '-'
+}
+const selectedPolicy = computed(() => {
+  const policy = dashboard.value?.withdrawal_policy
+  if (!policy) return null
+  return isUSDTChannel.value ? policy.usdt : policy.alipay
+})
 const minWithdrawAmount = computed(() => {
+  const fromPolicy = Number(selectedPolicy.value?.min_amount ?? NaN)
+  if (Number.isFinite(fromPolicy)) return fromPolicy
   const raw = dashboard.value?.min_withdraw_amount ?? appStore.config?.affiliate?.min_withdraw_amount ?? 0
   const value = Number(raw)
   return Number.isFinite(value) ? value : 0
@@ -467,6 +496,57 @@ const minWithdrawAmount = computed(() => {
 const availableAmount = computed(() => {
   const value = Number(dashboard.value?.available_commission || 0)
   return Number.isFinite(value) ? value : 0
+})
+
+const effectiveRate = computed(() => {
+  const value = Number(dashboard.value?.withdrawal_policy?.usdt?.display_rate || 0)
+  return Number.isFinite(value) && value > 0 ? value : 0
+})
+
+const maxWithdrawable = computed(() => {
+  if (!isUSDTChannel.value) return availableAmount.value
+  if (effectiveRate.value <= 0) return 0
+  return Math.floor((availableAmount.value / effectiveRate.value) * 100) / 100
+})
+
+const accountPlaceholder = computed(() =>
+  isUSDTChannel.value ? 'TRC20 地址，T 开头 34 位' : '支付宝账号（手机号或邮箱）',
+)
+
+const policyHint = computed(() => {
+  const policy = dashboard.value?.withdrawal_policy
+  if (!policy) return ''
+  if (isUSDTChannel.value) {
+    if (!policy.usdt.enabled) return 'USDT-TRC20 提现暂不可用'
+    if (policy.usdt.rate_status === 'unavailable') return policy.usdt.unavailable_reason || '汇率暂不可用，请稍后再试'
+    return `最低 ${policy.usdt.min_amount} USDT · 固定手续费 ${policy.usdt.fee_amount} USDT · 1 USDT ≈ ¥${Number(policy.usdt.display_rate || 0).toFixed(4)}`
+  }
+  if (!policy.alipay.enabled) return '支付宝提现暂不可用'
+  return `最低 ${policy.alipay.min_amount} CNY · 手续费率 ${(Number(policy.alipay.fee_rate || 0) * 100).toFixed(2)}%`
+})
+
+const withdrawEstimate = computed(() => {
+  const amount = Number(withdrawForm.amount)
+  const policy = dashboard.value?.withdrawal_policy
+  if (!policy || !Number.isFinite(amount) || amount <= 0) return null
+  if (isUSDTChannel.value) {
+    const fee = Number(policy.usdt.fee_amount || 0)
+    const rate = Number(policy.usdt.display_rate || 0)
+    return {
+      gross: `${amount.toFixed(2)} USDT`,
+      cny: `≈ ¥${(amount * rate).toFixed(2)}`,
+      fee: `${fee.toFixed(2)} USDT`,
+      net: `${Math.max(amount - fee, 0).toFixed(2)} USDT`,
+    }
+  }
+  const feeRate = Number(policy.alipay.fee_rate || 0)
+  const fee = amount * feeRate
+  return {
+    gross: `${amount.toFixed(2)} CNY`,
+    cny: '',
+    fee: `${fee.toFixed(2)} CNY`,
+    net: `${(amount - fee).toFixed(2)} CNY`,
+  }
 })
 
 const promotionUrl = computed(() => {
@@ -496,8 +576,8 @@ const withdrawAmountError = computed(() => {
   if (minWithdrawAmount.value > 0 && value < minWithdrawAmount.value) {
     return t('personalCenter.affiliate.errors.withdrawAmountTooLow', { min: formatAmount(minWithdrawAmount.value) })
   }
-  if (value > availableAmount.value) {
-    return t('personalCenter.affiliate.errors.withdrawAmountExceed', { max: formatAmount(availableAmount.value) })
+  if (value > maxWithdrawable.value) {
+    return `可提现上限为 ${formatAmount(maxWithdrawable.value)} ${isUSDTChannel.value ? 'USDT' : 'CNY'}`
   }
   return ''
 })
@@ -505,12 +585,17 @@ const withdrawAmountError = computed(() => {
 watch(
   withdrawChannels,
   (channels) => {
-    if (!withdrawForm.channel && channels.length > 0) {
+    if (channels.length > 0 && !channels.includes(withdrawForm.channel)) {
       withdrawForm.channel = channels[0] || ''
     }
   },
   { immediate: true },
 )
+
+watch(isUSDTChannel, () => {
+  withdrawTouched.value = false
+  withdrawForm.account = ''
+})
 
 const formatAmount = (raw?: string | number) => {
   const value = Number(raw ?? 0)
@@ -640,7 +725,7 @@ const openAffiliate = async () => {
 
 const fillAllWithdraw = () => {
   withdrawTouched.value = true
-  withdrawForm.amount = availableAmount.value.toFixed(2)
+  withdrawForm.amount = maxWithdrawable.value.toFixed(2)
 }
 
 const handleApplyWithdraw = async () => {

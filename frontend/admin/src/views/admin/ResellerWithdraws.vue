@@ -120,6 +120,75 @@ const processorName = (item: AdminResellerWithdraw) => {
   return item.processor || item.processed_by || '-'
 }
 
+const isUSDTChannel = (channel?: string) => ['usdt', 'usdt_trc20', 'trc20', 'usdt-trc20'].includes(String(channel || '').toLowerCase())
+const channelLabel = (channel?: string) => {
+  if (isUSDTChannel(channel)) return 'USDT-TRC20'
+  if (String(channel || '').toLowerCase() === 'alipay' || channel === '支付宝') return '支付宝'
+  return channel || '-'
+}
+const amountText = (value: unknown, currency?: string) => {
+  const parsed = Number(value)
+  const number = Number.isFinite(parsed) ? parsed.toFixed(2) : '0.00'
+  return `${number} ${currency || 'CNY'}`
+}
+const grossText = (item: AdminResellerWithdraw) =>
+  amountText(item.gross_amount ?? item.amount, item.gross_currency || item.currency || 'CNY')
+const feeText = (item: AdminResellerWithdraw) => {
+  const fee = Number(item.fee_amount || 0)
+  if (!Number.isFinite(fee) || fee <= 0) return '-'
+  return amountText(fee, item.fee_currency || item.currency || 'CNY')
+}
+const netText = (item: AdminResellerWithdraw) =>
+  amountText(item.net_amount ?? item.amount, item.net_currency || item.currency || 'CNY')
+const rateText = (item: AdminResellerWithdraw) => {
+  const userRate = Number(item.effective_rate || 0)
+  if (!isUSDTChannel(item.channel) || !Number.isFinite(userRate) || userRate <= 0) return '-'
+  return `¥${userRate.toFixed(4)}`
+}
+
+const payoutOpen = ref(false)
+const payoutTarget = ref<AdminResellerWithdraw | null>(null)
+const payoutTxID = ref('')
+const payoutReference = ref('')
+const payoutSubmitting = ref(false)
+
+const openPayout = (row: AdminResellerWithdraw) => {
+  payoutTarget.value = row
+  payoutTxID.value = ''
+  payoutReference.value = ''
+  payoutOpen.value = true
+}
+
+const submitPayout = async () => {
+  const row = payoutTarget.value
+  if (!row) return
+  if (isUSDTChannel(row.channel) && !/^[0-9a-fA-F]{64}$/.test(payoutTxID.value.trim())) {
+    notifyError('USDT-TRC20 打款必须填写 64 位 TxID')
+    return
+  }
+  const confirmed = await confirmAction({ description: t('admin.resellerWithdraws.actions.payConfirm', { id: row.id }) })
+  if (!confirmed) return
+  payoutSubmitting.value = true
+  try {
+    await adminAPI.payResellerWithdraw(row.id, {
+      payout_txid: payoutTxID.value.trim(),
+      payout_reference: payoutReference.value.trim(),
+    })
+    notifySuccess(t('admin.resellerWithdraws.actions.paySuccess'))
+    payoutOpen.value = false
+    payoutTarget.value = null
+    await fetchRows(pagination.value.page)
+  } catch (err: any) {
+    notifyError(err?.message || t('admin.resellerWithdraws.actions.payFailed'))
+  } finally {
+    payoutSubmitting.value = false
+  }
+}
+
+const payWithdraw = (row: AdminResellerWithdraw) => {
+  openPayout(row)
+}
+
 const initFiltersFromQuery = () => {
   const resellerId = String(queryString(route.query.reseller_id) || '').trim()
   if (resellerId) filters.resellerId = resellerId
@@ -153,20 +222,6 @@ const rejectWithdraw = async () => {
   }
 }
 
-const payWithdraw = async (row: AdminResellerWithdraw) => {
-  const confirmed = await confirmAction({ description: t('admin.resellerWithdraws.actions.payConfirm', { id: row.id }) })
-  if (!confirmed) return
-  operating.value = true
-  try {
-    await adminAPI.payResellerWithdraw(row.id)
-    notifySuccess(t('admin.resellerWithdraws.actions.paySuccess'))
-    await fetchRows(pagination.value.page)
-  } catch (err: any) {
-    notifyError(err?.message || t('admin.resellerWithdraws.actions.payFailed'))
-  } finally {
-    operating.value = false
-  }
-}
 
 onMounted(() => {
   initFiltersFromQuery()
@@ -216,12 +271,15 @@ onMounted(() => {
       </div>
 
       <div class="rounded-xl border border-border bg-card overflow-x-auto">
-        <Table class="min-w-[1120px]">
+        <Table class="min-w-[1720px]">
           <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
             <TableRow>
               <TableHead class="px-6 py-3">{{ t('admin.resellerWithdraws.table.id') }}</TableHead>
               <TableHead class="min-w-[180px] px-6 py-3">{{ t('admin.resellerWithdraws.table.reseller') }}</TableHead>
               <TableHead class="px-6 py-3">{{ t('admin.resellerWithdraws.table.amount') }}</TableHead>
+              <TableHead class="px-6 py-3">手续费</TableHead>
+              <TableHead class="px-6 py-3">实际到账</TableHead>
+              <TableHead class="px-6 py-3">用户汇率</TableHead>
               <TableHead class="px-6 py-3">{{ t('admin.resellerWithdraws.table.currency') }}</TableHead>
               <TableHead class="min-w-[100px] px-6 py-3">{{ t('admin.resellerWithdraws.table.channel') }}</TableHead>
               <TableHead class="min-w-[180px] px-6 py-3">{{ t('admin.resellerWithdraws.table.account') }}</TableHead>
@@ -234,12 +292,12 @@ onMounted(() => {
           </TableHeader>
           <TableBody class="divide-y divide-border">
             <TableRow v-if="loading">
-              <TableCell :colspan="11" class="p-0">
-                <TableSkeleton :columns="11" :rows="5" />
+              <TableCell :colspan="15" class="p-0">
+                <TableSkeleton :columns="15" :rows="5" />
               </TableCell>
             </TableRow>
             <TableRow v-else-if="rows.length === 0">
-              <TableCell colspan="11" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.resellerWithdraws.empty') }}</TableCell>
+              <TableCell colspan="15" class="px-6 py-8 text-center text-muted-foreground">{{ t('admin.resellerWithdraws.empty') }}</TableCell>
             </TableRow>
             <TableRow v-for="item in rows" :key="item.id" class="hover:bg-muted/30">
               <TableCell class="px-6 py-4">
@@ -262,9 +320,12 @@ onMounted(() => {
                   <span class="ml-1 font-mono text-muted-foreground">/ R#{{ item.reseller_id }}</span>
                 </div>
               </TableCell>
-              <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ item.amount || '0.00' }}</TableCell>
+              <TableCell class="px-6 py-4 font-mono text-xs text-foreground">{{ grossText(item) }}</TableCell>
+              <TableCell class="px-6 py-4 font-mono text-xs text-muted-foreground">{{ feeText(item) }}</TableCell>
+              <TableCell class="px-6 py-4 font-mono text-xs font-semibold text-foreground">{{ netText(item) }}</TableCell>
+              <TableCell class="px-6 py-4 font-mono text-xs text-primary">{{ rateText(item) }}</TableCell>
               <TableCell class="px-6 py-4 font-mono text-xs text-muted-foreground">{{ item.currency || '-' }}</TableCell>
-              <TableCell class="min-w-[100px] px-6 py-4 text-xs text-foreground break-words">{{ item.channel || '-' }}</TableCell>
+              <TableCell class="min-w-[100px] px-6 py-4 text-xs text-foreground break-words">{{ channelLabel(item.channel) }}</TableCell>
               <TableCell class="min-w-[180px] px-6 py-4 text-xs text-muted-foreground break-all">{{ item.account || '-' }}</TableCell>
               <TableCell class="min-w-[100px] px-6 py-4 text-xs">
                 <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="statusClass(item.status)">
@@ -311,6 +372,47 @@ onMounted(() => {
         />
       </div>
     </div>
+
+    <Dialog v-model:open="payoutOpen">
+      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-lg p-4 sm:p-6">
+        <DialogHeader>
+          <DialogTitle>确认打款 #{{ payoutTarget?.id || '-' }}</DialogTitle>
+        </DialogHeader>
+        <div class="space-y-4 text-sm">
+          <div class="rounded-xl border border-border bg-muted/30 p-4 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-muted-foreground">申请金额</span>
+              <span class="font-mono font-semibold">{{ payoutTarget ? grossText(payoutTarget) : '-' }}</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between">
+              <span class="text-muted-foreground">手续费</span>
+              <span class="font-mono">{{ payoutTarget ? feeText(payoutTarget) : '-' }}</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between">
+              <span class="text-muted-foreground">实际到账</span>
+              <span class="font-mono font-semibold text-primary">{{ payoutTarget ? netText(payoutTarget) : '-' }}</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between">
+              <span class="text-muted-foreground">收款账号</span>
+              <span class="max-w-[60%] break-all text-right font-mono">{{ payoutTarget?.account || '-' }}</span>
+            </div>
+          </div>
+          <div v-if="payoutTarget && isUSDTChannel(payoutTarget.channel)" class="space-y-2">
+            <Label>链上 TxID（必填，64 位十六进制）</Label>
+            <Input v-model="payoutTxID" placeholder="输入 TRON 交易哈希" class="font-mono" />
+            <p class="text-xs text-muted-foreground">系统会校验格式并查重，避免同一笔链上交易被重复确认。</p>
+          </div>
+          <div class="space-y-2">
+            <Label>打款参考号（选填）</Label>
+            <Input v-model="payoutReference" placeholder="支付宝流水号或内部备注" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <Button variant="outline" :disabled="payoutSubmitting" @click="payoutOpen = false">{{ t('admin.common.cancel') }}</Button>
+            <Button :disabled="payoutSubmitting" @click="submitPayout">{{ t('admin.resellerWithdraws.actions.pay') }}</Button>
+          </div>
+        </div>
+      </DialogScrollContent>
+    </Dialog>
 
     <Dialog v-model:open="showRejectDialog">
       <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-md p-4 sm:p-6">

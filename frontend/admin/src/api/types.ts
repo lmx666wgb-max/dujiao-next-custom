@@ -845,6 +845,24 @@ export interface AdminAffiliateWithdraw {
   reject_reason?: string
   paid_at?: string
   processed_at?: string
+  gross_amount?: number | string
+  gross_currency?: string
+  fee_mode?: string
+  fee_rate?: number | string
+  fee_amount?: number | string
+  fee_currency?: string
+  net_amount?: number | string
+  net_currency?: string
+  debit_amount?: number | string
+  debit_currency?: string
+  market_rate?: number | string
+  markup_rate?: number | string
+  effective_rate?: number | string
+  rate_source?: string
+  rate_fetched_at?: string
+  network?: string
+  payout_txid?: string
+  payout_reference?: string
   processor?: { username?: string; [key: string]: unknown } | string
   created_at: string
   updated_at: string
@@ -1210,6 +1228,24 @@ export interface AdminResellerWithdraw {
   processed_by?: number
   processed_at?: string
   processor?: { id?: number; username?: string; [key: string]: unknown } | string
+  gross_amount?: string
+  gross_currency?: string
+  fee_mode?: string
+  fee_rate?: number | string
+  fee_amount?: string
+  fee_currency?: string
+  net_amount?: string
+  net_currency?: string
+  debit_amount?: string
+  debit_currency?: string
+  market_rate?: number | string
+  markup_rate?: number | string
+  effective_rate?: number | string
+  rate_source?: string
+  rate_fetched_at?: string
+  network?: string
+  payout_txid?: string
+  payout_reference?: string
   created_at: string
   updated_at: string
   profile?: AdminResellerProfileRef

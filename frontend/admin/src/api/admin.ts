@@ -328,6 +328,45 @@ export interface AdminAffiliateSetting {
   withdraw_channels: string[]
 }
 
+export interface AdminWithdrawalConfig {
+  version: number
+  alipay: {
+    enabled: boolean
+    min_amount: number | string
+    fee_rate: number | string
+  }
+  usdt: {
+    enabled: boolean
+    network: string
+    min_amount: number | string
+    fee_amount: number | string
+    rate_mode: 'auto' | 'manual'
+    manual_rate: number | string
+    markup_rate: number | string
+    manual_fallback_rate: number | string
+    refresh_seconds: number
+    max_stale_seconds: number
+    max_deviation_rate: number | string
+    usd_per_usdt: number | string
+  }
+}
+
+export interface AdminWithdrawalRate {
+  mode?: 'auto' | 'manual'
+  market_rate: number | string
+  markup_rate: number | string
+  effective_rate: number | string
+  source: string
+  status: string
+  error?: string
+  fetched_at?: string
+}
+
+export interface AdminWithdrawalSettingResponse {
+  config: AdminWithdrawalConfig
+  rate: AdminWithdrawalRate
+}
+
 export const adminAPI = {
   login: (data: AdminLoginRequest) => api.post('/admin/login', data),
   verify2FA: (data: Verify2FAPayload) => api.post('/admin/login/verify-2fa', data),
@@ -427,6 +466,9 @@ export const adminAPI = {
   testNotificationCenterSettings: (data: Record<string, unknown>) => api.post('/admin/settings/notification-center/test', data),
   getAffiliateSettings: () => api.get('/admin/settings/affiliate'),
   updateAffiliateSettings: (data: AdminAffiliateSetting) => api.put('/admin/settings/affiliate', data),
+  getWithdrawalSettings: () => api.get('/admin/settings/withdrawal'),
+  updateWithdrawalSettings: (data: AdminWithdrawalConfig) => api.put('/admin/settings/withdrawal', data),
+  refreshWithdrawalRate: () => api.post('/admin/settings/withdrawal/rate/refresh', {}),
   getPublicConfig: () => api.get('/public/config'),
   getImageCaptcha: () => api.get('/public/captcha/image'),
   getSystemVersion: () => api.get('/admin/system/version'),
@@ -506,7 +548,8 @@ export const adminAPI = {
   exportAffiliateWithdraws: (params?: Record<string, unknown>) =>
     api.get('/admin/affiliates/withdraws/export', { params, responseType: 'blob' }),
   rejectAffiliateWithdraw: (id: number, data: { reason: string }) => api.post(`/admin/affiliates/withdraws/${id}/reject`, data),
-  payAffiliateWithdraw: (id: number) => api.post(`/admin/affiliates/withdraws/${id}/pay`, {}),
+  payAffiliateWithdraw: (id: number, data?: { payout_txid?: string; payout_reference?: string }) =>
+    api.post(`/admin/affiliates/withdraws/${id}/pay`, data || {}),
   getResellerOperationsOverview: (params?: Record<string, unknown>) =>
     api.get('/admin/resellers/operations/overview', { params }),
   getResellerOperationsFinance: (params?: Record<string, unknown>) =>
@@ -519,8 +562,8 @@ export const adminAPI = {
     api.get('/admin/resellers/withdraws', { params }),
   rejectResellerWithdraw: (id: number, data: { reason?: string }) =>
     api.post(`/admin/resellers/withdraws/${id}/reject`, data),
-  payResellerWithdraw: (id: number) =>
-    api.post(`/admin/resellers/withdraws/${id}/pay`, {}),
+  payResellerWithdraw: (id: number, data?: { payout_txid?: string; payout_reference?: string }) =>
+    api.post(`/admin/resellers/withdraws/${id}/pay`, data || {}),
   getResellerProfiles: (params?: Record<string, unknown>) =>
     api.get('/admin/resellers/profiles', { params }),
   getResellerProfile: (id: number) =>

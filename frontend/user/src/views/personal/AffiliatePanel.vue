@@ -79,7 +79,7 @@
           <Select v-if="channelOptions.length > 0" v-model="withdrawForm.channel">
             <SelectTrigger class="h-11 w-full"><SelectValue :placeholder="t('personalCenter.affiliate.withdrawChannelPlaceholder')" /></SelectTrigger>
             <SelectContent>
-              <SelectItem v-for="channel in channelOptions" :key="channel" :value="channel">{{ channel }}</SelectItem>
+              <SelectItem v-for="channel in channelOptions" :key="channel" :value="channel">{{ channelLabel(channel) }}</SelectItem>
             </SelectContent>
           </Select>
           <Input
@@ -96,7 +96,7 @@
             v-model="withdrawForm.account"
             type="text"
             class="h-11"
-            :placeholder="t('personalCenter.affiliate.withdrawAccountPlaceholder')"
+            :placeholder="accountPlaceholder"
           />
         </div>
         <div class="flex items-end">
@@ -105,6 +105,16 @@
           </Button>
         </div>
       </form>
+      <div v-if="policyHint" class="mt-3 rounded-xl border border-border bg-muted/30 px-4 py-3 text-xs text-muted-foreground">
+        <div>{{ policyHint }}</div>
+        <div class="mt-1">当前可提现：<span class="font-mono text-foreground">¥{{ availableAmount.toFixed(2) }}</span><span v-if="isUSDTChannel"> · 最多 {{ maxWithdrawable.toFixed(2) }} USDT</span></div>
+        <div v-if="estimate" class="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-4">
+          <div>提现金额：<span class="font-mono text-foreground">{{ estimate.gross }}</span></div>
+          <div v-if="estimate.cny">折合人民币：<span class="font-mono text-foreground">{{ estimate.cny }}</span></div>
+          <div>手续费：<span class="font-mono text-foreground">{{ estimate.fee }}</span></div>
+          <div>实际到账：<span class="font-mono font-semibold text-primary">{{ estimate.net }}</span></div>
+        </div>
+      </div>
     </div>
 
     <div v-if="dashboard?.opened" class="rounded-2xl border bg-card p-7 shadow-sm">
@@ -174,6 +184,8 @@
           <TableHeader>
             <TableRow class="bg-muted/50">
               <TableHead class="px-4">{{ t('personalCenter.affiliate.withdrawTable.amount') }}</TableHead>
+              <TableHead class="px-4">手续费</TableHead>
+              <TableHead class="px-4">实际到账</TableHead>
               <TableHead class="px-4">{{ t('personalCenter.affiliate.withdrawTable.channel') }}</TableHead>
               <TableHead class="px-4">{{ t('personalCenter.affiliate.withdrawTable.status') }}</TableHead>
               <TableHead class="px-4">{{ t('personalCenter.affiliate.withdrawTable.createdAt') }}</TableHead>
@@ -181,8 +193,12 @@
           </TableHeader>
           <TableBody>
             <TableRow v-for="item in withdraws" :key="item.id">
-              <TableCell class="px-4 tabular-nums text-xs text-foreground">{{ item.amount }}</TableCell>
-              <TableCell class="px-4 text-xs text-muted-foreground">{{ item.channel }}</TableCell>
+              <TableCell class="px-4 tabular-nums text-xs text-foreground">{{ item.gross_amount || item.amount }} {{ item.gross_currency || 'CNY' }}</TableCell>
+              <TableCell class="px-4 tabular-nums text-xs text-muted-foreground">
+                {{ Number(item.fee_amount || 0) > 0 ? `${item.fee_amount} ${item.fee_currency || 'CNY'}` : '-' }}
+              </TableCell>
+              <TableCell class="px-4 tabular-nums text-xs font-semibold text-foreground">{{ item.net_amount || item.amount }} {{ item.net_currency || 'CNY' }}</TableCell>
+              <TableCell class="px-4 text-xs text-muted-foreground">{{ channelLabel(item.channel) }}</TableCell>
               <TableCell class="px-4">
                 <Badge :variant="withdrawStatusVariant(item.status)" size="sm">
                   {{ withdrawStatusLabel(item.status) }}
@@ -206,7 +222,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Megaphone } from 'lucide-vue-next'
 import PanelHeading from '../../components/shared/PanelHeading.vue'
@@ -267,9 +283,86 @@ const withdrawForm = reactive({
 })
 
 const channelOptions = computed(() => {
+  const policyChannels = dashboard.value?.withdrawal_policy?.channels
+  if (Array.isArray(policyChannels) && policyChannels.length > 0) {
+    return policyChannels.map((item) => String(item || '').trim()).filter(Boolean)
+  }
   const channels = appStore.config?.affiliate?.withdraw_channels
   if (!Array.isArray(channels)) return []
   return channels.map((item: any) => String(item || '').trim()).filter(Boolean)
+})
+
+watch(
+  channelOptions,
+  (options) => {
+    if (options.length > 0 && !options.includes(withdrawForm.channel)) {
+      withdrawForm.channel = options[0] || ''
+    }
+  },
+  { immediate: true },
+)
+
+const isUSDTChannel = computed(() => withdrawForm.channel === 'usdt_trc20')
+const channelLabel = (channel?: string) => {
+  if (channel === 'usdt_trc20') return 'USDT-TRC20'
+  if (channel === 'alipay') return '支付宝'
+  return channel || '-'
+}
+const selectedPolicy = computed(() => {
+  const policy = dashboard.value?.withdrawal_policy
+  if (!policy) return null
+  return isUSDTChannel.value ? policy.usdt : policy.alipay
+})
+const minAmount = computed(() => Number(selectedPolicy.value?.min_amount || 0))
+const availableAmount = computed(() => {
+  const value = Number(dashboard.value?.available_commission || 0)
+  return Number.isFinite(value) ? value : 0
+})
+const effectiveRate = computed(() => {
+  const value = Number(dashboard.value?.withdrawal_policy?.usdt?.display_rate || 0)
+  return Number.isFinite(value) && value > 0 ? value : 0
+})
+const maxWithdrawable = computed(() => {
+  if (!isUSDTChannel.value) return availableAmount.value
+  if (effectiveRate.value <= 0) return 0
+  return Math.floor((availableAmount.value / effectiveRate.value) * 100) / 100
+})
+const accountPlaceholder = computed(() =>
+  isUSDTChannel.value ? 'TRC20 地址，T 开头 34 位' : '支付宝账号（手机号或邮箱）',
+)
+const policyHint = computed(() => {
+  const policy = dashboard.value?.withdrawal_policy
+  if (!policy) return ''
+  if (isUSDTChannel.value) {
+    if (!policy.usdt.enabled) return 'USDT-TRC20 提现暂不可用'
+    if (policy.usdt.rate_status === 'unavailable') return policy.usdt.unavailable_reason || '汇率暂不可用，请稍后再试'
+    return `最低 ${policy.usdt.min_amount} USDT · 固定手续费 ${policy.usdt.fee_amount} USDT · 1 USDT ≈ ¥${Number(policy.usdt.display_rate || 0).toFixed(4)}`
+  }
+  if (!policy.alipay.enabled) return '支付宝提现暂不可用'
+  return `最低 ${policy.alipay.min_amount} CNY · 手续费率 ${(Number(policy.alipay.fee_rate || 0) * 100).toFixed(2)}%`
+})
+const estimate = computed(() => {
+  const amount = Number(withdrawForm.amount)
+  const policy = dashboard.value?.withdrawal_policy
+  if (!policy || !Number.isFinite(amount) || amount <= 0) return null
+  if (isUSDTChannel.value) {
+    const fee = Number(policy.usdt.fee_amount || 0)
+    const rate = Number(policy.usdt.display_rate || 0)
+    return {
+      gross: `${amount.toFixed(2)} USDT`,
+      cny: `≈ ¥${(amount * rate).toFixed(2)}`,
+      fee: `${fee.toFixed(2)} USDT`,
+      net: `${Math.max(amount - fee, 0).toFixed(2)} USDT`,
+    }
+  }
+  const feeRate = Number(policy.alipay.fee_rate || 0)
+  const fee = amount * feeRate
+  return {
+    gross: `${amount.toFixed(2)} CNY`,
+    cny: '',
+    fee: `${fee.toFixed(2)} CNY`,
+    net: `${(amount - fee).toFixed(2)} CNY`,
+  }
 })
 
 const promotionUrl = computed(() => {
@@ -387,11 +480,30 @@ const handleApplyWithdraw = async () => {
     }
     return
   }
+  if (!Number.isFinite(Number(withdrawForm.amount)) || Number(withdrawForm.amount) <= 0) {
+    panelAlert.value = { level: 'warning', message: '请输入有效的提现金额' }
+    return
+  }
+  if (minAmount.value > 0 && Number(withdrawForm.amount) < minAmount.value) {
+    panelAlert.value = { level: 'warning', message: `最低提现金额为 ${minAmount.value} ${isUSDTChannel.value ? 'USDT' : 'CNY'}` }
+    return
+  }
+  if (Number(withdrawForm.amount) > maxWithdrawable.value) {
+    panelAlert.value = {
+      level: 'warning',
+      message: `可提现上限为 ${maxWithdrawable.value.toFixed(2)} ${isUSDTChannel.value ? 'USDT' : 'CNY'}`,
+    }
+    return
+  }
   if (!withdrawForm.account.trim()) {
     panelAlert.value = {
       level: 'warning',
       message: t('personalCenter.affiliate.errors.withdrawAccountRequired'),
     }
+    return
+  }
+  if (isUSDTChannel.value && !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(withdrawForm.account.trim())) {
+    panelAlert.value = { level: 'warning', message: '请输入有效的 TRC20 地址（T 开头 34 位）' }
     return
   }
 

@@ -167,6 +167,32 @@ export interface AffiliateProductRatesData {
     skus: Array<{ sku_id: number; rate_percent: string }>
 }
 
+export interface WithdrawalPublicAlipayPolicy {
+    enabled: boolean
+    currency: string
+    min_amount: string
+    fee_rate: string
+}
+
+export interface WithdrawalPublicUSDTPolicy {
+    enabled: boolean
+    currency: string
+    network: string
+    min_amount: string
+    fee_amount: string
+    fee_currency: string
+    display_rate: string
+    rate_status: string
+    rate_updated_at?: string
+    unavailable_reason?: string
+}
+
+export interface WithdrawalPublicPolicy {
+    channels: string[]
+    alipay: WithdrawalPublicAlipayPolicy
+    usdt: WithdrawalPublicUSDTPolicy
+}
+
 export interface AffiliateDashboardData {
     opened: boolean
     // 全站返利总开关；旧后端无此字段时按开启处理
@@ -183,6 +209,7 @@ export interface AffiliateDashboardData {
     withdrawn_commission: string
     min_withdraw_amount?: number
     withdraw_channels?: string[]
+    withdrawal_policy?: WithdrawalPublicPolicy
 }
 
 export interface AffiliateCommissionData {
@@ -207,6 +234,18 @@ export interface AffiliateWithdrawData {
     channel: string
     account: string
     status: string
+    gross_amount?: string
+    gross_currency?: string
+    fee_amount?: string
+    fee_currency?: string
+    net_amount?: string
+    net_currency?: string
+    debit_amount?: string
+    debit_currency?: string
+    market_rate?: string
+    effective_rate?: string
+    payout_txid?: string
+    payout_reference?: string
     reject_reason?: string
     processed_at?: string
     created_at: string
@@ -409,6 +448,18 @@ export interface ResellerWithdrawData {
     channel: string
     account: string
     status: string
+    gross_amount?: string
+    gross_currency?: string
+    fee_amount?: string
+    fee_currency?: string
+    net_amount?: string
+    net_currency?: string
+    debit_amount?: string
+    debit_currency?: string
+    market_rate?: string
+    effective_rate?: string
+    payout_txid?: string
+    payout_reference?: string
     reject_reason?: string
     processed_at?: string
     created_at: string
@@ -420,6 +471,7 @@ export interface ResellerDashboardData {
     balances?: ResellerBalanceData[]
     withdraw_enabled: boolean
     withdraw_disabled_reason?: string
+    withdrawal_policy?: WithdrawalPublicPolicy
 }
 
 export interface ResellerOrderListParams {

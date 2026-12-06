@@ -232,6 +232,12 @@ const routes = [
         meta: { permission: 'GET:/admin/settings/affiliate' },
       },
       {
+        path: 'affiliates/withdrawal-settings',
+        name: 'affiliates-withdrawal-settings',
+        component: () => import('@/views/admin/WithdrawalSettings.vue'),
+        meta: { permission: 'GET:/admin/settings/withdrawal' },
+      },
+      {
         path: 'affiliates/users',
         name: 'affiliates-users',
         component: () => import('@/views/admin/AffiliateUsers.vue'),
