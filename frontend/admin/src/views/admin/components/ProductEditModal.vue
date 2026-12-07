@@ -2,7 +2,6 @@
 import { computed, ref, reactive, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { X } from 'lucide-vue-next'
 import { adminAPI } from '@/api/admin'
 import type { AdminProduct, AdminCategory, AdminProductSKU, AdminPaymentChannel, LocalizedText } from '@/api/types'
 import MediaPicker from '@/components/admin/MediaPicker.vue'
@@ -14,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import DialogCloseButton from '@/components/ui/DialogCloseButton.vue'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { notifyError } from '@/utils/notify'
@@ -921,14 +921,11 @@ watch(
             <DialogTitle class="text-ui-xl">{{ isEditing ? t('admin.products.modal.editTitle') : t('admin.products.modal.createTitle') }}</DialogTitle>
             <p class="mt-1 truncate text-ui-xs text-muted-foreground">{{ t('admin.products.modal.editHint') }}</p>
           </DialogHeader>
-          <button
-            type="button"
-            class="product-modal-close touch-target -mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            :aria-label="t('admin.common.close')"
+          <DialogCloseButton
+            class="-mr-1 shrink-0"
+            :label="t('admin.common.close')"
             @click="requestClose"
-          >
-            <X class="h-5 w-5" />
-          </button>
+          />
         </div>
         <div class="flex gap-1 overflow-x-auto pb-0.5 sm:gap-2">
           <button

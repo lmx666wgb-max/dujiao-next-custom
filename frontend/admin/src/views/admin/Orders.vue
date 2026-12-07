@@ -710,7 +710,7 @@ watch(
     </div>
 
     <Sheet v-model:open="filtersOpen">
-      <SheetContent side="right" class="flex w-[calc(100vw-1rem)] max-w-md flex-col overflow-hidden p-0 max-md:inset-y-auto max-md:bottom-0 max-md:left-0 max-md:h-[90vh] max-md:w-full max-md:max-w-none max-md:rounded-t-[26px] max-md:border-l-0 max-md:border-t sm:max-w-md [&>button]:flex [&>button]:h-8 [&>button]:w-8 [&>button]:items-center [&>button]:justify-center [&>button]:p-0">
+      <SheetContent side="right" class="flex w-[calc(100vw-1rem)] max-w-md flex-col overflow-hidden p-0 max-md:inset-y-auto max-md:bottom-0 max-md:left-0 max-md:h-[90vh] max-md:w-full max-md:max-w-none max-md:rounded-t-[26px] max-md:border-l-0 max-md:border-t sm:max-w-md">
         <div class="paper-sheet-handle shrink-0 md:hidden" />
         <SheetHeader class="shrink-0 border-b border-[var(--paper-line)] px-5 py-4 text-left">
           <SheetTitle class="text-base font-semibold">{{ t('admin.orders.advancedFilters') }}</SheetTitle>
@@ -788,7 +788,7 @@ watch(
     </Sheet>
 
     <Sheet v-model:open="statusSheetOpen">
-      <SheetContent side="bottom" class="max-h-[88vh] overflow-y-auto rounded-t-[26px] border-l-0 border-t p-0 [&>button]:flex [&>button]:h-8 [&>button]:w-8 [&>button]:items-center [&>button]:justify-center [&>button]:p-0" @open-auto-focus.prevent>
+      <SheetContent side="bottom" class="max-h-[88vh] overflow-y-auto rounded-t-[26px] border-l-0 border-t p-0" @open-auto-focus.prevent>
         <div class="paper-sheet-handle mx-auto mt-2 md:hidden" />
         <SheetHeader class="px-5 pb-2 pt-3 text-left">
           <SheetTitle class="text-base font-semibold">{{ t('admin.orders.update') }}</SheetTitle>

@@ -2,7 +2,6 @@
 import type { DialogContentEmits, DialogContentProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
-import { X } from "lucide-vue-next"
 import {
   DialogClose,
   DialogContent,
@@ -11,6 +10,7 @@ import {
   useForwardPropsEmits,
 } from "reka-ui"
 import { cn } from "@/lib/utils"
+import DialogCloseButton from "@/components/ui/DialogCloseButton.vue"
 
 const props = withDefaults(
   defineProps<DialogContentProps & { class?: HTMLAttributes["class"]; showClose?: boolean }>(),
@@ -38,12 +38,8 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     >
       <slot />
 
-      <DialogClose
-        v-if="showClose"
-        class="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-muted-foreground shadow-sm transition-colors duration-150 hover:border-[var(--paper-line-strong)] hover:bg-secondary hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.96] active:bg-[var(--paper-accent-soft)] active:text-[var(--paper-accent)] disabled:pointer-events-none" aria-label="关闭"
-      >
-        <X class="w-4 h-4" />
-        <span class="sr-only">Close</span>
+      <DialogClose v-if="showClose" as-child>
+        <DialogCloseButton class="absolute right-4 top-4" />
       </DialogClose>
     </DialogContent>
   </DialogPortal>
