@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dujiao-next/internal/constants"
@@ -26,14 +27,18 @@ type SettingsStore interface {
 
 // Service 统一提现策略与报价入口。
 type Service struct {
-	settings SettingsStore
-	rates    *RateService
+	settings        SettingsStore
+	rates           *RateService
+	rateRefreshWake chan struct{}
+	rateStartOnce   sync.Once
+	rateHydrateOnce sync.Once
 }
 
 func NewService(settings SettingsStore) *Service {
 	return &Service{
-		settings: settings,
-		rates:    NewRateService(nil),
+		settings:        settings,
+		rates:           NewRateService(nil),
+		rateRefreshWake: make(chan struct{}, 1),
 	}
 }
 
@@ -46,6 +51,7 @@ func (s *Service) SetRateService(rates *RateService) {
 }
 
 // StartRateRefresh 启动后台汇率预热与定时刷新。首屏只读缓存，不等待外部 API。
+// 刷新只由本后台任务和后台手动按钮触发，用户读路径不会发起外部请求。
 func (s *Service) StartRateRefresh(ctx context.Context) {
 	if s == nil || s.rates == nil {
 		return
@@ -53,41 +59,61 @@ func (s *Service) StartRateRefresh(ctx context.Context) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	go s.runRateRefresh(ctx)
+	s.rateStartOnce.Do(func() {
+		s.hydrateRateSnapshot()
+		go s.runRateRefresh(ctx)
+	})
 }
 
 func (s *Service) runRateRefresh(ctx context.Context) {
-	warmed := false
-	refresh := func() {
-		cfg := s.GetConfig()
-		if cfg.USDT.RateMode == RateModeManual {
-			return
-		}
-		refreshCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
-		_, err := s.rates.Get(refreshCtx, cfg, false)
-		cancel()
-		if err != nil {
-			if ctx.Err() == nil {
-				logger.Debugw("withdrawal_rate_refresh_failed", "error", err)
-			}
-			return
-		}
-		if !warmed {
-			warmed = true
-			logger.Infow("withdrawal_rate_warmup_succeeded")
-		}
-	}
-
-	refresh()
-	ticker := time.NewTicker(30 * time.Second)
-	defer ticker.Stop()
+	s.refreshRate(ctx)
 	for {
+		timer := time.NewTimer(rateRefreshInterval(s.GetConfig()))
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			return
-		case <-ticker.C:
-			refresh()
+		case <-s.rateRefreshWake:
+			timer.Stop()
+		case <-timer.C:
 		}
+		s.refreshRate(ctx)
+	}
+}
+
+func (s *Service) refreshRate(ctx context.Context) {
+	cfg := s.GetConfig()
+	if cfg.USDT.RateMode == RateModeManual {
+		return
+	}
+	refreshCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	_, err := s.rates.Get(refreshCtx, cfg, true)
+	cancel()
+	s.persistRateSnapshot()
+	if err != nil {
+		if ctx.Err() == nil {
+			logger.Debugw("withdrawal_rate_refresh_failed", "error", err)
+		}
+		return
+	}
+	logger.Debugw("withdrawal_rate_refresh_succeeded")
+}
+
+func rateRefreshInterval(cfg Config) time.Duration {
+	interval := time.Duration(cfg.USDT.RefreshSeconds) * time.Second
+	if interval < time.Minute {
+		return time.Minute
+	}
+	return interval
+}
+
+func (s *Service) wakeRateRefresh() {
+	if s == nil || s.rateRefreshWake == nil {
+		return
+	}
+	select {
+	case s.rateRefreshWake <- struct{}{}:
+	default:
 	}
 }
 
@@ -179,6 +205,9 @@ func (s *Service) UpdateConfig(value map[string]interface{}) (Config, error) {
 	if previous.USDT.RateMode != cfg.USDT.RateMode {
 		s.rates.Reset()
 	}
+	if cfg.USDT.RateMode == RateModeAuto {
+		s.wakeRateRefresh()
+	}
 	return cfg, nil
 }
 
@@ -190,7 +219,8 @@ func (s *Service) RateView() RateView {
 	return s.rates.View(s.GetConfig())
 }
 
-// RefreshRate 强制刷新汇率。后台手动刷新最多等待 2 秒，超时由前端提示稍后重试。
+// RefreshRate 强制刷新汇率。后台手动刷新最多等待 8 秒，多源并行探测；
+// 有 last good / 手工兜底时仍返回成功，由后台展示 warning。
 func (s *Service) RefreshRate(ctx context.Context) (RateView, error) {
 	if s == nil || s.rates == nil {
 		return RateView{Status: RateStatusUnavailable}, ErrRateUnavailable
@@ -198,28 +228,15 @@ func (s *Service) RefreshRate(ctx context.Context) (RateView, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	refreshCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	refreshCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	cfg := s.GetConfig()
-	rate, err := s.rates.Get(refreshCtx, cfg, true)
+	_, err := s.rates.Get(refreshCtx, cfg, true)
+	s.persistRateSnapshot()
 	if err != nil {
-		return RateView{Status: RateStatusUnavailable, MarkupRate: cfg.USDT.MarkupRate}, err
+		return s.rates.View(cfg), err
 	}
-	var fetchedAt *time.Time
-	if !rate.FetchedAt.IsZero() {
-		value := rate.FetchedAt
-		fetchedAt = &value
-	}
-	return RateView{
-		Mode:          cfg.USDT.RateMode,
-		MarketRate:    rate.MarketRate,
-		MarkupRate:    rate.MarkupRate,
-		EffectiveRate: rate.EffectiveRate,
-		Source:        rate.Source,
-		Status:        rate.Status,
-		Error:         rate.Error,
-		FetchedAt:     fetchedAt,
-	}, nil
+	return s.rates.View(cfg), nil
 }
 
 // Quote 按渠道、申请金额和扣减币种计算手续费、到账与汇率快照。
@@ -281,17 +298,14 @@ func (s *Service) quoteAlipay(cfg Config, gross decimal.Decimal, debitCurrency s
 	}, nil
 }
 
-func (s *Service) quoteRate(ctx context.Context, cfg Config) (QuoteRate, error) {
-	if rate, err := s.rates.GetCached(cfg); err == nil {
-		return rate, nil
+func (s *Service) quoteRate(_ context.Context, cfg Config) (QuoteRate, error) {
+	// 用户报价只读取后台快照。外部请求只由 StartRateRefresh 的后台任务和
+	// 后台手动刷新触发，避免多个用户同时打开提现页时重复打上游。
+	rate, err := s.rates.GetCached(cfg)
+	if err != nil {
+		return QuoteRate{}, ErrRateUnavailable
 	}
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	// 缓存完全不可用时才允许等待外部 API，且最多 2 秒，不阻塞下单主流程过久。
-	refreshCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	return s.rates.Get(refreshCtx, cfg, false)
+	return rate, nil
 }
 
 func (s *Service) quoteUSDT(ctx context.Context, cfg Config, gross decimal.Decimal, debitCurrency string) (Quote, error) {

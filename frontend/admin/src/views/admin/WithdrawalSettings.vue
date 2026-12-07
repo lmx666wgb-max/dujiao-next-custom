@@ -30,7 +30,7 @@ const form = reactive({
   manualFallbackRate: 7.2,
   refreshSeconds: 300,
   maxStaleSeconds: 1800,
-  maxDeviationPercent: 10,
+  maxDeviationPercent: 2,
   usdPerUsdt: 1,
 })
 
@@ -58,6 +58,7 @@ const copy = computed(() => {
       fallbackRate: 'API failure fallback market rate',
       markup: 'Rate markup (%)',
       refresh: 'Refresh interval (seconds)',
+      scheduleHint: 'The backend refreshes on this interval. Storefront queries only read the cached snapshot and never call providers.',
       maxStale: 'Max stale (seconds)',
       deviation: 'Abnormal deviation limit (%)',
       usdPerUsdt: 'USD per USDT',
@@ -68,12 +69,24 @@ const copy = computed(() => {
       rateStatus: 'Status',
       rateUpdated: 'Updated at',
       rateError: 'Last error',
+      rateWarning: 'Warning',
+      rateKind: 'Type',
+      rateQuality: 'Quality',
+      rateAsOf: 'Data time',
+      rateProviders: 'Source health',
+      providerRole: 'Role',
+      providerPair: 'Pair',
+      providerRate: 'Quote',
+      providerLatency: 'Latency',
+      providerStatus: 'Status',
+      providerError: 'Error',
       refreshNow: 'Refresh now',
       save: 'Save settings',
       saved: 'Saved',
       loadFailed: 'Failed to load withdrawal settings',
       saveFailed: 'Failed to save withdrawal settings',
       refreshFailed: 'Failed to refresh rate',
+      allSourcesFailed: 'All rate sources are unavailable and no fallback is configured',
       refreshed: 'Rate refreshed',
       note: 'Auto mode: user rate = market rate × (1 + markup). Manual mode: use the manual user rate directly. The storefront only shows the user-facing rate.',
     }
@@ -101,6 +114,7 @@ const copy = computed(() => {
       fallbackRate: 'API 失敗兜底市場匯率',
       markup: '匯率加點（%）',
       refresh: '匯率刷新間隔（秒）',
+      scheduleHint: '後台按此間隔自動刷新；前台查詢只讀緩存快照，不會請求外部數據源。',
       maxStale: '最大 stale（秒）',
       deviation: '異常偏離閾值（%）',
       usdPerUsdt: '1 USDT 折合 USD',
@@ -111,12 +125,24 @@ const copy = computed(() => {
       rateStatus: '狀態',
       rateUpdated: '更新時間',
       rateError: '最近錯誤',
+      rateWarning: '警告',
+      rateKind: '類型',
+      rateQuality: '質量',
+      rateAsOf: '數據時間',
+      rateProviders: '數據源健康',
+      providerRole: '角色',
+      providerPair: '貨幣對',
+      providerRate: '報價',
+      providerLatency: '延遲',
+      providerStatus: '狀態',
+      providerError: '錯誤',
       refreshNow: '立即刷新',
       save: '保存設置',
       saved: '已保存',
       loadFailed: '加載提現設置失敗',
       saveFailed: '保存提現設置失敗',
       refreshFailed: '刷新匯率失敗',
+      allSourcesFailed: '所有匯率源暫不可用，且未配置兜底匯率',
       refreshed: '匯率已刷新',
       note: '自動模式：對用戶匯率 = 市場匯率 × (1 + 加點)。手工模式：直接使用手工匯率。前台只展示對用戶匯率。',
     }
@@ -143,6 +169,7 @@ const copy = computed(() => {
     fallbackRate: 'API 失败兜底市场汇率',
     markup: '汇率加点（%）',
     refresh: '汇率刷新间隔（秒）',
+    scheduleHint: '后台按此间隔自动刷新；前台查询只读缓存快照，不会请求外部数据源。',
     maxStale: '最大 stale（秒）',
     deviation: '异常偏离阈值（%）',
     usdPerUsdt: '1 USDT 折合 USD',
@@ -153,12 +180,24 @@ const copy = computed(() => {
     rateStatus: '状态',
     rateUpdated: '更新时间',
     rateError: '最近错误',
+    rateWarning: '警告',
+    rateKind: '类型',
+    rateQuality: '质量',
+    rateAsOf: '数据时间',
+    rateProviders: '数据源健康',
+    providerRole: '角色',
+    providerPair: '货币对',
+    providerRate: '报价',
+    providerLatency: '延迟',
+    providerStatus: '状态',
+    providerError: '错误',
     refreshNow: '立即刷新',
     save: '保存设置',
     saved: '已保存',
     loadFailed: '加载提现设置失败',
     saveFailed: '保存提现设置失败',
     refreshFailed: '刷新汇率失败',
+    allSourcesFailed: '所有汇率源暂不可用，且未配置兜底汇率',
     refreshed: '汇率已刷新',
     note: '加点加在市场汇率上：对用户汇率 = 市场汇率 × (1 + 加点)。前台只展示对用户汇率。',
   }
@@ -182,7 +221,7 @@ const applyConfig = (config: AdminWithdrawalConfig) => {
   form.manualFallbackRate = toNumber(config.usdt.manual_fallback_rate, 7.2)
   form.refreshSeconds = toNumber(config.usdt.refresh_seconds, 300)
   form.maxStaleSeconds = toNumber(config.usdt.max_stale_seconds, 1800)
-  form.maxDeviationPercent = toNumber(config.usdt.max_deviation_rate, 0.1) * 100
+  form.maxDeviationPercent = toNumber(config.usdt.max_deviation_rate, 0.02) * 100
   form.usdPerUsdt = toNumber(config.usdt.usd_per_usdt, 1)
 }
 
@@ -193,9 +232,6 @@ const loadSettings = async () => {
     const data = response.data?.data
     if (data?.config) applyConfig(data.config)
     rate.value = data?.rate || null
-    if (form.autoRate && (!rate.value || rate.value.status === 'unavailable')) {
-      void refreshRate(true)
-    }
   } catch (err: any) {
     notifyError(err?.response?.data?.message || copy.value.loadFailed)
   } finally {
@@ -222,7 +258,7 @@ const buildPayload = (): AdminWithdrawalConfig => ({
     manual_fallback_rate: Math.max(form.manualFallbackRate, 0.0001),
     refresh_seconds: Math.max(Math.round(form.refreshSeconds), 60),
     max_stale_seconds: Math.max(Math.round(form.maxStaleSeconds), 60),
-    max_deviation_rate: Math.min(Math.max(form.maxDeviationPercent, 0.01), 100) / 100,
+    max_deviation_rate: Math.min(Math.max(form.maxDeviationPercent, 0.01), 5) / 100,
     usd_per_usdt: Math.max(form.usdPerUsdt, 0.0001),
   },
 })
@@ -240,7 +276,6 @@ const saveSettings = async (): Promise<boolean> => {
     if (data?.config) applyConfig(data.config)
     rate.value = data?.rate || rate.value
     if (!props.embedded) notifySuccess(copy.value.saved)
-    if (form.autoRate) void refreshRate(true)
     return true
   } catch (err: any) {
     notifyError(err?.response?.data?.message || copy.value.saveFailed)
@@ -255,18 +290,38 @@ const refreshRate = async (silent = false) => {
   try {
     const response = await adminAPI.refreshWithdrawalRate()
     rate.value = response.data?.data || rate.value
-    if (!silent) notifySuccess(copy.value.refreshed)
+    if (!silent) {
+      notifySuccess(rate.value?.warning ? `${copy.value.refreshed}：${rate.value.warning}` : copy.value.refreshed)
+    }
   } catch (err: any) {
-    notifyError(err?.response?.data?.message || copy.value.refreshFailed)
+    notifyError(friendlyError(err, copy.value.refreshFailed))
   } finally {
     refreshing.value = false
   }
+}
+
+const friendlyError = (err: any, fallback: string) => {
+  const raw = String(err?.response?.data?.message || err?.message || '')
+  if (raw === 'error.withdrawal_rate_all_sources_failed') return copy.value.allSourcesFailed
+  if (raw === 'error.withdrawal_rate_refresh_failed') return copy.value.refreshFailed
+  return raw || fallback
 }
 
 const formatRate = (value: unknown) => {
   const parsed = Number(value)
   if (!Number.isFinite(parsed) || parsed <= 0) return '-'
   return parsed.toFixed(4)
+}
+
+const formatLatency = (value: unknown) => {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed >= 0 ? `${Math.round(parsed)} ms` : '-'
+}
+
+const providerTone = (status?: string) => {
+  if (status === 'ok') return 'success'
+  if (status === 'timeout' || status === 'error') return 'destructive'
+  return 'warning'
 }
 
 const formatTime = (raw?: string) => {
@@ -388,6 +443,7 @@ defineExpose({
           <div class="space-y-2">
             <Label>{{ copy.refresh }}</Label>
             <Input v-model.number="form.refreshSeconds" type="number" min="60" step="1" :disabled="!form.autoRate" />
+            <p class="text-xs text-muted-foreground">{{ copy.scheduleHint }}</p>
           </div>
           <div class="space-y-2">
             <Label>{{ copy.maxStale }}</Label>
@@ -395,7 +451,7 @@ defineExpose({
           </div>
           <div class="space-y-2">
             <Label>{{ copy.deviation }}</Label>
-            <Input v-model.number="form.maxDeviationPercent" type="number" min="0.01" max="100" step="0.01" :disabled="!form.autoRate" />
+            <Input v-model.number="form.maxDeviationPercent" type="number" min="0.01" max="5" step="0.01" :disabled="!form.autoRate" />
           </div>
           <div class="space-y-2">
             <Label>{{ copy.usdPerUsdt }}</Label>
@@ -408,7 +464,7 @@ defineExpose({
     <div class="rounded-2xl border border-border bg-card p-6">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 class="text-base font-semibold">{{ copy.rateTitle }}</h2>
-        <Button variant="outline" :disabled="refreshing" @click="refreshRate">
+        <Button variant="outline" :disabled="refreshing" @click="refreshRate()">
           <RefreshCw class="mr-2 h-4 w-4" :class="refreshing ? 'animate-spin' : ''" />
           {{ copy.refreshNow }}
         </Button>
@@ -425,6 +481,7 @@ defineExpose({
         <div class="rounded-xl border border-border bg-muted/30 p-4">
           <p class="text-xs text-muted-foreground">{{ copy.rateSource }}</p>
           <p class="mt-2 text-sm font-semibold">{{ rate?.source || '-' }}</p>
+          <p class="mt-1 text-xs text-muted-foreground">{{ copy.rateKind }}：{{ rate?.kind || '-' }} · {{ copy.rateQuality }}：{{ rate?.quality || '-' }}</p>
         </div>
         <div class="rounded-xl border border-border bg-muted/30 p-4">
           <p class="text-xs text-muted-foreground">{{ copy.rateStatus }}</p>
@@ -432,13 +489,47 @@ defineExpose({
             <Badge :variant="rate?.status === 'fresh' ? 'success' : rate?.status === 'unavailable' ? 'destructive' : 'warning'">
               {{ statusText }}
             </Badge>
-            <span class="text-xs text-muted-foreground">{{ formatTime(rate?.fetched_at) }}</span>
+            <span class="text-xs text-muted-foreground">{{ formatTime(rate?.as_of || rate?.fetched_at) }}</span>
           </div>
+          <p class="mt-1 text-xs text-muted-foreground">{{ copy.rateUpdated }}：{{ formatTime(rate?.fetched_at) }}</p>
         </div>
       </div>
+      <p v-if="rate?.warning" class="mt-4 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-warning">
+        {{ copy.rateWarning }}：{{ rate.warning }}
+      </p>
       <p v-if="rate?.error" class="mt-4 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-warning">
         {{ copy.rateError }}：{{ rate.error }}
       </p>
+      <div v-if="rate?.providers?.length" class="mt-5 overflow-x-auto rounded-xl border border-border">
+        <table class="w-full min-w-[720px] text-left text-xs">
+          <thead class="bg-muted/40 text-muted-foreground">
+            <tr>
+              <th class="px-3 py-2 font-medium">{{ copy.rateProviders }}</th>
+              <th class="px-3 py-2 font-medium">{{ copy.providerRole }}</th>
+              <th class="px-3 py-2 font-medium">{{ copy.providerPair }}</th>
+              <th class="px-3 py-2 font-medium">{{ copy.providerRate }}</th>
+              <th class="px-3 py-2 font-medium">{{ copy.rateAsOf }}</th>
+              <th class="px-3 py-2 font-medium">{{ copy.providerLatency }}</th>
+              <th class="px-3 py-2 font-medium">{{ copy.providerStatus }}</th>
+              <th class="px-3 py-2 font-medium">{{ copy.providerError }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="provider in rate.providers" :key="provider.id" class="border-t border-border/70">
+              <td class="px-3 py-2 font-medium">{{ provider.id }}</td>
+              <td class="px-3 py-2">{{ provider.role }}</td>
+              <td class="px-3 py-2">{{ provider.pair }}</td>
+              <td class="px-3 py-2 tabular-nums">{{ provider.rate || '-' }}</td>
+              <td class="px-3 py-2 whitespace-nowrap">{{ formatTime(provider.as_of ?? undefined) }}</td>
+              <td class="px-3 py-2 tabular-nums">{{ formatLatency(provider.latency_ms) }}</td>
+              <td class="px-3 py-2">
+                <Badge :variant="providerTone(provider.status)">{{ provider.status }}</Badge>
+              </td>
+              <td class="max-w-[260px] truncate px-3 py-2 text-muted-foreground" :title="provider.error">{{ provider.error || '-' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <p class="mt-4 text-xs text-muted-foreground">{{ rate?.mode === 'manual' ? copy.manualHint : copy.note }}</p>
     </div>
 

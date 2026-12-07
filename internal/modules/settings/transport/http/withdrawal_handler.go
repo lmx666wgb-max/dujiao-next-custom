@@ -66,7 +66,7 @@ func (h *WithdrawalHandler) UpdateWithdrawal(c *gin.Context) {
 func (h *WithdrawalHandler) RefreshWithdrawalRate(c *gin.Context) {
 	view, err := h.service.RefreshRate(c.Request.Context())
 	if err != nil {
-		ginutil.RespondError(c, response.CodeInternal, "error.withdrawal_rate_refresh_failed", err)
+		ginutil.RespondError(c, response.CodeServiceUnavailable, "error.withdrawal_rate_all_sources_failed", err)
 		return
 	}
 	response.Success(c, view)

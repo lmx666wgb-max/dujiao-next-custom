@@ -21,7 +21,7 @@ const (
 	defaultManualRate       = "7.2000"
 	defaultMarkupRate       = "0.06"
 	defaultManualFallback   = "7.2000"
-	defaultMaxDeviationRate = "0.10"
+	defaultMaxDeviationRate = "0.02"
 	defaultRefreshSeconds   = 300
 	defaultMaxStaleSeconds  = 1800
 	defaultUSDPerUSDT       = "1.00"
@@ -156,8 +156,8 @@ func ValidateConfig(cfg Config) error {
 	if cfg.USDT.MaxStaleSeconds < 60 {
 		return fmt.Errorf("%w: 汇率最大 stale 不能小于 60 秒", ErrConfigInvalid)
 	}
-	if cfg.USDT.MaxDeviationRate.LessThanOrEqual(decimal.Zero) || cfg.USDT.MaxDeviationRate.GreaterThan(decimal.NewFromInt(1)) {
-		return fmt.Errorf("%w: 异常偏离阈值必须在 0-100%% 之间", ErrConfigInvalid)
+	if cfg.USDT.MaxDeviationRate.LessThanOrEqual(decimal.Zero) || cfg.USDT.MaxDeviationRate.GreaterThan(decimal.RequireFromString("0.05")) {
+		return fmt.Errorf("%w: 异常偏离阈值必须在 0-5%% 之间", ErrConfigInvalid)
 	}
 	if cfg.USDT.USDPerUSDT.LessThanOrEqual(decimal.Zero) {
 		return fmt.Errorf("%w: USD/USDT 折算必须大于 0", ErrConfigInvalid)

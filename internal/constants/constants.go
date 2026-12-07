@@ -481,6 +481,7 @@ const (
 	SettingKeyNotificationCenterConfig = "notification_center_config"
 	SettingKeyAffiliateConfig          = "affiliate_config"
 	SettingKeyWithdrawalConfig         = "withdrawal_config"
+	SettingKeyWithdrawalRateSnapshot   = "withdrawal_rate_snapshot"
 	SettingKeyTelegramBotConfig        = "telegram_bot_config"
 	SettingKeyTelegramBotRuntimeStatus = "telegram_bot_runtime_status"
 	SettingKeyOrderEmailTemplateConfig = "order_email_template_config"

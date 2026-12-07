@@ -13,26 +13,47 @@ import (
 )
 
 type memorySettings struct {
-	value jsonmap.JSON
+	value     jsonmap.JSON
+	snapshots map[string]jsonmap.JSON
 }
 
 func (m *memorySettings) GetByKey(key string) (jsonmap.JSON, error) {
+	if key == constants.SettingKeyWithdrawalRateSnapshot {
+		if m.snapshots == nil {
+			return jsonmap.JSON{}, nil
+		}
+		return cloneJSONMap(m.snapshots[key]), nil
+	}
 	if key != constants.SettingKeyWithdrawalConfig || m.value == nil {
 		return jsonmap.JSON{}, nil
 	}
-	copy := make(jsonmap.JSON, len(m.value))
-	for k, v := range m.value {
-		copy[k] = v
-	}
-	return copy, nil
+	return cloneJSONMap(m.value), nil
 }
 
 func (m *memorySettings) Update(key string, value map[string]interface{}) (jsonmap.JSON, error) {
+	if key == constants.SettingKeyWithdrawalRateSnapshot {
+		if m.snapshots == nil {
+			m.snapshots = make(map[string]jsonmap.JSON)
+		}
+		m.snapshots[key] = jsonmap.JSON(value)
+		return m.snapshots[key], nil
+	}
 	if key != constants.SettingKeyWithdrawalConfig {
 		return jsonmap.JSON{}, nil
 	}
 	m.value = jsonmap.JSON(value)
 	return m.value, nil
+}
+
+func cloneJSONMap(value jsonmap.JSON) jsonmap.JSON {
+	if value == nil {
+		return nil
+	}
+	copy := make(jsonmap.JSON, len(value))
+	for key, item := range value {
+		copy[key] = item
+	}
+	return copy
 }
 
 func newTestService(cfg Config) *Service {

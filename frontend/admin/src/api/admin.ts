@@ -353,15 +353,31 @@ export interface AdminWithdrawalConfig {
   }
 }
 
+export interface AdminWithdrawalRateProvider {
+  id: string
+  role: string
+  pair: string
+  rate?: string
+  as_of?: string | null
+  latency_ms: number
+  status: string
+  error?: string
+}
+
 export interface AdminWithdrawalRate {
   mode?: 'auto' | 'manual'
   market_rate: number | string
   markup_rate: number | string
   effective_rate: number | string
   source: string
+  kind?: string
   status: string
+  quality?: string
+  warning?: string
   error?: string
   fetched_at?: string
+  as_of?: string
+  providers?: AdminWithdrawalRateProvider[]
 }
 
 export interface AdminWithdrawalSettingResponse {

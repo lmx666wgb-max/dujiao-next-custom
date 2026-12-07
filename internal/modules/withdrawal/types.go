@@ -109,8 +109,10 @@ type QuoteRate struct {
 	MarkupRate    decimal.Decimal
 	EffectiveRate decimal.Decimal
 	Source        string
+	Kind          string
 	Status        string
 	FetchedAt     time.Time
+	AsOf          time.Time
 	Error         string
 }
 
@@ -135,14 +137,31 @@ type Quote struct {
 	Network       string
 }
 
+// RateProviderStatus 后台展示的单个汇率源最近一次探测结果。
+type RateProviderStatus struct {
+	ID        string     `json:"id"`
+	Role      string     `json:"role"`
+	Pair      string     `json:"pair"`
+	Rate      string     `json:"rate,omitempty"`
+	AsOf      *time.Time `json:"as_of,omitempty"`
+	LatencyMS int64      `json:"latency_ms"`
+	Status    string     `json:"status"`
+	Error     string     `json:"error,omitempty"`
+}
+
 // RateView 后台汇率卡片数据。
 type RateView struct {
-	Mode          string          `json:"mode"`
-	MarketRate    decimal.Decimal `json:"market_rate"`
-	MarkupRate    decimal.Decimal `json:"markup_rate"`
-	EffectiveRate decimal.Decimal `json:"effective_rate"`
-	Source        string          `json:"source"`
-	Status        string          `json:"status"`
-	Error         string          `json:"error,omitempty"`
-	FetchedAt     *time.Time      `json:"fetched_at,omitempty"`
+	Mode          string               `json:"mode"`
+	MarketRate    decimal.Decimal      `json:"market_rate"`
+	MarkupRate    decimal.Decimal      `json:"markup_rate"`
+	EffectiveRate decimal.Decimal      `json:"effective_rate"`
+	Source        string               `json:"source"`
+	Kind          string               `json:"kind,omitempty"`
+	Status        string               `json:"status"`
+	Quality       string               `json:"quality,omitempty"`
+	Warning       string               `json:"warning,omitempty"`
+	Error         string               `json:"error,omitempty"`
+	FetchedAt     *time.Time           `json:"fetched_at,omitempty"`
+	AsOf          *time.Time           `json:"as_of,omitempty"`
+	Providers     []RateProviderStatus `json:"providers,omitempty"`
 }
