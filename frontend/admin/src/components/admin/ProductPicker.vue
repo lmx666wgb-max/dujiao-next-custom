@@ -185,7 +185,6 @@ watch(() => props.options, () => {
             role="combobox"
             aria-autocomplete="list"
             :aria-expanded="open"
-            @focus="open = true"
             @click="open = true"
             @input="handleInput"
             @keydown.down.prevent="moveActive(1)"
