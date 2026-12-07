@@ -716,9 +716,9 @@ watch(
               <Checkbox :model-value="allSelected ? true : (selectedIds.size > 0 ? 'indeterminate' : false)" @update:model-value="toggleSelectAll" />
             </TableHead>
             <TableHead class="px-3 py-2">{{ t('admin.products.table.name') }}</TableHead>
-            <TableHead class="px-3 py-2">{{ t('admin.products.table.category') }}</TableHead>
+            <TableHead class="px-3 py-2 text-center">{{ t('admin.products.table.category') }}</TableHead>
             <TableHead class="px-3 py-2 text-right">{{ t('admin.products.table.price') }}</TableHead>
-            <TableHead class="px-3 py-2 text-right">库存</TableHead>
+            <TableHead class="px-3 py-2 text-center">库存</TableHead>
             <TableHead class="px-3 py-2 text-right">已售</TableHead>
             <TableHead class="px-3 py-2 text-center">{{ t('admin.products.table.status') }}</TableHead>
             <TableHead class="px-3 py-2 text-right">更新</TableHead>
@@ -758,7 +758,7 @@ watch(
                 </div>
               </div>
             </TableCell>
-            <TableCell class="px-3 py-2 align-middle">
+            <TableCell class="px-3 py-2 text-center align-middle">
               <button
                 type="button"
                 class="inline-flex max-w-full items-center truncate rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors hover:brightness-95"
@@ -775,7 +775,7 @@ watch(
                 <span v-if="formatWholesaleSummary(product)" class="inline-flex rounded-full bg-muted/70 px-1.5 py-px text-[10px] text-status-ok-fg dark:text-status-ok-fg">批</span>
               </div>
             </TableCell>
-            <TableCell class="whitespace-nowrap px-3 py-2 text-right align-middle">
+            <TableCell class="whitespace-nowrap px-3 py-2 text-center align-middle">
               <span class="stock-pill" :class="productStockClass(product)">
                 <span v-if="productStockLabel(product)" class="stock-pill-label">{{ productStockLabel(product) }}</span>
                 <b class="stock-pill-value">{{ productStockValueText(product) }}</b>
