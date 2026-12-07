@@ -702,7 +702,7 @@ watch(
         <colgroup>
           <col style="width: 48px" />
           <col />
-          <col style="width: 128px" />
+          <col class="w-[164px] 2xl:w-[200px]" />
           <col style="width: 132px" />
           <col style="width: 112px" />
           <col style="width: 80px" />
