@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Eye } from 'lucide-vue-next'
 import { adminAPI } from '@/api/admin'
 import type { AdminDeliveryTemplate, AdminFulfillmentRevision, AdminOrder } from '@/api/types'
 import { Button } from '@/components/ui/button'
@@ -24,6 +25,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
   (e: 'success', parentId?: number | null): void
+  (e: 'viewDetail', order: AdminOrder): void
 }>()
 
 const { t } = useI18n()
@@ -487,7 +489,7 @@ onBeforeUnmount(() => {
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) handleClose() }">
     <DialogScrollContent class="max-h-[94vh] w-[calc(100vw-0.5rem)] max-w-[1120px] overflow-y-auto p-4 max-md:my-0 max-md:mb-0 max-md:max-h-[94vh] max-md:self-end max-md:rounded-b-none max-md:rounded-t-2xl sm:p-6">
       <DialogHeader class="border-b border-border pb-4">
-        <div class="flex flex-wrap items-center gap-2 pr-8">
+        <div class="flex flex-wrap items-center gap-2 pr-14 md:pr-12">
           <DialogTitle class="text-lg">
             {{ isReadonly
               ? t('admin.orders.fulfillmentReadonlyTitle')
@@ -497,6 +499,16 @@ onBeforeUnmount(() => {
           <span v-if="isEdit && editedTimes > 0" class="inline-flex rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground">
             {{ t('admin.orders.fulfillmentEditedTimes', { count: editedTimes }) }}
           </span>
+          <Button
+            v-if="selectedOrder"
+            variant="outline"
+            size="sm"
+            class="ml-auto h-8 shrink-0 gap-1 px-2.5 text-[11px]"
+            @click="emit('viewDetail', selectedOrder)"
+          >
+            <Eye class="h-3.5 w-3.5" />
+            {{ t('admin.orders.viewOrderDetail') }}
+          </Button>
         </div>
         <p v-if="selectedOrder" class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <span class="font-mono text-foreground">{{ selectedOrder.order_no }}</span>

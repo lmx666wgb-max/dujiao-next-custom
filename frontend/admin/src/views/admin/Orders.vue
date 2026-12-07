@@ -80,7 +80,8 @@ const statusSheetOrder = computed(
 )
 const showDetail = ref(false)
 const showFulfillmentModal = ref(false)
-const selectedOrder = ref<AdminOrder | null>(null)
+const detailOrder = ref<AdminOrder | null>(null)
+const fulfillmentOrder = ref<AdminOrder | null>(null)
 const fulfillmentParentId = ref<number | null>(null)
 const fulfillmentPreferredOrderId = ref<number | null>(null)
 const fulfillmentReturnToDetail = ref(false)
@@ -328,15 +329,13 @@ const handleFulfillmentAction = (order: AdminOrder) => {
 }
 
 const openDetail = (order: AdminOrder) => {
-  showFulfillmentModal.value = false
-  selectedOrder.value = order
+  detailOrder.value = order
   showDetail.value = true
 }
 
 const openDetailById = (orderId: number) => {
   if (!orderId || orderId <= 0) return
-  showFulfillmentModal.value = false
-  selectedOrder.value = { id: orderId } as AdminOrder
+  detailOrder.value = { id: orderId } as AdminOrder
   showDetail.value = true
 }
 
@@ -344,35 +343,41 @@ const openFulfillment = (order: AdminOrder, parentId?: number, preferredOrderId?
   showDetail.value = false
   fulfillmentParentId.value = parentId || null
   fulfillmentPreferredOrderId.value = preferredOrderId || null
-  selectedOrder.value = order
+  fulfillmentOrder.value = order
   showFulfillmentModal.value = true
 }
 
 const handleDetailClose = (value: boolean) => {
   showDetail.value = value
   if (!value) {
-    selectedOrder.value = null
+    detailOrder.value = null
   }
 }
 
 const handleFulfillmentClose = (value: boolean) => {
   showFulfillmentModal.value = value
   if (!value) {
-    selectedOrder.value = null
+    fulfillmentOrder.value = null
     fulfillmentParentId.value = null
     fulfillmentPreferredOrderId.value = null
     fulfillmentReturnToDetail.value = false
   }
 }
 
+const handleFulfillmentViewDetail = (order: AdminOrder) => {
+  detailOrder.value = order
+  showDetail.value = true
+}
+
 const handleFulfillmentSuccess = (parentId?: number | null) => {
   showFulfillmentModal.value = false
+  fulfillmentOrder.value = null
   fulfillmentParentId.value = null
   fulfillmentPreferredOrderId.value = null
   const shouldReturnToDetail = fulfillmentReturnToDetail.value
   fulfillmentReturnToDetail.value = false
   if (shouldReturnToDetail && parentId) {
-    selectedOrder.value = { id: parentId } as AdminOrder
+    detailOrder.value = { id: parentId } as AdminOrder
     showDetail.value = true
   }
   fetchOrders(pagination.value.page)
@@ -825,7 +830,8 @@ watch(
 
     <OrderDetailDialog
       :model-value="showDetail"
-      :order="selectedOrder"
+      :order="detailOrder"
+      :layer="showFulfillmentModal ? 'nested' : 'base'"
       site-currency=""
       :max-refund-days="maxRefundDays"
       @update:model-value="handleDetailClose"
@@ -835,11 +841,12 @@ watch(
 
     <OrderFulfillmentModal
       :model-value="showFulfillmentModal"
-      :order="selectedOrder"
+      :order="fulfillmentOrder"
       :preferred-order-id="fulfillmentPreferredOrderId"
       site-currency=""
       :parent-id="fulfillmentParentId"
       @update:model-value="handleFulfillmentClose"
+      @view-detail="handleFulfillmentViewDetail"
       @success="handleFulfillmentSuccess"
     />
   </div>

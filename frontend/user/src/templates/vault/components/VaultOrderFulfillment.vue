@@ -34,12 +34,16 @@
     <template v-if="isFulfillmentTruncated(fulfillment)">
       <div class="text-xs text-muted-foreground">{{ t('orderDetail.fulfillmentTotalLines', { count: fulfillment.payload_line_count }) }}</div>
       <div class="rounded-sm bg-warning/10 px-2.5 py-2 text-xs font-semibold text-warning">{{ t('orderDetail.fulfillmentTruncatedHint') }}</div>
-      <pre class="mt-1 max-h-[260px] overflow-y-auto whitespace-pre-wrap break-all rounded-sm border bg-secondary p-3 font-mono text-[12.5px] text-muted-foreground">{{ fulfillment.payload }}</pre>
+      <div class="mt-1 max-h-[260px] overflow-y-auto rounded-sm border bg-secondary p-3">
+        <OrderFulfillmentPayload :payload="fulfillment.payload" />
+      </div>
     </template>
-    <div v-else-if="fulfillmentDeliveryLines(fulfillment).length" class="mt-1 grid gap-0.5 rounded-sm border bg-secondary p-3 font-mono text-[12.5px] text-muted-foreground">
-      <div v-for="(line, index) in fulfillmentDeliveryLines(fulfillment)" :key="index" class="whitespace-pre-wrap break-all">{{ line }}</div>
+    <div v-else-if="fulfillmentDeliveryLines(fulfillment).length" class="mt-1 rounded-sm border bg-secondary p-3">
+      <OrderFulfillmentPayload :lines="fulfillmentDeliveryLines(fulfillment)" />
     </div>
-    <pre v-else class="mt-1 whitespace-pre-wrap break-all rounded-sm border bg-secondary p-3 font-mono text-[12.5px] text-muted-foreground">{{ fulfillment.payload }}</pre>
+    <div v-else class="mt-1 rounded-sm border bg-secondary p-3">
+      <OrderFulfillmentPayload :payload="fulfillment.payload" />
+    </div>
 
     <div v-if="fulfillment.status === 'delivered' && instructionBlocks(items).length" class="mt-1.5 grid gap-2.5">
       <div v-for="(block, bi) in instructionBlocks(items)" :key="bi" class="rounded-md border border-primary/20 bg-primary/10 p-3.5">
@@ -55,6 +59,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Copy, Check, Download, Info } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
+import OrderFulfillmentPayload from '@/components/order/OrderFulfillmentPayload.vue'
 import { useOrderDisplayHelpers } from '../../../composables/useOrderDisplayHelpers'
 
 defineProps<{

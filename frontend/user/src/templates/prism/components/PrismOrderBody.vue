@@ -127,23 +127,21 @@
                 <div class="rounded-[10px] bg-warning-soft px-3 py-2 text-xs text-warning">
                   {{ t('orderDetail.fulfillmentTruncatedHint') }}
                 </div>
-                <div class="max-h-48 overflow-y-auto break-all whitespace-pre-wrap rounded-[12px] border bg-card p-3.5 font-mono text-xs text-foreground">
-                  {{ child.fulfillment.payload }}
+                <div class="max-h-48 overflow-y-auto rounded-[12px] border bg-card p-3.5">
+                  <OrderFulfillmentPayload :payload="child.fulfillment.payload" />
                 </div>
               </div>
               <div
                 v-else-if="fulfillmentDeliveryLines(child.fulfillment).length"
-                class="space-y-1 break-all rounded-[12px] border bg-card p-3.5 font-mono text-xs text-foreground"
+                class="rounded-[12px] border bg-card p-3.5"
               >
-                <div v-for="(line, index) in fulfillmentDeliveryLines(child.fulfillment)" :key="`at-child-f-${child.id}-${index}`">
-                  {{ line }}
-                </div>
+                <OrderFulfillmentPayload :lines="fulfillmentDeliveryLines(child.fulfillment)" />
               </div>
               <div
                 v-else-if="child.fulfillment.payload"
-                class="break-all whitespace-pre-wrap rounded-[12px] border bg-card p-3.5 font-mono text-xs text-foreground"
+                class="rounded-[12px] border bg-card p-3.5"
               >
-                {{ child.fulfillment.payload }}
+                <OrderFulfillmentPayload :payload="child.fulfillment.payload" />
               </div>
               <div v-if="child.fulfillment.status === 'delivered' && instructionBlocks(child.items).length" class="mt-3 space-y-2.5">
                 <div
@@ -205,23 +203,21 @@
         <div class="rounded-[10px] bg-warning-soft px-3 py-2 text-xs text-warning">
           {{ t('orderDetail.fulfillmentTruncatedHint') }}
         </div>
-        <div class="max-h-64 overflow-y-auto break-all whitespace-pre-wrap rounded-[14px] border bg-background p-4 font-mono text-xs text-foreground">
-          {{ order.fulfillment.payload }}
+        <div class="max-h-64 overflow-y-auto rounded-[14px] border bg-background p-4">
+          <OrderFulfillmentPayload :payload="order.fulfillment.payload" />
         </div>
       </div>
       <div
         v-else-if="fulfillmentDeliveryLines(order.fulfillment).length"
-        class="mt-3.5 space-y-1 break-all rounded-[14px] border bg-background p-4 font-mono text-xs text-foreground"
+        class="mt-3.5 rounded-[14px] border bg-background p-4"
       >
-        <div v-for="(line, index) in fulfillmentDeliveryLines(order.fulfillment)" :key="`at-order-f-${index}`">
-          {{ line }}
-        </div>
+        <OrderFulfillmentPayload :lines="fulfillmentDeliveryLines(order.fulfillment)" />
       </div>
       <div
         v-else
-        class="mt-3.5 break-all whitespace-pre-wrap rounded-[14px] border bg-background p-4 font-mono text-xs text-foreground"
+        class="mt-3.5 rounded-[14px] border bg-background p-4"
       >
-        {{ order.fulfillment.payload }}
+        <OrderFulfillmentPayload :payload="order.fulfillment.payload" />
       </div>
 
       <div v-if="order.fulfillment.status === 'delivered' && instructionBlocks(order.items).length" class="mt-4 space-y-3">
@@ -404,6 +400,7 @@ import { useI18n } from 'vue-i18n'
 import { Check, Copy, Download, Info } from 'lucide-vue-next'
 import { Badge, type BadgeVariants } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import OrderFulfillmentPayload from '@/components/order/OrderFulfillmentPayload.vue'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import SmartImage from './SmartImage.vue'
 
