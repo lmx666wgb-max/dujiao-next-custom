@@ -441,11 +441,19 @@
 }
 
 .paper-brand-sub {
-  margin-top: 2px;
-  font-family: var(--font-mono);
-  font-size: var(--text-ui-2xs);
-  letter-spacing: 0.14em;
+  margin-top: 3px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
   color: var(--paper-ink-3);
+}
+
+body.sidebar-resizing,
+body.sidebar-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
 }
 
 .paper-nav-active,

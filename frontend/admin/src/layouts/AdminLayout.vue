@@ -80,7 +80,22 @@ interface NavGroup {
 
 const NAV_GROUP_EXPANDED_STORAGE_KEY = 'admin_nav_group_expanded'
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'admin_sidebar_collapsed'
+const SIDEBAR_WIDTH_STORAGE_KEY = 'admin_sidebar_width'
 const SIDEBAR_AUTO_COLLAPSE_WIDTH = 1280 // xl breakpoint
+const SIDEBAR_DEFAULT_WIDTH = 248
+const SIDEBAR_MIN_WIDTH = 240
+const SIDEBAR_MAX_WIDTH = 360
+const SIDEBAR_COLLAPSED_WIDTH = 64
+
+const clampSidebarWidth = (value: number) => Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, Math.round(value)))
+
+const readSidebarWidth = () => {
+  if (typeof window === 'undefined') {
+    return SIDEBAR_DEFAULT_WIDTH
+  }
+  const raw = Number(localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY))
+  return Number.isFinite(raw) && raw > 0 ? clampSidebarWidth(raw) : SIDEBAR_DEFAULT_WIDTH
+}
 
 const readExpandedGroups = () => {
   if (typeof window === 'undefined') {
@@ -151,6 +166,13 @@ const mobileNavOpen = ref(false)
 const appearanceOpen = ref(false)
 const sidebarCollapsed = ref(false)
 const sidebarUserToggled = ref(false) // tracks if user manually toggled
+const sidebarWidth = ref(readSidebarWidth())
+const sidebarResizing = ref(false)
+const sidebarResizeStartX = ref(0)
+const sidebarResizeStartWidth = ref(SIDEBAR_DEFAULT_WIDTH)
+const sidebarWidthStyle = computed(() => ({
+  width: sidebarCollapsed.value ? `${SIDEBAR_COLLAPSED_WIDTH}px` : `${sidebarWidth.value}px`,
+}))
 
 // Close mobile nav on route change
 watch(() => route.path, () => {
@@ -763,6 +785,55 @@ const toggleSidebar = () => {
   localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(sidebarCollapsed.value))
 }
 
+const persistSidebarWidth = () => {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(sidebarWidth.value))
+  }
+}
+
+const applySidebarWidth = (value: number) => {
+  sidebarWidth.value = clampSidebarWidth(value)
+}
+
+const stopSidebarResize = () => {
+  if (!sidebarResizing.value) return
+  sidebarResizing.value = false
+  persistSidebarWidth()
+  document.body.classList.remove('sidebar-resizing')
+  window.removeEventListener('pointermove', handleSidebarResize)
+  window.removeEventListener('pointerup', stopSidebarResize)
+  window.removeEventListener('pointercancel', stopSidebarResize)
+}
+
+const handleSidebarResize = (event: PointerEvent) => {
+  if (!sidebarResizing.value) return
+  applySidebarWidth(sidebarResizeStartWidth.value + event.clientX - sidebarResizeStartX.value)
+}
+
+const startSidebarResize = (event: PointerEvent) => {
+  if (event.button !== 0 || sidebarCollapsed.value) return
+  event.preventDefault()
+  sidebarResizing.value = true
+  sidebarResizeStartX.value = event.clientX
+  sidebarResizeStartWidth.value = sidebarWidth.value
+  document.body.classList.add('sidebar-resizing')
+  window.addEventListener('pointermove', handleSidebarResize)
+  window.addEventListener('pointerup', stopSidebarResize)
+  window.addEventListener('pointercancel', stopSidebarResize)
+}
+
+const nudgeSidebarWidth = (delta: number) => {
+  if (sidebarCollapsed.value) return
+  applySidebarWidth(sidebarWidth.value + delta)
+  persistSidebarWidth()
+}
+
+const resetSidebarWidth = () => {
+  if (sidebarCollapsed.value) return
+  sidebarWidth.value = SIDEBAR_DEFAULT_WIDTH
+  persistSidebarWidth()
+}
+
 const handleResize = () => {
   if (sidebarUserToggled.value) return
   sidebarCollapsed.value = window.innerWidth < SIDEBAR_AUTO_COLLAPSE_WIDTH
@@ -827,6 +898,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
+  stopSidebarResize()
 })
 </script>
 
@@ -835,8 +907,9 @@ onBeforeUnmount(() => {
     <div class="flex min-h-screen">
       <!-- Desktop sidebar -->
       <aside
-        class="paper-sidebar hidden md:flex flex-col sticky top-0 h-screen overflow-y-auto transition-all duration-300"
-        :class="sidebarCollapsed ? 'w-16' : 'w-[208px]'"
+        class="paper-sidebar relative hidden shrink-0 flex-col md:flex sticky top-0 h-screen"
+        :class="sidebarResizing ? '' : 'transition-[width] duration-200 ease-out'"
+        :style="sidebarWidthStyle"
       >
         <div class="py-5" :class="sidebarCollapsed ? 'px-2' : 'px-4'">
           <div v-if="!sidebarCollapsed" class="flex items-center gap-3">
@@ -846,7 +919,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="min-w-0">
               <div class="paper-brand-name truncate" :title="brandDisplayName">{{ brandDisplayName }}</div>
-              <div class="paper-brand-sub truncate">{{ t('admin.layout.controlRoom') }}</div>
+              <div class="paper-brand-sub truncate" :title="t('admin.layout.controlRoom')">{{ t('admin.layout.controlRoom') }}</div>
             </div>
           </div>
           <div v-else class="paper-brand-mark mx-auto overflow-hidden" :title="brandDisplayName">
@@ -966,6 +1039,26 @@ onBeforeUnmount(() => {
             <ChevronsRight v-else class="h-4 w-4" />
           </button>
         </div>
+        <button
+          v-if="!sidebarCollapsed"
+          type="button"
+          class="group absolute -right-1 top-0 z-20 flex h-full w-2 cursor-col-resize touch-none items-center justify-center bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          role="separator"
+          aria-orientation="vertical"
+          :aria-label="t('admin.layout.resizeSidebar')"
+          :aria-valuemin="SIDEBAR_MIN_WIDTH"
+          :aria-valuemax="SIDEBAR_MAX_WIDTH"
+          :aria-valuenow="sidebarWidth"
+          :title="t('admin.layout.resizeSidebar')"
+          @pointerdown="startSidebarResize"
+          @keydown.left.prevent="nudgeSidebarWidth(-8)"
+          @keydown.right.prevent="nudgeSidebarWidth(8)"
+          @keydown.home.prevent="applySidebarWidth(SIDEBAR_MIN_WIDTH); persistSidebarWidth()"
+          @keydown.end.prevent="applySidebarWidth(SIDEBAR_MAX_WIDTH); persistSidebarWidth()"
+          @dblclick="resetSidebarWidth"
+        >
+          <span class="h-full w-px bg-border transition-colors group-hover:bg-[var(--paper-accent)] group-focus-visible:bg-[var(--paper-accent)]"></span>
+        </button>
       </aside>
 
       <!-- Mobile sidebar (Sheet) -->

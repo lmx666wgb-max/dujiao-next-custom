@@ -698,17 +698,17 @@ watch(
     </div>
 
     <div class="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
-      <Table :dense="false" class="min-w-[1148px] table-fixed">
+      <Table :dense="false" class="min-w-[1060px] table-fixed">
         <colgroup>
           <col style="width: 48px" />
-          <col style="width: 380px" />
-          <col style="width: 130px" />
-          <col style="width: 120px" />
-          <col style="width: 100px" />
+          <col />
+          <col style="width: 128px" />
+          <col style="width: 132px" />
+          <col style="width: 112px" />
           <col style="width: 80px" />
-          <col style="width: 90px" />
-          <col style="width: 100px" />
-          <col style="width: 100px" />
+          <col style="width: 92px" />
+          <col style="width: 116px" />
+          <col style="width: 104px" />
         </colgroup>
         <TableHeader class="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
           <TableRow class="h-10">
@@ -769,24 +769,26 @@ watch(
                 <span class="truncate">{{ product.category ? getProductCategoryLabel(product.category) : t('admin.products.uncategorized') }}</span>
               </button>
             </TableCell>
-            <TableCell class="px-3 py-2 text-right align-middle font-mono text-ui-xs text-foreground">
-              <div class="whitespace-nowrap">{{ formatPrice(product.price_amount, siteCurrency) }}</div>
-              <span v-if="formatWholesaleSummary(product)" class="mt-0.5 inline-flex rounded-full bg-muted/70 px-1.5 py-px text-[10px] text-status-ok-fg dark:text-status-ok-fg">批</span>
-            </TableCell>
             <TableCell class="px-3 py-2 text-right align-middle">
+              <div class="inline-flex flex-col items-end gap-0.5 whitespace-nowrap">
+                <span class="font-medium tabular-nums text-foreground">{{ formatPrice(product.price_amount, siteCurrency) }}</span>
+                <span v-if="formatWholesaleSummary(product)" class="inline-flex rounded-full bg-muted/70 px-1.5 py-px text-[10px] text-status-ok-fg dark:text-status-ok-fg">批</span>
+              </div>
+            </TableCell>
+            <TableCell class="whitespace-nowrap px-3 py-2 text-right align-middle">
               <span class="stock-pill" :class="productStockClass(product)">
                 <span v-if="productStockLabel(product)" class="stock-pill-label">{{ productStockLabel(product) }}</span>
                 <b class="stock-pill-value">{{ productStockValueText(product) }}</b>
               </span>
             </TableCell>
-            <TableCell class="px-3 py-2 text-right align-middle font-mono text-ui-xs text-muted-foreground">{{ productSoldValue(product).toLocaleString() }}</TableCell>
+            <TableCell class="whitespace-nowrap px-3 py-2 text-right align-middle tabular-nums text-muted-foreground">{{ productSoldValue(product).toLocaleString() }}</TableCell>
             <TableCell class="px-3 py-2 text-center align-middle">
               <button type="button" class="inline-flex items-center gap-1.5 text-ui-xs font-semibold" :class="product.is_active ? 'text-[var(--paper-ok)]' : 'text-[var(--paper-ink-3)]'" :title="product.is_active ? t('admin.products.status.clickToDeactivate') : t('admin.products.status.clickToActivate')" @click="toggleStatus(product)">
                 <span class="state-dot" :class="product.is_active ? 'ok' : ''"></span>
                 {{ productStatusText(product) }}
               </button>
             </TableCell>
-            <TableCell class="px-3 py-2 text-right align-middle font-mono text-ui-xs text-muted-foreground">{{ formatDenseDate(product.updated_at) }}</TableCell>
+            <TableCell class="whitespace-nowrap px-3 py-2 text-right align-middle tabular-nums text-muted-foreground">{{ formatDenseDate(product.updated_at) }}</TableCell>
             <TableCell class="px-3 py-2 text-right align-middle">
               <div class="flex items-center justify-end gap-1.5">
                 <button type="button" class="text-ui-xs font-semibold text-[var(--paper-accent)] hover:underline" @click="openEditById(product.id)">{{ t('admin.products.actions.edit') }}</button>
