@@ -6,7 +6,7 @@
         <div class="grid h-[62px] w-[62px] flex-none place-items-center rounded-md bg-primary/10 text-[26px] font-extrabold text-primary">{{ displayInitial }}</div>
         <div class="min-w-0">
           <p class="text-[13px] font-bold uppercase tracking-[0.04em] text-primary">{{ t('personalCenter.title') }}</p>
-          <h1 class="my-1 text-[26px] font-extrabold">{{ userProfileStore.displayName }}</h1>
+          <h1 class="my-1 max-w-full truncate text-[26px] font-extrabold" :title="userProfileStore.displayName">{{ userProfileStore.displayName }}</h1>
           <p class="text-sm text-muted-foreground">{{ userProfileStore.profile?.email || t('personalCenter.subtitle') }}</p>
         </div>
       </div>
