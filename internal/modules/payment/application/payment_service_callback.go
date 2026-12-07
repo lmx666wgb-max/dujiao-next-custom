@@ -506,15 +506,19 @@ func (s *PaymentService) markOrderPaid(tx paymentcontract.Transaction, order *or
 	order.UpdatedAt = now
 
 	if len(order.Children) > 0 {
+		childAllocations := allocateChildPaidAmounts(order.Children, order.TotalAmount.Decimal, order.WalletPaidAmount.Decimal)
 		for idx := range order.Children {
 			child := &order.Children[idx]
 			childStatus := constants.OrderStatusPaid
 			if shouldMarkFulfilling(child) {
 				childStatus = constants.OrderStatusFulfilling
 			}
+			allocation := childAllocations[idx]
 			if err := orderRepo.UpdateStatus(child.ID, childStatus, map[string]interface{}{
-				"paid_at":    now,
-				"updated_at": now,
+				"paid_at":            now,
+				"wallet_paid_amount": childPaidMoney(allocation.Wallet),
+				"online_paid_amount": childPaidMoney(allocation.Online),
+				"updated_at":         now,
 			}); err != nil {
 				return orderapp.ErrOrderUpdateFailed
 			}
@@ -523,6 +527,8 @@ func (s *PaymentService) markOrderPaid(tx paymentcontract.Transaction, order *or
 			}
 			child.Status = childStatus
 			child.PaidAt = &now
+			child.WalletPaidAmount = childPaidMoney(allocation.Wallet)
+			child.OnlinePaidAmount = childPaidMoney(allocation.Online)
 			child.UpdatedAt = now
 		}
 		parentStatus := orderapp.CalcParentStatus(order.Children, constants.OrderStatusPaid)

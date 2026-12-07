@@ -28,6 +28,51 @@ func newGiftCardStoreTestDB(t *testing.T) *gorm.DB {
 	return db
 }
 
+func TestGiftCardStoreListFiltersByBatchWithoutAmbiguousColumns(t *testing.T) {
+	db := newGiftCardStoreTestDB(t)
+	store := gormstore.New(db)
+
+	firstBatch := &giftcarddomain.GiftCardBatch{
+		BatchNo: "GCB-FILTER-001", Name: "批次一", Amount: money.FromDecimal(decimal.NewFromInt(10)),
+		Currency: "CNY", Quantity: 1,
+	}
+	if err := store.CreateBatch(firstBatch, []giftcarddomain.GiftCard{{
+		Name: "卡一", Code: "GC-FILTER-001", Amount: money.FromDecimal(decimal.NewFromInt(10)),
+		Currency: "CNY", Status: giftcarddomain.GiftCardStatusActive,
+	}}); err != nil {
+		t.Fatalf("create first batch: %v", err)
+	}
+	secondBatch := &giftcarddomain.GiftCardBatch{
+		BatchNo: "GCB-FILTER-002", Name: "批次二", Amount: money.FromDecimal(decimal.NewFromInt(20)),
+		Currency: "CNY", Quantity: 2,
+	}
+	if err := store.CreateBatch(secondBatch, []giftcarddomain.GiftCard{
+		{Name: "卡二", Code: "GC-FILTER-002", Amount: money.FromDecimal(decimal.NewFromInt(20)), Currency: "CNY", Status: giftcarddomain.GiftCardStatusActive},
+		{Name: "卡三", Code: "GC-FILTER-003", Amount: money.FromDecimal(decimal.NewFromInt(20)), Currency: "CNY", Status: giftcarddomain.GiftCardStatusDisabled},
+	}); err != nil {
+		t.Fatalf("create second batch: %v", err)
+	}
+
+	cards, total, err := store.List(giftcardcontract.ListFilter{BatchNo: "GCB-FILTER-002"})
+	if err != nil {
+		t.Fatalf("list by batch: %v", err)
+	}
+	if total != 2 || len(cards) != 2 {
+		t.Fatalf("list by batch = (%d, %d), want (2, 2)", len(cards), total)
+	}
+	if cards[0].Code != "GC-FILTER-003" {
+		t.Fatalf("first card = %s, want newest GC-FILTER-003", cards[0].Code)
+	}
+
+	cards, total, err = store.List(giftcardcontract.ListFilter{BatchNo: "GCB-FILTER-002", Status: giftcarddomain.GiftCardStatusActive})
+	if err != nil {
+		t.Fatalf("list by batch and status: %v", err)
+	}
+	if total != 1 || len(cards) != 1 || cards[0].Code != "GC-FILTER-002" {
+		t.Fatalf("list by batch and status = (%v, %d), want GC-FILTER-002", cards, total)
+	}
+}
+
 func TestGiftCardStoreSoftDeleteHidesCardFromEveryReadAndWritePath(t *testing.T) {
 	db := newGiftCardStoreTestDB(t)
 	store := gormstore.New(db)

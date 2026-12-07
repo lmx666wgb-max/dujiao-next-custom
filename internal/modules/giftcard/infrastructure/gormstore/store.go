@@ -101,17 +101,17 @@ func (r *Store) List(filter giftcardcontract.ListFilter) ([]giftcarddomain.GiftC
 		Where("gift_cards.deleted_at IS NULL").
 		Preload("Batch", "deleted_at IS NULL")
 	if code := strings.TrimSpace(strings.ToUpper(filter.Code)); code != "" {
-		query = query.Where("code LIKE ?", "%"+code+"%")
+		query = query.Where("gift_cards.code LIKE ?", "%"+code+"%")
 	}
 	if status := strings.TrimSpace(filter.Status); status != "" {
 		now := time.Now()
 		switch status {
 		case listStatusExpired:
-			query = query.Where("status = ? AND expires_at IS NOT NULL AND expires_at < ?", giftcarddomain.GiftCardStatusActive, now)
+			query = query.Where("gift_cards.status = ? AND gift_cards.expires_at IS NOT NULL AND gift_cards.expires_at < ?", giftcarddomain.GiftCardStatusActive, now)
 		case giftcarddomain.GiftCardStatusActive:
-			query = query.Where("status = ? AND (expires_at IS NULL OR expires_at >= ?)", giftcarddomain.GiftCardStatusActive, now)
+			query = query.Where("gift_cards.status = ? AND (gift_cards.expires_at IS NULL OR gift_cards.expires_at >= ?)", giftcarddomain.GiftCardStatusActive, now)
 		default:
-			query = query.Where("status = ?", status)
+			query = query.Where("gift_cards.status = ?", status)
 		}
 	}
 	if batchNo := strings.TrimSpace(strings.ToUpper(filter.BatchNo)); batchNo != "" {
@@ -119,25 +119,25 @@ func (r *Store) List(filter giftcardcontract.ListFilter) ([]giftcarddomain.GiftC
 			Where("gift_card_batches.deleted_at IS NULL AND gift_card_batches.batch_no LIKE ?", "%"+batchNo+"%")
 	}
 	if filter.RedeemedUserID > 0 {
-		query = query.Where("redeemed_user_id = ?", filter.RedeemedUserID)
+		query = query.Where("gift_cards.redeemed_user_id = ?", filter.RedeemedUserID)
 	}
 	if filter.CreatedFrom != nil {
-		query = query.Where("created_at >= ?", *filter.CreatedFrom)
+		query = query.Where("gift_cards.created_at >= ?", *filter.CreatedFrom)
 	}
 	if filter.CreatedTo != nil {
-		query = query.Where("created_at <= ?", *filter.CreatedTo)
+		query = query.Where("gift_cards.created_at <= ?", *filter.CreatedTo)
 	}
 	if filter.RedeemedFrom != nil {
-		query = query.Where("redeemed_at >= ?", *filter.RedeemedFrom)
+		query = query.Where("gift_cards.redeemed_at >= ?", *filter.RedeemedFrom)
 	}
 	if filter.RedeemedTo != nil {
-		query = query.Where("redeemed_at <= ?", *filter.RedeemedTo)
+		query = query.Where("gift_cards.redeemed_at <= ?", *filter.RedeemedTo)
 	}
 	if filter.ExpiresFrom != nil {
-		query = query.Where("expires_at >= ?", *filter.ExpiresFrom)
+		query = query.Where("gift_cards.expires_at >= ?", *filter.ExpiresFrom)
 	}
 	if filter.ExpiresTo != nil {
-		query = query.Where("expires_at <= ?", *filter.ExpiresTo)
+		query = query.Where("gift_cards.expires_at <= ?", *filter.ExpiresTo)
 	}
 
 	var total int64
@@ -148,7 +148,7 @@ func (r *Store) List(filter giftcardcontract.ListFilter) ([]giftcarddomain.GiftC
 	query = gormutil.ApplyPagination(query, filter.Page, filter.PageSize)
 
 	var cards []giftcarddomain.GiftCard
-	if err := query.Order("id desc").Find(&cards).Error; err != nil {
+	if err := query.Order("gift_cards.id desc").Find(&cards).Error; err != nil {
 		return nil, 0, err
 	}
 	return cards, total, nil
@@ -160,9 +160,9 @@ func (r *Store) ListByIDs(ids []uint) ([]giftcarddomain.GiftCard, error) {
 		return []giftcarddomain.GiftCard{}, nil
 	}
 	var cards []giftcarddomain.GiftCard
-	if err := r.db.Where("gift_cards.deleted_at IS NULL AND id IN ?", ids).
+	if err := r.db.Where("gift_cards.deleted_at IS NULL AND gift_cards.id IN ?", ids).
 		Preload("Batch", "deleted_at IS NULL").
-		Order("id asc").Find(&cards).Error; err != nil {
+		Order("gift_cards.id asc").Find(&cards).Error; err != nil {
 		return nil, err
 	}
 	return cards, nil

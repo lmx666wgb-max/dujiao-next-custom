@@ -17,7 +17,7 @@
           v-for="notice in notices"
           :key="notice.id"
           type="button"
-          class="group flex w-full items-center gap-[18px] rounded-lg border bg-card px-[22px] py-[18px] text-left transition hover:-translate-x-0.5 hover:border-hairline-strong hover:shadow-[var(--shadow)]"
+          class="group flex w-full min-w-0 items-center gap-[18px] rounded-lg border bg-card px-[22px] py-[18px] text-left transition hover:-translate-x-0.5 hover:border-hairline-strong hover:shadow-[var(--shadow)]"
           @click="goToNotice(notice.slug)"
         >
           <div

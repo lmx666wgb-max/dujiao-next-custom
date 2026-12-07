@@ -1,6 +1,8 @@
 package paymentbootstrap
 
 import (
+	"strings"
+
 	"github.com/dujiao-next/internal/app/container"
 	paymenttransport "github.com/dujiao-next/internal/modules/payment/transport/http"
 	paymentcallbacktransport "github.com/dujiao-next/internal/modules/payment/transport/http/callback"
@@ -16,6 +18,7 @@ type Handlers struct {
 	Webhook      *paymenttransport.WebhookHandler
 	Callback     *paymentcallbacktransport.Handler
 	EpayRedirect *paymenttransport.EpayRedirectHandler
+	MockPay      *paymenttransport.MockPayHandler
 }
 
 // New assembles payment transports from application services and HTTP handlers.
@@ -24,6 +27,15 @@ func New(c *container.Container) Handlers {
 	userOrders := userOrderLookupAdapter{orders: c.OrderService}
 	users := userLookupAdapter{users: c.UserStore}
 	alerter := exceptionAlerterAdapter{notifications: c.NotificationService}
+
+	var mockPayHandler *paymenttransport.MockPayHandler
+	if strings.EqualFold(strings.TrimSpace(c.Config.Server.Mode), "debug") {
+		mockPayHandler = paymenttransport.NewMockPayHandler(mockPayServiceAdapter{
+			payments: c.PaymentService,
+			channels: c.PaymentChannelStore,
+			orders:   c.OrderStore,
+		})
+	}
 
 	return Handlers{
 		Latest: paymenttransport.NewLatestHandler(
@@ -60,5 +72,6 @@ func New(c *container.Container) Handlers {
 			alerter,
 		),
 		EpayRedirect: paymenttransport.NewEpayRedirectHandler(c.PaymentStore),
+		MockPay:      mockPayHandler,
 	}
 }

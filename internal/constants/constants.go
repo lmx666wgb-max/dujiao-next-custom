@@ -64,6 +64,7 @@ const (
 	PaymentProviderOkpay     = "okpay"
 	PaymentProviderTokenpay  = "tokenpay"
 	PaymentProviderWallet    = "wallet"
+	PaymentProviderMock      = "mock"
 )
 
 // 支付渠道类型常量
@@ -79,6 +80,7 @@ const (
 	PaymentChannelTypeUsdcTrc20 = "usdc-trc20"
 	PaymentChannelTypeTrx       = "trx"
 	PaymentChannelTypeBalance   = "balance"
+	PaymentChannelTypeMock      = "mock"
 )
 
 // 支付渠道付款角色常量
