@@ -1,8 +1,11 @@
 <template>
   <div>
-    <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
+    <div
+      class="at-container-wide mx-auto w-full"
+      :class="compactHero ? 'px-3 sm:px-6' : 'px-4 sm:px-6'"
+    >
       <!-- 顶部搜索与 Banner/最新动态：保持原版全宽，不受下方分类栏挤压 -->
-      <section class="mx-auto" :class="compactHero ? 'max-w-[900px] pb-5 pt-2 text-left sm:pb-7' : 'max-w-[780px] pb-[18px] pt-0 text-center sm:pb-7 sm:pt-0'">
+      <section class="mx-auto" :class="compactHero ? 'max-w-[900px] pb-1.5 pt-2 text-left sm:pb-7' : 'max-w-[780px] pb-[18px] pt-0 text-center sm:pb-7 sm:pt-0'">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <h1
@@ -55,7 +58,7 @@
         <!-- 命令面板风格大搜索输入框 -->
         <div
           class="prism-search-hub flex max-w-[640px] items-center gap-2.5 rounded-[16px] px-3.5 py-1.5"
-          :class="[compactHero ? 'mx-0 mt-4 sm:mt-5' : 'mx-auto mt-4 sm:mt-7']"
+          :class="[compactHero ? 'mx-0 mt-3 sm:mt-5' : 'mx-auto mt-4 sm:mt-7']"
         >
           <Search class="h-[17px] w-[17px] shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
@@ -252,7 +255,7 @@
       <!-- 实时商品货架顶栏：分类标题 + 接口总数 + 精密卡片/规格横表视图切换 -->
       <div
         ref="shelfRef"
-        class="mb-4 mt-3 flex flex-wrap items-center justify-between gap-3 scroll-mt-24 sm:mt-8"
+        class="mb-2.5 mt-3 flex flex-wrap items-center justify-between gap-3 scroll-mt-24 sm:mb-4 sm:mt-8"
         :class="showSubnav ? 'xl:scroll-mt-[190px]' : ''"
       >
         <div class="flex min-w-0 items-baseline gap-2.5">
@@ -276,7 +279,7 @@
             class="inline-flex h-7.5 items-center gap-1.5 rounded-[8px] px-2.5 text-xs font-semibold transition-colors"
             :class="!isTableView ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'"
             :aria-pressed="!isTableView"
-            @click="viewMode = 'grid'"
+            @click="setViewMode('grid')"
           >
             <LayoutGrid class="h-3.5 w-3.5" aria-hidden="true" />
             <span>{{ t('prism.viewCard') }}</span>
@@ -286,7 +289,7 @@
             class="inline-flex h-7.5 items-center gap-1.5 rounded-[8px] px-2.5 text-xs font-semibold transition-colors"
             :class="isTableView ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'"
             :aria-pressed="isTableView"
-            @click="viewMode = 'list'"
+            @click="setViewMode('list')"
           >
             <List class="h-3.5 w-3.5" aria-hidden="true" />
             <span>{{ t('prism.viewTable') }}</span>
@@ -615,10 +618,45 @@ watch(loading, async (isLoading, wasLoading) => {
   }
 })
 
-// 初始视图跟随后台配置的 template_mode，同时允许用户自由切换精密卡片 / 规格横表
-const viewMode = ref<'grid' | 'list'>(props.layout)
+// 用户选择优先；没有本地选择时才跟随后台 template_mode
+type CatalogViewMode = 'grid' | 'list'
+
+const PRODUCTS_VIEW_MODE_KEY = 'prism:catalog:view-mode:products'
+
+function readStoredProductsViewMode(): CatalogViewMode | null {
+  // 只让 /products 分类页使用持久化；Prism 首页不读不写
+  if (!props.compactHero || typeof window === 'undefined') return null
+  try {
+    const value = window.localStorage.getItem(PRODUCTS_VIEW_MODE_KEY)
+    return value === 'grid' || value === 'list' ? value : null
+  } catch {
+    return null
+  }
+}
+
+function persistProductsViewMode(value: CatalogViewMode) {
+  if (!props.compactHero || typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(PRODUCTS_VIEW_MODE_KEY, value)
+  } catch {
+    // 隐私模式 / 存储不可写时，保留本次会话内切换即可
+  }
+}
+
+const viewMode = ref<CatalogViewMode>(
+  readStoredProductsViewMode() ?? props.layout,
+)
+
+function setViewMode(value: CatalogViewMode) {
+  viewMode.value = value
+  persistProductsViewMode(value)
+}
+
+// 后台默认值变化时，只在用户尚未形成本地偏好时跟随
 watch(() => props.layout, (val) => {
-  viewMode.value = val
+  if (!props.compactHero || readStoredProductsViewMode() === null) {
+    viewMode.value = val
+  }
 })
 const isTableView = computed(() => viewMode.value === 'list')
 

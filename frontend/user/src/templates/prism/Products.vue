@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen pb-16 pt-[88px] text-foreground">
+  <div class="min-h-screen pb-16 pt-[80px] text-foreground sm:pt-[88px]">
     <PrismCatalog
       home-route-name="products"
       compact-hero
