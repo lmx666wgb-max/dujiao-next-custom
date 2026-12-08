@@ -495,7 +495,8 @@ onUnmounted(() => {
   border-color: transparent;
   background: linear-gradient(135deg, color-mix(in srgb, var(--ui-accent) 78%, #fff) 0%, var(--ui-accent) 100%);
   color: #fff;
-  box-shadow: 0 7px 16px -8px color-mix(in srgb, var(--ui-accent) 70%, transparent);
+  /* 外阴影会被横向滚动容器的 overflow-y: hidden 裁成方角色块，改用内高光保留层次 */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .at-mcat-pill.is-empty {
