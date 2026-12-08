@@ -119,7 +119,6 @@ const providerTypeLabel = (value?: string) => {
     okpay: t('admin.paymentChannels.providerTypes.okpay'),
     dujiaopay: t('admin.paymentChannels.providerTypes.dujiaopay'),
     tokenpay: t('admin.paymentChannels.providerTypes.tokenpay'),
-    mock: t('admin.paymentChannels.providerTypes.mock'),
   }
   return map[value || ''] || value || '-'
 }
@@ -127,7 +126,6 @@ const providerTypeLabel = (value?: string) => {
 const channelTypeLabel = (value?: string) => {
   const map: Record<string, string> = {
     wechat: t('admin.paymentChannels.channelTypes.wechat'),
-    mock: t('admin.paymentChannels.channelTypes.mock'),
     alipay: t('admin.paymentChannels.channelTypes.alipay'),
     qqpay: t('admin.paymentChannels.channelTypes.qqpay'),
     paypal: t('admin.paymentChannels.channelTypes.paypal'),
@@ -340,7 +338,6 @@ watch(
               <SelectItem value="epusdt">{{ t('admin.paymentChannels.providerTypes.epusdt') }}</SelectItem>
               <SelectItem value="okpay">{{ t('admin.paymentChannels.providerTypes.okpay') }}</SelectItem>
               <SelectItem value="tokenpay">{{ t('admin.paymentChannels.providerTypes.tokenpay') }}</SelectItem>
-              <SelectItem value="mock">{{ t('admin.paymentChannels.providerTypes.mock') }}</SelectItem>
             </SelectContent>
           </Select>
         </div>

@@ -2,7 +2,6 @@ package container
 
 import (
 	"errors"
-	"strings"
 
 	"github.com/dujiao-next/internal/cache"
 	"github.com/dujiao-next/internal/config"
@@ -13,7 +12,6 @@ import (
 	dujiaopayadapter "github.com/dujiao-next/internal/modules/payment/infrastructure/gateway/adapters/dujiaopay"
 	epayadapter "github.com/dujiao-next/internal/modules/payment/infrastructure/gateway/adapters/epay"
 	epusdtadapter "github.com/dujiao-next/internal/modules/payment/infrastructure/gateway/adapters/epusdt"
-	mockadapter "github.com/dujiao-next/internal/modules/payment/infrastructure/gateway/adapters/mock"
 	okpayadapter "github.com/dujiao-next/internal/modules/payment/infrastructure/gateway/adapters/okpay"
 	paypaladapter "github.com/dujiao-next/internal/modules/payment/infrastructure/gateway/adapters/paypal"
 	stripeadapter "github.com/dujiao-next/internal/modules/payment/infrastructure/gateway/adapters/stripe"
@@ -47,18 +45,8 @@ func NewContainer(cfg *config.Config) (*Container, error) {
 		QueueClient:             queueClient,
 		PaymentProviderRegistry: newPaymentProviderRegistry(),
 	}
-	// 模拟支付仅允许在 debug（本地联调）模式注册，release 环境即使数据库残留
-	// mock 渠道也无法创建支付，避免误把模拟成功当成真实到账。
-	if strings.EqualFold(strings.TrimSpace(cfg.Server.Mode), "debug") {
-		c.PaymentProviderRegistry.Register(constants.PaymentProviderMock, constants.PaymentChannelTypeMock, mockadapter.NewMockAdapter())
-	}
 	if err := c.initRepositories(); err != nil {
 		return nil, err
-	}
-	if strings.EqualFold(strings.TrimSpace(cfg.Server.Mode), "debug") {
-		if err := c.ensureMockPaymentChannel(); err != nil {
-			logger.Warnw("ensure_mock_payment_channel_failed", "error", err)
-		}
 	}
 	c.initServices()
 	return c, nil

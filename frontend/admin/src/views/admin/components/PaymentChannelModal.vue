@@ -189,11 +189,6 @@ const dujiaopayConfig = reactive({
   cancel_url: '',
 })
 
-const mockConfig = reactive({
-  public_base_url: '',
-  secret: 'local-mock-secret',
-})
-
 const epayChannelOptions = [
   { value: 'wechat', label: 'admin.paymentChannels.channelTypes.wechat' },
   { value: 'alipay', label: 'admin.paymentChannels.channelTypes.alipay' },
@@ -258,9 +253,6 @@ const formChannelOptions = computed(() => {
   if (form.provider_type === 'okpay') {
     return okpayChannelOptions
   }
-  if (form.provider_type === 'mock') {
-    return [{ value: 'mock', label: 'admin.paymentChannels.channelTypes.mock' }]
-  }
   return channelOptions
 })
 
@@ -296,11 +288,6 @@ const interactionModeOptions = computed(() => {
   if (form.provider_type === 'okpay') {
     return [
       { value: 'qr', label: 'admin.paymentChannels.interactionModes.qr' },
-      { value: 'redirect', label: 'admin.paymentChannels.interactionModes.redirect' },
-    ]
-  }
-  if (form.provider_type === 'mock') {
-    return [
       { value: 'redirect', label: 'admin.paymentChannels.interactionModes.redirect' },
     ]
   }
@@ -474,11 +461,6 @@ const resetDujiaoPayConfig = () => {
   dujiaopayConfig.cancel_url = 'https://yourdomain.com/pay'
 }
 
-const resetMockConfig = () => {
-  mockConfig.public_base_url = ''
-  mockConfig.secret = 'local-mock-secret'
-}
-
 const resetAllConfigs = () => {
   resetEpayConfig()
   resetPaypalConfig()
@@ -490,7 +472,6 @@ const resetAllConfigs = () => {
   resetTokenpayConfig()
   resetOkpayConfig()
   resetDujiaoPayConfig()
-  resetMockConfig()
 }
 
 // --- Apply functions ---
@@ -625,11 +606,6 @@ const applyDujiaoPayConfig = (raw: Record<string, unknown>) => {
   dujiaopayConfig.fiat_currency = String(raw.fiat_currency || 'CNY').toUpperCase()
   dujiaopayConfig.success_url = String(raw.success_url || '')
   dujiaopayConfig.cancel_url = String(raw.cancel_url || '')
-}
-
-const applyMockConfig = (raw: Record<string, unknown>) => {
-  mockConfig.public_base_url = String(raw.public_base_url || '')
-  mockConfig.secret = String(raw.secret || '')
 }
 
 // --- Build functions ---
@@ -872,19 +848,6 @@ const buildDujiaoPayConfig = () => {
   return config
 }
 
-const buildMockConfig = () => {
-  const config: Record<string, unknown> = {}
-  const setIfNotEmpty = (key: string, value: string) => {
-    const trimmed = String(value || '').trim()
-    if (trimmed !== '') {
-      config[key] = trimmed
-    }
-  }
-  setIfNotEmpty('public_base_url', mockConfig.public_base_url)
-  setIfNotEmpty('secret', mockConfig.secret)
-  return config
-}
-
 // token_id 由管理员手动输入，提交前统一规范化，避免大小写或空格写进 channel_type。
 const resolveDujiaopayChannelType = () =>
   dujiaopayConfig.order_mode === 'cashier'
@@ -927,9 +890,6 @@ watch(
       }
     } else if (value === 'tokenpay') {
       form.channel_type = 'usdt'
-    } else if (value === 'mock') {
-      form.channel_type = 'mock'
-      form.interaction_mode = 'redirect'
     }
     const allowedInteractionModes = interactionModeOptions.value.map((item) => item.value)
     if (!allowedInteractionModes.includes(form.interaction_mode)) {
@@ -1095,7 +1055,6 @@ watch(
           applyTokenpayConfig(channel.config_json)
           applyOkpayConfig(channel.config_json)
           applyDujiaoPayConfig(channel.config_json)
-          applyMockConfig(channel.config_json)
           if (channel.provider_type === 'okpay' && !String(form.channel_type || '').trim()) {
             form.channel_type = resolveOkpayChannelTypeFromConfig(channel.config_json)
           }
@@ -1232,11 +1191,6 @@ const handleSubmit = async () => {
       ...configJson,
       ...buildDujiaoPayConfig(),
     }
-  } else if (form.provider_type === 'mock') {
-    configJson = {
-      ...configJson,
-      ...buildMockConfig(),
-    }
   }
 
   // 专用表单构建器可能会重写同名字段；高级 JSON 中的显式 null
@@ -1334,11 +1288,10 @@ const closeModal = () => {
                   <SelectItem value="epusdt">{{ t('admin.paymentChannels.providerTypes.epusdt') }}</SelectItem>
                   <SelectItem value="okpay">{{ t('admin.paymentChannels.providerTypes.okpay') }}</SelectItem>
                   <SelectItem value="tokenpay">{{ t('admin.paymentChannels.providerTypes.tokenpay') }}</SelectItem>
-                  <SelectItem value="mock">{{ t('admin.paymentChannels.providerTypes.mock') }}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div v-if="form.provider_type !== 'tokenpay' && form.provider_type !== 'bepusdt' && form.provider_type !== 'epusdt' && form.provider_type !== 'dujiaopay' && form.provider_type !== 'mock'" class="min-w-0">
+            <div v-if="form.provider_type !== 'tokenpay' && form.provider_type !== 'bepusdt' && form.provider_type !== 'epusdt' && form.provider_type !== 'dujiaopay'" class="min-w-0">
               <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.channelType') }}</label>
               <Select v-model="form.channel_type">
                 <SelectTrigger class="h-9 w-full">
@@ -1429,21 +1382,6 @@ const closeModal = () => {
             <Label class="text-xs text-muted-foreground">{{ t('admin.common.enabled') }}</Label>
           </div>
         </section>
-
-        <div v-if="form.provider_type === 'mock'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
-          <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.mockSection') }}</div>
-          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
-            <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.mockPublicBaseUrl') }}</label>
-              <Input v-model="mockConfig.public_base_url" :placeholder="t('admin.paymentChannels.modal.mockPublicBaseUrlPlaceholder')" />
-            </div>
-            <div class="min-w-0">
-              <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.mockSecret') }}</label>
-              <Input v-model="mockConfig.secret" :placeholder="t('admin.paymentChannels.modal.mockSecretPlaceholder')" />
-            </div>
-          </div>
-          <div class="mt-3 text-xs text-muted-foreground">{{ t('admin.paymentChannels.modal.mockHint') }}</div>
-        </div>
 
         <div v-if="form.provider_type === 'epay'" class="min-w-0 rounded-xl border border-border bg-muted/20 p-4 overflow-hidden">
           <div class="text-sm font-semibold text-foreground mb-3">{{ t('admin.paymentChannels.modal.epaySection') }}</div>
