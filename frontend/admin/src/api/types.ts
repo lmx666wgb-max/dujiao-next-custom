@@ -524,6 +524,7 @@ export interface AdminPaymentChannel {
   interaction_mode: string
   fee_rate: number | string
   fixed_fee?: number | string
+  fee_bearer?: 'merchant' | 'customer'
   min_amount?: number | string
   max_amount?: number | string
   hide_amount_out_range?: boolean

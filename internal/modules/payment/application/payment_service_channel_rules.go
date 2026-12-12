@@ -213,7 +213,6 @@ func (s *PaymentService) GetAvailableChannels(filter AvailablePaymentChannelFilt
 	if err != nil {
 		return nil, err
 	}
-	customerFeeEnabled := s.settingService != nil && s.settingService.GetPaymentFeeConfig().CustomerFeeEnabled
 	available := make([]map[string]interface{}, 0, len(channels))
 	for _, channel := range channels {
 		if !matchesChannelAmount(channel, filter.TargetAmount) ||
@@ -228,7 +227,7 @@ func (s *PaymentService) GetAvailableChannels(filter AvailablePaymentChannelFilt
 			"interaction_mode": channel.InteractionMode, "min_amount": channel.MinAmount,
 			"max_amount": channel.MaxAmount, "hide_amount_out_range": channel.HideAmountOutRange,
 		}
-		if customerFeeEnabled {
+		if paymentChannelChargesCustomerFee(&channel) {
 			item["fee_policy"] = constants.PaymentFeePolicyCustomerSurcharge
 			item["fee_rate"] = channel.FeeRate
 			item["fixed_fee"] = channel.FixedFee

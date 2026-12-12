@@ -294,6 +294,11 @@ func (s *PaymentService) ValidateChannel(channel *paymentdomain.PaymentChannel) 
 	if fixedFee.LessThan(decimal.Zero) || fixedFee.GreaterThanOrEqual(decimal.NewFromInt(10000)) {
 		return ErrPaymentChannelConfigInvalid
 	}
+	switch strings.ToLower(strings.TrimSpace(channel.FeeBearer)) {
+	case "", constants.PaymentFeeBearerMerchant, constants.PaymentFeeBearerCustomer:
+	default:
+		return ErrPaymentChannelConfigInvalid
+	}
 	minAmount := channel.MinAmount.Decimal.Round(2)
 	maxAmount := channel.MaxAmount.Decimal.Round(2)
 	amountOverflow20_2 := decimal.NewFromInt(1000000000000000000)

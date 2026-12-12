@@ -17,6 +17,7 @@ import (
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 	procurementdomain "github.com/dujiao-next/internal/modules/procurement/domain"
 	settingsstore "github.com/dujiao-next/internal/modules/settings/infrastructure/gormstore"
+	settingsvalue "github.com/dujiao-next/internal/modules/settings/schema/value"
 	"github.com/dujiao-next/internal/platform/database/gormdb"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/money"
@@ -31,6 +32,8 @@ const (
 	paymentProviderBepusdtRenameMigrationSettingKey = "migration/payment_provider_bepusdt_rename_v1"
 	paymentChannelBepusdtConfigMigrationSettingKey  = "migration/payment_channel_bepusdt_config_v2"
 	paymentFeePolicyMigrationSettingKey             = "migration/payment_fee_policy_v1"
+	paymentChannelFeeBearerMigrationSettingKey      = "migration/payment_channel_fee_bearer_v1"
+	legacyPaymentConfigSettingKey                   = "payment_config"
 	orderRefundPaymentFeeMigrationSettingKey        = "migration/order_refund_payment_fee_v1"
 	orderItemOriginalPriceMigrationKey              = "migration/order_item_original_price_v1"
 	productAffiliateRateMigrationKey                = "migration/product_affiliate_rate_v1"
@@ -217,6 +220,59 @@ func migrationDone(value jsonmap.JSON) bool {
 	}
 	flag, ok := done.(bool)
 	return ok && flag
+}
+
+// ensurePaymentChannelFeeBearerMigration 把旧版全局手续费开关迁移到渠道级字段。
+// 新库没有渠道，本迁移只负责删除遗留的 payment_config 行。
+func ensurePaymentChannelFeeBearerMigration() error {
+	if gormdb.DB == nil {
+		return errors.New("database is not initialized")
+	}
+
+	var marker settingsstore.SettingRecord
+	if err := gormdb.DB.First(&marker, "key = ?", paymentChannelFeeBearerMigrationSettingKey).Error; err != nil {
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+	} else if migrationDone(marker.ValueJSON) {
+		return nil
+	}
+
+	return gormdb.DB.Transaction(func(tx *gorm.DB) error {
+		feeBearer := constants.PaymentFeeBearerMerchant
+		var legacy settingsstore.SettingRecord
+		if err := tx.First(&legacy, "key = ?", legacyPaymentConfigSettingKey).Error; err == nil {
+			if settingsvalue.ParseBool(legacy.ValueJSON["customer_fee_enabled"]) {
+				feeBearer = constants.PaymentFeeBearerCustomer
+			}
+		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+
+		if feeBearer == constants.PaymentFeeBearerCustomer {
+			if err := tx.Model(&paymentdomain.PaymentChannel{}).
+				Where("1 = 1").
+				Update("fee_bearer", feeBearer).Error; err != nil {
+				return err
+			}
+		} else if err := tx.Model(&paymentdomain.PaymentChannel{}).
+			Where("fee_bearer IS NULL OR fee_bearer = ''").
+			Update("fee_bearer", feeBearer).Error; err != nil {
+			return err
+		}
+
+		if err := tx.Delete(&settingsstore.SettingRecord{}, "key = ?", legacyPaymentConfigSettingKey).Error; err != nil {
+			return err
+		}
+
+		return tx.Save(&settingsstore.SettingRecord{
+			Key: paymentChannelFeeBearerMigrationSettingKey,
+			ValueJSON: jsonmap.JSON{
+				"done":        true,
+				"migrated_at": time.Now().UTC().Format(time.RFC3339),
+			},
+		}).Error
+	})
 }
 
 // ensurePaymentFeePolicyMigration 为升级前的支付记录补充不可变手续费策略快照。

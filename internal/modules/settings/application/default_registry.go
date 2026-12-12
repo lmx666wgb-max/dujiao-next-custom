@@ -108,10 +108,6 @@ var defaultSettingRegistry = MustNewRegistry(
 		Effects: []Effect{EffectInvalidatePublicConfigCache},
 	},
 	Definition{
-		Key:       constants.SettingKeyPaymentConfig,
-		Normalize: NormalizePaymentFeeConfig,
-	},
-	Definition{
 		Key:       constants.SettingKeyGuestOrderPasswordConfig,
 		Normalize: NormalizeGuestOrderPasswordConfig,
 		Effects:   []Effect{EffectInvalidatePublicConfigCache},

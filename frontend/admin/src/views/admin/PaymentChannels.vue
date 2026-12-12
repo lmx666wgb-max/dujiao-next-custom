@@ -8,8 +8,6 @@ import { getImageUrl } from '@/utils/image'
 import { resolveOkpayConfiguredCoin } from '@/utils/paymentChannelDisplay'
 import IdCell from '@/components/IdCell.vue'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
@@ -17,7 +15,6 @@ import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefr
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { confirmAction } from '@/utils/confirm'
 import PaymentChannelModal from './components/PaymentChannelModal.vue'
-import { notifyError, notifySuccess } from '@/utils/notify'
 
 const loading = ref(true)
 const { refreshing, refreshList } = useListRefresh()
@@ -38,38 +35,6 @@ const route = useRoute()
 const showModal = ref(false)
 const editingId = ref<number | null>(null)
 const { t } = useI18n()
-const feeConfig = reactive({
-  customer_fee_enabled: false,
-  reuse_legacy_order_fee_payment: false,
-})
-const feeConfigSaving = ref(false)
-
-const loadFeeConfig = async () => {
-  try {
-    const response = await adminAPI.getSettings({ key: 'payment_config' })
-    const data = response.data?.data
-    feeConfig.customer_fee_enabled = data?.customer_fee_enabled === true
-    feeConfig.reuse_legacy_order_fee_payment = data?.reuse_legacy_order_fee_payment === true
-  } catch {
-    feeConfig.customer_fee_enabled = false
-    feeConfig.reuse_legacy_order_fee_payment = false
-  }
-}
-
-const saveFeeConfig = async () => {
-  feeConfigSaving.value = true
-  try {
-    await adminAPI.updateSettings({
-      key: 'payment_config',
-      value: { ...feeConfig },
-    } as any)
-    notifySuccess(t('admin.settings.saved'))
-  } catch (error: any) {
-    notifyError(error?.message || t('admin.settings.saveFailed'))
-  } finally {
-    feeConfigSaving.value = false
-  }
-}
 
 const fetchChannels = async (page = 1, options: ListFetchOptions = {}) => {
   if (!options.preserveRows) loading.value = true
@@ -234,6 +199,17 @@ const formatFeeRate = (channel: AdminPaymentChannel) => {
   return display
 }
 
+const hasChannelFee = (channel: AdminPaymentChannel) => {
+  const rate = Number(channel.fee_rate || 0)
+  const fixed = Number(channel.fixed_fee || 0)
+  return rate > 0 || fixed > 0
+}
+
+const feeBearerLabel = (channel: AdminPaymentChannel) =>
+  channel.fee_bearer === 'customer'
+    ? t('admin.paymentChannels.table.feeBearerCustomer')
+    : t('admin.paymentChannels.table.feeBearerMerchant')
+
 const openCreateModal = () => {
   editingId.value = null
   showModal.value = true
@@ -264,7 +240,6 @@ const openEditById = async (rawId: unknown) => {
 
 onMounted(() => {
   fetchChannels()
-  loadFeeConfig()
   openEditById(route.query.channel_id)
 })
 
@@ -285,37 +260,6 @@ watch(
       <Button class="w-full gap-2 sm:w-auto" @click="openCreateModal">
         <span>{{ t('admin.paymentChannels.create') }}</span>
       </Button>
-    </div>
-
-    <div class="fee-policy-card rounded-xl border border-border bg-card p-5 shadow-sm">
-      <div class="fee-policy-grid">
-        <div>
-          <h2 class="font-semibold text-foreground">{{ t('admin.paymentChannels.feePolicy.title') }}</h2>
-          <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.paymentChannels.feePolicy.subtitle') }}</p>
-          <p class="mt-2 rounded-lg border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-            {{ t('admin.paymentChannels.feePolicy.newInstallTip') }}
-          </p>
-        </div>
-        <div class="flex items-start justify-between gap-4 border-t border-border pt-4">
-          <div>
-            <Label for="customer-fee-enabled">{{ t('admin.paymentChannels.feePolicy.customerFee') }}</Label>
-            <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.paymentChannels.feePolicy.customerFeeTip') }}</p>
-          </div>
-          <Switch id="customer-fee-enabled" v-model="feeConfig.customer_fee_enabled" />
-        </div>
-        <div class="flex items-start justify-between gap-4 border-t border-border pt-4">
-          <div>
-            <Label for="reuse-legacy-fee-payment">{{ t('admin.paymentChannels.feePolicy.reuseLegacy') }}</Label>
-            <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.paymentChannels.feePolicy.reuseLegacyTip') }}</p>
-          </div>
-          <Switch id="reuse-legacy-fee-payment" v-model="feeConfig.reuse_legacy_order_fee_payment" />
-        </div>
-        <div class="flex justify-end border-t border-border pt-4">
-          <Button :disabled="feeConfigSaving" @click="saveFeeConfig">
-            {{ feeConfigSaving ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
-          </Button>
-        </div>
-      </div>
     </div>
 
     <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
@@ -416,7 +360,20 @@ watch(
               </div>
             </TableCell>
             <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">{{ interactionModeLabel(channel.interaction_mode) }}</TableCell>
-            <TableCell class="min-w-[120px] px-6 py-4 text-xs text-muted-foreground">{{ formatFeeRate(channel) }}</TableCell>
+            <TableCell class="min-w-[140px] px-6 py-4 text-xs text-muted-foreground">
+              <div class="space-y-1">
+                <div>{{ formatFeeRate(channel) }}</div>
+                <span
+                  v-if="hasChannelFee(channel)"
+                  class="inline-flex rounded-full border px-2 py-0.5 text-[10px]"
+                  :class="channel.fee_bearer === 'customer'
+                    ? 'border-warning/40 bg-warning/10 text-warning'
+                    : 'border-border bg-muted/30 text-muted-foreground'"
+                >
+                  {{ feeBearerLabel(channel) }}
+                </span>
+              </div>
+            </TableCell>
             <TableCell class="min-w-[120px] px-6 py-4">
               <span class="inline-flex rounded-full border px-2.5 py-1 text-xs" :class="channel.is_active ? 'text-status-ok-fg border-status-ok-border bg-status-ok-bg' : 'text-muted-foreground border-border bg-muted/30'">
                 {{ channel.is_active ? t('admin.common.enabled') : t('admin.common.disabled') }}

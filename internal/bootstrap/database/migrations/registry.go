@@ -145,6 +145,9 @@ func AutoMigrate() error {
 	if err := ensurePaymentChannelBepusdtConfigMigration(); err != nil {
 		return err
 	}
+	if err := ensurePaymentChannelFeeBearerMigration(); err != nil {
+		return err
+	}
 	if err := ensurePaymentFeePolicyMigration(); err != nil {
 		return err
 	}

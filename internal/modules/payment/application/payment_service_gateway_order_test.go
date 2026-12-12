@@ -1220,6 +1220,73 @@ func TestCreateWalletRechargeSendsRechargeAmountToGatewayAndStoresMerchantFee(t 
 	}
 }
 
+func TestCreateWalletRechargeSendsSurchargedAmountToGatewayForCustomerBearer(t *testing.T) {
+	svc, db := setupPaymentServiceWalletTest(t)
+	now := time.Now()
+	user := &userdomain.User{
+		Email:        "customer-fee-recharge@example.com",
+		PasswordHash: "hash",
+		Status:       constants.UserStatusActive,
+		CreatedAt:    now,
+		UpdatedAt:    now,
+	}
+	if err := db.Create(user).Error; err != nil {
+		t.Fatalf("create user failed: %v", err)
+	}
+	channel := &paymentdomain.PaymentChannel{
+		Name:            "Customer Fee Recharge Gateway",
+		ProviderType:    constants.PaymentProviderOfficial,
+		ChannelType:     constants.PaymentChannelTypeWechat,
+		InteractionMode: constants.PaymentInteractionQR,
+		FeeRate:         money.FromDecimal(decimal.RequireFromString("2.00")),
+		FixedFee:        money.FromDecimal(decimal.RequireFromString("1.00")),
+		FeeBearer:       constants.PaymentFeeBearerCustomer,
+		ConfigJSON:      jsonmap.JSON{},
+		IsActive:        true,
+		CreatedAt:       now,
+		UpdatedAt:       now,
+	}
+	if err := db.Create(channel).Error; err != nil {
+		t.Fatalf("create payment channel failed: %v", err)
+	}
+
+	var gatewayAmount money.Amount
+	registerTestGateway(t, svc, channel.ProviderType, channel.ChannelType, emptyProviderRefProvider{
+		onCreate: func(input paymentcontract.GatewayCreateInput) {
+			gatewayAmount = input.Amount
+		},
+	})
+
+	result, err := svc.CreateWalletRechargePayment(CreateWalletRechargePaymentInput{
+		UserID:    user.ID,
+		ChannelID: channel.ID,
+		Amount:    money.FromDecimal(decimal.NewFromInt(100)),
+		Currency:  "CNY",
+		Context:   context.Background(),
+	})
+	if err != nil {
+		t.Fatalf("create wallet recharge failed: %v", err)
+	}
+	if got := gatewayAmount.StringFixed(2); got != "103.00" {
+		t.Fatalf("gateway amount want 103.00 got %s", got)
+	}
+	if got := result.Payment.Amount.StringFixed(2); got != "103.00" {
+		t.Fatalf("payment amount want 103.00 got %s", got)
+	}
+	if got := result.Payment.FeeAmount.StringFixed(2); got != "3.00" {
+		t.Fatalf("customer fee want 3.00 got %s", got)
+	}
+	if result.Payment.FeePolicy != constants.PaymentFeePolicyCustomerSurcharge {
+		t.Fatalf("fee policy want %s got %s", constants.PaymentFeePolicyCustomerSurcharge, result.Payment.FeePolicy)
+	}
+	if got := result.Recharge.Amount.StringFixed(2); got != "100.00" {
+		t.Fatalf("recharge amount want 100.00 got %s", got)
+	}
+	if got := result.Recharge.PayableAmount.StringFixed(2); got != "103.00" {
+		t.Fatalf("recharge payable amount want 103.00 got %s", got)
+	}
+}
+
 func createFeePolicyOrderFixture(t *testing.T, db *gorm.DB, channelName, orderNo string) (*paymentdomain.PaymentChannel, *orderdomain.Order) {
 	t.Helper()
 	now := time.Now()
@@ -1245,14 +1312,15 @@ func createFeePolicyOrderFixture(t *testing.T, db *gorm.DB, channelName, orderNo
 	return channel, order
 }
 
-func TestCreateOrderPaymentSnapshotsCustomerSurchargeCompatibilityMode(t *testing.T) {
+func TestCreateOrderPaymentSnapshotsCustomerSurcharge(t *testing.T) {
 	svc, db := setupPaymentServiceWalletTest(t)
-	if _, err := svc.settingService.Update(constants.SettingKeyPaymentConfig, map[string]interface{}{
-		constants.SettingFieldCustomerFeeEnabled: true,
-	}); err != nil {
-		t.Fatalf("enable customer fee compatibility mode: %v", err)
-	}
 	channel, order := createFeePolicyOrderFixture(t, db, "Customer Fee Gateway", "DJ-CUSTOMER-FEE")
+	if err := db.Model(&paymentdomain.PaymentChannel{}).
+		Where("id = ?", channel.ID).
+		Update("fee_bearer", constants.PaymentFeeBearerCustomer).Error; err != nil {
+		t.Fatalf("set customer fee bearer: %v", err)
+	}
+	channel.FeeBearer = constants.PaymentFeeBearerCustomer
 
 	var gatewayAmount money.Amount
 	registerTestGateway(t, svc, channel.ProviderType, channel.ChannelType, emptyProviderRefProvider{onCreate: func(input paymentcontract.GatewayCreateInput) {
@@ -1270,95 +1338,27 @@ func TestCreateOrderPaymentSnapshotsCustomerSurchargeCompatibilityMode(t *testin
 	}
 }
 
-func TestCreateOrderPaymentSupersedesLegacyFeeLinkByDefault(t *testing.T) {
+func TestCreateOrderPaymentReusesExistingPendingLink(t *testing.T) {
 	svc, db := setupPaymentServiceWalletTest(t)
-	channel, order := createFeePolicyOrderFixture(t, db, "Legacy Replacement Gateway", "DJ-LEGACY-REPLACE")
+	channel, order := createFeePolicyOrderFixture(t, db, "Existing Pending Gateway", "DJ-EXISTING-PENDING")
 	now := time.Now()
-	legacy := &paymentdomain.Payment{
+	existing := &paymentdomain.Payment{
 		OrderID: order.ID, ChannelID: channel.ID, ProviderType: channel.ProviderType,
 		ChannelType: channel.ChannelType, InteractionMode: channel.InteractionMode,
 		Amount: money.FromDecimal(decimal.NewFromInt(103)), FeeRate: channel.FeeRate, FixedFee: channel.FixedFee,
 		FeeAmount: money.FromDecimal(decimal.NewFromInt(3)), FeePolicy: constants.PaymentFeePolicyLegacyCustomerSurcharge,
-		Currency: "CNY", Status: constants.PaymentStatusPending, QRCode: "legacy-fee-link", CreatedAt: now, UpdatedAt: now,
+		Currency: "CNY", Status: constants.PaymentStatusPending, QRCode: "existing-pending-link", CreatedAt: now, UpdatedAt: now,
 	}
-	if err := db.Create(legacy).Error; err != nil {
-		t.Fatalf("create legacy payment failed: %v", err)
-	}
-	registerTestGateway(t, svc, channel.ProviderType, channel.ChannelType, emptyProviderRefProvider{})
-
-	result, err := svc.CreatePayment(CreatePaymentInput{OrderID: order.ID, ChannelID: channel.ID, Context: context.Background()})
-	if err != nil {
-		t.Fatalf("replace legacy payment failed: %v", err)
-	}
-	if result.Payment.ID == legacy.ID {
-		t.Fatal("legacy fee payment should be replaced")
-	}
-	if result.Payment.FeePolicy != constants.PaymentFeePolicyMerchantAbsorbed || result.Payment.Amount.StringFixed(2) != "100.00" {
-		t.Fatalf("unexpected replacement payment: %+v", result.Payment)
-	}
-	var storedLegacy paymentdomain.Payment
-	if err := db.First(&storedLegacy, legacy.ID).Error; err != nil {
-		t.Fatalf("reload legacy payment failed: %v", err)
-	}
-	if storedLegacy.Status != constants.PaymentStatusExpired || storedLegacy.SupersededAt == nil || storedLegacy.SupersededByPaymentID == nil || *storedLegacy.SupersededByPaymentID != result.Payment.ID {
-		t.Fatalf("legacy payment was not superseded correctly: %+v", storedLegacy)
-	}
-}
-
-func TestCreateOrderPaymentKeepsLegacyFeeLinkWhenReplacementGatewayFails(t *testing.T) {
-	svc, db := setupPaymentServiceWalletTest(t)
-	channel, order := createFeePolicyOrderFixture(t, db, "Failed Legacy Replacement Gateway", "DJ-LEGACY-REPLACE-FAIL")
-	now := time.Now()
-	legacy := &paymentdomain.Payment{
-		OrderID: order.ID, ChannelID: channel.ID, ProviderType: channel.ProviderType,
-		ChannelType: channel.ChannelType, InteractionMode: channel.InteractionMode,
-		Amount: money.FromDecimal(decimal.NewFromInt(103)), FeeRate: channel.FeeRate, FixedFee: channel.FixedFee,
-		FeeAmount: money.FromDecimal(decimal.NewFromInt(3)), FeePolicy: constants.PaymentFeePolicyLegacyCustomerSurcharge,
-		Currency: "CNY", Status: constants.PaymentStatusPending, QRCode: "legacy-fee-link", CreatedAt: now, UpdatedAt: now,
-	}
-	if err := db.Create(legacy).Error; err != nil {
-		t.Fatalf("create legacy payment failed: %v", err)
-	}
-	registerTestGateway(t, svc, channel.ProviderType, channel.ChannelType, emptyProviderRefProvider{createErr: errors.New("gateway unavailable")})
-
-	if _, err := svc.CreatePayment(CreatePaymentInput{OrderID: order.ID, ChannelID: channel.ID, Context: context.Background()}); err == nil {
-		t.Fatal("expected replacement gateway failure")
-	}
-	var storedLegacy paymentdomain.Payment
-	if err := db.First(&storedLegacy, legacy.ID).Error; err != nil {
-		t.Fatalf("reload legacy payment failed: %v", err)
-	}
-	if storedLegacy.Status != constants.PaymentStatusPending || storedLegacy.SupersededAt != nil || storedLegacy.SupersededByPaymentID != nil {
-		t.Fatalf("failed replacement must leave legacy payment usable: %+v", storedLegacy)
-	}
-}
-
-func TestCreateOrderPaymentCanReuseLegacyFeeLinkUntilExpiry(t *testing.T) {
-	svc, db := setupPaymentServiceWalletTest(t)
-	if _, err := svc.settingService.Update(constants.SettingKeyPaymentConfig, map[string]interface{}{
-		constants.SettingFieldReuseLegacyOrderFeePayment: true,
-	}); err != nil {
-		t.Fatalf("enable legacy payment reuse: %v", err)
-	}
-	channel, order := createFeePolicyOrderFixture(t, db, "Legacy Reuse Gateway", "DJ-LEGACY-REUSE")
-	now := time.Now()
-	legacy := &paymentdomain.Payment{
-		OrderID: order.ID, ChannelID: channel.ID, ProviderType: channel.ProviderType,
-		ChannelType: channel.ChannelType, InteractionMode: channel.InteractionMode,
-		Amount: money.FromDecimal(decimal.NewFromInt(103)), FeeRate: channel.FeeRate, FixedFee: channel.FixedFee,
-		FeeAmount: money.FromDecimal(decimal.NewFromInt(3)), FeePolicy: constants.PaymentFeePolicyLegacyCustomerSurcharge,
-		Currency: "CNY", Status: constants.PaymentStatusPending, QRCode: "legacy-fee-link", CreatedAt: now, UpdatedAt: now,
-	}
-	if err := db.Create(legacy).Error; err != nil {
-		t.Fatalf("create legacy payment failed: %v", err)
+	if err := db.Create(existing).Error; err != nil {
+		t.Fatalf("create existing pending payment failed: %v", err)
 	}
 
 	result, err := svc.CreatePayment(CreatePaymentInput{OrderID: order.ID, ChannelID: channel.ID, Context: context.Background()})
 	if err != nil {
-		t.Fatalf("reuse legacy payment failed: %v", err)
+		t.Fatalf("reuse existing pending payment failed: %v", err)
 	}
-	if result.Payment.ID != legacy.ID || result.Payment.FeePolicy != constants.PaymentFeePolicyLegacyCustomerSurcharge {
-		t.Fatalf("legacy payment was not reused: %+v", result.Payment)
+	if result.Payment.ID != existing.ID || result.Payment.FeePolicy != constants.PaymentFeePolicyLegacyCustomerSurcharge {
+		t.Fatalf("existing pending payment was not reused: %+v", result.Payment)
 	}
 }
 

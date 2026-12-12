@@ -46,6 +46,12 @@ const (
 	PaymentFeePolicyLegacyCustomerSurcharge = "legacy_customer_surcharge"
 )
 
+// 支付渠道手续费承担方常量。
+const (
+	PaymentFeeBearerMerchant = "merchant"
+	PaymentFeeBearerCustomer = "customer"
+)
+
 // 支付异常标记常量，供后台审计迟到或重复成功的支付。
 const (
 	PaymentExceptionSupersededSucceeded  = "superseded_payment_succeeded"
@@ -498,10 +504,6 @@ const (
 
 	SettingKeyWalletConfig        = "wallet_config"
 	SettingFieldWalletOnlyPayment = "wallet_only_payment"
-
-	SettingKeyPaymentConfig                = "payment_config"
-	SettingFieldCustomerFeeEnabled         = "customer_fee_enabled"
-	SettingFieldReuseLegacyOrderFeePayment = "reuse_legacy_order_fee_payment"
 
 	SettingKeyGuestOrderPasswordConfig     = "guest_order_password_config"
 	SettingFieldGuestOrderPasswordEnabled  = "enabled"

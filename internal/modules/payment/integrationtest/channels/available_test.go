@@ -42,7 +42,7 @@ func setupAvailableChannelService(t *testing.T) (*paymentapp.PaymentService, *se
 }
 
 func TestGetAvailableChannelsFilters(t *testing.T) {
-	svc, settingService, db := setupAvailableChannelService(t)
+	svc, _, db := setupAvailableChannelService(t)
 
 	guestOrderInRange := createAvailableChannelFixture(t, db, paymentdomain.PaymentChannel{
 		Name:               "guest-order-in-range",
@@ -182,10 +182,10 @@ func TestGetAvailableChannelsFilters(t *testing.T) {
 		}
 	}
 
-	if _, err := settingService.Update(constants.SettingKeyPaymentConfig, map[string]interface{}{
-		constants.SettingFieldCustomerFeeEnabled: true,
-	}); err != nil {
-		t.Fatalf("enable customer fee compatibility mode: %v", err)
+	if err := db.Model(&paymentdomain.PaymentChannel{}).
+		Where("id = ?", memberLv2Wallet.ID).
+		Update("fee_bearer", constants.PaymentFeeBearerCustomer).Error; err != nil {
+		t.Fatalf("enable customer fee bearer: %v", err)
 	}
 	channels, err = svc.GetAvailableChannels(paymentapp.AvailablePaymentChannelFilter{
 		TargetAmount: &amount50,
@@ -193,17 +193,23 @@ func TestGetAvailableChannelsFilters(t *testing.T) {
 		PaymentType:  constants.PaymentTypeWallet,
 	})
 	if err != nil {
-		t.Fatalf("GetAvailableChannels() with customer fee compatibility mode error = %v", err)
+		t.Fatalf("GetAvailableChannels() with customer fee bearer error = %v", err)
 	}
-	for _, channel := range indexAvailableChannelsByID(t, channels) {
-		if channel["fee_policy"] != constants.PaymentFeePolicyCustomerSurcharge {
-			t.Fatalf("expected customer fee policy, got %#v", channel["fee_policy"])
+	for id, channel := range indexAvailableChannelsByID(t, channels) {
+		if id == memberLv2Wallet.ID {
+			if channel["fee_policy"] != constants.PaymentFeePolicyCustomerSurcharge {
+				t.Fatalf("expected customer fee policy, got %#v", channel["fee_policy"])
+			}
+			if _, ok := channel["fee_rate"]; !ok {
+				t.Fatal("customer fee bearer channel must expose fee_rate")
+			}
+			if _, ok := channel["fixed_fee"]; !ok {
+				t.Fatal("customer fee bearer channel must expose fixed_fee")
+			}
+			continue
 		}
-		if _, ok := channel["fee_rate"]; !ok {
-			t.Fatal("customer fee compatibility mode must expose fee_rate")
-		}
-		if _, ok := channel["fixed_fee"]; !ok {
-			t.Fatal("customer fee compatibility mode must expose fixed_fee")
+		if _, ok := channel["fee_policy"]; ok {
+			t.Fatalf("merchant fee bearer channel %d must not expose fee_policy", id)
 		}
 	}
 }

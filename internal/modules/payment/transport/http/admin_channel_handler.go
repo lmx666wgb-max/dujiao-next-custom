@@ -8,6 +8,7 @@ import (
 	paymentcontract "github.com/dujiao-next/internal/modules/payment/contract"
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 
+	"github.com/dujiao-next/internal/constants"
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
 
 	"github.com/dujiao-next/internal/cache"
@@ -63,6 +64,7 @@ type CreatePaymentChannelRequest struct {
 	InteractionMode    string                 `json:"interaction_mode" binding:"required"`
 	FeeRate            *money.Amount          `json:"fee_rate"`
 	FixedFee           *money.Amount          `json:"fixed_fee"`
+	FeeBearer          *string                `json:"fee_bearer"`
 	MinAmount          *money.Amount          `json:"min_amount"`
 	MaxAmount          *money.Amount          `json:"max_amount"`
 	HideAmountOutRange *bool                  `json:"hide_amount_out_range"`
@@ -83,6 +85,7 @@ type UpdatePaymentChannelRequest struct {
 	InteractionMode    string                 `json:"interaction_mode"`
 	FeeRate            *money.Amount          `json:"fee_rate"`
 	FixedFee           *money.Amount          `json:"fixed_fee"`
+	FeeBearer          *string                `json:"fee_bearer"`
 	MinAmount          *money.Amount          `json:"min_amount"`
 	MaxAmount          *money.Amount          `json:"max_amount"`
 	HideAmountOutRange *bool                  `json:"hide_amount_out_range"`
@@ -92,6 +95,15 @@ type UpdatePaymentChannelRequest struct {
 	ConfigJSON         map[string]interface{} `json:"config_json"`
 	IsActive           *bool                  `json:"is_active"`
 	SortOrder          *int                   `json:"sort_order"`
+}
+
+// normalizePaymentChannelFeeBearer 空值按商户承担处理；未知值原样返回，交由服务层拒绝。
+func normalizePaymentChannelFeeBearer(raw string) string {
+	value := strings.ToLower(strings.TrimSpace(raw))
+	if value == "" {
+		return constants.PaymentFeeBearerMerchant
+	}
+	return value
 }
 
 // AdminChannelHandler 处理后台支付渠道 HTTP。
@@ -125,9 +137,13 @@ func (h *AdminChannelHandler) CreatePaymentChannel(c *gin.Context) {
 		PaymentTypes:    req.PaymentTypes,
 		SortOrder:       req.SortOrder,
 		IsActive:        true,
+		FeeBearer:       constants.PaymentFeeBearerMerchant,
 	}
 	if req.Icon != nil {
 		channel.Icon = *req.Icon
+	}
+	if req.FeeBearer != nil {
+		channel.FeeBearer = normalizePaymentChannelFeeBearer(*req.FeeBearer)
 	}
 	if req.IsActive != nil {
 		channel.IsActive = *req.IsActive
@@ -214,6 +230,9 @@ func (h *AdminChannelHandler) UpdatePaymentChannel(c *gin.Context) {
 	}
 	if req.FixedFee != nil {
 		channel.FixedFee = *req.FixedFee
+	}
+	if req.FeeBearer != nil {
+		channel.FeeBearer = normalizePaymentChannelFeeBearer(*req.FeeBearer)
 	}
 	if req.MinAmount != nil {
 		channel.MinAmount = *req.MinAmount

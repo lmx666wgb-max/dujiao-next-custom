@@ -12,7 +12,6 @@ import (
 	orderapp "github.com/dujiao-next/internal/modules/order/application"
 
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
-	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 
 	"github.com/dujiao-next/internal/constants"
 	walletcontract "github.com/dujiao-next/internal/modules/wallet/contract"
@@ -70,10 +69,6 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 	reusedPending := false
 	orderPaidByWallet := false
 	now := time.Now()
-	feeConfig := settingsapp.DefaultPaymentFeeConfig()
-	if s.settingService != nil {
-		feeConfig = s.settingService.GetPaymentFeeConfig()
-	}
 
 	// 在事务外查询设置，避免 SQLite 单连接池下自锁
 	walletOnly := s.settingService != nil && s.settingService.GetWalletOnlyPayment()
@@ -143,17 +138,13 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 				return ErrPaymentCreateFailed
 			}
 			if existing != nil && hasProviderResult(existing) {
-				legacyFeePayment := existing.FeeAmount.Decimal.IsPositive() &&
-					(existing.FeePolicy == "" || existing.FeePolicy == constants.PaymentFeePolicyLegacyCustomerSurcharge)
-				if !legacyFeePayment || feeConfig.ReuseLegacyOrderFeePayment {
-					if _, err := paymentRepo.SupersedePendingByOrderID(lockedOrder.ID, existing.ID, time.Now()); err != nil {
-						return ErrPaymentCreateFailed
-					}
-					reusedPending = true
-					payment = existing
-					order = &lockedOrder
-					return nil
+				if _, err := paymentRepo.SupersedePendingByOrderID(lockedOrder.ID, existing.ID, time.Now()); err != nil {
+					return ErrPaymentCreateFailed
 				}
+				reusedPending = true
+				payment = existing
+				order = &lockedOrder
+				return nil
 			}
 		}
 
@@ -247,7 +238,7 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 			fixedFee = channel.FixedFee.Decimal.Round(2)
 		}
 
-		paymentAmount, feeAmount, feePolicy := calculatePaymentAmounts(onlineAmount, feeRate, fixedFee, feeConfig.CustomerFeeEnabled)
+		paymentAmount, feeAmount, feePolicy := calculatePaymentAmounts(onlineAmount, feeRate, fixedFee, paymentChannelChargesCustomerFee(channel))
 		payment = &paymentdomain.Payment{
 			OrderID:         lockedOrder.ID,
 			ChannelID:       channel.ID,

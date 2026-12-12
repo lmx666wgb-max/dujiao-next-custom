@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MultiSelect } from '@/components/ui/multi-select'
 
@@ -43,6 +43,7 @@ const form = reactive({
   interaction_mode: 'qr',
   fee_rate: '0',
   fixed_fee: '0',
+  fee_bearer: 'merchant' as 'merchant' | 'customer',
   min_amount: '0',
   max_amount: '0',
   hide_amount_out_range: false,
@@ -55,6 +56,14 @@ const form = reactive({
 })
 
 const memberLevels = ref<AdminMemberLevel[]>([])
+
+const hasFormFee = computed(() => Number(form.fee_rate || 0) > 0 || Number(form.fixed_fee || 0) > 0)
+const customerFeeEnabled = computed({
+  get: () => form.fee_bearer === 'customer',
+  set: (value: boolean) => {
+    form.fee_bearer = value ? 'customer' : 'merchant'
+  },
+})
 
 onMounted(async () => {
   try {
@@ -988,6 +997,7 @@ function resetFormForCreate() {
   form.interaction_mode = 'qr'
   form.fee_rate = '0'
   form.fixed_fee = '0'
+  form.fee_bearer = 'merchant'
   form.min_amount = '0'
   form.max_amount = '0'
   form.hide_amount_out_range = false
@@ -1035,6 +1045,7 @@ watch(
         form.interaction_mode = channel.interaction_mode
         form.fee_rate = channel.fee_rate !== undefined && channel.fee_rate !== null ? String(channel.fee_rate) : '0'
         form.fixed_fee = channel.fixed_fee !== undefined && channel.fixed_fee !== null ? String(channel.fixed_fee) : '0'
+        form.fee_bearer = channel.fee_bearer === 'customer' ? 'customer' : 'merchant'
         form.min_amount = channel.min_amount !== undefined && channel.min_amount !== null ? String(channel.min_amount) : '0'
         form.max_amount = channel.max_amount !== undefined && channel.max_amount !== null ? String(channel.max_amount) : '0'
         form.hide_amount_out_range = Boolean(channel.hide_amount_out_range)
@@ -1216,6 +1227,7 @@ const handleSubmit = async () => {
     interaction_mode: form.interaction_mode,
     fee_rate: String(form.fee_rate || '0').trim(),
     fixed_fee: String(form.fixed_fee || '0').trim(),
+    fee_bearer: (form.fee_bearer === 'customer' ? 'customer' : 'merchant') as 'merchant' | 'customer',
     min_amount: String(form.min_amount || '0').trim(),
     max_amount: String(form.max_amount || '0').trim(),
     hide_amount_out_range: form.hide_amount_out_range,
@@ -1243,11 +1255,12 @@ const closeModal = () => {
 
 <template>
   <Dialog :open="modelValue" @update:open="(value) => { if (!value) closeModal() }">
-    <DialogScrollContent class="w-[calc(100vw-1rem)] max-h-[90dvh] max-w-3xl overflow-y-auto p-4 sm:p-6" @interact-outside="(e) => e.preventDefault()">
-      <DialogHeader>
+    <DialogContent class="flex max-h-[90dvh] w-[calc(100vw-1rem)] max-w-3xl flex-col overflow-hidden p-0" @interact-outside="(e) => e.preventDefault()">
+      <DialogHeader class="shrink-0 border-b border-border px-4 py-4 pr-12 sm:px-6">
         <DialogTitle>{{ isEditing ? t('admin.paymentChannels.modal.editTitle') : t('admin.paymentChannels.modal.createTitle') }}</DialogTitle>
       </DialogHeader>
-      <form class="space-y-4" @submit.prevent="handleSubmit">
+      <form class="flex min-h-0 flex-1 flex-col" @submit.prevent="handleSubmit">
+        <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
         <section class="space-y-3">
           <h3 class="text-sm font-semibold text-foreground">{{ t('admin.paymentChannels.modal.groupBasic') }}</h3>
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
@@ -1359,6 +1372,22 @@ const closeModal = () => {
             <div class="min-w-0">
               <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.fixedFee') }}</label>
               <Input v-model="form.fixed_fee" type="number" step="0.01" min="0" :placeholder="t('admin.paymentChannels.modal.fixedFeePlaceholder')" />
+            </div>
+            <div class="md:col-span-2 rounded-lg border border-border bg-muted/20 p-3">
+              <div class="flex items-start justify-between gap-4">
+                <div class="min-w-0">
+                  <Label for="payment-channel-fee-bearer" class="text-xs font-medium text-foreground">
+                    {{ t('admin.paymentChannels.modal.feeBearer') }}
+                  </Label>
+                  <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {{ t('admin.paymentChannels.modal.feeBearerTip') }}
+                  </p>
+                </div>
+                <Switch id="payment-channel-fee-bearer" v-model="customerFeeEnabled" />
+              </div>
+              <p v-if="!hasFormFee" class="mt-2 text-[11px] text-muted-foreground">
+                {{ t('admin.paymentChannels.modal.feeBearerNoFee') }}
+              </p>
             </div>
             <div class="min-w-0">
               <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.paymentChannels.modal.minAmount') }}</label>
@@ -1928,12 +1957,15 @@ const closeModal = () => {
         <div v-if="error" class="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger-fg">
           {{ error }}
         </div>
+        </div>
 
-        <div class="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
-          <Button class="w-full sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
-          <Button class="w-full sm:w-auto" type="submit">{{ t('admin.common.save') }}</Button>
+        <div class="shrink-0 border-t border-border bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <Button class="w-full sm:w-auto" type="button" variant="outline" @click="closeModal">{{ t('admin.common.cancel') }}</Button>
+            <Button class="w-full sm:w-auto" type="submit">{{ t('admin.common.save') }}</Button>
+          </div>
         </div>
       </form>
-    </DialogScrollContent>
+    </DialogContent>
   </Dialog>
 </template>

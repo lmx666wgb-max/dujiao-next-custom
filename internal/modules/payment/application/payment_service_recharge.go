@@ -14,7 +14,6 @@ import (
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 	paymentcontract "github.com/dujiao-next/internal/modules/payment/contract"
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
-	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	walletcontract "github.com/dujiao-next/internal/modules/wallet/contract"
 	walletdomain "github.com/dujiao-next/internal/modules/wallet/domain"
 )
@@ -88,11 +87,7 @@ func (s *PaymentService) CreateWalletRechargePayment(input CreateWalletRechargeP
 		return nil, err
 	}
 
-	feeConfig := settingsapp.DefaultPaymentFeeConfig()
-	if s.settingService != nil {
-		feeConfig = s.settingService.GetPaymentFeeConfig()
-	}
-	paymentAmount, feeAmount, feePolicy := calculatePaymentAmounts(amount, feeRate, fixedFee, feeConfig.CustomerFeeEnabled)
+	paymentAmount, feeAmount, feePolicy := calculatePaymentAmounts(amount, feeRate, fixedFee, paymentChannelChargesCustomerFee(channel))
 	// 充值本金必须使用站点币种，渠道结算币种由网关适配器换算。
 	currency := constants.SiteCurrencyDefault
 	if s.settingService != nil {
