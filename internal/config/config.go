@@ -33,6 +33,7 @@ type Config struct {
 	Captcha      CaptchaConfig      `mapstructure:"captcha"`
 	Web          WebConfig          `mapstructure:"web"`
 	Reseller     ResellerConfig     `mapstructure:"reseller"`
+	Support      SupportConfig      `mapstructure:"support"`
 }
 
 // AppConfig 应用级配置
@@ -324,6 +325,18 @@ type ResellerConfig struct {
 	SettlementConfirmDays int `mapstructure:"settlement_confirm_days"`
 }
 
+// SupportConfig 在线客服访客端配置。Libredesk 只在内网提供 Widget API。
+type SupportConfig struct {
+	Enabled        bool   `mapstructure:"enabled"`
+	LibredeskURL   string `mapstructure:"libredesk_url"`
+	InboxID        string `mapstructure:"inbox_id"`
+	InboxSecret    string `mapstructure:"inbox_secret"`
+	APIBase        string `mapstructure:"api_base"`
+	WSPath         string `mapstructure:"ws_path"`
+	SessionTTL     int    `mapstructure:"session_ttl_seconds"`
+	RequestTimeout int    `mapstructure:"request_timeout_seconds"`
+}
+
 // Load 从 config.yml 加载配置
 func Load() *Config {
 	viper.SetConfigName("config")
@@ -454,6 +467,14 @@ func Load() *Config {
 	viper.SetDefault("reseller.subdomain_base", "")
 	viper.SetDefault("reseller.self_apply_enabled", true)
 	viper.SetDefault("reseller.settlement_confirm_days", 7)
+	viper.SetDefault("support.enabled", false)
+	viper.SetDefault("support.libredesk_url", "")
+	viper.SetDefault("support.inbox_id", "")
+	viper.SetDefault("support.inbox_secret", "")
+	viper.SetDefault("support.api_base", "/support-api")
+	viper.SetDefault("support.ws_path", "/support-ws")
+	viper.SetDefault("support.session_ttl_seconds", 300)
+	viper.SetDefault("support.request_timeout_seconds", 5)
 
 	// 环境变量支持
 	viper.AutomaticEnv()                                   // 自动读取环境变量

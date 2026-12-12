@@ -55,10 +55,17 @@ export function useRegister() {
   const registrationEnabled = computed(() => appStore.config?.registration_enabled !== false)
   const emailVerificationEnabled = computed(() => appStore.config?.email_verification_enabled !== false)
   const inviteOnlyEnabled = computed(() => appStore.config?.invite_only_enabled === true)
-  const loginLink = computed(() => ({
-    path: '/auth/login',
-    query: inviteCode.value ? { invite: inviteCode.value } : {},
-  }))
+  const redirectTarget = computed(() => {
+    const value = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+    return value.startsWith('/') && !value.startsWith('//') ? value : ''
+  })
+  const loginLink = computed(() => {
+    const query = new URLSearchParams()
+    if (inviteCode.value) query.set('invite', inviteCode.value)
+    if (redirectTarget.value) query.set('redirect', redirectTarget.value)
+    const qs = query.toString()
+    return qs ? `/auth/login?${qs}` : '/auth/login'
+  })
   const emailDomainAllowlistEnabled = computed(() => appStore.config?.email_domain_allowlist_enabled === true)
   const allowedEmailDomains = computed(() => {
     const raw = appStore.config?.allowed_email_domains
@@ -232,7 +239,7 @@ export function useRegister() {
         invite_code: inviteOnlyEnabled.value ? inviteCode.value.trim() : undefined,
         affiliate_code: affiliateCode.value || undefined,
       })
-      router.push('/me/orders')
+      router.push(redirectTarget.value || '/me/orders')
     } catch (err: any) {
       error.value = err.message || t('auth.register.errors.registerFailed')
     }

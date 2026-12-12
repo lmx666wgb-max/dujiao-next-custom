@@ -1,6 +1,8 @@
 package httpserver
 
 import (
+	"time"
+
 	"github.com/dujiao-next/internal/app/container"
 	"github.com/dujiao-next/internal/app/httpserver/middleware"
 	affiliatebootstrap "github.com/dujiao-next/internal/bootstrap/affiliate"
@@ -22,6 +24,7 @@ import (
 	paymentcallbacktransport "github.com/dujiao-next/internal/modules/payment/transport/http/callback"
 	resellertransport "github.com/dujiao-next/internal/modules/reseller/transport/http/user"
 	publicconfigtransport "github.com/dujiao-next/internal/modules/settings/transport/http/public"
+	"github.com/dujiao-next/internal/modules/support"
 	wallettransport "github.com/dujiao-next/internal/modules/wallet/transport/http"
 
 	"github.com/gin-gonic/gin"
@@ -72,6 +75,23 @@ func registerStorefrontRoutes(
 	storefront := apiV1.Group("")
 	storefront.Use(middleware.ResellerTenantMiddleware(c.ResellerDomainResolver))
 	affiliateHandler := affiliatebootstrap.NewStorefrontHandler(c)
+	supportHandler := support.NewHandler(support.NewService(support.Config{
+		Enabled:        cfg.Support.Enabled,
+		LibredeskURL:   cfg.Support.LibredeskURL,
+		InboxID:        cfg.Support.InboxID,
+		InboxSecret:    cfg.Support.InboxSecret,
+		APIBase:        cfg.Support.APIBase,
+		WSPath:         cfg.Support.WSPath,
+		SessionTTL:     time.Duration(cfg.Support.SessionTTL) * time.Second,
+		RequestTimeout: time.Duration(cfg.Support.RequestTimeout) * time.Second,
+	}, c.UserStore, nil))
+	supportRule := middleware.RateLimitRule{
+		Prefix:        loginRule.Prefix + ":support",
+		WindowSeconds: 60,
+		MaxRequests:   30,
+		BlockSeconds:  60,
+		MessageKey:    "error.rate_limited",
+	}
 
 	// 公开接口
 	public := storefront.Group("/public")
@@ -158,6 +178,10 @@ func registerStorefrontRoutes(
 		giftCardRedeem := user.Group("", middleware.RateLimitMiddleware(redisClient, giftCardRedeemRule, middleware.KeyByUserIDAndIP))
 		giftcardtransport.RegisterUserRoutes(giftCardRedeem, userGiftCardHandler)
 		affiliatetransport.RegisterUserRoutes(user, affiliateHandler)
+		supportHandler.RegisterUserRoutes(
+			user,
+			middleware.RateLimitMiddleware(redisClient, supportRule, middleware.KeyByUserIDAndIP),
+		)
 
 		resellerConsole := user.Group("/reseller")
 		resellerConsole.Use(

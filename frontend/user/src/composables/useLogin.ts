@@ -94,10 +94,13 @@ export function useLogin() {
   const registrationEnabled = computed(() => appStore.config?.registration_enabled !== false)
   const inviteOnlyEnabled = computed(() => appStore.config?.invite_only_enabled === true)
   // 透传 ?invite=，方便站长分发的邀请链接在登录/注册间切换时不丢失
-  const registerLink = computed(() => ({
-    path: '/auth/register',
-    query: typeof route.query.invite === 'string' ? { invite: route.query.invite } : {},
-  }))
+  const registerLink = computed(() => {
+    const query = new URLSearchParams()
+    if (typeof route.query.invite === 'string') query.set('invite', route.query.invite)
+    if (typeof route.query.redirect === 'string') query.set('redirect', route.query.redirect)
+    const qs = query.toString()
+    return qs ? `/auth/register?${qs}` : '/auth/register'
+  })
   const emailVerificationEnabled = computed(() => appStore.config?.email_verification_enabled !== false)
   const isTelegramUrlEnv = isTelegramUrlEnvironment()
   const isTelegramMiniApp = computed(() => (telegramMiniAppStore.isMiniApp && telegramMiniAppStore.isReady) || isTelegramUrlEnv)
@@ -145,8 +148,9 @@ export function useLogin() {
   }
 
   const redirectAfterLogin = () => {
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/me/orders'
-    return router.push(redirect)
+    const value = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+    const target = value.startsWith('/') && !value.startsWith('//') ? value : '/me/orders'
+    return router.push(target)
   }
 
   const openTelegramMiniAppEntry = () => {

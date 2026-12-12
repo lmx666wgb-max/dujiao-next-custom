@@ -59,6 +59,7 @@
     <Toast v-else />
     <PrismConfirmDialog v-if="activeTemplate === 'prism'" />
     <ConfirmDialog v-else />
+    <SupportWidget />
   </div>
 </template>
 
@@ -84,6 +85,7 @@ import { resolvePageCommit } from './features/scroll-restoration/pageScrollCommi
 const VaultLayout = defineAsyncComponent(() => import('./templates/vault/layout/VaultLayout.vue'))
 const AtelierLayout = defineAsyncComponent(() => import('./templates/atelier/layout/AtelierLayout.vue'))
 const PrismLayout = defineAsyncComponent(() => import('./templates/prism/layout/PrismLayout.vue'))
+const SupportWidget = defineAsyncComponent(() => import('./features/support/SupportWidget.vue'))
 
 // config 由 router.beforeEach 统一加载，无需在此重复调用
 const appStore = useAppStore()

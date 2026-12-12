@@ -197,6 +197,23 @@ reseller:
   # 退款扣减会与同一订单的未到账利润一起在确认时生效，确认期内退款不会误冻结账户。
   settlement_confirm_days: 7
 
+# 在线客服（Libredesk 消息服务 + 商城自带访客端）
+# 关闭时前台不显示客服入口，/api/v1/support/session 返回 support_disabled。
+support:
+  enabled: false
+  # 商城服务端访问 Libredesk 的地址。Docker 同机部署可用 host.docker.internal:9000。
+  libredesk_url: "http://host.docker.internal:9000"
+  # Libredesk 后台「收件箱」的 UUID 与明文 secret（不是 enc: 密文）。
+  inbox_id: ""
+  inbox_secret: ""
+  # 浏览器侧同源代理路径，保持默认即可。
+  api_base: "/support-api"
+  ws_path: "/support-ws"
+  # 访客 session 有效期（秒），过期后前端会重新创建。
+  session_ttl_seconds: 300
+  # 商城访问 Libredesk 的超时时间（秒）。
+  request_timeout_seconds: 5
+
 # Web 路由配置（仅在 fullstack 二进制模式下生效；普通 Docker 镜像部署忽略此段）
 web:
   # 后台访问路径前缀

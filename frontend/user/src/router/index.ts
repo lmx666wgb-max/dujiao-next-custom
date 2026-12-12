@@ -474,7 +474,8 @@ router.beforeEach(async (to, from, next) => {
     }
     else if (to.meta.userGuest) {
         if (userAuthStore.isAuthenticated) {
-            next('/me/orders')
+            const redirect = typeof to.query.redirect === 'string' ? to.query.redirect : ''
+            next(redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/me/orders')
         } else {
             next()
         }
