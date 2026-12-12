@@ -1549,16 +1549,21 @@ table.affiliate-users-table tbody tr.dense-row > td:last-child {
   }
 }
 
-/* 支付渠道：手续费策略从三段大卡片压成一行开关。 */
+/* 支付渠道：手续费策略说明占整行，两个开关并排，避免说明被挤成窄列。 */
 .fee-policy-card {
   padding: 10px 12px !important;
 }
 
 .fee-policy-grid {
   display: grid;
-  grid-template-columns: minmax(180px, 0.9fr) minmax(240px, 1.4fr) minmax(240px, 1.4fr) auto;
-  gap: 14px;
-  align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 28px;
+  align-items: start;
+}
+
+.fee-policy-grid > div:first-child,
+.fee-policy-grid > div:last-child {
+  grid-column: 1 / -1;
 }
 
 .fee-policy-grid > div {

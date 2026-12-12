@@ -573,10 +573,10 @@ watch(
           </TableRow>
           <TableRow v-else-if="orders.length === 0">
             <TableCell colspan="7" class="px-4 py-12">
-              <div class="flex flex-col items-center gap-3 text-center">
-                <div class="paper-state-icon"><Inbox class="h-5 w-5 text-muted-foreground" /></div>
-                <p class="text-sm font-medium text-foreground">{{ t('admin.orders.empty') }}</p>
-                <Button v-if="activeFilterCount" variant="outline" size="sm" @click="resetAdvancedFilters">{{ t('admin.orders.resetFilters') }}</Button>
+              <div class="text-center">
+                <div class="paper-state-icon mx-auto"><Inbox class="h-5 w-5 text-muted-foreground" /></div>
+                <p class="mt-3 text-sm font-medium text-foreground">{{ t('admin.orders.empty') }}</p>
+                <Button v-if="activeFilterCount" variant="outline" size="sm" class="mt-3" @click="resetAdvancedFilters">{{ t('admin.orders.resetFilters') }}</Button>
               </div>
             </TableCell>
           </TableRow>

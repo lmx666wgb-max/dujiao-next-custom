@@ -85,6 +85,7 @@ const languages = computed(() => [
 
 const tabs = computed(() => [
   { label: t('admin.settings.tabs.basic'), value: 'basic' },
+  { label: t('admin.settings.tabs.contact'), value: 'contact' },
   { label: t('admin.settings.tabs.template'), value: 'template' },
   { label: t('admin.settings.tabs.navigation'), value: 'navigation' },
   { label: t('admin.settings.tabs.storefrontFeatures'), value: 'storefront_features' },
@@ -1086,23 +1087,6 @@ onMounted(() => {
       </div>
 
       <div class="rounded-xl border border-border bg-card">
-        <div class="border-b border-border bg-muted/40 px-6 py-4">
-          <h2 class="text-lg font-semibold">{{ t('admin.settings.contact.title') }}</h2>
-          <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.contact.subtitle') }}</p>
-        </div>
-        <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
-          <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.contact.telegram') }}</label>
-            <Input v-model="form.contact.telegram" :placeholder="t('admin.settings.contact.telegramPlaceholder')" />
-          </div>
-          <div class="space-y-2">
-            <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.contact.whatsapp') }}</label>
-            <Input v-model="form.contact.whatsapp" :placeholder="t('admin.settings.contact.whatsappPlaceholder')" />
-          </div>
-        </div>
-      </div>
-
-      <div class="rounded-xl border border-border bg-card">
         <div class="flex flex-col gap-3 border-b border-border bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 class="text-lg font-semibold">{{ t('admin.settings.footerLinks.title') }}</h2>
@@ -1185,6 +1169,31 @@ onMounted(() => {
             <div class="space-y-2">
               <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.scripts.code') }}</label>
               <Textarea v-model="script.code" rows="7" class="font-mono text-xs" :placeholder="t('admin.settings.scripts.codePlaceholder')" />
+            </div>
+          </div>
+        </div>
+      </div>
+      </TabsContent>
+
+      <!-- Contact Tab -->
+      <TabsContent value="contact" :forceMount="true" v-show="currentTab === 'contact'" class="space-y-6 mt-0">
+      <div class="rounded-xl border border-border bg-card">
+        <div class="border-b border-border bg-muted/40 px-6 py-4">
+          <h2 class="text-lg font-semibold">{{ t('admin.settings.contact.title') }}</h2>
+          <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.contact.subtitle') }}</p>
+        </div>
+        <div class="space-y-4 p-6">
+          <p class="rounded-lg border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+            {{ t('admin.settings.contact.emptyTip') }}
+          </p>
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div class="space-y-2">
+              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.contact.telegram') }}</label>
+              <Input v-model="form.contact.telegram" :placeholder="t('admin.settings.contact.telegramPlaceholder')" />
+            </div>
+            <div class="space-y-2">
+              <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.contact.whatsapp') }}</label>
+              <Input v-model="form.contact.whatsapp" :placeholder="t('admin.settings.contact.whatsappPlaceholder')" />
             </div>
           </div>
         </div>

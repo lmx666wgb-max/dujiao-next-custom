@@ -292,6 +292,9 @@ watch(
         <div>
           <h2 class="font-semibold text-foreground">{{ t('admin.paymentChannels.feePolicy.title') }}</h2>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.paymentChannels.feePolicy.subtitle') }}</p>
+          <p class="mt-2 rounded-lg border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+            {{ t('admin.paymentChannels.feePolicy.newInstallTip') }}
+          </p>
         </div>
         <div class="flex items-start justify-between gap-4 border-t border-border pt-4">
           <div>
