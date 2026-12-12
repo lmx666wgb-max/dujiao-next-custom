@@ -160,7 +160,9 @@ function createClient(injectAuth: boolean) {
                 window.location.href = '/auth/login'
             }
             console.error('HTTP Error:', message)
-            return Promise.reject(new Error(message))
+            const httpError = new Error(message) as Error & { status?: number }
+            httpError.status = status
+            return Promise.reject(httpError)
         }
 
         // Business error check

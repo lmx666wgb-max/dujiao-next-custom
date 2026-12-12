@@ -61,9 +61,9 @@ export function useLogin() {
   let challengeTimer: ReturnType<typeof setInterval> | null = null
 
   const formValidation = useFormValidation(['email', 'password'])
-  formValidation.addRule('email', formValidation.requiredRule())
+  formValidation.addRule('email', formValidation.requiredRule('auth.login.emailRequired'))
   formValidation.addRule('email', formValidation.emailRule())
-  formValidation.addRule('password', formValidation.requiredRule())
+  formValidation.addRule('password', formValidation.requiredRule('auth.login.passwordRequired'))
   const error = ref('')
   const info = ref('')
   const captchaPayload = ref<CaptchaPayload>({})
@@ -158,6 +158,15 @@ export function useLogin() {
     openTelegramCompatibleLink(telegramMiniAppEntryLink.value)
   }
 
+  const resolveLoginError = (err: any): string => {
+    const status = Number(err?.status || 0)
+    const raw = String(err?.message || '').trim()
+    if (status === 404 || status >= 500) {
+      return t('auth.login.serviceError')
+    }
+    return raw || t('auth.login.error')
+  }
+
   const performLogin = async () => {
     error.value = ''
     if (!formValidation.validateAll({ email: email.value, password: password.value })) return
@@ -189,7 +198,7 @@ export function useLogin() {
       }
       await redirectAfterLogin()
     } catch (err: any) {
-      error.value = err.message || t('auth.login.error')
+      error.value = resolveLoginError(err)
       if (captchaProvider.value === 'image') {
         imageCaptchaRef.value?.refresh()
       }

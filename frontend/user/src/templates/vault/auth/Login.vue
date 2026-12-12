@@ -54,7 +54,7 @@
         </form>
 
         <!-- 密码登录 -->
-        <form v-else class="grid gap-[18px]" @submit.prevent="handleLogin">
+        <form v-else class="grid gap-[18px]" novalidate @submit.prevent="handleLogin">
           <FormField :label="t('auth.login.emailLabel')" :error="formValidation.getError('email')">
             <template #icon><Mail class="h-3.5 w-3.5" aria-hidden="true" /></template>
             <template #default="{ id, hasError, describedBy }">

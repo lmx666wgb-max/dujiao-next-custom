@@ -33,7 +33,7 @@
     "defaultMessage": "页面加载出错，请重试"
   },
   "formValidation": {
-    "required": "此字段为必填项",
+    "required": "请填写此项",
     "emailInvalid": "请输入有效的邮箱地址",
     "passwordTooShort": "密码长度不能少于 {min} 个字符",
     "passwordStrength": {
@@ -1012,6 +1012,9 @@
       "noAccount": "还没有账号？立即注册",
       "backHome": "返回首页",
       "error": "登录失败，请检查邮箱或密码",
+      "emailRequired": "请输入邮箱",
+      "passwordRequired": "请输入密码",
+      "serviceError": "服务暂时不可用，请稍后重试",
       "passwordChangedTip": "密码已更新，请重新登录",
       "socialOr": "或使用第三方账号登录",
       "telegramOr": "或使用 Telegram 登录",

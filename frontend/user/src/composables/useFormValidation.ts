@@ -70,8 +70,8 @@ export function useFormValidation<T extends Record<string, string>>(fields: (key
   }
 
   // Common validation rules
-  const requiredRule = (): ValidationRule => (value: string) => {
-    return value.trim() ? null : t('formValidation.required')
+  const requiredRule = (messageKey = 'formValidation.required'): ValidationRule => (value: string) => {
+    return value.trim() ? null : t(messageKey)
   }
 
   const emailRule = (): ValidationRule => (value: string) => {

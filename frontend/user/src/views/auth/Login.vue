@@ -93,6 +93,7 @@
         <form
           v-else
           class="space-y-6"
+          novalidate
           @submit.prevent="handleLogin"
         >
           <FormField

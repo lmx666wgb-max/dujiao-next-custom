@@ -33,7 +33,7 @@
     "defaultMessage": "Something went wrong. Please try again."
   },
   "formValidation": {
-    "required": "This field is required",
+    "required": "Please fill in this field",
     "emailInvalid": "Please enter a valid email address",
     "passwordTooShort": "Password must be at least {min} characters",
     "passwordStrength": {
@@ -1064,6 +1064,9 @@
       "noAccount": "No account? Register now",
       "backHome": "Back to home",
       "error": "Login failed, please check email or password",
+      "emailRequired": "Enter your email",
+      "passwordRequired": "Enter your password",
+      "serviceError": "Service is temporarily unavailable. Please try again later.",
       "passwordChangedTip": "Password updated, please sign in again",
       "socialOr": "or sign in with another account",
       "telegramOr": "or sign in with Telegram",

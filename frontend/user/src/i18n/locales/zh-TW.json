@@ -33,7 +33,7 @@
     "defaultMessage": "頁面載入出錯，請重試"
   },
   "formValidation": {
-    "required": "此欄位為必填項",
+    "required": "請填寫此項",
     "emailInvalid": "請輸入有效的電郵地址",
     "passwordTooShort": "密碼長度不能少於 {min} 個字元",
     "passwordStrength": {
@@ -1064,6 +1064,9 @@
       "noAccount": "還沒有帳號？立即註冊",
       "backHome": "返回首頁",
       "error": "登入失敗，請檢查信箱或密碼",
+      "emailRequired": "請輸入信箱",
+      "passwordRequired": "請輸入密碼",
+      "serviceError": "服務暫時不可用，請稍後重試",
       "passwordChangedTip": "密碼已更新，請重新登入",
       "socialOr": "或使用第三方帳號登入",
       "telegramOr": "或使用 Telegram 登入",
