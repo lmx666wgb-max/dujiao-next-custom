@@ -501,6 +501,7 @@ const (
 	SettingKeyBottomActionConfig      = "bottom_action_config"
 	SettingKeyProductCenterCardConfig = "product_center_card_config"
 	SettingKeyStorefrontFeatureFlags  = "storefront_feature_flags"
+	SettingKeySupportWidgetConfig     = "support_widget_config"
 
 	SettingKeyWalletConfig        = "wallet_config"
 	SettingFieldWalletOnlyPayment = "wallet_only_payment"

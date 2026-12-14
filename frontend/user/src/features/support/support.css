@@ -40,8 +40,10 @@
 .dj-support-launcher {
   position: fixed;
   z-index: 9400;
-  right: 24px;
-  bottom: 24px;
+  right: var(--dj-launch-right, 24px);
+  bottom: var(--dj-launch-bottom, 24px);
+  left: var(--dj-launch-left, auto);
+  top: var(--dj-launch-top, auto);
   height: 42px;
   padding: 0 15px 0 6px;
   display: inline-flex;
@@ -119,8 +121,10 @@
 .dj-support-panel {
   position: fixed;
   z-index: 9500;
-  right: 24px;
-  bottom: 24px;
+  right: var(--dj-panel-right, 24px);
+  bottom: var(--dj-panel-bottom, 24px);
+  left: var(--dj-panel-left, auto);
+  top: var(--dj-panel-top, auto);
   width: 376px;
   height: min(580px, calc(100dvh - 48px));
   max-height: calc(100dvh - 48px);
@@ -775,11 +779,26 @@
   box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
 }
 
+/* ---------- visibility ---------- */
+@media (min-width: 641px) {
+  .dj-support-launcher[data-desktop-off='1'] {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .dj-support-launcher[data-mobile-off='1'] {
+    display: none;
+  }
+}
+
 /* ---------- mobile ---------- */
 @media (max-width: 640px) {
   .dj-support-launcher {
-    right: 14px;
-    bottom: calc(78px + env(safe-area-inset-bottom));
+    right: var(--dj-launch-right-m, 14px);
+    bottom: var(--dj-launch-bottom-m, calc(78px + env(safe-area-inset-bottom)));
+    left: var(--dj-launch-left-m, auto);
+    top: var(--dj-launch-top-m, auto);
     width: 48px;
     height: 48px;
     padding: 0;

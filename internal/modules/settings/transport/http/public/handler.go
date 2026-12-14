@@ -147,6 +147,9 @@ func (h *Handler) GetConfig(c *gin.Context) {
 		if _, ok := cached[constants.SettingKeyStorefrontFeatureFlags]; !ok {
 			cached[constants.SettingKeyStorefrontFeatureFlags] = settingsstorefront.DefaultStorefrontFeatureFlagsMap()
 		}
+		if _, ok := cached[constants.SettingKeySupportWidgetConfig]; !ok {
+			cached[constants.SettingKeySupportWidgetConfig] = settingsstorefront.DefaultSupportWidgetConfigMap()
+		}
 		cached["server_time"] = time.Now().UnixMilli()
 		cached["app_version"] = version.Version
 		response.Success(c, cached)
@@ -245,6 +248,9 @@ func (h *Handler) GetConfig(c *gin.Context) {
 
 	storefrontFeatureFlags, _ := h.settings.GetByKey(constants.SettingKeyStorefrontFeatureFlags)
 	data[constants.SettingKeyStorefrontFeatureFlags] = settingsstorefront.NormalizeStorefrontFeatureFlagsAny(storefrontFeatureFlags)
+
+	supportWidgetConfig, _ := h.settings.GetByKey(constants.SettingKeySupportWidgetConfig)
+	data[constants.SettingKeySupportWidgetConfig] = settingsstorefront.NormalizeSupportWidgetConfigAny(supportWidgetConfig)
 
 	if announcement, ok := h.settings.GetActiveHomeAnnouncement(); ok {
 		data["announcement"] = announcement

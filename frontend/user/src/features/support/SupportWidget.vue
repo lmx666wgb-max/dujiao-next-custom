@@ -1,8 +1,15 @@
 <template>
   <Teleport to="body">
     <template v-if="!hidden">
-      <SupportLauncher v-if="!open" @open="openSupport" />
-      <SupportPanel v-else-if="isAuthenticated" @close="closeSupport" />
+      <SupportLauncher
+        v-if="!open"
+        :unread="0"
+        :style="launcherStyle"
+        :data-desktop-off="desktop.enabled ? '0' : '1'"
+        :data-mobile-off="mobile.enabled ? '0' : '1'"
+        @open="openSupport"
+      />
+      <SupportPanel v-else-if="isAuthenticated" :style="panelStyle" @close="closeSupport" />
       <SupportLoginDialog
         v-else
         @close="closeSupport"
@@ -14,18 +21,30 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserAuthStore } from '../../stores/userAuth'
+import { useAppStore } from '../../stores/app'
 import SupportLauncher from './SupportLauncher.vue'
 import SupportLoginDialog from './SupportLoginDialog.vue'
 import SupportPanel from './SupportPanel.vue'
+import { supportOpenSignal } from './supportBus'
+import {
+  backToTopLift,
+  launcherEdgeVars,
+  panelEdgeVars,
+  resolveSupportWidgetConfig,
+} from './supportConfig'
 import { unlockSupportAudio } from './support.utils'
 import './support.css'
 
 const route = useRoute()
 const router = useRouter()
 const userAuthStore = useUserAuthStore()
+const appStore = useAppStore()
+
+const LAUNCHER_HEIGHT_DESKTOP = 42
+const LAUNCHER_HEIGHT_MOBILE = 48
 
 const open = ref(false)
 const isAuthenticated = computed(() => userAuthStore.isAuthenticated)
@@ -33,6 +52,29 @@ const hidden = computed(() => {
   return route.path.startsWith('/auth/')
     || route.path.startsWith('/admin')
     || route.meta.resellerConsole === true
+})
+
+const supportConfig = computed(() => resolveSupportWidgetConfig(appStore.config?.support_widget_config))
+const desktop = computed(() => supportConfig.value.desktop)
+const mobile = computed(() => supportConfig.value.mobile)
+
+const launcherStyle = computed(() => ({
+  ...launcherEdgeVars(desktop.value),
+  ...launcherEdgeVars(mobile.value, '-m'),
+}))
+
+const panelStyle = computed(() => panelEdgeVars(desktop.value))
+
+watchEffect(() => {
+  const root = document.documentElement
+  root.style.setProperty('--dj-back-top-lift', `${backToTopLift(desktop.value, LAUNCHER_HEIGHT_DESKTOP)}px`)
+  root.style.setProperty('--dj-back-top-lift-m', `${backToTopLift(mobile.value, LAUNCHER_HEIGHT_MOBILE)}px`)
+})
+
+onUnmounted(() => {
+  const root = document.documentElement
+  root.style.removeProperty('--dj-back-top-lift')
+  root.style.removeProperty('--dj-back-top-lift-m')
 })
 
 function openSupport(): void {
@@ -80,6 +122,10 @@ watch(
   },
   { immediate: true },
 )
+
+watch(supportOpenSignal, () => {
+  openSupport()
+})
 
 watch(isAuthenticated, (value) => {
   if (!value) open.value = false

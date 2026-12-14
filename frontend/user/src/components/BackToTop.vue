@@ -46,9 +46,15 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 .back-to-top {
   bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 1rem);
 }
+/* 客服入口同侧时让位，避免与悬浮球重叠 */
+@media (max-width: 640px) {
+  .back-to-top {
+    bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px) + 1rem + var(--dj-back-top-lift-m, 0px));
+  }
+}
 @media (min-width: 1024px) {
   .back-to-top {
-    bottom: 1.5rem;
+    bottom: calc(1.5rem + var(--dj-back-top-lift, 0px));
   }
 }
 </style>

@@ -20,14 +20,15 @@
     />
   </template>
   <User v-else-if="iconKey === 'me'" :class="iconClasses" />
+  <MessageCircle v-else-if="iconKey === 'support'" :class="iconClasses" />
   <component :is="icon" v-else-if="icon" :class="iconClasses" />
 </template>
 
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { Check, Home, LayoutGrid, ShoppingCart, User } from 'lucide-vue-next'
+import { Check, Home, LayoutGrid, MessageCircle, ShoppingCart, User } from 'lucide-vue-next'
 
-type IconKey = 'home' | 'products' | 'cart' | 'me'
+type IconKey = 'home' | 'products' | 'cart' | 'me' | 'support'
 
 const props = withDefaults(defineProps<{
   iconKey?: IconKey
