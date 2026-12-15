@@ -21,7 +21,6 @@ import (
 	adminstore "github.com/dujiao-next/internal/modules/identity/admin/infrastructure/gormstore"
 	"github.com/dujiao-next/internal/platform/database/gormdb"
 	"github.com/dujiao-next/internal/selfupdate"
-	"github.com/dujiao-next/internal/shared/passwordpolicy"
 	"github.com/dujiao-next/internal/version"
 	"github.com/dujiao-next/internal/web"
 
@@ -97,11 +96,11 @@ func main() {
 		stdLog.Fatalf("以下运行时密钥过弱、重复或仍为默认值，请配置彼此独立的强随机密钥: %s", strings.Join(weakSecrets, ", "))
 	}
 	defaultAdminUser, defaultAdminPass := resolveDefaultAdminCredentials(cfg)
-	if unsafeBootstrapAdminPassword(cfg, defaultAdminPass) {
+	if unsafeBootstrapAdminPassword(defaultAdminPass) {
 		if cfg.Server.Mode == "release" {
-			stdLog.Fatalf("bootstrap.default_admin_password 为已知默认值或不符合密码策略；请配置强密码，或留空由首次启动随机生成")
+			stdLog.Fatalf("bootstrap.default_admin_password 过于简单（长度需 ≥8 且不能是常见弱密码）；请换一个，或留空由首次启动随机生成")
 		}
-		stdLog.Printf("警告: bootstrap.default_admin_password 为已知默认值或不符合密码策略")
+		stdLog.Printf("警告: bootstrap.default_admin_password 过于简单")
 	}
 
 	// admin_path 的校验必须赶在数据库初始化和 AutoMigrate 之前。
@@ -296,16 +295,26 @@ func containsString(values []string, target string) bool {
 	return false
 }
 
-func unsafeBootstrapAdminPassword(cfg *config.Config, password string) bool {
+// bootstrapMinPasswordLength 是初始化管理员密码的长度下限。
+const bootstrapMinPasswordLength = 8
+
+// unsafeBootstrapAdminPassword 判断配置里的初始化管理员密码是否过于危险。
+//
+// 这里刻意不套用 security.password_policy 的复杂度要求：初始化密码只在库里没有
+// 管理员时用一次，由站长自己决定，强制大小写混合会让 mmxd2026 这类好记的密码
+// 无法通过，反而逼着站长把一个更复杂的明文长期留在 config.yml 里。
+// 只拦明显会被字典撞开的取值，以及短到没有意义的密码。
+func unsafeBootstrapAdminPassword(password string) bool {
 	password = strings.TrimSpace(password)
 	if password == "" {
 		return false
 	}
 	switch strings.ToLower(password) {
-	case "admin", "admin123", "password", "password123", "change-me", "changeme":
+	case "admin", "admin123", "password", "password123", "change-me", "changeme",
+		"12345678", "123456789", "1234567890", "qwertyui", "abc12345":
 		return true
 	}
-	return cfg == nil || passwordpolicy.Validate(cfg.Security.PasswordPolicy.ValidationPolicy(), password) != nil
+	return len([]rune(password)) < bootstrapMinPasswordLength
 }
 
 // runRollbackCommand 处理 ./dujiao-next rollback [--force]，把二进制换回升级前的备份。
