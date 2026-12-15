@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { configAPI } from '../api'
 import { applyCustomScripts } from '../utils/customScripts'
 import { isFeatureFlagEnabled } from '../features/feature-flags/featureFlags'
@@ -18,8 +18,18 @@ export const useAppStore = defineStore('app', () => {
     const serverTimeOffset = ref(0)
     const siteIconHref = computed(() => {
         const siteIcon = String(config.value?.brand?.site_icon || '').trim()
-        return siteIcon ? getImageUrl(siteIcon) : '/dj.svg'
+        return siteIcon ? getImageUrl(siteIcon) : '/favicon.png'
     })
+
+    // 复用 index.html 里的 #site-favicon，直接改 href。
+    // 若改用 useHead 新增 rel=icon，页面会同时存在两个 icon 标签，
+    // 浏览器可能一直沿用旧的那个，导致后台换图标后标签页不更新。
+    watch(siteIconHref, (href) => {
+        const link = document.getElementById('site-favicon') as HTMLLinkElement | null
+        if (link && link.getAttribute('href') !== href) {
+            link.setAttribute('href', href)
+        }
+    }, { immediate: true })
     const isResellerTenant = computed(() => {
         return String(config.value?.tenant?.mode || '').trim().toLowerCase() === 'reseller'
     })
@@ -49,7 +59,6 @@ export const useAppStore = defineStore('app', () => {
             const siteName = String(config.value?.brand?.site_name || '').trim()
             return siteName || undefined
         },
-        link: () => [{ key: 'favicon', rel: 'icon', href: siteIconHref.value }],
         meta: () => {
             const seo = config.value?.seo
             if (!seo) return []
