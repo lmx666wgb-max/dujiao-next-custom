@@ -89,23 +89,19 @@ func TestWeakRuntimeSecretNamesRejectsReusedStrongSecrets(t *testing.T) {
 	}
 }
 
-func TestUnsafeBootstrapAdminPasswordRejectsDefaultsAndPolicyViolations(t *testing.T) {
-	cfg := &config.Config{Security: config.SecurityConfig{PasswordPolicy: config.PasswordPolicyConfig{
-		MinLength:     10,
-		RequireUpper:  true,
-		RequireLower:  true,
-		RequireNumber: true,
-	}}}
-
-	for _, password := range []string{"admin123", "alllowercase1", "NOLOWERCASE1", "NoNumberHere"} {
-		if !unsafeBootstrapAdminPassword(cfg, password) {
+func TestUnsafeBootstrapAdminPasswordRejectsWeakValues(t *testing.T) {
+	for _, password := range []string{"admin", "admin123", "password", "12345678", "qwertyui", "short12"} {
+		if !unsafeBootstrapAdminPassword(password) {
 			t.Errorf("expected bootstrap password %q to be rejected", password)
 		}
 	}
-	if unsafeBootstrapAdminPassword(cfg, "StrongBootstrap123") {
-		t.Fatal("expected strong bootstrap password to be accepted")
+	// 初始化密码不套密码策略的复杂度：站长自定的易记密码应当放行。
+	for _, password := range []string{"alllowercase1", "StrongBootstrap123", "CustomPass2026"} {
+		if unsafeBootstrapAdminPassword(password) {
+			t.Errorf("expected bootstrap password %q to be accepted", password)
+		}
 	}
-	if unsafeBootstrapAdminPassword(cfg, "") {
-		t.Fatal("empty bootstrap password should keep the skip-initialization behavior")
+	if unsafeBootstrapAdminPassword("") {
+		t.Fatal("empty bootstrap password should keep the random-generation behavior")
 	}
 }
