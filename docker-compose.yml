@@ -1,0 +1,75 @@
+# 喵喵小店 · 生产部署编排
+#
+# 适用：单机部署（宝塔 / 任意 Linux + Docker），最低 1 核 2GB。
+# 组成：应用（Go 单二进制，内置前台与后台）+ Redis（限流、队列、验证码状态）。
+#
+# 两种用法：
+#   1) 已有镜像（推荐，服务器不需要构建）
+#        docker load -i dujiao-next-image-v1.0.0-custom.1.tar.gz
+#        docker compose up -d
+#   2) 从源码构建（需要 4GB 以上内存，2GB 机器会 OOM）
+#        docker compose up -d --build
+#
+# 首次启动前：cp config.yml.example config.yml，并按文件头注释替换三个密钥。
+
+name: dujiao-next
+
+services:
+  app:
+    image: ${DJ_IMAGE:-dujiao-next:v1.0.0-custom.1}
+    build:
+      context: .
+      args:
+        APP_VERSION: ${DJ_VERSION:-v1.0.0-custom.1}
+    container_name: dujiao-next
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      # 只监听本机，由宿主机 Nginx 反代；不要直接暴露到公网
+      - "127.0.0.1:${DJ_PORT:-8080}:8080"
+    volumes:
+      - ./config.yml:/app/config.yml:ro
+      - ./db:/app/db
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/v1/public/config >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  redis:
+    image: redis:7-alpine
+    container_name: dujiao-next-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --save
+      - "900"
+      - "1"
+    volumes:
+      - ./redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 20s
+      timeout: 3s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes: {}

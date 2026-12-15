@@ -1,0 +1,42 @@
+# 宝塔「网站 → 设置 → 配置文件」中，把默认的 location / 段替换为下面内容。
+# 其余（listen / server_name / ssl 证书段）保持宝塔自动生成的不动。
+#
+# 关键三点：
+#   1. 所有请求都转给容器 127.0.0.1:8080（前台、后台 /admin、API 都在同一个进程）
+#   2. /support-ws 必须带 Upgrade 头，否则客服聊天握手失败
+#   3. client_max_body_size 要大于 config.yml 的 upload.max_size（默认 10MB）
+
+    client_max_body_size 12m;
+
+    # 客服 WebSocket
+    location /support-ws {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_read_timeout 120s;
+    }
+
+    # 前端构建产物带 hash，可长缓存
+    location ~* ^/assets/.*\.(js|css|woff2?|png|jpe?g|svg|webp)$ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
