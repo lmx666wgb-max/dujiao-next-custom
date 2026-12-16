@@ -1,17 +1,41 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  clearPaymentReturnPrompt,
+  consumePaymentReturnPrompt,
   getCachedPaymentRestorePolicy,
   getPaymentResetPolicy,
+  hasPaymentAutoLaunched,
+  hasPaymentReturnPrompt,
   isCustomerSurchargePayment,
+  isInactiveLatestPayment,
   isRedirectPaymentInteractionMode,
+  markPaymentAutoLaunched,
+  markPaymentReturnPrompt,
   resolveCheckoutPaymentRedirectURL,
+  resolvePaymentAttemptKey,
+  resolvePaymentAttemptKeyFromPayment,
   resolvePaymentInteractionLabelKey,
   resolvePaymentLinkNavigationTarget,
   resolvePaymentPresentationMode,
   resolvePaymentResultTitleKey,
+  shouldAutoLaunchPaymentOnce,
   shouldAutoOpenPaymentLink,
+  shouldPromptPaymentResultDialog,
 } from '../src/utils/paymentResumePolicy.ts'
+
+const createMemoryStorage = () => {
+  const values = new Map<string, string>()
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value)
+    },
+    removeItem: (key: string) => {
+      values.delete(key)
+    },
+  }
+}
 
 test('manual payment method changes do not auto resume the latest payment', () => {
   assert.deepEqual(getPaymentResetPolicy('change_payment_method'), {
@@ -112,4 +136,57 @@ test('checkout only redirects to safe redirect-style payment URLs', () => {
 test('automatic cashier navigation uses the current tab to avoid popup blocking', () => {
   assert.equal(resolvePaymentLinkNavigationTarget(true), 'current-tab')
   assert.equal(resolvePaymentLinkNavigationTarget(false), 'new-window')
+})
+
+test('auto launch requires launch flag, redirect payment and a fresh payment attempt', () => {
+  const storage = createMemoryStorage()
+  const payment = { payment_id: 88, interaction_mode: 'redirect', pay_url: 'https://pay.example.com/88' }
+
+  assert.equal(shouldAutoLaunchPaymentOnce(payment, false, storage, 'DJ1'), false)
+  assert.equal(shouldAutoLaunchPaymentOnce(payment, true, storage, 'DJ1'), true)
+
+  const key = resolvePaymentAttemptKeyFromPayment('DJ1', payment)
+  assert.equal(key, 'DJ1:88')
+  assert.equal(resolvePaymentAttemptKey('DJ1', 0), '')
+  assert.equal(markPaymentAutoLaunched(storage, key), true)
+  assert.equal(hasPaymentAutoLaunched(storage, key), true)
+  assert.equal(shouldAutoLaunchPaymentOnce(payment, true, storage, 'DJ1'), false)
+  // 同一订单的新支付尝试仍然允许首次自动跳转一次
+  assert.equal(
+    shouldAutoLaunchPaymentOnce({ ...payment, payment_id: 89, pay_url: 'https://pay.example.com/89' }, true, storage, 'DJ1'),
+    true,
+  )
+  // 二维码支付或非法链接永不自动跳转
+  assert.equal(
+    shouldAutoLaunchPaymentOnce({ ...payment, interaction_mode: 'qr' }, true, storage, 'DJ2'),
+    false,
+  )
+  assert.equal(
+    shouldAutoLaunchPaymentOnce({ ...payment, pay_url: 'javascript:alert(1)' }, true, storage, 'DJ2'),
+    false,
+  )
+  assert.equal(shouldAutoLaunchPaymentOnce(payment, true, null, 'DJ1'), false)
+})
+
+test('return prompt is per payment attempt and is consumed once', () => {
+  const storage = createMemoryStorage()
+  assert.equal(hasPaymentReturnPrompt(storage, 'DJ1:88'), false)
+  assert.equal(markPaymentReturnPrompt(storage, 'DJ1:88'), true)
+  assert.equal(hasPaymentReturnPrompt(storage, 'DJ1:88'), true)
+  assert.equal(consumePaymentReturnPrompt(storage, 'DJ1:88'), true)
+  assert.equal(hasPaymentReturnPrompt(storage, 'DJ1:88'), false)
+  assert.equal(consumePaymentReturnPrompt(storage, 'DJ1:88'), false)
+
+  markPaymentReturnPrompt(storage, 'DJ1:89')
+  clearPaymentReturnPrompt(storage, 'DJ1:89')
+  assert.equal(hasPaymentReturnPrompt(storage, 'DJ1:89'), false)
+})
+
+test('inactive latest payment responses and prompt eligibility are explicit', () => {
+  assert.equal(isInactiveLatestPayment({ status: 'superseded' }), true)
+  assert.equal(isInactiveLatestPayment({ status: ' INACTIVE ' }), true)
+  assert.equal(isInactiveLatestPayment({ status: 'pending' }), false)
+  assert.equal(isInactiveLatestPayment(null), false)
+  assert.equal(shouldPromptPaymentResultDialog({ interaction_mode: 'redirect', pay_url: 'https://pay.example.com' }), true)
+  assert.equal(shouldPromptPaymentResultDialog({ interaction_mode: 'qr', pay_url: 'https://pay.example.com' }), false)
 })

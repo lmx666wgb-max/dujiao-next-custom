@@ -444,6 +444,18 @@
       </div>
     </div>
   </div>
+
+  <PaymentResultDialog
+    :open="resultDialogOpen"
+    :state="resultDialogState"
+    :channel-name="resultChannelName"
+    :amount-display="payableAmountDisplay"
+    :notice="paymentMethodReplacedNotice"
+    @confirm="handleConfirmPaymentPaid"
+    @later="handleLaterPayment"
+    @recheck="handleConfirmPaymentPaid"
+    @dismiss-notice="dismissPaymentMethodReplacedNotice"
+  />
 </template>
 
 <script setup lang="ts">
@@ -452,6 +464,7 @@ import { ChevronRight, Copy, ExternalLink } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import PaymentAmountBreakdown from '../../components/payment/PaymentAmountBreakdown.vue'
 import PaymentChannelSelector from '../../components/payment/PaymentChannelSelector.vue'
+import PaymentResultDialog from '../../components/payment/PaymentResultDialog.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import AtelierCheckoutSteps from './components/AtelierCheckoutSteps.vue'
 import { Input } from '@/components/ui/input'
@@ -465,7 +478,8 @@ const { t } = useI18n()
 
 const {
   loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied,
-  openedPayWindow, cachedPayment, guestAuth, guestAuthError, walletLoading, useBalance,
+  openedPayWindow, cachedPayment, resultDialogOpen, resultDialogState, paymentMethodReplacedNotice,
+  guestAuth, guestAuthError, walletLoading, useBalance,
   backLink, showGuestAuthForm, walletOnlyPayment, showBalanceOption, configReady, channels,
   selectedChannel, selectedChannelName, cachedChannelName, resultChannelName, interactionLabel,
   paymentResultTitle, paymentGuideTitle, paymentGuideTip, showPayLink, showTelegramPayHint, payLinkOpenedTip,
@@ -476,6 +490,7 @@ const {
   paymentWalletPaidDisplay, paymentOnlinePayDisplay, isChannelDisabledForAmount, channelAmountLimitHint, canSubmitPayment,
   formatDate, statusLabel, formatMoney, hasDiscountAmount, formatDiscountMoney, getLocalizedText, orderItemSkuText, fulfillmentTypeLabelText,
   handleCopyPayLink, handleCopyWalletAddress, handleOpenPayLink, restoreCachedPayment, handleChangePaymentMethod,
+  handleConfirmPaymentPaid, handleLaterPayment, dismissPaymentMethodReplacedNotice,
   handlePayment, handleGuestAuthSubmit, handleRefresh,
 } = usePayment()
 </script>
