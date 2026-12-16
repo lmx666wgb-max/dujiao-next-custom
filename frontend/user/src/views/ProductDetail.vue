@@ -214,7 +214,12 @@
                   class="theme-float group flex flex-col overflow-hidden rounded-[22px] bg-card p-1.5"
                 >
                   <div v-if="rp.thumbnail" class="h-32 overflow-hidden rounded-2xl">
-                    <img :src="getImageUrl(rp.thumbnail)" :alt="getLocalizedText(rp.title)" loading="lazy" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                    <SmartImage
+                      :src="getImageThumbUrl(rp.thumbnail)"
+                      :fallback-src="getImageUrl(rp.thumbnail)"
+                      :alt="getLocalizedText(rp.title)"
+                      img-class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
                   </div>
                   <div class="flex flex-1 flex-col p-3.5">
                     <h3 class="mb-2 line-clamp-2 font-semibold">{{ getLocalizedText(rp.title) }}</h3>
@@ -281,7 +286,8 @@
 import { computed, ref, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowLeft, Clock, Link2, Lock, Minus, Plus, RotateCw, ShoppingCart, Tag, UserPlus, Zap } from 'lucide-vue-next'
-import { getImageUrl } from '../utils/image'
+import { getImageThumbUrl, getImageUrl } from '../utils/image'
+import SmartImage from '../components/SmartImage.vue'
 import { processHtmlForDisplay } from '../utils/content'
 import { useProductDetail } from '../composables/useProductDetail'
 import ProductStage from '../components/product/ProductStage.vue'

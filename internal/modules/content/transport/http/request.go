@@ -112,7 +112,8 @@ func buildBannerInputFromRequest(request BannerUpsertRequest) (contentapp.Banner
 
 // BatchDeleteMediaRequest 批量删除素材的 HTTP 请求。
 type BatchDeleteMediaRequest struct {
-	IDs []uint `json:"ids" binding:"required,min=1"`
+	IDs  []uint `json:"ids" binding:"required,min=1"`
+	Mode string `json:"mode"` // delete（默认）/ remove（仅移出素材库）/ purge（彻底删除）
 }
 
 // UpdateMediaRequest 重命名素材的 HTTP 请求。

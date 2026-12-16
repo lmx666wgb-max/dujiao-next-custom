@@ -1,15 +1,26 @@
 package contract
 
-import "io"
+import (
+	"context"
+	"io"
+)
 
 // Result 是上传成功后的文件元数据。
 type Result struct {
-	URL      string
-	Filename string
-	MimeType string
-	Size     int64
-	Width    int
-	Height   int
+	URL         string
+	ThumbURL    string
+	ContentHash string
+	Filename    string
+	MimeType    string
+	Size        int64
+	Width       int
+	Height      int
+	Duplicate   bool
+}
+
+// DuplicateLookup 按内容哈希查询已有素材，命中时返回已有公开 URL。
+type DuplicateLookup interface {
+	FindByContentHash(ctx context.Context, hash string) (string, error)
 }
 
 // StoreInput 描述本地存储文件所需的信息。

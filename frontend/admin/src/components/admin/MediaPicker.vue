@@ -87,6 +87,13 @@ async function prepareFiles(files: File[]) {
   return { accepted, rejectedCount: rejected.length, reasons }
 }
 
+function onThumbError(event: Event, item: { path: string; thumb_path?: string }) {
+  const target = event.target as HTMLImageElement | null
+  if (!target || !item.path) return
+  const fallback = getImageUrl(item.path)
+  if (!target.src.endsWith(fallback)) target.src = fallback
+}
+
 // ── Fetch ──
 async function fetchMedia(page = 1) {
   loading.value = true
@@ -468,7 +475,7 @@ defineExpose({ openPicker })
             @click="toggleSelect(item.path)"
           >
             <div class="relative aspect-square overflow-hidden bg-muted">
-              <img :src="getImageUrl(item.path)" :alt="item.name" class="h-full w-full object-contain transition-transform group-hover:scale-105" loading="lazy" />
+              <img :src="getImageUrl(item.thumb_path || item.path)" :alt="item.name" class="h-full w-full object-contain transition-transform group-hover:scale-105" loading="lazy" @error="onThumbError($event, item)" />
               <!-- Check badge -->
               <Transition name="check">
                 <div v-if="isSelected(item.path)" class="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-ui-xs text-primary-foreground shadow">

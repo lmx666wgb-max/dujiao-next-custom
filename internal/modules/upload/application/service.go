@@ -2,7 +2,10 @@ package application
 
 import (
 	"bytes"
+	"context"
+	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/xml"
 	"fmt"
 	"image"
@@ -14,6 +17,7 @@ import (
 	"time"
 
 	"github.com/dujiao-next/internal/modules/upload/contract"
+	"github.com/dujiao-next/internal/shared/imageproc"
 
 	_ "image/gif"
 	_ "image/jpeg"
@@ -35,8 +39,9 @@ var allowedUploadScenes = map[string]struct{}{
 
 // Service 文件上传服务。
 type Service struct {
-	policy Policy
-	store  contract.Store
+	policy    Policy
+	store     contract.Store
+	duplicate contract.DuplicateLookup
 }
 
 // Policy 定义文件上传校验策略。
@@ -60,8 +65,18 @@ func NewService(policy Policy, store contract.Store) *Service {
 	return &Service{policy: policy, store: store}
 }
 
+// SetDuplicateLookup 注入按内容哈希查重能力（由素材库实现）。
+func (s *Service) SetDuplicateLookup(lookup contract.DuplicateLookup) {
+	s.duplicate = lookup
+}
+
 // SaveFileWithMeta 保存上传的文件并返回完整元数据
 func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*contract.Result, error) {
+	return s.SaveFileWithMetaContext(context.Background(), file, scene)
+}
+
+// SaveFileWithMetaContext 保存上传文件；支持按内容哈希命中已有图片直接复用地址。
+func (s *Service) SaveFileWithMetaContext(ctx context.Context, file *multipart.FileHeader, scene string) (*contract.Result, error) {
 	normalizedScene := normalizeUploadScene(scene)
 
 	// 验证文件大小
@@ -162,13 +177,40 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 	if _, err := src.Seek(0, 0); err != nil {
 		return nil, err
 	}
+	data, err := io.ReadAll(src)
+	if err != nil {
+		return nil, err
+	}
+
+	// P2-5 按内容哈希去重：同一张图重复上传直接返回已有地址，不再占用磁盘。
+	sum := sha256.Sum256(data)
+	contentHash := hex.EncodeToString(sum[:])
+	if s.duplicate != nil {
+		existingURL, lookupErr := s.duplicate.FindByContentHash(ctx, contentHash)
+		if lookupErr != nil {
+			return nil, lookupErr
+		}
+		if existingURL != "" {
+			return &contract.Result{
+				URL:         existingURL,
+				Filename:    file.Filename,
+				MimeType:    contentType,
+				Size:        file.Size,
+				Width:       imgWidth,
+				Height:      imgHeight,
+				ContentHash: contentHash,
+				Duplicate:   true,
+			}, nil
+		}
+	}
+
 	// 生成唯一文件名
 	filename := fmt.Sprintf("%s%s", uuid.New().String(), ext)
 	now := time.Now()
 	year := now.Format("2006")
 	month := now.Format("01")
 	storedURL, err := s.store.Save(contract.StoreInput{
-		Source:   src,
+		Source:   bytes.NewReader(data),
 		Scene:    normalizedScene,
 		Year:     year,
 		Month:    month,
@@ -178,14 +220,42 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 		return nil, err
 	}
 
+	// P2-1 保存时额外生成 480px JPEG 缩略图（uuid.thumb.jpg），失败不影响原图上传。
+	thumbURL := ""
+	if supportsGeneratedThumbnail(contentType) {
+		if thumb, thumbErr := imageproc.MakeThumbnailJPEG(data, imageproc.ThumbnailMaxEdge); thumbErr == nil && len(thumb) > 0 {
+			thumbFilename := strings.TrimSuffix(filename, ext) + imageproc.ThumbnailSuffix
+			if savedThumbURL, saveThumbErr := s.store.Save(contract.StoreInput{
+				Source:   bytes.NewReader(thumb),
+				Scene:    normalizedScene,
+				Year:     year,
+				Month:    month,
+				Filename: thumbFilename,
+			}); saveThumbErr == nil {
+				thumbURL = savedThumbURL
+			}
+		}
+	}
+
 	return &contract.Result{
-		URL:      storedURL,
-		Filename: file.Filename,
-		MimeType: contentType,
-		Size:     file.Size,
-		Width:    imgWidth,
-		Height:   imgHeight,
+		URL:         storedURL,
+		ThumbURL:    thumbURL,
+		ContentHash: contentHash,
+		Filename:    file.Filename,
+		MimeType:    contentType,
+		Size:        file.Size,
+		Width:       imgWidth,
+		Height:      imgHeight,
 	}, nil
+}
+
+func supportsGeneratedThumbnail(contentType string) bool {
+	switch strings.ToLower(contentType) {
+	case "image/jpeg", "image/png", "image/gif", "image/webp":
+		return true
+	default:
+		return false
+	}
 }
 
 func normalizeUploadScene(raw string) string {
@@ -230,11 +300,18 @@ func decodeImageDimensions(src io.ReadSeeker, contentType string) (int, int, err
 	if _, err := src.Seek(0, 0); err != nil {
 		return 0, 0, err
 	}
-	cfg, _, err := image.DecodeConfig(src)
+	cfg, format, err := image.DecodeConfig(src)
 	if err != nil {
 		return 0, 0, fmt.Errorf("无法解析图片: %w", err)
 	}
-	return cfg.Width, cfg.Height, nil
+	width, height := cfg.Width, cfg.Height
+	// P1-2：手机竖拍 JPEG 常带 EXIF Orientation=6/8，像素宽高存入数据库前按显示方向交换。
+	if format == "jpeg" || strings.EqualFold(contentType, "image/jpeg") {
+		if _, err := src.Seek(0, 0); err == nil && imageproc.OrientationSwapsDimensions(imageproc.JPEGOrientation(src)) {
+			width, height = height, width
+		}
+	}
+	return width, height, nil
 }
 
 // decodeICODimensions 解析 ICO 文件并返回其中最大的宽高。

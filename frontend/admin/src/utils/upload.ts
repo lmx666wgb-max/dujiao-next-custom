@@ -1,4 +1,5 @@
 import { adminAPI } from '@/api/admin'
+import { processImageForUpload } from './imageProcess'
 
 export const DEFAULT_UPLOAD_MAX_SIZE_BYTES = 10 * 1024 * 1024
 export const DEFAULT_UPLOAD_MAX_WIDTH = 4096
@@ -85,10 +86,11 @@ export type TranslateFn = (key: string, params?: Record<string, unknown>) => str
 
 export interface UploadRejected {
   file: File
-  code: 'tooLarge' | 'unsupportedType' | 'heic' | 'dimensions'
+  code: 'tooLarge' | 'processedTooLarge' | 'unsupportedType' | 'heic' | 'dimensions'
   ext?: string
   format?: string
   max?: string
+  sizeMB?: string
   width?: number
   height?: number
   maxWidth?: number
@@ -123,16 +125,14 @@ function readImageSize(file: File): Promise<{ width: number; height: number } | 
   })
 }
 
-/** 上传前按服务端策略做本地预检：大小、扩展名、HEIC/AVIF、像素尺寸 */
+const MAX_IMAGE_PROCESS_INPUT_BYTES = 40 * 1024 * 1024
+
+/** 上传前本地预检 + 图片压缩（P1-1）：先按扩展名拦截不支持格式，再压缩 JPEG/PNG/WebP，最后校验大小和尺寸 */
 export async function prepareUploadFiles(files: File[], policy: UploadPolicy): Promise<PreparedUpload> {
   const accepted: File[] = []
   const rejected: UploadRejected[] = []
 
   await Promise.all(files.map(async (file) => {
-    if (file.size > policy.max_size) {
-      rejected.push({ file, code: 'tooLarge', max: formatFileSizeLimit(policy.max_size) })
-      return
-    }
     const ext = (file.name.includes('.') ? file.name.slice(file.name.lastIndexOf('.')).toLowerCase() : '')
     const unsupportedLabel = HEIC_EXTENSIONS[ext]
     if (unsupportedLabel) {
@@ -143,9 +143,38 @@ export async function prepareUploadFiles(files: File[], policy: UploadPolicy): P
       rejected.push({ file, code: 'unsupportedType', ext: ext || file.name })
       return
     }
+
+    // 超大原图先拦一道，避免浏览器解码耗尽内存；正常手机照片远低于这个值
+    if (file.size > MAX_IMAGE_PROCESS_INPUT_BYTES) {
+      rejected.push({ file, code: 'tooLarge', max: formatFileSizeLimit(policy.max_size) })
+      return
+    }
+
+    let candidate = file
+    let compressed = false
+    if (['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) {
+      const processed = await processImageForUpload(file)
+      candidate = processed.file
+      compressed = processed.compressed
+    }
+
+    if (candidate.size > policy.max_size) {
+      if (compressed) {
+        rejected.push({
+          file,
+          code: 'processedTooLarge',
+          sizeMB: (candidate.size / 1024 / 1024).toFixed(1),
+          max: formatFileSizeLimit(policy.max_size),
+        })
+      } else {
+        rejected.push({ file, code: 'tooLarge', max: formatFileSizeLimit(policy.max_size) })
+      }
+      return
+    }
+
     // SVG 为矢量图、ICO 最大 256px，无需预检像素尺寸；其余位图读取真实宽高
     if (ext !== '.svg' && ext !== '.ico') {
-      const size = await readImageSize(file)
+      const size = await readImageSize(candidate)
       if (size && (size.width > policy.max_width || size.height > policy.max_height)) {
         rejected.push({
           file,
@@ -158,7 +187,7 @@ export async function prepareUploadFiles(files: File[], policy: UploadPolicy): P
         return
       }
     }
-    accepted.push(file)
+    accepted.push(candidate)
   }))
 
   return { accepted, rejected }
@@ -168,6 +197,8 @@ export function describeUploadReject(reject: UploadRejected, translate: Translat
   switch (reject.code) {
     case 'tooLarge':
       return translate('admin.media.errors.fileTooLargeOne', { name: reject.file.name, max: reject.max || '' })
+    case 'processedTooLarge':
+      return translate('admin.media.errors.processedTooLarge', { name: reject.file.name, size: reject.sizeMB || '' })
     case 'unsupportedType':
       return translate('admin.media.errors.unsupportedType', { ext: reject.ext || '' })
     case 'heic':

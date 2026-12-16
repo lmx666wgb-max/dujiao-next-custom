@@ -12,7 +12,14 @@
           @touchend="onBannerTouchEnd"
         >
           <Transition name="banner-fade" mode="out-in">
-            <img v-if="heroImage" :src="heroImage" :key="heroImage" alt="" class="absolute inset-0 -z-10 h-full w-full object-cover" />
+            <SmartImage
+              v-if="heroImage"
+              :key="heroImage"
+              :src="heroImage"
+              alt=""
+              loading="eager"
+              class="absolute inset-0 -z-10 h-full w-full object-cover"
+            />
           </Transition>
           <!-- 只压暗文字所在的左下角，图片其余部分保持原色 -->
           <div class="absolute inset-0 -z-10 bg-gradient-to-tr from-black/65 via-black/20 to-transparent"></div>
@@ -70,7 +77,14 @@
               <h3 class="mt-2 line-clamp-2 text-xl font-bold leading-snug transition-colors group-hover:text-primary">{{ getLocalizedText(leadPost.title) }}</h3>
               <p v-if="getLocalizedText(leadPost.summary)" class="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{{ getLocalizedText(leadPost.summary) }}</p>
             </div>
-            <img v-if="leadPost.thumbnail" :src="getImageUrl(leadPost.thumbnail)" alt="" class="h-16 w-16 shrink-0 rounded-xl object-cover" />
+            <div v-if="leadPost.thumbnail" class="h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+              <SmartImage
+                :src="getImageThumbUrl(leadPost.thumbnail)"
+                :fallback-src="getImageUrl(leadPost.thumbnail)"
+                alt=""
+                img-class="h-full w-full object-cover"
+              />
+            </div>
           </router-link>
 
           <ol v-if="posts.length > 1" class="mx-1 divide-y border-t">
@@ -153,7 +167,8 @@ import { useI18n } from 'vue-i18n'
 import { Bell, ChevronRight, Newspaper } from 'lucide-vue-next'
 import { postAPI } from '../api'
 import { Badge } from '../components/ui/badge'
-import { getImageUrl } from '../utils/image'
+import { getImageThumbUrl, getImageUrl } from '../utils/image'
+import SmartImage from '../components/SmartImage.vue'
 import { useLocalized } from '../composables/useProduct'
 import { useBannerCarousel } from '../composables/useBannerCarousel'
 import { usePageSeo } from '../composables/usePageSeo'

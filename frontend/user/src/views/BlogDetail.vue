@@ -25,12 +25,14 @@
             <p v-if="post.summary" class="mt-4 text-[17px] leading-relaxed text-muted-foreground">{{ getLocalizedText(post.summary) }}</p>
           </header>
 
-          <img
-            v-if="post.thumbnail"
-            :src="getImageUrl(post.thumbnail)"
-            :alt="getLocalizedText(post.title)"
-            class="mt-8 max-h-96 w-full rounded-2xl object-cover"
-          />
+          <div v-if="post.thumbnail" class="mt-8 aspect-[16/9] max-h-96 w-full overflow-hidden rounded-2xl bg-muted">
+            <SmartImage
+              :src="getImageUrl(post.thumbnail)"
+              :alt="getLocalizedText(post.title)"
+              loading="eager"
+              img-class="h-full w-full object-cover"
+            />
+          </div>
 
           <div
             v-html="processHtmlForDisplay(getLocalizedText(post.content))"
@@ -47,7 +49,12 @@
                 class="flex items-center gap-3 rounded-2xl bg-secondary/60 p-2 pr-4 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary"
               >
                 <div v-if="rp.image" class="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-card">
-                  <img :src="getImageUrl(rp.image)" alt="" loading="lazy" class="h-full w-full object-cover" />
+                  <SmartImage
+                    :src="getImageThumbUrl(rp.image)"
+                    :fallback-src="getImageUrl(rp.image)"
+                    alt=""
+                    img-class="h-full w-full object-cover"
+                  />
                 </div>
                 <div class="min-w-0 flex-1" :class="!rp.image && 'pl-2'">
                   <div class="truncate text-[15px] font-semibold">{{ getLocalizedText(rp.title) }}</div>
@@ -80,7 +87,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { AlertCircle, ChevronLeft, ChevronRight } from 'lucide-vue-next'
-import { getImageUrl } from '../utils/image'
+import { getImageThumbUrl, getImageUrl } from '../utils/image'
+import SmartImage from '../components/SmartImage.vue'
 import { processHtmlForDisplay } from '../utils/content'
 import { Button } from '@/components/ui/button'
 import { useBlogDetail } from '../composables/useBlogDetail'

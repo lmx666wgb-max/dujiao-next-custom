@@ -39,3 +39,31 @@ export function getFirstImageUrl(images: any): string {
 
 /** 无图占位的色相：由 id 派生，同一条内容在列表和详情里颜色一致 */
 export const placeholderHue = (id: unknown): number => ((Number(id) || 0) * 47) % 360
+
+/**
+ * 将本地上传图片地址转换为 480px 缩略图地址（uuid.png -> uuid.thumb.jpg）。
+ * 外部链接、SVG、ICO 和已带 .thumb.jpg 的地址保持不变；旧图首次请求时服务端会按需生成缩略图。
+ */
+export function getImageThumbUrl(path: string | undefined | null): string {
+    if (!path) return ''
+    const full = getImageUrl(path)
+    // 去掉 query/hash 后判断扩展名
+    const match = full.match(/^(.*\/uploads\/.+?)\.(jpe?g|png|gif|webp)$/i)
+    if (!match) return full
+    return `${match[1]}.thumb.jpg`
+}
+
+/** 从 images 数组中获取第一张图片的缩略图地址（列表/卡片使用） */
+export function getFirstImageThumbUrl(images: any): string {
+    if (!images) return ''
+
+    let imageUrl = ''
+
+    if (Array.isArray(images)) {
+        imageUrl = images[0] || ''
+    } else if (images.images && Array.isArray(images.images)) {
+        imageUrl = images.images[0] || ''
+    }
+
+    return getImageThumbUrl(imageUrl)
+}

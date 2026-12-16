@@ -202,6 +202,7 @@ func (s *fileStoreStub) Remove(path string) error {
 	s.removedPath = path
 	return s.removeErr
 }
+func (s *fileStoreStub) WalkFiles(func(string, int64, time.Time) error) error { return nil }
 
 type warningLoggerStub struct {
 	message string

@@ -33,8 +33,10 @@ func RegisterAdminRoutes(admin gin.IRoutes, handler *AdminHandler) {
 	admin.PUT("/banners/:id", handler.UpdateBanner)
 	admin.DELETE("/banners/:id", handler.DeleteBanner)
 
-	// 静态 batch-delete 必须先于参数路由注册。
+	// 静态 batch-delete / orphans 必须先于参数路由注册。
 	admin.GET("/media", handler.GetAdminMedia)
+	admin.GET("/media/orphans", handler.GetMediaOrphans)
+	admin.POST("/media/orphans/cleanup", handler.CleanupMediaOrphans)
 	admin.POST("/media/batch-delete", handler.BatchDeleteMedia)
 	admin.PUT("/media/:id", handler.UpdateMedia)
 	admin.DELETE("/media/:id", handler.DeleteMedia)

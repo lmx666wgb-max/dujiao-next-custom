@@ -95,6 +95,9 @@ changelog:
       - 'Merge branch'
 
 release:
+  # 所有发布先标为测试版（pre-release），只有用户明确说“正式版”时才改回正式发布。
+  # auto 会对带连字符的 tag（如 v1.0.1-custom.5-beta）自动标记为 pre-release。
+  prerelease: auto
   footer: >-
     ---
 

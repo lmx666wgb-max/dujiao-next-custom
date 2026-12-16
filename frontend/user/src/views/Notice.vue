@@ -20,7 +20,17 @@
             class="group flex items-center gap-4 rounded-2xl bg-secondary/60 p-3 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary md:px-4"
           >
             <div class="hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card text-muted-foreground sm:flex">
-              <img v-if="notice.thumbnail" :src="getImageUrl(notice.thumbnail)" alt="" loading="lazy" class="h-full w-full object-cover" />
+              <SmartImage
+                v-if="notice.thumbnail"
+                :src="getImageThumbUrl(notice.thumbnail)"
+                :fallback-src="getImageUrl(notice.thumbnail)"
+                alt=""
+                img-class="h-full w-full object-cover"
+              >
+                <template #fallback>
+                  <Bell class="h-5 w-5" aria-hidden="true" />
+                </template>
+              </SmartImage>
               <Bell v-else class="h-5 w-5" aria-hidden="true" />
             </div>
             <div class="min-w-0 flex-1">
@@ -52,7 +62,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { Bell, ChevronRight } from 'lucide-vue-next'
-import { getImageUrl } from '../utils/image'
+import { getImageThumbUrl, getImageUrl } from '../utils/image'
+import SmartImage from '../components/SmartImage.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PaginationNav from '../components/PaginationNav.vue'
 import { usePostList } from '../composables/usePostList'

@@ -12,6 +12,21 @@ import (
 	"github.com/hibiken/asynq"
 )
 
+// handleMediaOrphanCleanup 定时清理上传目录中无素材记录对应的文件。
+// 只处理修改时间超过 24 小时的孤儿文件，避免误删正在上传、尚未写入素材表的文件。
+func (c *Consumer) handleMediaOrphanCleanup(ctx context.Context, _ *asynq.Task) error {
+	if c == nil || c.Container == nil || c.ContentMediaService == nil {
+		return nil
+	}
+	result, err := c.ContentMediaService.CleanupOrphans(ctx, 24*time.Hour)
+	if err != nil {
+		logger.Warnw("worker_media_orphan_cleanup_failed", "error", err)
+		return err
+	}
+	logger.Infow("worker_media_orphan_cleanup_ok", "removed_count", result.RemovedCount, "removed_size", result.RemovedSize, "failed_count", len(result.Failed))
+	return nil
+}
+
 // handleNotificationDispatch 处理通知中心异步分发任务。
 func (c *Consumer) handleNotificationDispatch(ctx context.Context, task *asynq.Task) error {
 	if c == nil || task == nil {

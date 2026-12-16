@@ -50,6 +50,8 @@ var contentAdminRouteContract = []adminRoute{
 	{method: http.MethodPut, object: "/admin/banners/:id"},
 	{method: http.MethodDelete, object: "/admin/banners/:id"},
 	{method: http.MethodGet, object: "/admin/media"},
+	{method: http.MethodGet, object: "/admin/media/orphans"},
+	{method: http.MethodPost, object: "/admin/media/orphans/cleanup"},
 	{method: http.MethodPost, object: "/admin/media/batch-delete"},
 	{method: http.MethodPut, object: "/admin/media/:id"},
 	{method: http.MethodDelete, object: "/admin/media/:id"},

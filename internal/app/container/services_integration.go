@@ -71,13 +71,16 @@ func (c *Container) initIntegrationServices() {
 		Brand:      arrivalreminderbootstrap.NewBrandReader(c.SettingService),
 	})
 	c.ApiCredentialService = apicredentialapp.NewService(c.ApiCredentialRepo)
-	c.SiteConnectionService = siteconnectionapp.NewService(c.SiteConnectionRepo, c.Config.App.SecretKey, "uploads")
+	c.SiteConnectionService = siteconnectionapp.NewService(c.SiteConnectionRepo, c.Config.App.SecretKey, uploadDirOrDefault(c.Config.Upload.Dir))
 	mediaCore := contentapp.NewMediaService(
 		contentgormstore.NewMediaStore(gormdb.DB),
-		localfilestore.New(),
+		localfilestore.New(uploadDirOrDefault(c.Config.Upload.Dir)),
 		contentapp.WarningLoggerFunc(logger.Warnw),
 	)
 	c.ContentMediaService = mediaCore
+	if c.UploadService != nil {
+		c.UploadService.SetDuplicateLookup(mediaCore)
+	}
 	productMappingService, err := catalogmappingbootstrap.New(catalogmappingbootstrap.Dependencies{
 		Mappings:    c.ProductMappingRepo,
 		SKUMappings: c.SKUMappingRepo,

@@ -132,7 +132,7 @@ func (c *Container) initIdentityAndCatalogServices() {
 		AllowedExtensions: c.Config.Upload.AllowedExtensions,
 		MaxWidth:          c.Config.Upload.MaxWidth,
 		MaxHeight:         c.Config.Upload.MaxHeight,
-	}, uploadlocal.New("uploads"))
+	}, uploadlocal.New(uploadDirOrDefault(c.Config.Upload.Dir)))
 	c.AffiliateService = affiliateapp.NewService(c.AffiliateRepo, c.UserStore, c.OrderStore, c.ProductRepo, c.ProductSKURepo, c.SettingService)
 	c.AffiliateService.SetWithdrawalService(c.WithdrawalService)
 	c.UserAuthService.SetAffiliateAutoOpener(c.AffiliateService)

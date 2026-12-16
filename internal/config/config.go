@@ -206,6 +206,7 @@ type CaptchaTurnstileConfig struct {
 
 // UploadConfig 文件上传配置
 type UploadConfig struct {
+	Dir               string   `mapstructure:"dir"` // 上传文件存储目录，默认 uploads
 	MaxSize           int64    `mapstructure:"max_size"`
 	AllowedTypes      []string `mapstructure:"allowed_types"`
 	AllowedExtensions []string `mapstructure:"allowed_extensions"`
@@ -395,6 +396,7 @@ func Load() *Config {
 		"default":  10,
 		"critical": 5,
 	})
+	viper.SetDefault("upload.dir", "uploads")
 	viper.SetDefault("upload.max_size", 10485760)
 	viper.SetDefault("upload.allowed_types", []string{
 		"image/jpeg",

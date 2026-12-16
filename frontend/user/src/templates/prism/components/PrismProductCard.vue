@@ -264,7 +264,7 @@ export const prismRowColsClass = 'md:grid md:grid-cols-[minmax(0,1.9fr)_7.25rem_
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Bell, ShoppingCart } from 'lucide-vue-next'
-import { getFirstImageUrl, getImageUrl, placeholderHue } from '../../../utils/image'
+import { getFirstImageThumbUrl, getFirstImageUrl, getImageUrl, placeholderHue } from '../../../utils/image'
 import { useLocalized, useProductLabels } from '../../../composables/useProduct'
 import { useArrivalReminder } from '../../../features/arrival-reminder/useArrivalReminder'
 import { useFeatureFlags } from '../../../features/feature-flags/useFeatureFlags'
@@ -397,12 +397,14 @@ const attemptIdx = ref(0)
 
 const imageCandidates = computed<string[]>(() => {
   const arr: string[] = []
+  const thumb = getFirstImageThumbUrl(props.product?.images)
+  if (thumb) arr.push(thumb)
   const primary = getFirstImageUrl(props.product?.images)
-  if (primary) arr.push(primary)
+  if (primary && primary !== thumb) arr.push(primary)
   const categoryIcon = props.product?.category?.icon
   if (categoryIcon) {
     const resolved = getImageUrl(categoryIcon)
-    if (resolved && resolved !== primary) arr.push(resolved)
+    if (resolved && !arr.includes(resolved)) arr.push(resolved)
   }
   return arr
 })
