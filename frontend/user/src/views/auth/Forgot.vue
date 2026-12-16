@@ -63,7 +63,7 @@
               <ShieldCheck class="h-3.5 w-3.5 opacity-60" />
               {{ t('auth.forgot.codeLabel') }}
             </label>
-            <div class="flex flex-col gap-2 sm:flex-row">
+            <div class="flex gap-2">
               <Input
                 v-model="code"
                 type="text"
@@ -74,7 +74,7 @@
               <Button
                 type="button"
                 variant="secondary"
-                class="h-11 whitespace-nowrap"
+                class="h-11 shrink-0 whitespace-nowrap px-4"
                 @click="handleSendCode"
                 :disabled="sending || countdown > 0"
               >

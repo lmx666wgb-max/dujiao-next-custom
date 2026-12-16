@@ -22,18 +22,18 @@
     <div class="grid grid-cols-1 gap-4" :class="requiresOldEmailCode ? 'lg:grid-cols-2' : ''">
       <div v-if="requiresOldEmailCode">
         <Label class="mb-2 block">{{ t('personalCenter.security.oldCodeLabel') }}</Label>
-        <div class="flex flex-col gap-2 sm:flex-row">
+        <div class="flex gap-2">
           <Input
             :model-value="oldCode"
             @update:model-value="(v) => $emit('update:oldCode', String(v))"
             :placeholder="t('personalCenter.security.codePlaceholder')"
-            class="h-11 flex-1"
+            class="h-11 min-w-0 flex-1"
           />
           <Button
             type="button"
             variant="outline"
             size="sm"
-            class="h-11 whitespace-nowrap"
+            class="h-11 shrink-0 whitespace-nowrap"
             :disabled="sendingCode || oldCodeCooldown > 0"
             @click="$emit('sendOldCode')"
           >
@@ -44,18 +44,18 @@
 
       <div>
         <Label class="mb-2 block">{{ t('personalCenter.security.newCodeLabel') }}</Label>
-        <div class="flex flex-col gap-2 sm:flex-row">
+        <div class="flex gap-2">
           <Input
             :model-value="newCode"
             @update:model-value="(v) => $emit('update:newCode', String(v))"
             :placeholder="t('personalCenter.security.codePlaceholder')"
-            class="h-11 flex-1"
+            class="h-11 min-w-0 flex-1"
           />
           <Button
             type="button"
             variant="outline"
             size="sm"
-            class="h-11 whitespace-nowrap"
+            class="h-11 shrink-0 whitespace-nowrap"
             :disabled="sendingCode || newCodeCooldown > 0"
             @click="$emit('sendNewCode')"
           >
