@@ -93,8 +93,23 @@ export const getCachedPaymentRestorePolicy = (): CachedPaymentRestorePolicy => (
   autoOpenPayLink: false,
 })
 
+const resolveHttpPaymentURL = (url: unknown): string => {
+  const value = String(url || '').trim()
+  if (value === '') return ''
+  if (value.startsWith('/') && !value.startsWith('//')) return value
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? value : ''
+  } catch {
+    return ''
+  }
+}
+
+export const resolveCheckoutPaymentRedirectURL = (payment?: { interaction_mode?: unknown; pay_url?: unknown } | null) => {
+  if (!payment || !isRedirectPaymentInteractionMode(payment.interaction_mode)) return ''
+  return resolveHttpPaymentURL(payment.pay_url)
+}
+
 export const shouldAutoOpenPaymentLink = (payment?: { interaction_mode?: unknown; pay_url?: unknown; fee_policy?: unknown } | null) => {
-  if (!payment || isCustomerSurchargePayment(payment)) return false
-  const payURL = String(payment.pay_url || '').trim()
-  return isRedirectPaymentInteractionMode(payment.interaction_mode) && payURL !== ''
+  return resolveCheckoutPaymentRedirectURL(payment) !== ''
 }

@@ -5,6 +5,7 @@ import { useCartStore, type CartItem } from '../stores/cart'
 import { useBuyNowStore } from '../stores/buyNow'
 import { useAppStore } from '../stores/app'
 import { useUserAuthStore } from '../stores/userAuth'
+import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { guestOrderAPI, userOrderAPI, walletAPI, type CaptchaPayload } from '../api'
 import { debounceAsync } from '../utils/debounce'
 import { type PageAlert } from '../utils/alerts'
@@ -16,6 +17,7 @@ import { refreshCartStockSnapshots, cartItemPurchaseLimit as itemPurchaseLimit, 
 import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
+import { resolveCheckoutPaymentRedirectURL } from '../utils/paymentResumePolicy'
 import {
   isGuestPasswordRequired as resolveGuestPasswordRequired,
   isGuestPasswordValid,
@@ -58,6 +60,7 @@ export function useCheckout() {
   const buyNowStore = useBuyNowStore()
   const appStore = useAppStore()
   const userAuthStore = useUserAuthStore()
+  const telegramMiniAppStore = useTelegramMiniAppStore()
   const { t } = useI18n()
 
   const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
@@ -900,7 +903,17 @@ export function useCheckout() {
 
       clearSourceStore()
 
-      // Redirect to the existing Payment page which handles all payment display
+      const redirectURL = resolveCheckoutPaymentRedirectURL(responseData)
+      if (redirectURL) {
+        if (telegramMiniAppStore.isMiniApp && telegramMiniAppStore.isReady) {
+          telegramMiniAppStore.openLink(redirectURL)
+        } else {
+          window.location.assign(redirectURL)
+        }
+        return
+      }
+
+      // Redirect to the existing Payment page which handles QR and fallback payment display
       const query = userAuthStore.isAuthenticated
         ? `order_no=${encodeURIComponent(responseData.order_no)}`
         : `guest=1&order_no=${encodeURIComponent(responseData.order_no)}`

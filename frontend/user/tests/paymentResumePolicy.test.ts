@@ -5,6 +5,7 @@ import {
   getPaymentResetPolicy,
   isCustomerSurchargePayment,
   isRedirectPaymentInteractionMode,
+  resolveCheckoutPaymentRedirectURL,
   resolvePaymentInteractionLabelKey,
   resolvePaymentLinkNavigationTarget,
   resolvePaymentPresentationMode,
@@ -50,7 +51,7 @@ test('Alipay page and WAP modes use redirect presentation while QR stays scannab
   assert.equal(resolvePaymentResultTitleKey('page'), 'payment.modePage')
 })
 
-test('redirect-style payments auto open unless a customer fee needs confirmation', () => {
+test('redirect-style payments auto open regardless of customer fee policy', () => {
   assert.equal(
     shouldAutoOpenPaymentLink({ interaction_mode: 'redirect', pay_url: 'https://pay.example.com' }),
     true,
@@ -73,14 +74,39 @@ test('redirect-style payments auto open unless a customer fee needs confirmation
   )
   assert.equal(
     shouldAutoOpenPaymentLink({ interaction_mode: 'redirect', pay_url: 'https://pay.example.com', fee_policy: 'customer_surcharge' }),
-    false,
+    true,
   )
   assert.equal(
     shouldAutoOpenPaymentLink({ interaction_mode: 'redirect', pay_url: 'https://pay.example.com', fee_policy: 'legacy_customer_surcharge' }),
-    false,
+    true,
   )
   assert.equal(isCustomerSurchargePayment({ fee_policy: 'merchant_absorbed' }), false)
   assert.equal(isCustomerSurchargePayment({ fee_policy: 'legacy_customer_surcharge' }), true)
+})
+
+test('checkout only redirects to safe redirect-style payment URLs', () => {
+  assert.equal(
+    resolveCheckoutPaymentRedirectURL({ interaction_mode: 'redirect', pay_url: ' https://pay.example.com/submit ' }),
+    'https://pay.example.com/submit',
+  )
+  assert.equal(
+    resolveCheckoutPaymentRedirectURL({ interaction_mode: 'wap', pay_url: 'http://pay.example.com/wap' }),
+    'http://pay.example.com/wap',
+  )
+  assert.equal(
+    resolveCheckoutPaymentRedirectURL({ interaction_mode: 'page', pay_url: '/api/v1/payments/epay-form?token=abc' }),
+    '/api/v1/payments/epay-form?token=abc',
+  )
+  assert.equal(
+    resolveCheckoutPaymentRedirectURL({ interaction_mode: 'redirect', pay_url: 'https://pay.example.com', fee_policy: 'customer_surcharge' }),
+    'https://pay.example.com',
+  )
+  assert.equal(resolveCheckoutPaymentRedirectURL({ interaction_mode: 'qr', pay_url: 'https://pay.example.com' }), '')
+  assert.equal(resolveCheckoutPaymentRedirectURL({ interaction_mode: 'redirect', pay_url: '   ' }), '')
+  assert.equal(resolveCheckoutPaymentRedirectURL({ interaction_mode: 'redirect', pay_url: 'javascript:alert(1)' }), '')
+  assert.equal(resolveCheckoutPaymentRedirectURL({ interaction_mode: 'redirect', pay_url: '//evil.example.com' }), '')
+  assert.equal(resolveCheckoutPaymentRedirectURL({ order_no: 'DJ1', payment_error: 'failed' }), '')
+  assert.equal(resolveCheckoutPaymentRedirectURL(null), '')
 })
 
 test('automatic cashier navigation uses the current tab to avoid popup blocking', () => {
