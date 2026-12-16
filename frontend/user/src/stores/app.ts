@@ -16,19 +16,37 @@ export const useAppStore = defineStore('app', () => {
     const loading = ref(false)
     // 服务器与客户端的时间偏移量（毫秒），serverTime = clientTime + offset
     const serverTimeOffset = ref(0)
+    const DEFAULT_SITE_ICON = '/favicon.ico'
+    const SITE_ICON_STORAGE_KEY = 'dujiao_site_icon'
     const siteIconHref = computed(() => {
         const siteIcon = String(config.value?.brand?.site_icon || '').trim()
-        return siteIcon ? getImageUrl(siteIcon) : '/favicon.png'
+        return siteIcon ? getImageUrl(siteIcon) : DEFAULT_SITE_ICON
     })
 
     // 复用 index.html 里的 #site-favicon，直接改 href。
     // 若改用 useHead 新增 rel=icon，页面会同时存在两个 icon 标签，
     // 浏览器可能一直沿用旧的那个，导致后台换图标后标签页不更新。
-    watch(siteIconHref, (href) => {
-        const link = document.getElementById('site-favicon') as HTMLLinkElement | null
-        if (link && link.getAttribute('href') !== href) {
+    // 配置加载后同时缓存图标地址，下一次打开由 index.html 内联脚本直接使用，
+    // 避免先请求默认图标再切换。
+    watch([config, siteIconHref], ([currentConfig, href]) => {
+        if (!currentConfig) return
+        let link = document.getElementById('site-favicon') as HTMLLinkElement | null
+        if (!link) {
+            link = document.createElement('link')
+            link.id = 'site-favicon'
+            link.rel = 'icon'
+            document.head.appendChild(link)
+        }
+        if (link.getAttribute('href') !== href) {
             link.setAttribute('href', href)
         }
+        try {
+            if (String(currentConfig?.brand?.site_icon || '').trim()) {
+                localStorage.setItem(SITE_ICON_STORAGE_KEY, href)
+            } else {
+                localStorage.removeItem(SITE_ICON_STORAGE_KEY)
+            }
+        } catch (e) {}
     }, { immediate: true })
     const isResellerTenant = computed(() => {
         return String(config.value?.tenant?.mode || '').trim().toLowerCase() === 'reseller'

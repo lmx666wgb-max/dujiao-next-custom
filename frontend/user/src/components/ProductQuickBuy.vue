@@ -74,6 +74,8 @@
                   v-if="productImage"
                   :src="productImage"
                   :alt="productTitle"
+                  loading="lazy"
+                  decoding="async"
                   class="w-full h-full object-cover"
                 />
                 <div v-else class="w-full h-full flex items-center justify-center bg-muted">

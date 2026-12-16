@@ -380,6 +380,29 @@ func TestRegisterUser_DoesNotShadowExistingRoutes(t *testing.T) {
 
 // SPA 入口被长期缓存会让升级后的浏览器继续加载上一版 chunk，与新后端形成契约错配，
 // 因此入口必须回源校验；只有 assets/ 下带内容 hash 的产物才允许强缓存。
+func TestFaviconCacheControl(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	fsys := fstest.MapFS{
+		"index.html":  &fstest.MapFile{Data: []byte("<html>user-spa</html>")},
+		"favicon.ico": &fstest.MapFile{Data: []byte{0, 0, 1, 0, 1, 0, 1, 1}},
+	}
+	if err := RegisterUser(r, fsys); err != nil {
+		t.Fatalf("RegisterUser: %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/favicon.ico", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", w.Code)
+	}
+	if got := w.Header().Get("Cache-Control"); got != faviconCacheControl {
+		t.Fatalf("Cache-Control = %q, want %q", got, faviconCacheControl)
+	}
+}
+
 func TestCacheControlHeaders(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 

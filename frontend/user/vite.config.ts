@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks: {
+          'vendor-vue': ['vue', 'vue-router', 'pinia', '@unhead/vue'],
           'vendor-qrcode': ['qrcode'],
           'vendor-vue-i18n': ['vue-i18n'],
         },
