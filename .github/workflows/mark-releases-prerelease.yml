@@ -1,0 +1,28 @@
+name: mark-releases-prerelease
+
+# 仓库规则：所有 GitHub Release 默认都是测试版（pre-release）。
+# 只有用户明确要求“正式版”时才在 GitHub 页面手动取消 pre-release 标记。
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - custom
+    paths:
+      - '.github/workflows/mark-releases-prerelease.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  mark:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mark all releases as pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.prerelease == false) | .id' | while read -r id; do
+            echo "Marking release $id as pre-release"
+            gh api -X PATCH "repos/$REPO/releases/$id" -F prerelease=true --silent
+          done
