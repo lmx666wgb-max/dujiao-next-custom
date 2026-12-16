@@ -14,14 +14,23 @@ import { formatCurrency } from '../utils/currency'
 import { isFeatureFlagEnabled } from '../features/feature-flags/featureFlags'
 import { buildSkuDisplayTextFromSnapshot } from '../utils/sku'
 import {
+  clearPaymentReturnPrompt,
+  consumePaymentReturnPrompt,
   getCachedPaymentRestorePolicy,
   getPaymentResetPolicy,
+  hasPaymentReturnPrompt,
   isCustomerSurchargePayment,
+  isInactiveLatestPayment,
+  markPaymentAutoLaunched,
+  markPaymentReturnPrompt,
+  resolvePaymentAttemptKeyFromPayment,
   resolvePaymentInteractionLabelKey,
   resolvePaymentLinkNavigationTarget,
   resolvePaymentPresentationMode,
   resolvePaymentResultTitleKey,
+  shouldAutoLaunchPaymentOnce,
   shouldAutoOpenPaymentLink,
+  shouldPromptPaymentResultDialog,
   type PaymentResetReason,
 } from '../utils/paymentResumePolicy'
 import QRCode from 'qrcode'
@@ -35,6 +44,8 @@ import { loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
 export interface UsePaymentOptions {
   guestOrderBalancePayEnabled?: () => boolean
 }
+
+export type PaymentResultDialogState = 'confirm' | 'checking' | 'unpaid' | 'success'
 
 export function usePayment(options: UsePaymentOptions = {}) {
   const route = useRoute()
@@ -75,6 +86,11 @@ export function usePayment(options: UsePaymentOptions = {}) {
   const orderPaymentChannels = ref<any[]>([])
   const orderPaymentChannelsLoaded = ref(false)
   const orderPaymentChannelsRequestId = ref(0)
+  const resultDialogState = ref<PaymentResultDialogState | null>(null)
+  const paymentMethodReplacedNotice = ref('')
+  let paymentSuccessTimer: number | null = null
+  let presentationLeavePage = false
+  let latestPaymentInFlight: Promise<void> | null = null
 
   const routeQueryValueToString = (value: unknown): string => {
     if (Array.isArray(value)) {
@@ -128,6 +144,24 @@ export function usePayment(options: UsePaymentOptions = {}) {
   const orderNoResolved = computed(() => {
     return order.value?.order_no || orderNoQuery.value || ''
   })
+  const parsePositiveUint = (value: unknown) => {
+    const parsed = Number(String(value ?? '').trim())
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : 0
+  }
+  const routePaymentID = computed(() => parsePositiveUint(readRouteQueryValue('payment_id')))
+  const launchRequested = computed(() => readRouteQueryValue('launch') === '1')
+  const resultDialogOpen = computed(() => resultDialogState.value !== null)
+  const getPaymentSessionStorage = (): Storage | null => {
+    try {
+      if (typeof window === 'undefined' || !window.sessionStorage) return null
+      return window.sessionStorage
+    } catch {
+      return null
+    }
+  }
+  const currentPaymentAttemptKey = () => {
+    return resolvePaymentAttemptKeyFromPayment(orderNoResolved.value, paymentResult.value || cachedPayment.value)
+  }
   const backLink = computed(() => (isGuest.value ? '/guest/orders' : '/me/orders'))
   const guestPasswordRequired = computed(() => Boolean(appStore.config?.guest_order_password_required))
   const hasGuestAuth = computed(() => Boolean(guestAuth.value.email && (!guestPasswordRequired.value || guestAuth.value.order_password)))
@@ -638,6 +672,7 @@ export function usePayment(options: UsePaymentOptions = {}) {
               error.value = t('payment.orderCanceled')
             }
             cachedPayment.value = null
+            resultDialogState.value = null
             return
           }
           if (orderExpired.value) {
@@ -645,6 +680,7 @@ export function usePayment(options: UsePaymentOptions = {}) {
               error.value = t('payment.orderExpired')
             }
             cachedPayment.value = null
+            resultDialogState.value = null
             return
           }
           if (!paymentResult.value && !latestLoaded.value && order.value.status === 'pending_payment') {
@@ -763,24 +799,35 @@ export function usePayment(options: UsePaymentOptions = {}) {
     }
   }
 
+  const markReturnPromptForCurrentPayment = () => {
+    const key = currentPaymentAttemptKey()
+    if (!key) return
+    markPaymentReturnPrompt(getPaymentSessionStorage(), key)
+  }
+
   const openPayLinkInCompatibleWindow = (automatic = false) => {
     if (!payLink.value) return
     if (isTelegramMiniApp.value) {
+      markReturnPromptForCurrentPayment()
       telegramMiniAppStore.openLink(payLink.value)
-    } else if (resolvePaymentLinkNavigationTarget(automatic) === 'current-tab') {
+      openedPayWindow.value = true
+      return
+    }
+    if (resolvePaymentLinkNavigationTarget(automatic) === 'current-tab') {
       // 支付请求返回后已脱离原始点击事件，浏览器通常会拦截此时创建的新窗口。
       // 自动收银台跳转使用当前标签页，既可靠也能保留当前 sessionStorage。
+      markReturnPromptForCurrentPayment()
       window.location.assign(payLink.value)
       return
-    } else {
-      // 先创建同源空白页，让浏览器按规范复制当前标签页的 sessionStorage；
-      // 随后立即切断 opener 再跳转到支付站。这样第三方回跳仍能恢复游客订单，
-      // 同时不给外部收银台保留反向控制原页面的能力。
-      const paymentWindow = window.open('', '_blank')
-      if (!paymentWindow) return
-      paymentWindow.opener = null
-      paymentWindow.location.replace(payLink.value)
     }
+    // 先创建同源空白页，让浏览器按规范复制当前标签页的 sessionStorage；
+    // 随后立即切断 opener 再跳转到支付站。这样第三方回跳仍能恢复游客订单，
+    // 同时不给外部收银台保留反向控制原页面的能力。
+    const paymentWindow = window.open('', '_blank')
+    if (!paymentWindow) return
+    markReturnPromptForCurrentPayment()
+    paymentWindow.opener = null
+    paymentWindow.location.replace(payLink.value)
     openedPayWindow.value = true
   }
 
@@ -794,33 +841,82 @@ export function usePayment(options: UsePaymentOptions = {}) {
     if (paymentResult.value) return
     if (isGuest.value && !hasGuestAuth.value) return
     if (!orderNoResolved.value) return
-    try {
-      let response
-      if (isGuest.value) {
-        response = await guestOrderAPI.latestPayment({
-          order_no: orderNoResolved.value,
-          email: guestAuth.value.email,
-          order_password: guestAuth.value.order_password,
-        })
-      } else {
-        response = await paymentAPI.latest({ order_no: orderNoResolved.value })
-      }
-      const data = response.data.data
-      if (data && (data.pay_url || data.qr_code)) {
-        cachedPayment.value = data
-        paymentResult.value = data
-        selectedChannelId.value = data.channel_id || null
-        startPolling()
-        void captureCurrentPayment({ silent: true })
-        startCountdown()
-        // 对 redirect / WAP / page 跳转类模式自动进入收银台。
-        if (shouldAutoOpenPaymentLink(data)) {
-          openPayLinkInCompatibleWindow(true)
+    if (latestPaymentInFlight) return latestPaymentInFlight
+
+    const run = async () => {
+      try {
+        const requestedPaymentID = routePaymentID.value
+        const fetchLatest = async (paymentID: number) => {
+          const params: Record<string, any> = { order_no: orderNoResolved.value }
+          if (paymentID > 0) params.payment_id = paymentID
+          if (isGuest.value) {
+            return guestOrderAPI.latestPayment({
+              ...params,
+              email: guestAuth.value.email,
+              order_password: guestAuth.value.order_password,
+            })
+          }
+          return paymentAPI.latest(params)
         }
+
+        let response = await fetchLatest(requestedPaymentID)
+        let data = response.data.data
+        let suppressPrompt = false
+
+        if (isInactiveLatestPayment(data)) {
+          // 旧支付尝试（已被新支付方式替代或已过期）不再返回旧链接。
+          paymentMethodReplacedNotice.value = t('payment.paymentMethodReplaced')
+          suppressPrompt = true
+          if (requestedPaymentID > 0) {
+            await cleanPaymentRouteQuery()
+            response = await fetchLatest(0)
+            data = response.data.data
+            if (isInactiveLatestPayment(data)) data = null
+          } else {
+            data = null
+          }
+        } else if (requestedPaymentID > 0 && data && Number(data.payment_id || data.id || 0) !== requestedPaymentID) {
+          // 兼容未带状态字段的旧响应：请求旧 payment_id 却拿到新的最新支付，同样视为已更换。
+          paymentMethodReplacedNotice.value = t('payment.paymentMethodReplaced')
+          suppressPrompt = true
+          await cleanPaymentRouteQuery()
+        }
+
+        if (data && (data.pay_url || data.qr_code)) {
+          cachedPayment.value = data
+          paymentResult.value = data
+          selectedChannelId.value = data.channel_id || null
+          openedPayWindow.value = false
+          startPolling()
+          void captureCurrentPayment({ silent: true })
+          startCountdown()
+
+          if (suppressPrompt || !shouldAutoOpenPaymentLink(data)) return
+
+          const key = resolvePaymentAttemptKeyFromPayment(orderNoResolved.value, data)
+          const storage = getPaymentSessionStorage()
+          if (shouldAutoLaunchPaymentOnce(data, launchRequested.value, storage, orderNoResolved.value)) {
+            markPaymentAutoLaunched(storage, key)
+            await cleanPaymentRouteQuery()
+            openPayLinkInCompatibleWindow(true)
+            return
+          }
+          // 从外部收银台返回（浏览器后退 / 页面恢复 / 重新加载）时弹出支付结果确认框。
+          if (key && consumePaymentReturnPrompt(storage, key)) {
+            if (order.value?.status === 'pending_payment' && shouldPromptPaymentResultDialog(data)) {
+              resultDialogState.value = 'confirm'
+            }
+          }
+        }
+      } catch (err) {
+        // 没有历史支付记录时忽略错误
       }
-    } catch (err) {
-      // 没有历史支付记录时忽略错误
     }
+
+    latestPaymentInFlight = run().finally(() => {
+      latestPaymentInFlight = null
+    })
+    return latestPaymentInFlight
   }
 
   const buildPayRouteQuery = () => {
@@ -833,6 +929,20 @@ export function usePayment(options: UsePaymentOptions = {}) {
       query.guest = '1'
     }
     return query
+  }
+
+  const cleanPaymentRouteQuery = async () => {
+    const queryKeys = Object.keys(route.query || {})
+    const transientKeys = ['launch', 'payment_id', ...paymentReturnMarkers]
+    const hasTransient = queryKeys.some((rawKey) => {
+      const cleaned = String(rawKey || '').trim().toLowerCase().replace(/^(amp;)+/, '')
+      return transientKeys.includes(cleaned)
+    })
+    if (!hasTransient) return
+    await router.replace({
+      path: route.path,
+      query: buildPayRouteQuery(),
+    })
   }
 
   const buildRechargeReturnRouteQuery = () => {
@@ -991,6 +1101,7 @@ export function usePayment(options: UsePaymentOptions = {}) {
     }
     submitting.value = true
     try {
+      paymentMethodReplacedNotice.value = ''
       if (isGuest.value) {
         if (!hasGuestAuth.value) {
           error.value = t('payment.guestAuthRequired')
@@ -1009,6 +1120,7 @@ export function usePayment(options: UsePaymentOptions = {}) {
         openedPayWindow.value = false
         startPolling()
         void captureCurrentPayment({ silent: true })
+        startCountdown()
       } else {
         const payload: any = {
           order_no: orderNoResolved.value,
@@ -1030,7 +1142,7 @@ export function usePayment(options: UsePaymentOptions = {}) {
             debouncedLoadOrder({ silent: true }),
             loadWallet(),
           ])
-          redirectToOrderDetail()
+          playPaymentSuccessAndRedirect()
           return
         }
         paymentResult.value = created
@@ -1040,12 +1152,12 @@ export function usePayment(options: UsePaymentOptions = {}) {
         openedPayWindow.value = false
         startPolling()
         void captureCurrentPayment({ silent: true })
+        startCountdown()
         await loadWallet()
       }
+      // 手动重新选择渠道创建的新支付不自动打开，由用户点击「打开支付链接」。
+      void cleanPaymentRouteQuery()
       window.scrollTo({ top: 0, behavior: 'smooth' })
-      if (shouldAutoOpenPaymentLink(paymentResult.value)) {
-        openPayLinkInCompatibleWindow(true)
-      }
     } catch (err: any) {
       error.value = err.message || t('payment.createFailed')
     } finally {
@@ -1060,12 +1172,39 @@ export function usePayment(options: UsePaymentOptions = {}) {
     return ['paid', 'fulfilling', 'partially_delivered', 'delivered', 'completed'].includes(status)
   }
 
+  const clearPaymentSuccessTimer = () => {
+    if (paymentSuccessTimer !== null) {
+      window.clearTimeout(paymentSuccessTimer)
+      paymentSuccessTimer = null
+    }
+  }
+
+  /** 支付成功后播放 C1「光环落定」动画，约 2.45 秒后进入订单详情。 */
+  const playPaymentSuccessAndRedirect = () => {
+    if (resultDialogState.value === 'success' || redirecting.value || redirected.value) return
+    stopPolling()
+    stopCountdown()
+    debouncedLoadOrder.cancel()
+    const key = currentPaymentAttemptKey()
+    if (key) clearPaymentReturnPrompt(getPaymentSessionStorage(), key)
+    presentationLeavePage = false
+    resultDialogState.value = 'success'
+    clearPaymentSuccessTimer()
+    const prefersReducedMotion = typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    paymentSuccessTimer = window.setTimeout(() => {
+      paymentSuccessTimer = null
+      redirectToOrderDetail(0)
+    }, prefersReducedMotion ? 700 : 2450)
+  }
+
   const resetRedirectState = () => {
     redirecting.value = false
     redirected.value = false
   }
 
-  const redirectToOrderDetail = () => {
+  const redirectToOrderDetail = (delayMs = 600) => {
     if (redirected.value || redirecting.value) return
     const resolvedOrderNo = String(order.value?.order_no || orderNoQuery.value || '').trim()
     if (!resolvedOrderNo) return
@@ -1090,6 +1229,7 @@ export function usePayment(options: UsePaymentOptions = {}) {
       redirectTimer.value = null
     }
 
+    const safeDelay = Number.isFinite(delayMs) ? Math.max(0, delayMs) : 600
     redirectTimer.value = window.setTimeout(async () => {
       try {
         const failure = await router.push(target)
@@ -1106,7 +1246,35 @@ export function usePayment(options: UsePaymentOptions = {}) {
           redirectTimer.value = null
         }
       }
-    }, 600)
+    }, safeDelay)
+  }
+
+  const handleLaterPayment = () => {
+    resultDialogState.value = null
+    presentationLeavePage = false
+    const key = currentPaymentAttemptKey()
+    if (key) clearPaymentReturnPrompt(getPaymentSessionStorage(), key)
+  }
+
+  const isPaymentSuccessDialogActive = () => resultDialogState.value === 'success'
+
+  const handleConfirmPaymentPaid = async () => {
+    if (!paymentResult.value || resultDialogState.value === 'checking' || isPaymentSuccessDialogActive()) return
+    resultDialogState.value = 'checking'
+    await captureCurrentPayment()
+    if (isPaymentSuccessDialogActive()) return
+    await loadOrder({ silent: true })
+    if (shouldRedirect(order.value?.status)) {
+      playPaymentSuccessAndRedirect()
+      return
+    }
+    if (!isPaymentSuccessDialogActive()) {
+      resultDialogState.value = 'unpaid'
+    }
+  }
+
+  const dismissPaymentMethodReplacedNotice = () => {
+    paymentMethodReplacedNotice.value = ''
   }
 
   const resetPayment = (reason: PaymentResetReason = 'generic') => {
@@ -1115,10 +1283,15 @@ export function usePayment(options: UsePaymentOptions = {}) {
       stopPolling()
       stopCountdown()
       debouncedLoadOrder.cancel()
+      clearPaymentSuccessTimer()
+      const key = currentPaymentAttemptKey()
+      if (key) clearPaymentReturnPrompt(getPaymentSessionStorage(), key)
     }
     paymentResult.value = null
     error.value = ''
     openedPayWindow.value = false
+    resultDialogState.value = null
+    presentationLeavePage = false
     resetRedirectState()
     latestLoaded.value = !resetPolicy.resumeLatestPayment
     if (resetPolicy.clearSelectedChannel) {
@@ -1129,9 +1302,13 @@ export function usePayment(options: UsePaymentOptions = {}) {
   const resetPaymentRouteState = () => {
     stopPolling()
     stopCountdown()
+    clearPaymentSuccessTimer()
     resetPayment('route_change')
     cachedPayment.value = null
     selectedChannelId.value = null
+    paymentMethodReplacedNotice.value = ''
+    resultDialogState.value = null
+    presentationLeavePage = false
     order.value = null
     orderPaymentChannels.value = []
     orderPaymentChannelsLoaded.value = false
@@ -1154,8 +1331,17 @@ export function usePayment(options: UsePaymentOptions = {}) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleChangePaymentMethod = () => {
+  const handleChangePaymentMethod = async () => {
+    const oldKey = currentPaymentAttemptKey()
     resetPayment('change_payment_method')
+    cachedPayment.value = null
+    paymentMethodReplacedNotice.value = ''
+    presentationLeavePage = false
+    if (oldKey) {
+      clearPaymentReturnPrompt(getPaymentSessionStorage(), oldKey)
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    await cleanPaymentRouteQuery()
   }
 
   const formatDate = (raw?: string) => {
@@ -1223,6 +1409,61 @@ export function usePayment(options: UsePaymentOptions = {}) {
     return '-'
   }
 
+  const promptPaymentResultReturnIfNeeded = (requirePageLeft = false) => {
+    if (requirePageLeft && !presentationLeavePage) return
+    if (!order.value || order.value.status !== 'pending_payment') {
+      presentationLeavePage = false
+      return
+    }
+    if (!shouldPromptPaymentResultDialog(paymentResult.value)) {
+      presentationLeavePage = false
+      return
+    }
+    const key = currentPaymentAttemptKey()
+    if (!key) return
+    if (!consumePaymentReturnPrompt(getPaymentSessionStorage(), key)) {
+      presentationLeavePage = false
+      return
+    }
+    presentationLeavePage = false
+    if (resultDialogState.value !== 'checking' && resultDialogState.value !== 'success') {
+      resultDialogState.value = 'confirm'
+    }
+  }
+
+  const handleWindowBlur = () => {
+    const key = currentPaymentAttemptKey()
+    if (key && hasPaymentReturnPrompt(getPaymentSessionStorage(), key)) {
+      presentationLeavePage = true
+    }
+  }
+
+  const handleWindowFocus = () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+    promptPaymentResultReturnIfNeeded(true)
+  }
+
+  const handleVisibilityChange = () => {
+    if (typeof document === 'undefined') return
+    if (document.visibilityState === 'hidden') {
+      handleWindowBlur()
+      return
+    }
+    promptPaymentResultReturnIfNeeded(true)
+    if (order.value?.status === 'pending_payment') {
+      void loadOrder({ silent: true })
+    }
+  }
+
+  const handlePageShow = (event: PageTransitionEvent) => {
+    if (!event.persisted) return
+    void (async () => {
+      await loadOrder({ silent: true })
+      if (shouldRedirect(order.value?.status)) return
+      promptPaymentResultReturnIfNeeded()
+    })()
+  }
+
   onMounted(() => {
     if (isRechargeReturn.value && rechargeNoQuery.value) {
       void redirectToWalletRecharge()
@@ -1235,6 +1476,10 @@ export function usePayment(options: UsePaymentOptions = {}) {
     if (!appStore.config || !Array.isArray(appStore.config?.payment_channels)) {
       appStore.loadConfig(true)
     }
+    window.addEventListener('pageshow', handlePageShow)
+    window.addEventListener('focus', handleWindowFocus)
+    window.addEventListener('blur', handleWindowBlur)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
   })
 
   watch(
@@ -1245,6 +1490,7 @@ export function usePayment(options: UsePaymentOptions = {}) {
         error.value = t('payment.orderCanceled')
         stopPolling()
         stopCountdown()
+        resultDialogState.value = null
         return
       }
       if (status === 'pending_payment') {
@@ -1255,7 +1501,7 @@ export function usePayment(options: UsePaymentOptions = {}) {
       stopPolling()
       stopCountdown()
       if (shouldRedirect(status)) {
-        redirectToOrderDetail()
+        playPaymentSuccessAndRedirect()
       }
     }
   )
@@ -1318,6 +1564,12 @@ export function usePayment(options: UsePaymentOptions = {}) {
   onUnmounted(() => {
     stopPolling()
     stopCountdown()
+    clearPaymentSuccessTimer()
+    presentationLeavePage = false
+    window.removeEventListener('pageshow', handlePageShow)
+    window.removeEventListener('focus', handleWindowFocus)
+    window.removeEventListener('blur', handleWindowBlur)
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
     if (redirectTimer.value) {
       window.clearTimeout(redirectTimer.value)
       redirectTimer.value = null
@@ -1367,6 +1619,10 @@ export function usePayment(options: UsePaymentOptions = {}) {
     walletAddressCopied,
     openedPayWindow,
     cachedPayment,
+    resultDialogOpen,
+    resultDialogState,
+    paymentMethodReplacedNotice,
+    orderNoResolved,
     guestAuth,
     guestAuthError,
     walletLoading,
@@ -1439,6 +1695,9 @@ export function usePayment(options: UsePaymentOptions = {}) {
     handleOpenPayLink,
     restoreCachedPayment,
     handleChangePaymentMethod,
+    handleConfirmPaymentPaid,
+    handleLaterPayment,
+    dismissPaymentMethodReplacedNotice,
     handlePayment,
     handleGuestAuthSubmit,
     handleRefresh,

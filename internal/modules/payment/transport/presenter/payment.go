@@ -85,13 +85,14 @@ func NewCreatePaymentResp(result *CreatePaymentResultView) CreatePaymentResp {
 type LatestPaymentResp struct {
 	PaymentID       uint         `json:"payment_id"`
 	OrderNo         string       `json:"order_no"`
+	Status          string       `json:"status,omitempty"`
 	ChannelID       uint         `json:"channel_id"`
 	ChannelName     string       `json:"channel_name,omitempty"`
 	ProviderType    string       `json:"provider_type"`
 	ChannelType     string       `json:"channel_type"`
 	InteractionMode string       `json:"interaction_mode"`
-	PayURL          string       `json:"pay_url"`
-	QRCode          string       `json:"qr_code"`
+	PayURL          string       `json:"pay_url,omitempty"`
+	QRCode          string       `json:"qr_code,omitempty"`
 	WalletAddress   string       `json:"wallet_address,omitempty"`
 	ChainAmount     string       `json:"chain_amount,omitempty"`
 	Chain           string       `json:"chain,omitempty"`
@@ -129,4 +130,14 @@ func NewLatestPaymentResp(payment *paymentdomain.Payment, orderNo string) Latest
 	}
 	// 排除：OrderID、FeeRate、FixedFee、Currency、Status、
 	// ProviderRef、GatewayOrderNo、ProviderPayload、CreatedAt、UpdatedAt、PaidAt、CallbackAt
+}
+
+// NewInactiveLatestPaymentResp 构造已失效支付尝试响应：不返回 pay_url / qr_code，
+// 防止用户打开旧支付地址后再次使用已被替代或过期的支付链接。
+func NewInactiveLatestPaymentResp(orderNo string, paymentID uint, status string) LatestPaymentResp {
+	return LatestPaymentResp{
+		PaymentID: paymentID,
+		OrderNo:   orderNo,
+		Status:    status,
+	}
 }

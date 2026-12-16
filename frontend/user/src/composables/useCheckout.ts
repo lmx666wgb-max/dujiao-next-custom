@@ -5,7 +5,6 @@ import { useCartStore, type CartItem } from '../stores/cart'
 import { useBuyNowStore } from '../stores/buyNow'
 import { useAppStore } from '../stores/app'
 import { useUserAuthStore } from '../stores/userAuth'
-import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { guestOrderAPI, userOrderAPI, walletAPI, type CaptchaPayload } from '../api'
 import { debounceAsync } from '../utils/debounce'
 import { type PageAlert } from '../utils/alerts'
@@ -60,7 +59,6 @@ export function useCheckout() {
   const buyNowStore = useBuyNowStore()
   const appStore = useAppStore()
   const userAuthStore = useUserAuthStore()
-  const telegramMiniAppStore = useTelegramMiniAppStore()
   const { t } = useI18n()
 
   const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
@@ -903,21 +901,19 @@ export function useCheckout() {
 
       clearSourceStore()
 
-      const redirectURL = resolveCheckoutPaymentRedirectURL(responseData)
-      if (redirectURL) {
-        if (telegramMiniAppStore.isMiniApp && telegramMiniAppStore.isReady) {
-          telegramMiniAppStore.openLink(redirectURL)
-        } else {
-          window.location.assign(redirectURL)
-        }
-        return
+      // 统一先进入站内支付页：历史栈变成「商品页 → 干净的 /pay → 外部收银台」，
+      // 用户从支付密码页返回时会落在发起支付页，而不是购物车已清空的结算页。
+      // 跳转类支付带 launch=1，由 /pay 根据本次支付尝试只自动打开一次外部链接；
+      // 二维码支付和创建失败仍进入 /pay 展示扫码或回退入口。
+      const query = new URLSearchParams()
+      query.set('order_no', responseData.order_no)
+      if (!userAuthStore.isAuthenticated) {
+        query.set('guest', '1')
       }
-
-      // Redirect to the existing Payment page which handles QR and fallback payment display
-      const query = userAuthStore.isAuthenticated
-        ? `order_no=${encodeURIComponent(responseData.order_no)}`
-        : `guest=1&order_no=${encodeURIComponent(responseData.order_no)}`
-      router.push(`/pay?${query}`)
+      if (resolveCheckoutPaymentRedirectURL(responseData)) {
+        query.set('launch', '1')
+      }
+      router.replace(`/pay?${query.toString()}`)
     } catch (err: any) {
       error.value = err.message || t('checkout.errors.submitFailed')
       if (guestCaptchaEnabled.value && captchaProvider.value === 'image') {

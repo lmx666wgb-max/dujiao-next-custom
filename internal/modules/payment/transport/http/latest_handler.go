@@ -53,12 +53,14 @@ type PendingPaymentLookup interface {
 
 // LatestGuestPaymentQuery 游客最新待支付查询参数。
 type LatestGuestPaymentQuery struct {
-	OrderNo string `form:"order_no" binding:"required"`
+	OrderNo   string `form:"order_no" binding:"required"`
+	PaymentID uint   `form:"payment_id"`
 }
 
 // LatestPaymentQuery 用户最新待支付查询参数。
 type LatestPaymentQuery struct {
-	OrderNo string `form:"order_no" binding:"required"`
+	OrderNo   string `form:"order_no" binding:"required"`
+	PaymentID uint   `form:"payment_id"`
 }
 
 // LatestHandler 处理前台最新待支付查询 HTTP。
@@ -117,7 +119,7 @@ func (h *LatestHandler) GetGuestLatestPayment(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
 		return
 	}
-	h.respondLatestPayment(c, order)
+	h.respondLatestPayment(c, order, query.PaymentID)
 }
 
 // GetLatestPayment 获取用户最新待支付记录
@@ -142,10 +144,10 @@ func (h *LatestHandler) GetLatestPayment(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeInternal, "error.order_fetch_failed", err)
 		return
 	}
-	h.respondLatestPayment(c, order)
+	h.respondLatestPayment(c, order, query.PaymentID)
 }
 
-func (h *LatestHandler) respondLatestPayment(c *gin.Context, order *orderdomain.Order) {
+func (h *LatestHandler) respondLatestPayment(c *gin.Context, order *orderdomain.Order, requestedPaymentID uint) {
 	if order.ParentID != nil {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.payment_invalid", nil)
 		return
@@ -162,6 +164,14 @@ func (h *LatestHandler) respondLatestPayment(c *gin.Context, order *orderdomain.
 	payment, err := h.payments.GetLatestPendingByOrder(order.ID, time.Now())
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.payment_fetch_failed", err)
+		return
+	}
+	if requestedPaymentID > 0 && (payment == nil || payment.ID != requestedPaymentID) {
+		status := "superseded"
+		if payment == nil {
+			status = "inactive"
+		}
+		response.Success(c, paymentpresenter.NewInactiveLatestPaymentResp(order.OrderNo, requestedPaymentID, status))
 		return
 	}
 	if payment == nil {

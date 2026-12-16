@@ -113,3 +113,114 @@ export const resolveCheckoutPaymentRedirectURL = (payment?: { interaction_mode?:
 export const shouldAutoOpenPaymentLink = (payment?: { interaction_mode?: unknown; pay_url?: unknown; fee_policy?: unknown } | null) => {
   return resolveCheckoutPaymentRedirectURL(payment) !== ''
 }
+
+export interface PaymentStorageLike {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+  removeItem(key: string): void
+}
+
+const AUTO_LAUNCH_STORAGE_PREFIX = 'djpay:auto-launch:'
+const RETURN_PROMPT_STORAGE_PREFIX = 'djpay:return-prompt:'
+
+const normalizePaymentKeyPart = (value: unknown) => String(value ?? '').trim()
+
+/** 生成本次支付尝试的稳定标识：订单号 + 支付记录 ID。 */
+export const resolvePaymentAttemptKey = (orderNo: unknown, paymentID: unknown): string => {
+  const normalizedOrderNo = normalizePaymentKeyPart(orderNo)
+  const normalizedPaymentID = normalizePaymentKeyPart(paymentID)
+  if (normalizedOrderNo === '' || normalizedPaymentID === '' || normalizedPaymentID === '0') return ''
+  return `${normalizedOrderNo}:${normalizedPaymentID}`
+}
+
+export const resolvePaymentAttemptKeyFromPayment = (
+  orderNo: unknown,
+  payment?: { payment_id?: unknown; id?: unknown } | null,
+): string => {
+  const paymentID = payment?.payment_id ?? payment?.id
+  return resolvePaymentAttemptKey(orderNo, paymentID)
+}
+
+export const hasPaymentAutoLaunched = (storage: PaymentStorageLike | null | undefined, key: string): boolean => {
+  if (!storage || !key) return false
+  try {
+    return storage.getItem(`${AUTO_LAUNCH_STORAGE_PREFIX}${key}`) === '1'
+  } catch {
+    return false
+  }
+}
+
+export const markPaymentAutoLaunched = (storage: PaymentStorageLike | null | undefined, key: string): boolean => {
+  if (!storage || !key) return false
+  try {
+    storage.setItem(`${AUTO_LAUNCH_STORAGE_PREFIX}${key}`, '1')
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 判断是否应该自动打开外部收银台：
+ * 1. 必须是跳转类支付且链接合法；
+ * 2. 只允许从结算页进入且带 launch=1 时触发；
+ * 3. 同一订单 + 支付记录在本次浏览会话中只自动打开一次。
+ */
+export const shouldAutoLaunchPaymentOnce = (
+  payment: { interaction_mode?: unknown; pay_url?: unknown; payment_id?: unknown; id?: unknown } | null | undefined,
+  launchRequested: boolean,
+  storage: PaymentStorageLike | null | undefined,
+  orderNo: unknown,
+): boolean => {
+  if (!storage || !launchRequested || !shouldAutoOpenPaymentLink(payment)) return false
+  const key = resolvePaymentAttemptKeyFromPayment(orderNo, payment)
+  if (!key) return false
+  return !hasPaymentAutoLaunched(storage, key)
+}
+
+export const isInactiveLatestPayment = (payment?: { status?: unknown } | null): boolean => {
+  const status = normalizeInteractionMode(payment?.status)
+  return status === 'superseded' || status === 'inactive'
+}
+
+export const markPaymentReturnPrompt = (storage: PaymentStorageLike | null | undefined, key: string): boolean => {
+  if (!storage || !key) return false
+  try {
+    storage.setItem(`${RETURN_PROMPT_STORAGE_PREFIX}${key}`, '1')
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const hasPaymentReturnPrompt = (storage: PaymentStorageLike | null | undefined, key: string): boolean => {
+  if (!storage || !key) return false
+  try {
+    return storage.getItem(`${RETURN_PROMPT_STORAGE_PREFIX}${key}`) === '1'
+  } catch {
+    return false
+  }
+}
+
+export const consumePaymentReturnPrompt = (storage: PaymentStorageLike | null | undefined, key: string): boolean => {
+  if (!hasPaymentReturnPrompt(storage, key)) return false
+  try {
+    storage?.removeItem(`${RETURN_PROMPT_STORAGE_PREFIX}${key}`)
+  } catch {
+    // ignore storage errors
+  }
+  return true
+}
+
+export const clearPaymentReturnPrompt = (storage: PaymentStorageLike | null | undefined, key: string): void => {
+  if (!storage || !key) return
+  try {
+    storage.removeItem(`${RETURN_PROMPT_STORAGE_PREFIX}${key}`)
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export const shouldPromptPaymentResultDialog = (
+  payment?: { interaction_mode?: unknown; pay_url?: unknown } | null,
+): boolean => shouldAutoOpenPaymentLink(payment)
