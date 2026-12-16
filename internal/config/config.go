@@ -3,6 +3,8 @@ package config
 import (
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/dujiao-next/internal/constants"
@@ -346,6 +348,11 @@ func Load() *Config {
 	viper.AddConfigPath("./")    // 备用路径
 	viper.AddConfigPath("../")   // 如果从 cmd/server 运行
 	viper.AddConfigPath("./etc") // etc 文件夹
+	// 宝塔等面板启动进程时工作目录可能是 /www/server/panel 之类的无关目录，
+	// 追加可执行文件所在目录，保证同目录下的 config.yml 能被找到。
+	if exeDir := executableDir(); exeDir != "" {
+		viper.AddConfigPath(exeDir)
+	}
 
 	// 设置默认值（可选）
 	viper.SetDefault("app.secret_key", "change-me-32-byte-secret-key!!")
@@ -499,10 +506,98 @@ func Load() *Config {
 		logger.Errorw("config_unmarshal_failed", "error", err)
 		panic(fmt.Errorf("配置解析失败: %w", err))
 	}
+	cfg.resolveRelativeStoragePaths(configBaseDir())
 	if err := cfg.CORS.Validate(); err != nil {
 		logger.Errorw("config_cors_invalid", "error", err)
 		panic(err)
 	}
 
 	return &cfg
+}
+
+// executableDir 返回当前可执行文件所在目录；解析失败时返回空字符串。
+func executableDir() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	return filepath.Dir(exe)
+}
+
+// configBaseDir 返回配置/数据根目录：优先使用实际加载的 config.yml 所在目录，
+// 未加载到配置时退回可执行文件所在目录。相对路径统一以此为基准，
+// 避免宝塔等项目面板把工作目录切到 /www/server/panel 后读写失败。
+func configBaseDir() string {
+	if used := strings.TrimSpace(viper.ConfigFileUsed()); used != "" {
+		if abs, err := filepath.Abs(used); err == nil {
+			return filepath.Dir(abs)
+		}
+		return filepath.Dir(used)
+	}
+	return executableDir()
+}
+
+// resolveRelativeStoragePaths 把相对的上传、日志和 SQLite 路径解析到配置目录下。
+func (c *Config) resolveRelativeStoragePaths(baseDir string) {
+	if c == nil || strings.TrimSpace(baseDir) == "" {
+		return
+	}
+	baseDir = filepath.Clean(baseDir)
+
+	uploadDir := strings.TrimSpace(c.Upload.Dir)
+	if uploadDir == "" {
+		uploadDir = "uploads"
+	}
+	if !filepath.IsAbs(uploadDir) {
+		uploadDir = filepath.Join(baseDir, uploadDir)
+	}
+	c.Upload.Dir = filepath.Clean(uploadDir)
+
+	logDir := strings.TrimSpace(c.Log.Dir)
+	if logDir == "" {
+		logDir = "logs"
+	}
+	if !filepath.IsAbs(logDir) {
+		logDir = filepath.Join(baseDir, logDir)
+	}
+	c.Log.Dir = filepath.Clean(logDir)
+
+	driver := strings.ToLower(strings.TrimSpace(c.Database.Driver))
+	if driver == "sqlite" || driver == "sqlite3" {
+		c.Database.DSN = resolveSQLiteDSN(baseDir, c.Database.DSN)
+	}
+}
+
+// resolveSQLiteDSN 仅处理本地相对 SQLite 文件路径，保留 file: 前缀和查询参数。
+func resolveSQLiteDSN(baseDir, dsn string) string {
+	raw := strings.TrimSpace(dsn)
+	if raw == "" || raw == ":memory:" {
+		return dsn
+	}
+	prefix := ""
+	rest := raw
+	if len(rest) >= 5 && strings.EqualFold(rest[:5], "file:") {
+		prefix = rest[:5]
+		rest = rest[5:]
+	}
+	if strings.HasPrefix(rest, "//") || strings.Contains(strings.ToLower(rest), "mode=memory") {
+		return dsn
+	}
+	suffix := ""
+	p := rest
+	if idx := strings.IndexAny(rest, "?#"); idx >= 0 {
+		p = rest[:idx]
+		suffix = rest[idx:]
+	}
+	if p == "" || filepath.IsAbs(p) {
+		return dsn
+	}
+	joined := filepath.Join(baseDir, p)
+	if prefix != "" {
+		return prefix + joined + suffix
+	}
+	return joined + suffix
 }
