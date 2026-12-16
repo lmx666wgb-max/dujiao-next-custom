@@ -80,6 +80,11 @@ type ResellerOverlay interface {
 	ApplyPublicConfigOverlay(ctx context.Context, tenant reseller.TenantContext, base map[string]interface{}) (map[string]interface{}, error)
 }
 
+// UploadPolicy 上传限制公开配置端口（供后台在上传前做本地校验，与后端 policy 保持一致）。
+type UploadPolicy interface {
+	PublicConfig() map[string]interface{}
+}
+
 // Handler 处理公开站点配置 HTTP 请求。
 type Handler struct {
 	cache          ConfigCache
@@ -91,6 +96,7 @@ type Handler struct {
 	google         GoogleAuthPublic
 	googleFallback GoogleAuthFallback
 	overlay        ResellerOverlay
+	upload         UploadPolicy
 }
 
 func NewHandler(
@@ -103,6 +109,7 @@ func NewHandler(
 	google GoogleAuthPublic,
 	googleFallback GoogleAuthFallback,
 	overlay ResellerOverlay,
+	upload UploadPolicy,
 ) *Handler {
 	if cache == nil {
 		panic("public config handler: cache is nil")
@@ -123,6 +130,7 @@ func NewHandler(
 		google:         google,
 		googleFallback: googleFallback,
 		overlay:        overlay,
+		upload:         upload,
 	}
 }
 
@@ -149,6 +157,10 @@ func (h *Handler) GetConfig(c *gin.Context) {
 		}
 		if _, ok := cached[constants.SettingKeySupportWidgetConfig]; !ok {
 			cached[constants.SettingKeySupportWidgetConfig] = settingsstorefront.DefaultSupportWidgetConfigMap()
+		}
+		if h.upload != nil {
+			// 上传限制来自 config.yml，不进设置缓存；每次直接覆盖，改配置后立刻生效
+			cached["upload"] = h.upload.PublicConfig()
 		}
 		cached["server_time"] = time.Now().UnixMilli()
 		cached["app_version"] = version.Version
@@ -254,6 +266,10 @@ func (h *Handler) GetConfig(c *gin.Context) {
 
 	if announcement, ok := h.settings.GetActiveHomeAnnouncement(); ok {
 		data["announcement"] = announcement
+	}
+
+	if h.upload != nil {
+		data["upload"] = h.upload.PublicConfig()
 	}
 
 	if h.overlay != nil {

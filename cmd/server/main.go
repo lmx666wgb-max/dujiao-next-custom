@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/dujiao-next/internal/cache"
 	"io"
+	"mime"
 	"os"
 	"path/filepath"
 	"strings"
@@ -38,6 +39,10 @@ const (
 )
 
 func main() {
+	// Go 的 MIME 内置表没有 .ico，不同系统 /etc/mime.types 的映射也不一致，
+	// 显式注册保证上传的 ICO 图标以浏览器认可的类型返回。
+	_ = mime.AddExtensionType(".ico", "image/x-icon")
+
 	// admin 子命令短路：./dujiao-api admin <subcommand>
 	// 在 banner / web 提示 / migrate / default admin / app.Run 之前处理，
 	// 避免运维操作时打印一堆无关日志。

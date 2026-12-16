@@ -24,6 +24,7 @@ func NewHandler(c *container.Container) *publicconfigtransport.Handler {
 	}
 	fallback := publicconfigtransport.TelegramAuthFallback{}
 	googleFallback := publicconfigtransport.GoogleAuthFallback{}
+	var upload publicconfigtransport.UploadPolicy
 	if c.Config != nil {
 		fallback = publicconfigtransport.TelegramAuthFallback{
 			Enabled:     c.Config.TelegramAuth.Enabled,
@@ -34,6 +35,7 @@ func NewHandler(c *container.Container) *publicconfigtransport.Handler {
 			Enabled:  c.Config.GoogleAuth.Enabled,
 			ClientID: c.Config.GoogleAuth.ClientID,
 		}
+		upload = publicConfigUploadAdapter{cfg: c.Config.Upload}
 	}
 	return publicconfigtransport.NewHandler(
 		publicConfigCacheAdapter{},
@@ -45,5 +47,6 @@ func NewHandler(c *container.Container) *publicconfigtransport.Handler {
 		google,
 		googleFallback,
 		overlay,
+		upload,
 	)
 }

@@ -13,9 +13,16 @@ import { getImageUrl } from '@/utils/image'
 import { notifyError, notifySuccess } from '@/utils/notify'
 import { confirmAction } from '@/utils/confirm'
 import FileInput from '@/components/FileInput.vue'
-import { DEFAULT_UPLOAD_MAX_SIZE_BYTES, formatFileSizeLimit, splitFilesBySize } from '@/utils/upload'
+import {
+  UPLOAD_ACCEPT,
+  describeUploadReject,
+  getUploadPolicy,
+  prepareUploadFiles,
+  type TranslateFn,
+} from '@/utils/upload'
 
 const { t } = useI18n()
+const translate: TranslateFn = (key, params) => t(key as any, params as any) as string
 const loading = ref(false)
 const uploading = ref(false)
 const uploadProgress = ref({ current: 0, total: 0 })
@@ -132,19 +139,22 @@ function formatFileSize(bytes: number): string {
 // Upload
 async function handleFileChange(files: FileList | null) {
   if (!files || files.length === 0) return
-  const { accepted: fileList, rejected } = splitFilesBySize(Array.from(files))
-  if (rejected.length > 0) {
-    notifyError(t('admin.media.errors.fileTooLarge', {
-      count: rejected.length,
-      max: formatFileSizeLimit(DEFAULT_UPLOAD_MAX_SIZE_BYTES),
-    }))
-  }
-  if (fileList.length === 0) return
-
+  const total = files.length
   uploading.value = true
-  const total = fileList.length
   uploadProgress.value = { current: 0, total }
-  let failCount = 0
+
+  const policy = await getUploadPolicy()
+  const { accepted: fileList, rejected } = await prepareUploadFiles(Array.from(files), policy)
+  const reasons = Array.from(new Set(rejected.map(item => describeUploadReject(item, translate))))
+  if (reasons.length > 0) {
+    notifyError(reasons.join('；'))
+  }
+  uploadProgress.value.current = rejected.length
+  if (fileList.length === 0) {
+    uploading.value = false
+    return
+  }
+  let failCount = rejected.length
 
   for (let i = 0; i < fileList.length; i += 3) {
     const batch = fileList.slice(i, i + 3)
@@ -153,8 +163,10 @@ async function handleFileChange(files: FileList | null) {
       formData.append('file', file)
       try {
         await adminAPI.upload(formData, 'common')
-      } catch {
+      } catch (err: any) {
         failCount++
+        const message = typeof err?.message === 'string' ? err.message.trim() : ''
+        if (message && !reasons.includes(message)) reasons.push(message)
       } finally {
         uploadProgress.value.current++
       }
@@ -162,9 +174,10 @@ async function handleFileChange(files: FileList | null) {
   }
 
   if (failCount > 0) {
+    const reason = reasons[0] || translate('admin.media.errors.unknownReason')
     notifyError(failCount === total
-      ? t('admin.media.errors.uploadFailed', { message: `${total}` })
-      : t('admin.media.errors.uploadPartialFailed', { fail: failCount, total }))
+      ? t('admin.media.errors.uploadFailed', { message: reason })
+      : t('admin.media.errors.uploadPartialFailed', { fail: failCount, total, message: reason }))
   }
   fetchMedia(1)
   uploading.value = false
@@ -256,7 +269,7 @@ onMounted(() => fetchMedia(1))
           {{ batchMode ? t('admin.media.batch.exit') : t('admin.media.batch.mode') }}
         </Button>
         <FileInput
-          accept="image/*"
+          :accept="UPLOAD_ACCEPT"
           :multiple="true"
           :disabled="uploading"
           :button-text="uploading ? t('admin.media.uploadProgress', uploadProgress) : t('admin.media.uploadNew')"
