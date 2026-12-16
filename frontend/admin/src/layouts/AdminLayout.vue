@@ -141,6 +141,7 @@ const brandLogoFailed = ref(false)
 const brandDisplayName = computed(() => brandName.value.trim() || t('admin.brand'))
 const brandInitial = computed(() => brandDisplayName.value.trim().slice(0, 1) || brandInitialFallback.value)
 const brandLogoUrl = computed(() => (brandLogo.value ? getImageUrl(brandLogo.value) : ''))
+const hasBrandLogo = computed(() => Boolean(brandLogoUrl.value) && !brandLogoFailed.value)
 const appVersion = ref('')
 const siteUrl = ref('')
 
@@ -913,8 +914,8 @@ onBeforeUnmount(() => {
       >
         <div class="py-5" :class="sidebarCollapsed ? 'px-2' : 'px-4'">
           <div v-if="!sidebarCollapsed" class="flex items-center gap-3">
-            <div class="paper-brand-mark overflow-hidden" :title="brandDisplayName">
-              <img v-if="brandLogoUrl && !brandLogoFailed" :src="brandLogoUrl" alt="" class="h-full w-full object-cover" @error="brandLogoFailed = true" />
+            <div class="paper-brand-mark overflow-hidden" :class="{ 'paper-brand-mark--logo': hasBrandLogo }" :title="brandDisplayName">
+              <img v-if="hasBrandLogo" :src="brandLogoUrl" alt="" class="h-full w-full object-contain" @error="brandLogoFailed = true" />
               <span v-else>{{ brandInitial }}</span>
             </div>
             <div class="min-w-0">
@@ -922,8 +923,8 @@ onBeforeUnmount(() => {
               <div class="paper-brand-sub truncate" :title="t('admin.layout.controlRoom')">{{ t('admin.layout.controlRoom') }}</div>
             </div>
           </div>
-          <div v-else class="paper-brand-mark mx-auto overflow-hidden" :title="brandDisplayName">
-            <img v-if="brandLogoUrl && !brandLogoFailed" :src="brandLogoUrl" alt="" class="h-full w-full object-cover" @error="brandLogoFailed = true" />
+          <div v-else class="paper-brand-mark mx-auto overflow-hidden" :class="{ 'paper-brand-mark--logo': hasBrandLogo }" :title="brandDisplayName">
+            <img v-if="hasBrandLogo" :src="brandLogoUrl" alt="" class="h-full w-full object-contain" @error="brandLogoFailed = true" />
             <span v-else>{{ brandInitial }}</span>
           </div>
         </div>
@@ -1067,8 +1068,8 @@ onBeforeUnmount(() => {
           <SheetTitle class="sr-only">{{ t('admin.layout.navigation') }}</SheetTitle>
           <div class="px-4 py-5">
             <div class="flex items-center gap-3">
-              <div class="paper-brand-mark overflow-hidden" :title="brandDisplayName">
-                <img v-if="brandLogoUrl && !brandLogoFailed" :src="brandLogoUrl" alt="" class="h-full w-full object-cover" @error="brandLogoFailed = true" />
+              <div class="paper-brand-mark overflow-hidden" :class="{ 'paper-brand-mark--logo': hasBrandLogo }" :title="brandDisplayName">
+                <img v-if="hasBrandLogo" :src="brandLogoUrl" alt="" class="h-full w-full object-contain" @error="brandLogoFailed = true" />
                 <span v-else>{{ brandInitial }}</span>
               </div>
               <div class="min-w-0">
@@ -1191,8 +1192,8 @@ onBeforeUnmount(() => {
               <Menu class="h-5 w-5" aria-hidden="true" />
             </Button>
             <div class="flex items-center gap-2 md:hidden">
-              <div class="paper-brand-mark overflow-hidden" :title="brandDisplayName">
-                <img v-if="brandLogoUrl && !brandLogoFailed" :src="brandLogoUrl" alt="" class="h-full w-full object-cover" @error="brandLogoFailed = true" />
+              <div class="paper-brand-mark overflow-hidden" :class="{ 'paper-brand-mark--logo': hasBrandLogo }" :title="brandDisplayName">
+                <img v-if="hasBrandLogo" :src="brandLogoUrl" alt="" class="h-full w-full object-contain" @error="brandLogoFailed = true" />
                 <span v-else>{{ brandInitial }}</span>
               </div>
               <span class="hidden truncate text-sm font-semibold text-foreground min-[430px]:inline" :title="brandDisplayName">{{ brandDisplayName }}</span>
