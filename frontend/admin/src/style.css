@@ -433,6 +433,10 @@
   letter-spacing: -0.02em;
 }
 
+.paper-brand-mark--logo {
+  background: transparent;
+}
+
 .paper-brand-name {
   font-size: var(--text-ui-sm);
   font-weight: 750;
