@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
+	"time"
 
 	contentapp "github.com/dujiao-next/internal/modules/content/application"
 	contentcontract "github.com/dujiao-next/internal/modules/content/contract"
@@ -49,6 +51,14 @@ type AdminMediaUseCases interface {
 	Rename(ctx context.Context, id uint, name string) error
 	Delete(ctx context.Context, id uint) error
 	BatchDelete(ctx context.Context, ids []uint) (int, []uint)
+}
+
+// adminMediaExtendedUseCases 是 P1/P2 新增的素材删除与孤儿清理能力（可选，兼容旧桩实现）。
+type adminMediaExtendedUseCases interface {
+	DeleteWithMode(ctx context.Context, id uint, mode contentapp.MediaDeleteMode) (contentapp.MediaDeleteOutcome, error)
+	BatchDeleteWithMode(ctx context.Context, ids []uint, mode contentapp.MediaDeleteMode) contentapp.MediaDeleteOutcome
+	ScanOrphans(ctx context.Context) (contentapp.MediaOrphanScanResult, error)
+	CleanupOrphans(ctx context.Context, minAge time.Duration) (contentapp.MediaCleanupResult, error)
 }
 
 // AdminHandler 处理 Content 后台 HTTP 接口，仅持有窄用例依赖。
@@ -455,11 +465,27 @@ func (h *AdminHandler) UpdateMedia(c *gin.Context) {
 	response.Success(c, nil)
 }
 
-// BatchDeleteMedia 批量删除素材。
+// BatchDeleteMedia 批量删除素材。默认模式遇到引用会整批中止并返回占用清单，由前端确认改用 remove/purge。
 func (h *AdminHandler) BatchDeleteMedia(c *gin.Context) {
 	var request BatchDeleteMediaRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
 		ginutil.RespondBindError(c, err)
+		return
+	}
+	mode := contentapp.MediaDeleteMode(strings.TrimSpace(request.Mode))
+	if mode == "" {
+		mode = contentapp.MediaDeleteModeDefault
+	}
+	if extended, ok := h.media.(adminMediaExtendedUseCases); ok {
+		outcome := extended.BatchDeleteWithMode(c.Request.Context(), request.IDs, mode)
+		response.Success(c, gin.H{
+			"total":         len(request.IDs),
+			"deleted":       outcome.Deleted,
+			"purged":        outcome.Purged,
+			"success_count": outcome.SuccessCount,
+			"failed_ids":    outcome.FailedIDs,
+			"in_use_items":  outcome.InUseItems,
+		})
 		return
 	}
 	successCount, failedIDs := h.media.BatchDelete(c.Request.Context(), request.IDs)
@@ -470,16 +496,63 @@ func (h *AdminHandler) BatchDeleteMedia(c *gin.Context) {
 	})
 }
 
-// DeleteMedia 删除素材。
+// DeleteMedia 删除素材，支持 mode=delete|remove|purge。
 func (h *AdminHandler) DeleteMedia(c *gin.Context) {
 	id, err := ginutil.ParseParamUint(c, "id")
 	if err != nil {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.invalid_id", nil)
 		return
 	}
+	mode := contentapp.MediaDeleteMode(strings.TrimSpace(c.Query("mode")))
+	if mode == "" {
+		mode = contentapp.MediaDeleteModeDefault
+	}
+	if extended, ok := h.media.(adminMediaExtendedUseCases); ok {
+		outcome, err := extended.DeleteWithMode(c.Request.Context(), id, mode)
+		if err != nil {
+			if errors.Is(err, contentcontract.ErrMediaNotFound) {
+				ginutil.RespondError(c, response.CodeNotFound, "error.media_not_found", err)
+				return
+			}
+			ginutil.RespondError(c, response.CodeInternal, "error.internal", err)
+			return
+		}
+		response.Success(c, outcome)
+		return
+	}
 	if err := h.media.Delete(c.Request.Context(), id); err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.internal", err)
 		return
 	}
-	response.Success(c, nil)
+	response.Success(c, contentapp.MediaDeleteOutcome{Deleted: true, Purged: true})
+}
+
+// GetMediaOrphans 扫描上传目录中无素材记录对应的文件。
+func (h *AdminHandler) GetMediaOrphans(c *gin.Context) {
+	extended, ok := h.media.(adminMediaExtendedUseCases)
+	if !ok {
+		response.Success(c, contentapp.MediaOrphanScanResult{Orphans: []contentapp.MediaOrphanFile{}, Missing: []string{}})
+		return
+	}
+	result, err := extended.ScanOrphans(c.Request.Context())
+	if err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.internal", err)
+		return
+	}
+	response.Success(c, result)
+}
+
+// CleanupMediaOrphans 清理无主文件。
+func (h *AdminHandler) CleanupMediaOrphans(c *gin.Context) {
+	extended, ok := h.media.(adminMediaExtendedUseCases)
+	if !ok {
+		response.Success(c, contentapp.MediaCleanupResult{})
+		return
+	}
+	result, err := extended.CleanupOrphans(c.Request.Context(), 0)
+	if err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.internal", err)
+		return
+	}
+	response.Success(c, result)
 }

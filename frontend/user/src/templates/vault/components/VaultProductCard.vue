@@ -5,7 +5,7 @@
         class="relative grid h-[152px] w-full flex-none place-items-center overflow-hidden rounded-[13px] will-change-transform after:absolute after:inset-0 after:bg-[radial-gradient(130%_80%_at_78%_14%,rgba(255,255,255,0.26),transparent_56%)]"
         :class="coverClass"
       >
-        <img v-if="coverImage" :src="coverImage" :alt="title" loading="lazy" class="absolute inset-0 h-full w-full object-cover" @error="imageErrored = true" />
+        <img v-if="coverImage" :src="coverImage" :alt="title" loading="lazy" class="absolute inset-0 h-full w-full object-cover" @error="handleImageError" />
         <Package v-else class="relative z-[1] h-[58px] w-[58px] text-white" />
         <!-- 商家标签浮层 -->
         <div v-if="!soldOut && product.tags && product.tags.length" class="absolute right-1.5 top-1.5 z-[3] flex max-w-[80%] flex-wrap justify-end gap-1">
@@ -68,7 +68,7 @@
 import { computed, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlarmClock, Lock, Package, Pencil, UserPlus, XCircle, Zap } from 'lucide-vue-next'
-import { getFirstImageUrl, getImageUrl } from '../../../utils/image'
+import { getFirstImageThumbUrl, getFirstImageUrl, getImageUrl } from '../../../utils/image'
 import { useLocalized, useProductLabels } from '../../../composables/useProduct'
 
 const props = withDefaults(defineProps<{ product: any; index?: number }>(), { index: 0 })
@@ -99,13 +99,25 @@ const promo = computed(() => hasPromotionPrice(props.product))
 const exclusivePrice = computed(() => getCardExclusivePrice(props.product))
 
 const imageErrored = ref(false)
-const coverImage = computed(() => {
-  if (imageErrored.value) return ''
+const attemptIdx = ref(0)
+const imageCandidates = computed<string[]>(() => {
+  const arr: string[] = []
+  const thumb = getFirstImageThumbUrl(props.product?.images)
+  if (thumb) arr.push(thumb)
   const primary = getFirstImageUrl(props.product?.images)
-  if (primary) return primary
+  if (primary && primary !== thumb) arr.push(primary)
   const icon = props.product?.category?.icon
-  return icon ? getImageUrl(icon) : ''
+  if (icon) {
+    const resolved = getImageUrl(icon)
+    if (resolved && !arr.includes(resolved)) arr.push(resolved)
+  }
+  return arr
 })
+const coverImage = computed(() => (imageErrored.value ? '' : (imageCandidates.value[attemptIdx.value] ?? '')))
+function handleImageError() {
+  if (attemptIdx.value < imageCandidates.value.length - 1) attemptIdx.value++
+  else imageErrored.value = true
+}
 
 const stockPill = computed<{ tone: string; icon: Component; label: string }>(() => {
   if (soldOut.value) {

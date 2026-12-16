@@ -424,8 +424,12 @@ export const adminAPI = {
   // 素材管理
   getMedia: (params?: Record<string, unknown>) => api.get('/admin/media', { params }),
   updateMedia: (id: number, data: { name: string }) => api.put(`/admin/media/${id}`, data),
-  deleteMedia: (id: number) => api.delete(`/admin/media/${id}`),
-  batchDeleteMedia: (ids: number[]) => api.post('/admin/media/batch-delete', { ids }),
+  deleteMedia: (id: number, mode?: 'delete' | 'remove' | 'purge') =>
+    api.delete(`/admin/media/${id}`, { params: mode ? { mode } : undefined }),
+  batchDeleteMedia: (ids: number[], mode?: 'delete' | 'remove' | 'purge') =>
+    api.post('/admin/media/batch-delete', mode ? { ids, mode } : { ids }),
+  getMediaOrphans: () => api.get('/admin/media/orphans'),
+  cleanupMediaOrphans: () => api.post('/admin/media/orphans/cleanup'),
 
   getProducts: (params?: Record<string, unknown>) => api.get('/admin/products', { params }),
   getProduct: (id: number) => api.get(`/admin/products/${id}`),

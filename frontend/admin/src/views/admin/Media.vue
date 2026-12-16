@@ -3,11 +3,22 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
-import type { AdminMedia } from '@/api/types'
+import type {
+  AdminMedia,
+  AdminMediaDeleteInUse,
+  AdminMediaOrphanScan,
+} from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Dialog,
+  DialogDescription,
+  DialogScrollContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import ListPagination from '@/components/ListPagination.vue'
 import { getImageUrl } from '@/utils/image'
 import { notifyError, notifySuccess } from '@/utils/notify'
@@ -216,6 +227,96 @@ function handleRenameKeydown(e: KeyboardEvent, item: AdminMedia) {
 }
 
 // Delete
+const usageDialogOpen = ref(false)
+const usageItems = ref<AdminMediaDeleteInUse[]>([])
+const usageBatchIds = ref<number[]>([])
+const usageOperating = ref(false)
+
+const usageDialogTitle = computed(() => t('admin.media.usageTitle'))
+const usageDialogText = computed(() => {
+  const items = usageItems.value
+  if (items.length === 0) return ''
+  const totals: Record<string, number> = {}
+  let usageCount = 0
+  items.forEach((item) => {
+    usageCount += item.usage.total || 0
+    ;(item.usage.items || []).forEach((u) => {
+      totals[u.type] = (totals[u.type] || 0) + u.count
+    })
+  })
+  const summary = Object.entries(totals)
+    .map(([type, count]) => `${t(`admin.media.usageTypes.${type}` as any)} ${count}`)
+    .join('、')
+  if (items.length === 1) {
+    return t('admin.media.usageSingle', { count: usageCount, summary })
+  }
+  return t('admin.media.usageBatch', { count: items.length, usageCount, summary })
+})
+
+function openUsageDialog(items: AdminMediaDeleteInUse[], batchIds: number[]) {
+  usageItems.value = items
+  usageBatchIds.value = batchIds
+  usageDialogOpen.value = true
+}
+
+function closeUsageDialog() {
+  if (usageOperating.value) return
+  usageDialogOpen.value = false
+  usageItems.value = []
+  usageBatchIds.value = []
+}
+
+async function finishDelete(ids: number[], mode: 'delete' | 'remove' | 'purge') {
+  if (ids.length === 0) return
+  if (ids.length === 1) {
+    await adminAPI.deleteMedia(ids[0]!, mode)
+  } else {
+    await adminAPI.batchDeleteMedia(ids, mode)
+  }
+}
+
+async function resolveUsageAction(action: 'remove' | 'purge') {
+  if (usageItems.value.length === 0) return
+  const inUseIds = usageItems.value.map((item) => item.id)
+  if (action === 'purge') {
+    const confirmed = await confirmAction({
+      title: t('admin.media.usagePurge'),
+      description: t('admin.media.usagePurgeConfirm'),
+      confirmText: t('admin.media.usagePurge'),
+      variant: 'destructive',
+    })
+    if (!confirmed) return
+  }
+  usageOperating.value = true
+  try {
+    if (action === 'remove') {
+      // 正在使用的只移出素材库；同一批里未被引用的仍按正常删除清理磁盘文件
+      const remaining = usageBatchIds.value.filter((id) => !inUseIds.includes(id))
+      if (remaining.length > 0) await finishDelete(remaining, 'delete')
+      await finishDelete(inUseIds, 'remove')
+      notifySuccess(t('admin.media.usageRemoveResult'))
+    } else {
+      // 用户明确选择彻底删除：整批直接 purge（含未引用项）
+      const targetIds = usageBatchIds.value.length > 0 ? usageBatchIds.value : inUseIds
+      await finishDelete(targetIds, 'purge')
+      notifySuccess(t('admin.media.usagePurgeResult'))
+    }
+    closeUsageDialogForce()
+    clearSelection()
+    await fetchMedia(pagination.page)
+  } catch (err: any) {
+    notifyError(t('admin.media.errors.deleteFailed', { message: err?.message || '' }))
+  } finally {
+    usageOperating.value = false
+  }
+}
+
+function closeUsageDialogForce() {
+  usageDialogOpen.value = false
+  usageItems.value = []
+  usageBatchIds.value = []
+}
+
 async function handleDelete(item: AdminMedia) {
   const confirmed = await confirmAction({
     title: t('admin.media.confirmDelete', { name: item.name }),
@@ -223,7 +324,12 @@ async function handleDelete(item: AdminMedia) {
   })
   if (!confirmed) return
   try {
-    await adminAPI.deleteMedia(item.id)
+    const res = await adminAPI.deleteMedia(item.id)
+    const data = res.data.data as { deleted?: boolean; in_use?: AdminMediaDeleteInUse } | null
+    if (data && data.deleted === false && data.in_use) {
+      openUsageDialog([data.in_use], [item.id])
+      return
+    }
     fetchMedia(pagination.page)
   } catch (err: any) {
     notifyError(t('admin.media.errors.deleteFailed', { message: err?.message || '' }))
@@ -243,7 +349,15 @@ async function handleBatchDelete() {
   batchOperating.value = true
   try {
     const res = await adminAPI.batchDeleteMedia(ids)
-    const data = res.data.data as { success_count?: number } | null
+    const data = res.data.data as {
+      deleted?: boolean
+      success_count?: number
+      in_use_items?: AdminMediaDeleteInUse[]
+    } | null
+    if (data && data.deleted === false && (data.in_use_items?.length || 0) > 0) {
+      openUsageDialog(data.in_use_items || [], ids)
+      return
+    }
     const successCount = data?.success_count || 0
     notifySuccess(t('admin.media.batch.deleteResult', { success: successCount, total: ids.length }))
     clearSelection()
@@ -256,6 +370,70 @@ async function handleBatchDelete() {
   }
 }
 
+// P2-4 孤儿文件扫描与清理
+const orphanDialogOpen = ref(false)
+const orphanScanning = ref(false)
+const orphanCleaning = ref(false)
+const orphanScan = ref<AdminMediaOrphanScan | null>(null)
+
+async function openOrphanDialog() {
+  orphanDialogOpen.value = true
+  await scanOrphans()
+}
+
+async function scanOrphans() {
+  orphanScanning.value = true
+  try {
+    const res = await adminAPI.getMediaOrphans()
+    orphanScan.value = (res.data.data as AdminMediaOrphanScan) || null
+  } catch (err: any) {
+    notifyError(t('admin.media.orphansScanFailed', { message: err?.message || '' }))
+  } finally {
+    orphanScanning.value = false
+  }
+}
+
+async function handleCleanupOrphans() {
+  const count = orphanScan.value?.orphan_count || 0
+  if (count === 0) return
+  const confirmed = await confirmAction({
+    title: t('admin.media.orphansTitle'),
+    description: t('admin.media.orphansCleanupConfirm', { count }),
+    confirmText: t('admin.media.orphansCleanup'),
+    variant: 'destructive',
+  })
+  if (!confirmed) return
+  orphanCleaning.value = true
+  try {
+    const res = await adminAPI.cleanupMediaOrphans()
+    const data = res.data.data as { removed_count?: number; removed_size?: number } | null
+    notifySuccess(t('admin.media.orphansCleanupResult', {
+      count: data?.removed_count || 0,
+      size: formatFileSize(data?.removed_size || 0),
+    }))
+    await scanOrphans()
+  } catch (err: any) {
+    notifyError(t('admin.media.orphansCleanupFailed', { message: err?.message || '' }))
+  } finally {
+    orphanCleaning.value = false
+  }
+}
+
+function onMediaThumbError(event: Event, item: AdminMedia) {
+  const target = event.target as HTMLImageElement | null
+  if (!target || !item.path) return
+  const fallback = getImageUrl(item.path)
+  if (!target.src.endsWith(fallback)) {
+    target.src = fallback
+  }
+}
+
+function usageSummary(item: AdminMediaDeleteInUse): string {
+  return (item.usage.items || [])
+    .map((u) => `${t(`admin.media.usageTypes.${u.type}` as any)} ${u.count}`)
+    .join('、')
+}
+
 onMounted(() => fetchMedia(1))
 </script>
 
@@ -265,6 +443,9 @@ onMounted(() => fetchMedia(1))
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h1 class="text-2xl font-bold">{{ t('admin.media.title') }}</h1>
       <div class="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" :disabled="loading || uploading || orphanScanning" @click="openOrphanDialog">
+          {{ t('admin.media.orphansButton') }}
+        </Button>
         <Button size="sm" :variant="batchMode ? 'secondary' : 'outline'" :disabled="loading || uploading" @click="toggleBatchMode">
           {{ batchMode ? t('admin.media.batch.exit') : t('admin.media.batch.mode') }}
         </Button>
@@ -327,10 +508,11 @@ onMounted(() => fetchMedia(1))
         <!-- Thumbnail -->
         <div class="relative aspect-square overflow-hidden bg-muted">
           <img
-            :src="getImageUrl(item.path)"
+            :src="getImageUrl(item.thumb_path || item.path)"
             :alt="item.name"
             class="h-full w-full object-contain"
             loading="lazy"
+            @error="onMediaThumbError($event, item)"
           />
           <button
             v-if="batchMode"
@@ -388,5 +570,96 @@ onMounted(() => fetchMedia(1))
       @change-page="changePage"
       @change-page-size="changePageSize"
     />
+
+    <!-- 图片被引用时的处理弹窗 -->
+    <Dialog :open="usageDialogOpen" @update:open="(open: boolean) => { if (!open) closeUsageDialog() }">
+      <DialogScrollContent class="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{{ usageDialogTitle }}</DialogTitle>
+          <DialogDescription>{{ usageDialogText }}</DialogDescription>
+        </DialogHeader>
+        <div class="space-y-4">
+          <div v-if="usageItems.length > 1" class="max-h-48 space-y-1.5 overflow-y-auto rounded-lg border bg-muted/30 p-3">
+            <div v-for="item in usageItems" :key="item.id" class="flex items-center justify-between gap-3 text-xs">
+              <span class="min-w-0 truncate font-medium">{{ item.name }}</span>
+              <span class="shrink-0 text-muted-foreground">{{ usageSummary(item) }}</span>
+            </div>
+          </div>
+          <div class="grid gap-2">
+            <Button class="h-auto justify-start whitespace-normal py-3 text-left" :disabled="usageOperating" @click="resolveUsageAction('remove')">
+              <span class="flex flex-col items-start gap-0.5">
+                <span class="font-semibold">{{ t('admin.media.usageRemoveOnly') }}</span>
+                <span class="text-xs font-normal opacity-75">{{ t('admin.media.usageRemoveOnlyHint') }}</span>
+              </span>
+            </Button>
+            <Button
+              variant="destructive-soft"
+              class="h-auto justify-start whitespace-normal py-3 text-left"
+              :disabled="usageOperating"
+              @click="resolveUsageAction('purge')"
+            >
+              <span class="flex flex-col items-start gap-0.5">
+                <span class="font-semibold">{{ t('admin.media.usagePurge') }}</span>
+                <span class="text-xs font-normal opacity-75">{{ t('admin.media.usagePurgeHint') }}</span>
+              </span>
+            </Button>
+            <Button variant="ghost" :disabled="usageOperating" @click="closeUsageDialog">
+              {{ t('admin.common.cancel') }}
+            </Button>
+          </div>
+        </div>
+      </DialogScrollContent>
+    </Dialog>
+
+    <!-- 无主文件扫描与清理弹窗 -->
+    <Dialog :open="orphanDialogOpen" @update:open="(open: boolean) => { orphanDialogOpen = open }">
+      <DialogScrollContent class="max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{{ t('admin.media.orphansTitle') }}</DialogTitle>
+          <DialogDescription v-if="orphanScan">
+            {{ t('admin.media.orphansSummary', {
+              count: orphanScan.orphan_count,
+              size: formatFileSize(orphanScan.orphan_size),
+              missing: orphanScan.missing_count,
+            }) }}
+          </DialogDescription>
+        </DialogHeader>
+        <div class="space-y-4">
+          <div v-if="orphanScanning" class="py-8 text-center text-sm text-muted-foreground">
+            {{ t('admin.media.orphansScanning') }}
+          </div>
+          <template v-else-if="orphanScan">
+            <p v-if="orphanScan.orphan_count === 0" class="rounded-lg border bg-muted/30 px-4 py-6 text-center text-sm text-muted-foreground">
+              {{ t('admin.media.orphansEmpty') }}
+            </p>
+            <div v-else class="max-h-64 space-y-1 overflow-y-auto rounded-lg border bg-muted/30 p-2">
+              <div v-for="file in orphanScan.orphans.slice(0, 100)" :key="file.path" class="flex items-center justify-between gap-3 rounded px-2 py-1 text-xs">
+                <span class="min-w-0 truncate font-mono">{{ file.path }}</span>
+                <span class="shrink-0 text-muted-foreground">{{ formatFileSize(file.size) }}</span>
+              </div>
+              <p v-if="orphanScan.orphans.length > 100" class="px-2 py-1 text-[11px] text-muted-foreground">
+                ... (+{{ orphanScan.orphans.length - 100 }})
+              </p>
+            </div>
+            <div v-if="orphanScan.missing_count > 0" class="space-y-1 rounded-lg border border-amber-300/60 bg-amber-50/60 p-3 text-xs dark:border-amber-700/50 dark:bg-amber-950/20">
+              <p class="font-medium">{{ t('admin.media.orphansMissingNote') }}</p>
+              <p v-for="path in orphanScan.missing.slice(0, 10)" :key="path" class="truncate font-mono text-muted-foreground">{{ path }}</p>
+            </div>
+            <div class="flex justify-end gap-2">
+              <Button variant="ghost" :disabled="orphanCleaning" @click="orphanDialogOpen = false">
+                {{ t('admin.common.cancel') }}
+              </Button>
+              <Button
+                variant="destructive-soft"
+                :disabled="orphanCleaning || orphanScanning || orphanScan.orphan_count === 0"
+                @click="handleCleanupOrphans"
+              >
+                {{ t('admin.media.orphansCleanup') }}
+              </Button>
+            </div>
+          </template>
+        </div>
+      </DialogScrollContent>
+    </Dialog>
   </div>
 </template>

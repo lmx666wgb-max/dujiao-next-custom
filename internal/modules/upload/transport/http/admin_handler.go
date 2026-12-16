@@ -20,6 +20,10 @@ type FileUploader interface {
 	SaveFileWithMeta(file *multipart.FileHeader, scene string) (*uploadcontract.Result, error)
 }
 
+type contextFileUploader interface {
+	SaveFileWithMetaContext(ctx context.Context, file *multipart.FileHeader, scene string) (*uploadcontract.Result, error)
+}
+
 // MediaRecorder 是上传 HTTP 消费方所需的最小 Content 写入接口。
 type MediaRecorder interface {
 	RecordMedia(ctx context.Context, result contentapp.UploadResult, scene string) (*contentdomain.Media, error)
@@ -47,7 +51,12 @@ func (h *AdminHandler) UploadFile(c *gin.Context) {
 	}
 	scene := c.DefaultPostForm("scene", "common")
 
-	result, err := h.uploader.SaveFileWithMeta(file, scene)
+	var result *uploadcontract.Result
+	if ctxUploader, ok := h.uploader.(contextFileUploader); ok {
+		result, err = ctxUploader.SaveFileWithMetaContext(c.Request.Context(), file, scene)
+	} else {
+		result, err = h.uploader.SaveFileWithMeta(file, scene)
+	}
 	if err != nil {
 		if isUploadValidationError(err) {
 			ginutil.RespondErrorWithMsg(c, response.CodeBadRequest, err.Error(), nil)
@@ -59,12 +68,14 @@ func (h *AdminHandler) UploadFile(c *gin.Context) {
 
 	var mediaID uint
 	media, err := h.media.RecordMedia(c.Request.Context(), contentapp.UploadResult{
-		URL:      result.URL,
-		Filename: result.Filename,
-		MimeType: result.MimeType,
-		Size:     result.Size,
-		Width:    result.Width,
-		Height:   result.Height,
+		URL:         result.URL,
+		ThumbURL:    result.ThumbURL,
+		ContentHash: result.ContentHash,
+		Filename:    result.Filename,
+		MimeType:    result.MimeType,
+		Size:        result.Size,
+		Width:       result.Width,
+		Height:      result.Height,
 	}, scene)
 	if err != nil {
 		logger.Warnw("upload_record_media_failed", "error", err, "url", result.URL)
@@ -73,10 +84,11 @@ func (h *AdminHandler) UploadFile(c *gin.Context) {
 	}
 
 	response.Success(c, gin.H{
-		"url":      result.URL,
-		"filename": result.Filename,
-		"size":     result.Size,
-		"media_id": mediaID,
+		"url":       result.URL,
+		"filename":  result.Filename,
+		"size":      result.Size,
+		"media_id":  mediaID,
+		"duplicate": result.Duplicate,
 	})
 }
 

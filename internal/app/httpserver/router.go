@@ -10,6 +10,7 @@ import (
 
 	"github.com/dujiao-next/internal/app/container"
 	"github.com/dujiao-next/internal/app/httpserver/middleware"
+	"github.com/dujiao-next/internal/shared/imageproc"
 	"github.com/dujiao-next/internal/authz"
 	adminauthwiring "github.com/dujiao-next/internal/bootstrap/adminauth"
 	adminauthzwiring "github.com/dujiao-next/internal/bootstrap/adminauthz"
@@ -264,6 +265,10 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 	// 所有上传文件一律禁止脚本：即使上传校验被绕过（如 telegram 场景不限扩展名、上游图片），
 	// 直接打开 /uploads/x.html 也不会在站点源下执行脚本；<img src> 引用不受影响。
 	// SVG 额外强制下载。
+	uploadsDir := strings.TrimSpace(cfg.Upload.Dir)
+	if uploadsDir == "" {
+		uploadsDir = "uploads"
+	}
 	r.Group("/uploads", func(c *gin.Context) {
 		c.Header("Content-Security-Policy", "sandbox; script-src 'none'")
 		c.Header("X-Content-Type-Options", "nosniff")
@@ -272,7 +277,11 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 		if strings.EqualFold(path.Ext(c.Request.URL.Path), ".svg") {
 			c.Header("Content-Disposition", "attachment")
 		}
-	}).Static("/", "./uploads")
+		// P2-1 旧图首次请求缩略图时按需生成，未命中仍交给静态文件服务返回 404。
+		if strings.HasSuffix(strings.ToLower(c.Request.URL.Path), ".thumb.jpg") {
+			_, _ = imageproc.EnsureThumbnailFromThumbURL(uploadsDir, c.Request.URL.Path)
+		}
+	}).Static("/", uploadsDir)
 
 	// SEO 资源（动态生成）。
 	sitemaptransport.RegisterRoutes(r, sitemaptransport.NewHandler(c.SitemapService, sitemapbrand.New(c.SettingService)))

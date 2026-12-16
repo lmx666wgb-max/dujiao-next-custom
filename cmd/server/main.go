@@ -93,6 +93,10 @@ func main() {
 		fmt.Fprintf(os.Stderr, "server.mode 只能是 debug 或 release，当前为 %q\n", cfg.Server.Mode)
 		os.Exit(1)
 	}
+	if err := prepareStorageDirs(cfg); err != nil {
+		fmt.Fprintf(os.Stderr, "存储目录检查失败: %v\n", err)
+		os.Exit(1)
+	}
 	logger.Init(cfg.Server.Mode, cfg.Log.ToLoggerOptions())
 	stdLog := logger.StdLogger()
 
@@ -124,12 +128,7 @@ func main() {
 		stdLog.Printf("警告: web.admin_path 仍为默认 /admin，建议修改为不易猜测的路径以降低自动化扫描风险")
 	}
 
-	// 自动创建数据目录（fullstack 二进制小白部署免去手动 mkdir）
-	for _, dir := range []string{"db", "uploads", "logs"} {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			stdLog.Printf("警告: 创建目录 %s 失败: %v", dir, err)
-		}
-	}
+	// 上传/日志/数据库目录已在 prepareStorageDirs 中按配置创建并校验可写。
 
 	// 初始化数据库
 	if err := gormdb.InitDB(cfg.Database.Driver, cfg.Database.DSN, gormdb.DBPoolConfig{

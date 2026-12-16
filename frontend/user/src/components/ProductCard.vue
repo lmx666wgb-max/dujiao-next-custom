@@ -189,7 +189,7 @@ export const rowColsClass = 'md:grid md:grid-cols-[minmax(0,1fr)_6.5rem_8.5rem_8
 import { useI18n } from 'vue-i18n'
 import { computed, ref, watch } from 'vue'
 import { Clock, ShoppingCart, Zap } from 'lucide-vue-next'
-import { getFirstImageUrl, getImageUrl, placeholderHue } from '../utils/image'
+import { getFirstImageThumbUrl, getFirstImageUrl, getImageUrl, placeholderHue } from '../utils/image'
 import { useLocalized, useProductLabels } from '../composables/useProduct'
 
 const props = withDefaults(defineProps<{
@@ -259,12 +259,15 @@ const attemptIdx = ref(0)
 
 const imageCandidates = computed<string[]>(() => {
   const arr: string[] = []
+  // 列表/卡片优先使用 480px 缩略图；缩略图失败再回退原图（旧图或 Nginx 直出场景）
+  const thumb = getFirstImageThumbUrl(props.product?.images)
+  if (thumb) arr.push(thumb)
   const primary = getFirstImageUrl(props.product?.images)
-  if (primary) arr.push(primary)
+  if (primary && primary !== thumb) arr.push(primary)
   const categoryIcon = props.product?.category?.icon
   if (categoryIcon) {
     const resolved = getImageUrl(categoryIcon)
-    if (resolved && resolved !== primary) arr.push(resolved)
+    if (resolved && !arr.includes(resolved)) arr.push(resolved)
   }
   return arr
 })

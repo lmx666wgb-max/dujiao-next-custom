@@ -28,7 +28,7 @@
         :aria-pressed="currentImage === image"
         @click="emit('update:currentImage', image)"
       >
-        <img :src="image" alt="" loading="lazy" class="h-full w-full object-cover" />
+        <img :src="getImageThumbUrl(image)" alt="" loading="lazy" class="h-full w-full object-cover" @error="onStripError($event, image)" />
       </button>
     </div>
   </div>
@@ -36,7 +36,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { placeholderHue } from '../../utils/image'
+import { getImageThumbUrl, placeholderHue } from '../../utils/image'
 
 const props = defineProps<{
   images: string[]
@@ -54,6 +54,12 @@ const hue = computed(() => placeholderHue(props.productId))
 // 图片加载失败时退回首字母占位，与商品卡一致
 const failedImage = ref('')
 const shownImage = computed(() => (props.currentImage !== failedImage.value ? props.currentImage : ''))
+
+// 缩略图 404（例如 Nginx 直出旧图尚未生成缩略图）时回退原图
+function onStripError(event: Event, original: string) {
+  const target = event.target as HTMLImageElement | null
+  if (target && original && !target.src.endsWith(original)) target.src = original
+}
 
 // 左右滑动切图
 let touchStartX = 0

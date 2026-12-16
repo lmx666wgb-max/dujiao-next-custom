@@ -48,7 +48,9 @@
           </button>
           <template v-for="group in categoryGroups" :key="group.id">
             <button type="button" :class="railClass(activeGroup?.id === group.id)" :aria-pressed="activeGroup?.id === group.id" @click="pickCategory(group.id)">
-              <img v-if="group.icon" :src="getImageUrl(group.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded-full object-cover" />
+              <span v-if="group.icon" class="h-5 w-5 shrink-0 overflow-hidden rounded-full bg-muted">
+                <SmartImage :src="getImageThumbUrl(group.icon)" :fallback-src="getImageUrl(group.icon)" alt="" img-class="h-full w-full object-cover" />
+              </span>
               <span v-else-if="hasCategoryIcons" class="h-5 w-5 shrink-0"></span>
               <span class="truncate">{{ getLocalizedText(group.name) }}</span>
             </button>
@@ -97,7 +99,9 @@
           <template v-if="isList">
             <section v-for="group in groups" :key="group.categoryId ?? 'uncategorized'" class="theme-float mb-5 rounded-[22px] bg-card p-2 last:mb-0 md:p-3">
               <div class="flex items-center gap-3 px-2 pb-2 pt-1.5 md:px-3 md:pt-2">
-                <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-8 w-8 shrink-0 rounded-[10px] object-cover" />
+                <span v-if="group.categoryIcon" class="h-8 w-8 shrink-0 overflow-hidden rounded-[10px] bg-muted">
+                  <SmartImage :src="getImageThumbUrl(group.categoryIcon)" :fallback-src="getImageUrl(group.categoryIcon)" alt="" img-class="h-full w-full object-cover" />
+                </span>
                 <h2 class="min-w-0 truncate text-[17px] font-bold tracking-tight md:text-[19px]">{{ group.categoryName }}</h2>
                 <span class="shrink-0 rounded-full bg-secondary px-2 text-xs font-semibold leading-[22px] tabular-nums text-muted-foreground">{{ group.products.length }}</span>
                 <button
@@ -133,7 +137,9 @@
           <template v-else>
           <section v-for="group in groups" :key="group.categoryId ?? 'uncategorized'" class="mb-9 last:mb-0">
             <div class="mb-4 flex items-center gap-3">
-              <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-9 w-9 shrink-0 rounded-[11px] object-cover" />
+              <span v-if="group.categoryIcon" class="h-9 w-9 shrink-0 overflow-hidden rounded-[11px] bg-muted">
+                <SmartImage :src="getImageThumbUrl(group.categoryIcon)" :fallback-src="getImageUrl(group.categoryIcon)" alt="" img-class="h-full w-full object-cover" />
+              </span>
               <h2 class="min-w-0 truncate text-[19px] font-bold tracking-tight md:text-[22px]">{{ group.categoryName }}</h2>
               <!-- 分页下一页里未必装得下整个分类，可点进去看全部 -->
               <button
@@ -198,7 +204,8 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, ChevronRight, LayoutGrid, Search, X } from 'lucide-vue-next'
-import { getImageUrl } from '../utils/image'
+import { getImageThumbUrl, getImageUrl } from '../utils/image'
+import SmartImage from './SmartImage.vue'
 import { useLocalized } from '../composables/useProduct'
 import { useProductList } from '../composables/useProductList'
 import { useProductListGroups } from '../composables/useProductListGroups'

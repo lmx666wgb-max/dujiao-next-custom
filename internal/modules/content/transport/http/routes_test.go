@@ -40,6 +40,8 @@ func TestContentRouteRegistrationContract(t *testing.T) {
 		http.MethodPut + " /api/v1/admin/banners/:id",
 		http.MethodDelete + " /api/v1/admin/banners/:id",
 		http.MethodGet + " /api/v1/admin/media",
+		http.MethodGet + " /api/v1/admin/media/orphans",
+		http.MethodPost + " /api/v1/admin/media/orphans/cleanup",
 		http.MethodPost + " /api/v1/admin/media/batch-delete",
 		http.MethodPut + " /api/v1/admin/media/:id",
 		http.MethodDelete + " /api/v1/admin/media/:id",

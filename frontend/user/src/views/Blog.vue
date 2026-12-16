@@ -50,13 +50,19 @@
               ]"
               :style="{ '--h': placeholderHue(post.id) }"
             >
-              <img
+              <SmartImage
                 v-if="post.thumbnail"
-                :src="getImageUrl(post.thumbnail)"
+                :src="getImageThumbUrl(post.thumbnail)"
+                :fallback-src="getImageUrl(post.thumbnail)"
                 alt=""
-                loading="lazy"
-                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-              />
+                img-class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+              >
+                <template #fallback>
+                  <span class="select-none text-6xl font-black text-[hsl(var(--h)_55%_38%)] dark:text-[hsl(var(--h)_60%_76%)]" aria-hidden="true">
+                    {{ Array.from(getLocalizedText(post.title).trim())[0] }}
+                  </span>
+                </template>
+              </SmartImage>
               <span v-else class="select-none text-6xl font-black text-[hsl(var(--h)_55%_38%)] dark:text-[hsl(var(--h)_60%_76%)]" aria-hidden="true">
                 {{ Array.from(getLocalizedText(post.title).trim())[0] }}
               </span>
@@ -99,7 +105,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { BookOpen, ChevronRight, Search, X } from 'lucide-vue-next'
-import { getImageUrl, placeholderHue } from '../utils/image'
+import { getImageThumbUrl, getImageUrl, placeholderHue } from '../utils/image'
+import SmartImage from '../components/SmartImage.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PaginationNav from '../components/PaginationNav.vue'
 import { usePostList } from '../composables/usePostList'

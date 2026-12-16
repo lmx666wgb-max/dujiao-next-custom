@@ -9,7 +9,7 @@
       class="relative grid h-14 w-14 flex-none place-items-center overflow-hidden rounded-[11px] sm:h-16 sm:w-16"
       :class="coverClass"
     >
-      <img v-if="coverImage" :src="coverImage" :alt="title" loading="lazy" class="absolute inset-0 h-full w-full object-cover" @error="imageErrored = true" />
+      <img v-if="coverImage" :src="coverImage" :alt="title" loading="lazy" class="absolute inset-0 h-full w-full object-cover" @error="handleImageError" />
       <Package v-else class="relative z-[1] h-6 w-6 text-white" />
       <span v-if="soldOut" class="absolute inset-0 grid place-items-center bg-black/55 text-[10px] font-bold text-white">{{ t('products.stockStatus.outOfStock') }}</span>
     </span>
@@ -72,7 +72,7 @@
 import { computed, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlarmClock, ChevronRight, Lock, Package, Pencil, ShoppingCart, UserPlus, XCircle, Zap } from 'lucide-vue-next'
-import { getFirstImageUrl, getImageUrl } from '../../../utils/image'
+import { getFirstImageThumbUrl, getFirstImageUrl, getImageUrl } from '../../../utils/image'
 import { useLocalized, useProductLabels } from '../../../composables/useProduct'
 
 const props = withDefaults(defineProps<{ product: any; index?: number }>(), { index: 0 })
@@ -102,13 +102,25 @@ const promo = computed(() => hasPromotionPrice(props.product))
 const exclusivePrice = computed(() => getCardExclusivePrice(props.product))
 
 const imageErrored = ref(false)
-const coverImage = computed(() => {
-  if (imageErrored.value) return ''
+const attemptIdx = ref(0)
+const imageCandidates = computed<string[]>(() => {
+  const arr: string[] = []
+  const thumb = getFirstImageThumbUrl(props.product?.images)
+  if (thumb) arr.push(thumb)
   const primary = getFirstImageUrl(props.product?.images)
-  if (primary) return primary
+  if (primary && primary !== thumb) arr.push(primary)
   const icon = props.product?.category?.icon
-  return icon ? getImageUrl(icon) : ''
+  if (icon) {
+    const resolved = getImageUrl(icon)
+    if (resolved && !arr.includes(resolved)) arr.push(resolved)
+  }
+  return arr
 })
+const coverImage = computed(() => (imageErrored.value ? '' : (imageCandidates.value[attemptIdx.value] ?? '')))
+function handleImageError() {
+  if (attemptIdx.value < imageCandidates.value.length - 1) attemptIdx.value++
+  else imageErrored.value = true
+}
 
 const stockPill = computed<{ tone: string; icon: Component; label: string }>(() => {
   if (soldOut.value) {

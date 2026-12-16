@@ -430,12 +430,44 @@ export interface AdminMedia {
   name: string
   filename: string
   path: string
+  thumb_path?: string
   mime_type: string
   size: number
   scene: string
   width: number
   height: number
   created_at: string
+}
+
+export interface AdminMediaUsageItem {
+  type: string
+  count: number
+}
+
+export interface AdminMediaUsageSummary {
+  total: number
+  items: AdminMediaUsageItem[]
+}
+
+export interface AdminMediaDeleteInUse {
+  id: number
+  name: string
+  path: string
+  usage: AdminMediaUsageSummary
+}
+
+export interface AdminMediaOrphanFile {
+  path: string
+  size: number
+  mod_time: string
+}
+
+export interface AdminMediaOrphanScan {
+  orphan_count: number
+  orphan_size: number
+  missing_count: number
+  orphans: AdminMediaOrphanFile[]
+  missing: string[]
 }
 
 export interface AdminBanner {

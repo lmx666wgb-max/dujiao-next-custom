@@ -78,6 +78,8 @@ func BuiltinRoleSeeds() []RoleSeed {
 				{Object: "/admin/invite-codes/:id/users", Action: "GET"},
 				{Object: "/admin/upload", Action: "POST"},
 				{Object: "/admin/media/batch-delete", Action: "POST"},
+				{Object: "/admin/media/orphans", Action: "GET"},
+				{Object: "/admin/media/orphans/cleanup", Action: "POST"},
 				{Object: "/admin/media/:id", Action: "PUT"},
 				{Object: "/admin/media/:id", Action: "DELETE"},
 				{Object: "/admin/media", Action: "GET"},

@@ -2,7 +2,12 @@ package application
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"mime/multipart"
 	"path/filepath"
@@ -365,4 +370,118 @@ func createMultipartFile(t *testing.T, filename string, content []byte) *multipa
 		t.Fatalf("expected one file, got %d", len(files))
 	}
 	return files[0]
+}
+
+type countingStore struct {
+	saves int
+}
+
+func (s *countingStore) Save(input contract.StoreInput) (string, error) {
+	s.saves++
+	_, _ = io.Copy(io.Discard, input.Source)
+	return "/uploads/" + input.Scene + "/" + input.Year + "/" + input.Month + "/" + input.Filename, nil
+}
+
+type duplicateLookupStub struct {
+	existing string
+}
+
+func (s *duplicateLookupStub) FindByContentHash(_ context.Context, _ string) (string, error) {
+	return s.existing, nil
+}
+
+func TestUploadServiceGeneratesThumbnailAndDeduplicatesByHash(t *testing.T) {
+	policy := Policy{
+		MaxSize:           10 * 1024 * 1024,
+		AllowedTypes:      []string{"image/png"},
+		AllowedExtensions: []string{".png"},
+		MaxWidth:          4096,
+		MaxHeight:         4096,
+	}
+	store := &countingStore{}
+	svc := NewService(policy, store)
+	img := image.NewRGBA(image.Rect(0, 0, 900, 450))
+	for y := 0; y < 450; y++ {
+		for x := 0; x < 900; x++ {
+			img.SetRGBA(x, y, color.RGBA{R: 30, G: 150, B: 220, A: 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+	result, err := svc.SaveFileWithMeta(createMultipartFile(t, "demo.png", buf.Bytes()), "common")
+	if err != nil {
+		t.Fatalf("upload png: %v", err)
+	}
+	if result.ThumbURL == "" || !strings.HasSuffix(result.ThumbURL, ".thumb.jpg") {
+		t.Fatalf("expected thumb url, got %q", result.ThumbURL)
+	}
+	if store.saves != 2 {
+		t.Fatalf("expected original + thumb saved, got %d", store.saves)
+	}
+	if result.ContentHash == "" || result.Duplicate {
+		t.Fatalf("unexpected hash/duplicate flags: %+v", result)
+	}
+
+	// 相同图片再次上传：命中已有素材 URL，不再写盘。
+	svc.SetDuplicateLookup(&duplicateLookupStub{existing: result.URL})
+	second, err := svc.SaveFileWithMeta(createMultipartFile(t, "copy.png", buf.Bytes()), "common")
+	if err != nil {
+		t.Fatalf("upload duplicate: %v", err)
+	}
+	if second.URL != result.URL || !second.Duplicate {
+		t.Fatalf("expected duplicate reuse, got %+v", second)
+	}
+	if store.saves != 2 {
+		t.Fatalf("duplicate should not save new file, saves=%d", store.saves)
+	}
+}
+
+func TestUploadServiceReadsJPEGEXIFOrientationForDimensions(t *testing.T) {
+	policy := Policy{
+		MaxSize:           10 * 1024 * 1024,
+		AllowedTypes:      []string{"image/jpeg"},
+		AllowedExtensions: []string{".jpg"},
+		MaxWidth:          4096,
+		MaxHeight:         4096,
+	}
+	store := &countingStore{}
+	svc := NewService(policy, store)
+
+	img := image.NewRGBA(image.Rect(0, 0, 300, 120))
+	for y := 0; y < 120; y++ {
+		for x := 0; x < 300; x++ {
+			img.SetRGBA(x, y, color.RGBA{R: 120, G: 80, B: 200, A: 255})
+		}
+	}
+	var base bytes.Buffer
+	if err := jpeg.Encode(&base, img, &jpeg.Options{Quality: 80}); err != nil {
+		t.Fatalf("encode jpeg: %v", err)
+	}
+	raw := base.Bytes()
+	tiff := make([]byte, 8+2+12+4)
+	copy(tiff[:2], "II")
+	binary.LittleEndian.PutUint16(tiff[2:4], 42)
+	binary.LittleEndian.PutUint32(tiff[4:8], 8)
+	binary.LittleEndian.PutUint16(tiff[8:10], 1)
+	entry := tiff[10:22]
+	binary.LittleEndian.PutUint16(entry[0:2], 0x0112)
+	binary.LittleEndian.PutUint16(entry[2:4], 3)
+	binary.LittleEndian.PutUint32(entry[4:8], 1)
+	binary.LittleEndian.PutUint16(entry[8:10], 6)
+	payload := append([]byte("Exif\x00\x00"), tiff...)
+	segment := make([]byte, 4+len(payload))
+	segment[0], segment[1] = 0xFF, 0xE1
+	binary.BigEndian.PutUint16(segment[2:4], uint16(2+len(payload)))
+	copy(segment[4:], payload)
+	withExif := append(append(append([]byte{}, raw[:2]...), segment...), raw[2:]...)
+
+	result, err := svc.SaveFileWithMeta(createMultipartFile(t, "portrait.jpg", withExif), "common")
+	if err != nil {
+		t.Fatalf("upload exif jpeg: %v", err)
+	}
+	if result.Width != 120 || result.Height != 300 {
+		t.Fatalf("oriented dimensions = %dx%d, want 120x300", result.Width, result.Height)
+	}
 }

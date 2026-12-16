@@ -100,6 +100,31 @@ type FileStore interface {
 	Stat(name string) (fs.FileInfo, error)
 	Open(name string) (io.ReadCloser, error)
 	Remove(name string) error
+	// WalkFiles 遍历上传根目录下的普通文件，relativePath 使用正斜杠且相对根目录。
+	WalkFiles(fn func(relativePath string, size int64, modTime time.Time) error) error
+}
+
+// MediaUsageItem 是某类业务位置引用图片的数量。
+type MediaUsageItem struct {
+	Type  string `json:"type"`
+	Count int    `json:"count"`
+}
+
+// MediaUsageSummary 汇总一张图片被业务数据引用的位置。
+type MediaUsageSummary struct {
+	Total int              `json:"total"`
+	Items []MediaUsageItem `json:"items"`
+}
+
+// MediaReferenceStore 可选能力：按图片路径检查业务表引用。
+type MediaReferenceStore interface {
+	FindReferences(ctx context.Context, path string) (MediaUsageSummary, error)
+}
+
+// MediaLookupStore 可选能力：按内容哈希查重、读取素材路径清单（含已移出素材库的旧记录）。
+type MediaLookupStore interface {
+	FindByContentHash(ctx context.Context, hash string) (*domain.Media, error)
+	ListAllPaths(ctx context.Context) ([]string, error)
 }
 
 // Clock 让发布时间和 Banner 时间窗口可以在测试中固定。

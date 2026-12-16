@@ -115,6 +115,15 @@ func registerPeriodicTasks(scheduler *asynq.Scheduler, consumer *jobconsumer.Con
 			logger.Infow("scheduler_register_arrival_reminder_check_ok", "entry_id", entryID)
 		}
 	}
+	if consumer.ContentMediaService != nil {
+		task := queue.NewMediaOrphanCleanupTask()
+		entryID, err := scheduler.Register("@every 24h", task, asynq.Queue(queue.DefaultQueue))
+		if err != nil {
+			logger.Warnw("scheduler_register_media_orphan_cleanup_failed", "error", err)
+		} else {
+			logger.Infow("scheduler_register_media_orphan_cleanup_ok", "entry_id", entryID)
+		}
+	}
 	if consumer.ProcurementOrderService != nil {
 		task := queue.NewProcurementSyncAcceptedTask()
 		entryID, err := scheduler.Register("@every 30m", task, asynq.Queue(queue.DefaultQueue))
