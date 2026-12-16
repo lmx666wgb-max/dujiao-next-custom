@@ -29,6 +29,9 @@
                   :key="heroImage"
                   :src="heroImage"
                   alt=""
+                  loading="eager"
+                  decoding="async"
+                  fetchpriority="high"
                   class="absolute inset-0 -z-20 h-full w-full object-cover"
                 />
               </Transition>

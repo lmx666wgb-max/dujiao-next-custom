@@ -2,7 +2,20 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link id="site-favicon" rel="icon" href="/favicon.png" />
+    <script>
+      (function () {
+        var href = '/favicon.ico'
+        try {
+          var cached = localStorage.getItem('dujiao_site_icon')
+          if (cached && (cached.charAt(0) === '/' || /^https?:\/\//i.test(cached))) href = cached
+        } catch (e) {}
+        var link = document.createElement('link')
+        link.id = 'site-favicon'
+        link.rel = 'icon'
+        link.href = href
+        document.head.appendChild(link)
+      })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>喵喵小店 Admin</title>
   </head>

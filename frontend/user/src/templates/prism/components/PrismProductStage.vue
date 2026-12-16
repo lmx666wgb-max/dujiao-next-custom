@@ -11,6 +11,9 @@
         v-if="shownImage"
         :src="currentImage"
         :alt="productTitle"
+        loading="eager"
+        decoding="async"
+        fetchpriority="high"
         class="max-h-full max-w-full rounded-[8px] object-contain sm:rounded-[10px] sm:shadow-md"
         @error="markFailed(currentImage)"
       />

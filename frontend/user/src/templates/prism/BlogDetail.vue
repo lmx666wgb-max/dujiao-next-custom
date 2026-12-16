@@ -37,6 +37,9 @@
             v-if="post.thumbnail"
             :src="getImageUrl(post.thumbnail)"
             :alt="getLocalizedText(post.title)"
+            loading="eager"
+            decoding="async"
+            fetchpriority="high"
             class="mt-7 max-h-96 w-full rounded-[16px] border object-cover"
           />
 

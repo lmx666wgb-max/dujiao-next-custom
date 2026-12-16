@@ -112,6 +112,10 @@ const (
 
 	// assets/ 下的产物由 Vite 保证带内容 hash，内容变化必然改名，可以安全长期强缓存。
 	hashedAssetCacheControl = "public, max-age=31536000, immutable"
+
+	// 默认 favicon 是固定文件名，不能一年强缓存；给一天缓存减少回源，
+	// 同时保留可更新能力（更换默认图标时可加 ?v= 版本参数立即生效）。
+	faviconCacheControl = "public, max-age=86400, stale-while-revalidate=604800"
 )
 
 // serveIndex 返回 SPA 入口，并禁止浏览器与中间 CDN 长期缓存。
@@ -125,6 +129,8 @@ func serveIndex(c *gin.Context, body []byte) {
 func serveAsset(c *gin.Context, fileServer http.Handler, fp string) {
 	if strings.HasPrefix(fp, "assets/") {
 		c.Header("Cache-Control", hashedAssetCacheControl)
+	} else if fp == "favicon.ico" {
+		c.Header("Cache-Control", faviconCacheControl)
 	} else {
 		c.Header("Cache-Control", indexCacheControl)
 	}

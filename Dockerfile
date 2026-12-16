@@ -49,6 +49,9 @@ RUN go mod download
 
 COPY . .
 
+# 清掉宿主机构建上下文里可能残留的旧前端产物，确保 embed 的只有本次新构建文件
+RUN rm -rf ./internal/web/dist
+
 # go:embed 只能读取包目录内的文件，所以前端产物必须落到 internal/web/dist/ 下
 COPY --from=frontend /src/admin/dist ./internal/web/dist/admin
 COPY --from=frontend /src/user/dist  ./internal/web/dist/user
