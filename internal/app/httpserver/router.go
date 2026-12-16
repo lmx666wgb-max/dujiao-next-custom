@@ -267,6 +267,8 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 	r.Group("/uploads", func(c *gin.Context) {
 		c.Header("Content-Security-Policy", "sandbox; script-src 'none'")
 		c.Header("X-Content-Type-Options", "nosniff")
+		// 上传文件全部以 UUID 命名、内容永不覆盖（换图必然换地址），可以安全长缓存
+		c.Header("Cache-Control", "public, max-age=31536000, immutable")
 		if strings.EqualFold(path.Ext(c.Request.URL.Path), ".svg") {
 			c.Header("Content-Disposition", "attachment")
 		}

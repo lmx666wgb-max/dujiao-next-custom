@@ -2,6 +2,7 @@ package application
 
 import (
 	"bytes"
+	"encoding/binary"
 	"io"
 	"mime/multipart"
 	"path/filepath"
@@ -203,6 +204,139 @@ func TestValidateSVGSafety(t *testing.T) {
 				t.Errorf("validateSVGSafety() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+type icoTestEntry struct {
+	width  byte
+	height byte
+	data   []byte
+}
+
+// buildICO 构造一个结构合法的 ICO 文件（文件头 + 目录项 + 数据）。
+func buildICO(entries []icoTestEntry) []byte {
+	count := len(entries)
+	out := make([]byte, 6)
+	binary.LittleEndian.PutUint16(out[2:4], 1) // type=1 图标
+	binary.LittleEndian.PutUint16(out[4:6], uint16(count))
+	dirSize := count * 16
+	dataOffset := uint32(6 + dirSize)
+	payload := make([]byte, 0)
+	for _, e := range entries {
+		entry := make([]byte, 16)
+		entry[0] = e.width
+		entry[1] = e.height
+		binary.LittleEndian.PutUint16(entry[4:6], 1)
+		binary.LittleEndian.PutUint16(entry[6:8], 32)
+		binary.LittleEndian.PutUint32(entry[8:12], uint32(len(e.data)))
+		binary.LittleEndian.PutUint32(entry[12:16], dataOffset+uint32(len(payload)))
+		out = append(out, entry...)
+		payload = append(payload, e.data...)
+	}
+	return append(out, payload...)
+}
+
+func TestUploadServiceSaveFileICO(t *testing.T) {
+	policy := Policy{
+		MaxSize:           10 * 1024 * 1024,
+		AllowedTypes:      []string{"image/jpeg", "image/png", "image/x-icon"},
+		AllowedExtensions: []string{".jpg", ".png", ".ico"},
+		MaxWidth:          4096,
+		MaxHeight:         4096,
+	}
+	store := &memoryStore{}
+	svc := NewService(policy, store)
+
+	validICO := buildICO([]icoTestEntry{
+		{width: 16, height: 16, data: []byte("small-icon-data")},
+		{width: 0, height: 0, data: []byte("large-icon-data")}, // 0 表示 256
+	})
+
+	t.Run("multi-size ICO upload reports largest dimensions", func(t *testing.T) {
+		fh := createMultipartFile(t, "favicon.ico", validICO)
+		result, err := svc.SaveFileWithMeta(fh, "common")
+		if err != nil {
+			t.Fatalf("expected success, got error: %v", err)
+		}
+		if result.Width != 256 || result.Height != 256 {
+			t.Fatalf("expected 256x256, got %dx%d", result.Width, result.Height)
+		}
+		if result.MimeType != "image/x-icon" {
+			t.Fatalf("expected image/x-icon, got %q", result.MimeType)
+		}
+		if filepath.Ext(result.URL) != ".ico" {
+			t.Fatalf("expected .ico extension, got %s", result.URL)
+		}
+	})
+
+	t.Run("text renamed to ico is rejected", func(t *testing.T) {
+		fh := createMultipartFile(t, "fake.ico", []byte("just some plain text content"))
+		_, err := svc.SaveFileWithMeta(fh, "common")
+		if err == nil {
+			t.Fatal("expected error for disguised ico")
+		}
+		if !strings.Contains(err.Error(), "文件类型不被允许") {
+			t.Fatalf("unexpected error message: %v", err)
+		}
+	})
+
+	t.Run("cursor type is rejected", func(t *testing.T) {
+		bad := append([]byte(nil), validICO...)
+		binary.LittleEndian.PutUint16(bad[2:4], 2) // 2=光标，不接受
+		fh := createMultipartFile(t, "cursor.ico", bad)
+		_, err := svc.SaveFileWithMeta(fh, "common")
+		if err == nil || !strings.Contains(err.Error(), "文件类型无效") {
+			t.Fatalf("expected invalid type error, got %v", err)
+		}
+	})
+
+	t.Run("out of range data offset is rejected", func(t *testing.T) {
+		bad := append([]byte(nil), validICO...)
+		// 第一项的数据偏移位于 6+12=18 字节处
+		binary.LittleEndian.PutUint32(bad[18:22], 0xFFFFFF00)
+		fh := createMultipartFile(t, "broken.ico", bad)
+		_, err := svc.SaveFileWithMeta(fh, "common")
+		if err == nil || !strings.Contains(err.Error(), "越界") {
+			t.Fatalf("expected out of range error, got %v", err)
+		}
+	})
+
+	t.Run("truncated header is rejected", func(t *testing.T) {
+		fh := createMultipartFile(t, "short.ico", []byte{0, 0, 1, 0})
+		_, err := svc.SaveFileWithMeta(fh, "common")
+		if err == nil {
+			t.Fatal("expected error for truncated ico")
+		}
+	})
+}
+
+func TestUploadServiceRejectsHEICWithFriendlyMessage(t *testing.T) {
+	policy := Policy{
+		MaxSize:           10 * 1024 * 1024,
+		AllowedTypes:      []string{"image/jpeg", "image/png", "image/x-icon"},
+		AllowedExtensions: []string{".jpg", ".png", ".ico"},
+	}
+	svc := NewService(policy, &memoryStore{})
+
+	// ISO BMFF: 4 字节长度 + "ftyp" + "heic"
+	heic := append([]byte{0, 0, 0, 24}, []byte("ftypheic")...)
+	heic = append(heic, make([]byte, 16)...)
+
+	fh := createMultipartFile(t, "IMG_0001.HEIC", heic)
+	_, err := svc.SaveFileWithMeta(fh, "common")
+	if err == nil {
+		t.Fatal("expected error for HEIC upload")
+	}
+	if !strings.Contains(err.Error(), "HEIC 格式暂不支持") {
+		t.Fatalf("unexpected error message: %v", err)
+	}
+
+	avif := append([]byte{0, 0, 0, 24}, []byte("ftypavif")...)
+	avif = append(avif, make([]byte, 16)...)
+	fh = createMultipartFile(t, "photo.avif", avif)
+	_, err = svc.SaveFileWithMeta(fh, "common")
+	if err == nil || !strings.Contains(err.Error(), "AVIF 格式暂不支持") {
+		t.Fatalf("unexpected error message for AVIF: %v", err)
 	}
 }
 

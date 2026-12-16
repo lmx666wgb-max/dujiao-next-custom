@@ -99,6 +99,7 @@ upload:
     - image/png
     - image/gif
     - image/webp
+    - image/x-icon  # ICO 图标（站点图标/favicon 原生格式）
     # - image/svg+xml  # SVG 可携带脚本，默认关闭；如需开启请同时放开下方 .svg 扩展名
   allowed_extensions:
     - .jpg
@@ -106,6 +107,7 @@ upload:
     - .png
     - .gif
     - .webp
+    - .ico
     # - .svg
   max_width: 4096
   max_height: 4096

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
@@ -9,7 +9,13 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { getImageUrl } from '@/utils/image'
 import { notifyError } from '@/utils/notify'
-import { DEFAULT_UPLOAD_MAX_SIZE_BYTES, formatFileSizeLimit, splitFilesBySize } from '@/utils/upload'
+import {
+  UPLOAD_ACCEPT,
+  describeUploadReject,
+  getUploadPolicy,
+  prepareUploadFiles,
+  type TranslateFn,
+} from '@/utils/upload'
 
 const props = withDefaults(defineProps<{
   modelValue?: string | string[]
@@ -58,15 +64,27 @@ const currentImages = computed(() => {
 
 const hasImage = computed(() => currentImages.value.length > 0)
 
-function filterFilesByUploadSize(files: File[]) {
-  const { accepted, rejected } = splitFilesBySize(files)
-  if (rejected.length > 0) {
-    notifyError(t('admin.media.errors.fileTooLarge', {
-      count: rejected.length,
-      max: formatFileSizeLimit(DEFAULT_UPLOAD_MAX_SIZE_BYTES),
-    }))
+const formatsHint = ref('PNG, JPG, GIF, WebP, ICO')
+const translate: TranslateFn = (key, params) => t(key as any, params as any) as string
+
+async function loadUploadPolicy() {
+  const policy = await getUploadPolicy()
+  const labels = policy.allowed_extensions
+    .map(ext => ext.replace(/^\./, '').toUpperCase())
+    .filter((label, index, list) => list.indexOf(label) === index)
+  if (labels.length > 0) formatsHint.value = labels.join(', ')
+}
+
+onMounted(loadUploadPolicy)
+
+async function prepareFiles(files: File[]) {
+  const policy = await getUploadPolicy()
+  const { accepted, rejected } = await prepareUploadFiles(files, policy)
+  const reasons = Array.from(new Set(rejected.map(item => describeUploadReject(item, translate))))
+  if (reasons.length > 0) {
+    notifyError(reasons.join('；'))
   }
-  return accepted
+  return { accepted, rejectedCount: rejected.length, reasons }
 }
 
 // ── Fetch ──
@@ -139,16 +157,17 @@ function handleDialogDrop(e: DragEvent) {
 async function handleDialogUpload(e: Event) {
   const files = (e.target as HTMLInputElement).files
   if (!files || files.length === 0) return
-  const fileList = filterFilesByUploadSize(Array.from(files))
+  const total = files.length
+  uploading.value = true
+  uploadProgress.value = { current: 0, total }
+  const { accepted: fileList, rejectedCount, reasons } = await prepareFiles(Array.from(files))
+  uploadProgress.value.current = rejectedCount
   if (fileList.length === 0) {
+    uploading.value = false
     if (dialogFileInput.value) dialogFileInput.value.value = ''
     return
   }
-
-  uploading.value = true
-  const total = fileList.length
-  uploadProgress.value = { current: 0, total }
-  let failCount = 0
+  let failCount = rejectedCount
 
   for (let i = 0; i < fileList.length; i += 3) {
     const batch = fileList.slice(i, i + 3)
@@ -165,8 +184,10 @@ async function handleDialogUpload(e: Event) {
             selected.value = new Set([url])
           }
         }
-      } catch {
+      } catch (err: any) {
         failCount++
+        const message = typeof err?.message === 'string' ? err.message.trim() : ''
+        if (message && !reasons.includes(message)) reasons.push(message)
       } finally {
         uploadProgress.value.current++
       }
@@ -174,9 +195,10 @@ async function handleDialogUpload(e: Event) {
   }
 
   if (failCount > 0) {
+    const reason = reasons[0] || translate('admin.media.errors.unknownReason')
     notifyError(failCount === total
-      ? t('admin.media.errors.uploadFailed', { message: `${total}` })
-      : t('admin.media.errors.uploadPartialFailed', { fail: failCount, total }))
+      ? t('admin.media.errors.uploadFailed', { message: reason })
+      : t('admin.media.errors.uploadPartialFailed', { fail: failCount, total, message: reason }))
   }
   activeTab.value = 'library'
   await fetchMedia(1)
@@ -189,11 +211,15 @@ function triggerDirectUpload() {
   fileInput.value?.click()
 }
 
+function isImageLikeFile(file: File) {
+  return file.type.startsWith('image/') || /\.ico$/i.test(file.name)
+}
+
 function handleTriggerDrop(e: DragEvent) {
   isDragOver.value = false
   const files = e.dataTransfer?.files
   if (!files || files.length === 0) return
-  const imageFiles = Array.from(files).filter(f => f.type.startsWith('image/'))
+  const imageFiles = Array.from(files).filter(isImageLikeFile)
   if (imageFiles.length > 0) {
     doDirectUpload(imageFiles)
   }
@@ -206,15 +232,17 @@ async function handleDirectUpload(e: Event) {
 }
 
 async function doDirectUpload(files: File[]) {
-  const fileList = filterFilesByUploadSize(files)
+  const total = files.length
+  uploading.value = true
+  uploadProgress.value = { current: 0, total }
+  const { accepted: fileList, rejectedCount, reasons } = await prepareFiles(files)
+  uploadProgress.value.current = rejectedCount
   if (fileList.length === 0) {
+    uploading.value = false
     if (fileInput.value) fileInput.value.value = ''
     return
   }
-
-  uploading.value = true
-  uploadProgress.value = { current: 0, total: fileList.length }
-  let failCount = 0
+  let failCount = rejectedCount
   const uploadedUrls: string[] = []
 
   for (let i = 0; i < fileList.length; i += 3) {
@@ -226,8 +254,10 @@ async function doDirectUpload(files: File[]) {
         const res = await adminAPI.upload(formData, props.scene)
         const url = (res.data.data as any)?.url
         if (url) uploadedUrls.push(url)
-      } catch {
+      } catch (err: any) {
         failCount++
+        const message = typeof err?.message === 'string' ? err.message.trim() : ''
+        if (message && !reasons.includes(message)) reasons.push(message)
       } finally {
         uploadProgress.value.current++
       }
@@ -243,9 +273,10 @@ async function doDirectUpload(files: File[]) {
     }
   }
   if (failCount > 0) {
-    notifyError(failCount === fileList.length
-      ? t('admin.media.errors.uploadFailed', { message: `${fileList.length}` })
-      : t('admin.media.errors.uploadPartialFailed', { fail: failCount, total: fileList.length }))
+    const reason = reasons[0] || translate('admin.media.errors.unknownReason')
+    notifyError(failCount === total
+      ? t('admin.media.errors.uploadFailed', { message: reason })
+      : t('admin.media.errors.uploadPartialFailed', { fail: failCount, total, message: reason }))
   }
   uploading.value = false
   if (fileInput.value) fileInput.value.value = ''
@@ -293,7 +324,7 @@ defineExpose({ openPicker })
     @dragover.prevent="isDragOver = true"
     @dragleave="isDragOver = false"
   >
-    <input ref="fileInput" type="file" class="hidden" accept="image/*" :multiple="multiple" @change="handleDirectUpload" />
+    <input ref="fileInput" type="file" class="hidden" :accept="UPLOAD_ACCEPT" :multiple="multiple" @change="handleDirectUpload" />
 
     <!-- Has image(s) -->
     <div v-if="hasImage" :class="size === 'sm' ? 'p-0.5' : 'p-4'">
@@ -478,13 +509,13 @@ defineExpose({ openPicker })
             <svg class="h-8 w-8 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg>
           </div>
           <p class="text-ui-sm font-medium text-foreground">{{ t('admin.mediaPicker.uploadHint') }}</p>
-          <p class="mt-1 text-ui-xs text-muted-foreground">PNG, JPG, GIF, WebP, SVG</p>
+          <p class="mt-1 text-ui-xs text-muted-foreground">{{ formatsHint }}</p>
           <div v-if="uploading" class="mt-4 flex items-center gap-2">
             <div class="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
             <span v-if="uploadProgress.total > 1" class="text-ui-xs text-muted-foreground">{{ t('admin.media.uploadProgress', uploadProgress) }}</span>
           </div>
         </div>
-        <input ref="dialogFileInput" type="file" class="hidden" accept="image/*" :multiple="multiple" @change="handleDialogUpload" />
+        <input ref="dialogFileInput" type="file" class="hidden" :accept="UPLOAD_ACCEPT" :multiple="multiple" @change="handleDialogUpload" />
       </div>
 
       <!-- Footer -->

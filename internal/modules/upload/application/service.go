@@ -69,14 +69,6 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 		return nil, newUploadValidationError("文件大小超过限制（最大 %d MB）", s.policy.MaxSize/1024/1024)
 	}
 
-	// 获取文件扩展名
-	ext := strings.ToLower(filepath.Ext(file.Filename))
-	if normalizedScene != "telegram" && len(s.policy.AllowedExtensions) > 0 {
-		if ext == "" || !isAllowedExtension(ext, s.policy.AllowedExtensions) {
-			return nil, newUploadValidationError("文件扩展名不被允许: %s", ext)
-		}
-	}
-
 	// 验证文件类型
 	src, err := file.Open()
 	if err != nil {
@@ -94,10 +86,29 @@ func (s *Service) SaveFileWithMeta(file *multipart.FileHeader, scene string) (*c
 		return nil, err
 	}
 
+	if normalizedScene != "telegram" {
+		// HEIC/AVIF 是手机默认拍照格式，标准库无法解码，先于扩展名/类型校验给出可理解的提示
+		if label, ok := detectUnsupportedImageFormat(buffer); ok {
+			return nil, newUploadValidationError("%s 格式暂不支持，请先转换为 JPG 或 PNG", label)
+		}
+	}
+
+	// 获取文件扩展名
+	ext := strings.ToLower(filepath.Ext(file.Filename))
+	if normalizedScene != "telegram" && len(s.policy.AllowedExtensions) > 0 {
+		if ext == "" || !isAllowedExtension(ext, s.policy.AllowedExtensions) {
+			return nil, newUploadValidationError("文件扩展名不被允许: %s", ext)
+		}
+	}
+
 	contentType := http.DetectContentType(buffer)
 	// http.DetectContentType 无法识别 SVG，需根据扩展名和内容特征补充判断
 	if ext == ".svg" && isSVGContent(buffer) {
 		contentType = "image/svg+xml"
+	}
+	// ICO 文件头被标准库识别为 image/x-icon，统一成一种类型，避免不同平台 MIME 别名不一致
+	if ext == ".ico" && (contentType == "image/x-icon" || contentType == "image/vnd.microsoft.icon") {
+		contentType = "image/x-icon"
 	}
 	if normalizedScene != "telegram" && len(s.policy.AllowedTypes) > 0 {
 		allowed := false
@@ -212,6 +223,9 @@ func decodeImageDimensions(src io.ReadSeeker, contentType string) (int, int, err
 		}
 		return width, height, nil
 	}
+	if strings.EqualFold(contentType, "image/x-icon") || strings.EqualFold(contentType, "image/vnd.microsoft.icon") {
+		return decodeICODimensions(src)
+	}
 
 	if _, err := src.Seek(0, 0); err != nil {
 		return 0, 0, err
@@ -221,6 +235,82 @@ func decodeImageDimensions(src io.ReadSeeker, contentType string) (int, int, err
 		return 0, 0, fmt.Errorf("无法解析图片: %w", err)
 	}
 	return cfg.Width, cfg.Height, nil
+}
+
+// decodeICODimensions 解析 ICO 文件并返回其中最大的宽高。
+// ICO 没有单一的宽高字段：文件头后是一组 16 字节目录项，每个目录项对应一个尺寸
+// （常见 16/32/48/256），宽高字节为 0 表示 256。这里取所有目录项中的最大值。
+func decodeICODimensions(src io.ReadSeeker) (int, int, error) {
+	if _, err := src.Seek(0, 0); err != nil {
+		return 0, 0, err
+	}
+	header := make([]byte, 6)
+	if _, err := io.ReadFull(src, header); err != nil {
+		return 0, 0, fmt.Errorf("无法解析 ICO 图片: 文件头不完整")
+	}
+	reserved := binary.LittleEndian.Uint16(header[0:2])
+	iconType := binary.LittleEndian.Uint16(header[2:4])
+	count := int(binary.LittleEndian.Uint16(header[4:6]))
+	if reserved != 0 || iconType != 1 {
+		return 0, 0, fmt.Errorf("无法解析 ICO 图片: 文件类型无效")
+	}
+	if count < 1 || count > 256 {
+		return 0, 0, fmt.Errorf("无法解析 ICO 图片: 图片数量无效")
+	}
+
+	size, err := src.Seek(0, io.SeekEnd)
+	if err != nil {
+		return 0, 0, err
+	}
+	if _, err := src.Seek(6, io.SeekStart); err != nil {
+		return 0, 0, err
+	}
+
+	maxWidth, maxHeight := 0, 0
+	entry := make([]byte, 16)
+	for i := 0; i < count; i++ {
+		if _, err := io.ReadFull(src, entry); err != nil {
+			return 0, 0, fmt.Errorf("无法解析 ICO 图片: 目录不完整")
+		}
+		width := int(entry[0])
+		height := int(entry[1])
+		if width == 0 {
+			width = 256
+		}
+		if height == 0 {
+			height = 256
+		}
+		dataSize := int64(binary.LittleEndian.Uint32(entry[8:12]))
+		dataOffset := int64(binary.LittleEndian.Uint32(entry[12:16]))
+		if dataSize <= 0 || dataOffset < int64(6+count*16) || dataOffset+dataSize > size {
+			return 0, 0, fmt.Errorf("无法解析 ICO 图片: 目录项数据越界")
+		}
+		if width > maxWidth {
+			maxWidth = width
+		}
+		if height > maxHeight {
+			maxHeight = height
+		}
+	}
+	if maxWidth == 0 || maxHeight == 0 {
+		return 0, 0, fmt.Errorf("无法解析 ICO 图片: 尺寸无效")
+	}
+	return maxWidth, maxHeight, nil
+}
+
+// detectUnsupportedImageFormat 识别当前不支持但手机上常见的图片格式（HEIC/HEIF/AVIF），
+// 返回给用户看的格式名。这类文件都是 ISO BMFF 容器：偏移 4 字节为 "ftyp"，随后是品牌标识。
+func detectUnsupportedImageFormat(buf []byte) (string, bool) {
+	if len(buf) < 12 || string(buf[4:8]) != "ftyp" {
+		return "", false
+	}
+	switch string(buf[8:12]) {
+	case "heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs", "mif1", "msf1":
+		return "HEIC", true
+	case "avif", "avis":
+		return "AVIF", true
+	}
+	return "", false
 }
 
 // isSVGContent 通过文件内容判断是否为 SVG

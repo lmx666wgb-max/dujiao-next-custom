@@ -401,6 +401,7 @@ func Load() *Config {
 		"image/png",
 		"image/gif",
 		"image/webp",
+		"image/x-icon",
 	})
 	viper.SetDefault("upload.allowed_extensions", []string{
 		".jpg",
@@ -408,6 +409,7 @@ func Load() *Config {
 		".png",
 		".gif",
 		".webp",
+		".ico",
 	})
 	viper.SetDefault("upload.max_width", 4096)
 	viper.SetDefault("upload.max_height", 4096)

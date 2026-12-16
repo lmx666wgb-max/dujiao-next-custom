@@ -151,3 +151,18 @@ type publicConfigResellerOverlayAdapter struct {
 func (a publicConfigResellerOverlayAdapter) ApplyPublicConfigOverlay(ctx context.Context, tenant resellercontract.TenantContext, base map[string]interface{}) (map[string]interface{}, error) {
 	return a.svc.ApplyPublicConfigOverlay(ctx, tenant, base)
 }
+
+// publicConfigUploadAdapter 把 config.yml 的 upload 段公开给前端做上传前预检。
+type publicConfigUploadAdapter struct {
+	cfg config.UploadConfig
+}
+
+func (a publicConfigUploadAdapter) PublicConfig() map[string]interface{} {
+	return map[string]interface{}{
+		"max_size":           a.cfg.MaxSize,
+		"max_width":          a.cfg.MaxWidth,
+		"max_height":         a.cfg.MaxHeight,
+		"allowed_types":      append([]string(nil), a.cfg.AllowedTypes...),
+		"allowed_extensions": append([]string(nil), a.cfg.AllowedExtensions...),
+	}
+}
