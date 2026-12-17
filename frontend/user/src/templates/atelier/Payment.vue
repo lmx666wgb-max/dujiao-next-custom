@@ -40,7 +40,7 @@
         <h2 class="text-lg font-bold">{{ t('payment.guestAuthTitle') }}</h2>
         <p class="mt-1 text-xs text-muted-foreground">{{ t('payment.guestAuthHint') }}</p>
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input v-model="guestAuth.email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleGuestAuthSubmit" />
+          <EmailTypoInput v-model="guestAuth.email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleGuestAuthSubmit" />
           <Input v-model="guestAuth.order_password" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleGuestAuthSubmit" />
         </div>
         <Alert v-if="guestAuthError" variant="destructive" class="mt-4">
@@ -484,6 +484,7 @@ import PaymentResultDialog from '../../components/payment/PaymentResultDialog.vu
 import EmptyState from '../../components/EmptyState.vue'
 import AtelierCheckoutSteps from './components/AtelierCheckoutSteps.vue'
 import { Input } from '@/components/ui/input'
+import EmailTypoInput from '../../components/common/EmailTypoInput.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'

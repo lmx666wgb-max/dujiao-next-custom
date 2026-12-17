@@ -8,8 +8,16 @@
 
       <!-- 查询表单卡 -->
       <section class="prism-card mb-7 rounded-[16px] bg-card p-5 md:p-6">
+        <EmailTypoBanner
+          v-if="savedTypoVisible"
+          :email="savedAuth.email || ''"
+          :suggestion="savedEmailTypo?.suggestion"
+          @apply="applySavedEmailFix"
+          @dismiss="dismissSavedTypo"
+          @clear="clearSaved"
+        />
         <div
-          v-if="hasSavedAuth"
+          v-else-if="hasSavedAuth"
           class="mb-4 flex flex-col justify-between gap-2 rounded-[12px] border bg-background px-4 py-2.5 text-xs text-muted-foreground sm:flex-row sm:items-center"
         >
           <span>{{ t('guestOrders.savedHint', { email: savedAuth.email || '-' }) }}</span>
@@ -19,7 +27,7 @@
         </div>
 
         <div class="grid grid-cols-1 gap-3" :class="guestPasswordRequired ? 'md:grid-cols-4' : 'md:grid-cols-3'">
-          <Input v-model="email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleSearch" />
+          <EmailTypoInput v-model="email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleSearch" @ignore="ignoreSavedEmailTypo" />
           <Input v-if="guestPasswordRequired" v-model="orderPassword" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleSearch" />
           <Input v-model="orderNo" type="text" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.orderNoPlaceholder')" @keydown.enter="handleSearch" />
           <Button
@@ -32,7 +40,17 @@
           </Button>
         </div>
 
-        <p class="mt-3 text-xs text-muted-foreground">{{ guestPasswordRequired ? t('guestOrders.tip') : t('guestOrders.tipEmailOnly') }}</p>
+        <p class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+          <template v-if="searchedEmail">
+            <span>{{ t('emailTypo.currentQuery') }}：</span>
+            <span
+              class="rounded-md px-1.5 py-0.5 font-mono text-[11px] font-medium"
+              :class="searchedEmailTypo ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200' : 'bg-secondary text-foreground'"
+            >{{ searchedEmail }}</span>
+            <span aria-hidden="true">·</span>
+          </template>
+          <span>{{ guestPasswordRequired ? t('guestOrders.tip') : t('guestOrders.tipEmailOnly') }}</span>
+        </p>
         <Alert v-if="error" variant="destructive" class="mt-4">
           <AlertDescription>{{ error }}</AlertDescription>
         </Alert>
@@ -43,7 +61,7 @@
         size="page"
         icon="order"
         :title="emptyMessage"
-        :description="t('emptyState.ordersHint')"
+        :description="emptyDescription"
         :action-label="t('emptyState.goProducts')"
         action-to="/"
       />
@@ -126,6 +144,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import EmailTypoBanner from '../../components/common/EmailTypoBanner.vue'
+import EmailTypoInput from '../../components/common/EmailTypoInput.vue'
 import PrismEmptyState from './components/PrismEmptyState.vue'
 import { useGuestOrders } from '../../features/guest-orders/useGuestOrders'
 import { usePageSeo } from '../../composables/usePageSeo'
@@ -134,10 +154,10 @@ const { t } = useI18n()
 usePageSeo({ title: () => t('guestOrders.title'), noindex: () => true })
 
 const {
-  savedAuth, email, orderPassword, orderNo, loading, error, orders,
-  hasSavedAuth,
+  savedAuth, email, orderPassword, orderNo, loading, error, orders, searchedEmail,
+  hasSavedAuth, savedEmailTypo, savedTypoVisible, searchedEmailTypo, dismissSavedTypo, ignoreSavedEmailTypo, applySavedEmailFix,
   guestPasswordRequired,
-  clearSaved, handleSearch, emptyMessage,
+  clearSaved, handleSearch, emptyMessage, emptyDescription,
   statusLabel, statusVariant, formatMoney, orderItems, visibleOrderItems, hiddenItemCount, itemTitle,
   requiresLogin, canGuestPay, loginLink, formatDate,
 } = useGuestOrders()

@@ -6,6 +6,7 @@ import { debounceAsync } from '@/utils/debounce'
 import { formatCurrency } from '@/utils/currency'
 import { getLocalizedText } from '@/utils/resellerSiteConfig'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '@/utils/guestOrderAuth'
+import { detectEmailTypo } from '@/utils/emailTypo'
 import { useAppStore } from '@/stores/app'
 import { useFeatureFlags } from '@/features/feature-flags/useFeatureFlags'
 
@@ -41,6 +42,8 @@ export function useGuestOrders() {
   const email = ref('')
   const orderPassword = ref('')
   const orderNo = ref('')
+  const searchedEmail = ref('')
+  const dismissedSavedEmail = ref('')
   const guestPasswordRequired = computed(() => Boolean(appStore.config?.guest_order_password_required))
   const loading = ref(false)
   const error = ref('')
@@ -53,6 +56,17 @@ export function useGuestOrders() {
   }
 
   const hasSavedAuth = computed(() => Boolean(savedAuth.value.email && (!guestPasswordRequired.value || savedAuth.value.order_password)))
+  const savedEmailTypo = computed(() => detectEmailTypo(savedAuth.value.email))
+  const savedTypoVisible = computed(
+    () => hasSavedAuth.value && Boolean(savedEmailTypo.value) && dismissedSavedEmail.value !== savedEmailTypo.value?.email,
+  )
+  const searchedEmailTypo = computed(() => detectEmailTypo(searchedEmail.value))
+  const dismissSavedTypo = () => {
+    if (savedEmailTypo.value) dismissedSavedEmail.value = savedEmailTypo.value.email
+  }
+  const ignoreSavedEmailTypo = (normalizedEmail: string) => {
+    dismissedSavedEmail.value = normalizedEmail
+  }
 
   const persistAuth = () => {
     const payload = {
@@ -69,6 +83,8 @@ export function useGuestOrders() {
     email.value = ''
     orderPassword.value = ''
     orderNo.value = ''
+    searchedEmail.value = ''
+    dismissedSavedEmail.value = ''
     orders.value = []
     error.value = ''
   }
@@ -85,6 +101,7 @@ export function useGuestOrders() {
 
   const loadOrders = async () => {
     loading.value = true
+    searchedEmail.value = email.value.trim()
     try {
       const response = await guestOrderAPI.list({
         email: email.value,
@@ -111,8 +128,29 @@ export function useGuestOrders() {
     if (orderNo.value) {
       return t('guestOrders.emptyOrderNo')
     }
+    if (searchedEmail.value) {
+      return t('emailTypo.emptyTitle')
+    }
     return t('guestOrders.empty')
   })
+
+  const emptyDescription = computed(() => {
+    if (orderNo.value) {
+      return t('guestOrders.emptyOrderNo')
+    }
+    if (searchedEmail.value) {
+      return t('emailTypo.emptyDescription')
+    }
+    return t('emptyState.ordersHint')
+  })
+
+  const applySavedEmailFix = async (suggestion?: string) => {
+    const target = suggestion || savedEmailTypo.value?.suggestion
+    if (!target) return
+    email.value = target
+    dismissedSavedEmail.value = savedEmailTypo.value?.email || ''
+    await handleSearch()
+  }
 
   const statusLabel = (status: string) => orderStatusLabel(t, status)
   const statusVariant = (status: string) => orderStatusVariant(status)
@@ -174,10 +212,18 @@ export function useGuestOrders() {
     error,
     orders,
     hasSavedAuth,
+    savedEmailTypo,
+    savedTypoVisible,
+    searchedEmail,
+    searchedEmailTypo,
+    dismissSavedTypo,
+    ignoreSavedEmailTypo,
+    applySavedEmailFix,
     guestPasswordRequired,
     clearSaved,
     handleSearch,
     emptyMessage,
+    emptyDescription,
     statusLabel,
     statusVariant,
     statusPillClass,

@@ -41,7 +41,7 @@
         <h2 class="mb-2 text-[17px] font-bold">{{ t('payment.guestAuthTitle') }}</h2>
         <p class="text-xs text-muted-foreground mb-4">{{ t('payment.guestAuthHint') }}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Input v-model="guestAuth.email" type="email"
+          <EmailTypoInput v-model="guestAuth.email" type="email"
             class="h-11"
             :placeholder="t('guestOrders.emailPlaceholder')" />
           <Input v-model="guestAuth.order_password" type="password"
@@ -527,6 +527,7 @@ import PaymentResultDialog from '../components/payment/PaymentResultDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import CheckoutSteps from '../components/checkout/CheckoutSteps.vue'
 import { Input } from '@/components/ui/input'
+import EmailTypoInput from '../components/common/EmailTypoInput.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'

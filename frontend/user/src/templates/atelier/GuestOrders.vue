@@ -8,8 +8,15 @@
 
       <!-- 查询表单卡 -->
       <section class="atelier-card mb-7 rounded-[16px] bg-card p-5 md:p-6">
-        <div
-          v-if="hasSavedAuth"
+        <EmailTypoBanner
+          v-if="savedTypoVisible"
+          :email="savedAuth.email || ''"
+          :suggestion="savedEmailTypo?.suggestion"
+          @apply="applySavedEmailFix"
+          @dismiss="dismissSavedTypo"
+          @clear="clearSaved"
+        />
+        <div v-else-if="hasSavedAuth"
           class="mb-4 flex flex-col justify-between gap-2 rounded-[12px] border bg-background px-4 py-2.5 text-xs text-muted-foreground sm:flex-row sm:items-center"
         >
           <span>{{ t('guestOrders.savedHint', { email: savedAuth.email || '-' }) }}</span>
@@ -19,7 +26,7 @@
         </div>
 
         <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <Input v-model="email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleSearch" />
+          <EmailTypoInput v-model="email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleSearch" @ignore="ignoreSavedEmailTypo" />
           <Input v-model="orderPassword" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleSearch" />
           <Input v-model="orderNo" type="text" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.orderNoPlaceholder')" @keydown.enter="handleSearch" />
           <Button
@@ -32,7 +39,17 @@
           </Button>
         </div>
 
-        <p class="mt-3 text-xs text-muted-foreground">{{ t('guestOrders.tip') }}</p>
+        <p class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+          <template v-if="searchedEmail">
+            <span>{{ t('emailTypo.currentQuery') }}：</span>
+            <span
+              class="rounded-md px-1.5 py-0.5 font-mono text-[11px] font-medium"
+              :class="searchedEmailTypo ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200' : 'bg-secondary text-foreground'"
+            >{{ searchedEmail }}</span>
+            <span aria-hidden="true">·</span>
+          </template>
+          <span>{{ t('guestOrders.tip') }}</span>
+        </p>
         <Alert v-if="error" variant="destructive" class="mt-4">
           <AlertDescription>{{ error }}</AlertDescription>
         </Alert>
@@ -41,7 +58,8 @@
       <EmptyState
         v-if="orders.length === 0 && !loading"
         icon="order"
-        :description="emptyMessage"
+        :title="emptyTitle"
+        :description="emptyDescription"
       />
 
       <!-- 精密列表卡片 -->
@@ -112,6 +130,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import EmailTypoBanner from '../../components/common/EmailTypoBanner.vue'
+import EmailTypoInput from '../../components/common/EmailTypoInput.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import PaginationNav from '../../components/PaginationNav.vue'
 import { useGuestOrders } from '../../composables/useGuestOrders'
@@ -119,8 +139,9 @@ import { useGuestOrders } from '../../composables/useGuestOrders'
 const { t } = useI18n()
 
 const {
-  savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
-  hasSavedAuth, clearSaved, handleSearch, emptyMessage, changePage,
+  savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination, searchedEmail,
+  hasSavedAuth, savedEmailTypo, savedTypoVisible, searchedEmailTypo, dismissSavedTypo, ignoreSavedEmailTypo, applySavedEmailFix,
+  clearSaved, handleSearch, emptyTitle, emptyDescription, changePage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()
 </script>

@@ -8,26 +8,45 @@
 
     <!-- 查询表单 -->
     <div class="mb-5 rounded-xl border bg-card p-[22px]">
-      <div v-if="hasSavedAuth" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 text-[12.5px] text-muted-foreground">
+      <EmailTypoBanner
+        v-if="savedTypoVisible"
+        :email="savedAuth.email || ''"
+        :suggestion="savedEmailTypo?.suggestion"
+        @apply="applySavedEmailFix"
+        @dismiss="dismissSavedTypo"
+        @clear="clearSaved"
+      />
+      <div v-else-if="hasSavedAuth" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 text-[12.5px] text-muted-foreground">
         <span>{{ t('guestOrders.savedHint', { email: savedAuth.email || '-' }) }}</span>
         <button type="button" class="text-[12.5px] text-muted-foreground transition-colors hover:text-primary" @click="clearSaved">{{ t('guestOrders.clearSaved') }}</button>
       </div>
       <div class="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
-        <Input v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" />
+        <EmailTypoInput v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" @ignore="ignoreSavedEmailTypo" />
         <Input v-model="orderPassword" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
         <Input v-model="orderNo" type="text" class="h-11" :placeholder="t('guestOrders.orderNoPlaceholder')" />
         <Button type="button" class="h-11 rounded-full" :disabled="loading" @click="handleSearch">
           <Search /> {{ loading ? t('guestOrders.searching') : t('guestOrders.search') }}
         </Button>
       </div>
-      <p class="mt-3 text-[13px] text-muted-foreground">{{ t('guestOrders.tip') }}</p>
+      <p class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-muted-foreground">
+        <template v-if="searchedEmail">
+          <span>{{ t('emailTypo.currentQuery') }}：</span>
+          <span
+            class="rounded px-1.5 py-0.5 font-mono text-[11.5px] font-medium"
+            :class="searchedEmailTypo ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200' : 'bg-secondary text-foreground'"
+          >{{ searchedEmail }}</span>
+          <span aria-hidden="true">·</span>
+        </template>
+        <span>{{ t('guestOrders.tip') }}</span>
+      </p>
       <div v-if="error" class="mt-3.5 rounded-sm bg-destructive/10 px-3 py-2.5 text-[13px] font-semibold text-destructive">{{ error }}</div>
     </div>
 
     <!-- 空态 -->
     <div v-if="orders.length === 0 && !loading" class="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center text-muted-foreground">
       <ClipboardList class="h-10 w-10 opacity-60" />
-      <p>{{ emptyMessage }}</p>
+      <p v-if="emptyTitle" class="text-base font-bold text-foreground">{{ emptyTitle }}</p>
+      <p>{{ emptyDescription }}</p>
     </div>
 
     <!-- 列表 -->
@@ -72,13 +91,16 @@ import { ChevronLeft, ChevronRight, ClipboardList, Search, Eye, CreditCard } fro
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import EmailTypoBanner from '../../components/common/EmailTypoBanner.vue'
+import EmailTypoInput from '../../components/common/EmailTypoInput.vue'
 import { useGuestOrders } from '../../composables/useGuestOrders'
 
 const { t } = useI18n()
 
 const {
-  savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination,
-  hasSavedAuth, clearSaved, handleSearch, emptyMessage, changePage,
+  savedAuth, email, orderPassword, orderNo, loading, error, orders, pagination, searchedEmail,
+  hasSavedAuth, savedEmailTypo, savedTypoVisible, searchedEmailTypo, dismissSavedTypo, ignoreSavedEmailTypo, applySavedEmailFix,
+  clearSaved, handleSearch, emptyTitle, emptyDescription, changePage,
   statusLabel, statusVariant, formatMoney, formatDiscountMoney, hasDiscountAmount, hasDiscount, formatDate,
 } = useGuestOrders()
 </script>

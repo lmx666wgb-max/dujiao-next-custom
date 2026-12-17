@@ -5,6 +5,7 @@ import { orderStatusVariant, orderStatusLabel } from '../utils/status'
 import { debounceAsync } from '../utils/debounce'
 import { amountToCents } from '../utils/money'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
+import { detectEmailTypo } from '../utils/emailTypo'
 
 /**
  * 游客订单查询/列表逻辑（classic + vault 共用）。
@@ -16,6 +17,8 @@ export function useGuestOrders() {
   const email = ref('')
   const orderPassword = ref('')
   const orderNo = ref('')
+  const searchedEmail = ref('')
+  const dismissedSavedEmail = ref('')
   const loading = ref(false)
   const error = ref('')
   const orders = ref<any[]>([])
@@ -33,6 +36,17 @@ export function useGuestOrders() {
   }
 
   const hasSavedAuth = computed(() => Boolean(savedAuth.value.email || savedAuth.value.order_password))
+  const savedEmailTypo = computed(() => detectEmailTypo(savedAuth.value.email))
+  const savedTypoVisible = computed(
+    () => hasSavedAuth.value && Boolean(savedEmailTypo.value) && dismissedSavedEmail.value !== savedEmailTypo.value?.email,
+  )
+  const searchedEmailTypo = computed(() => detectEmailTypo(searchedEmail.value))
+  const dismissSavedTypo = () => {
+    if (savedEmailTypo.value) dismissedSavedEmail.value = savedEmailTypo.value.email
+  }
+  const ignoreSavedEmailTypo = (normalizedEmail: string) => {
+    dismissedSavedEmail.value = normalizedEmail
+  }
 
   const persistAuth = () => {
     const payload = {
@@ -49,6 +63,8 @@ export function useGuestOrders() {
     email.value = ''
     orderPassword.value = ''
     orderNo.value = ''
+    searchedEmail.value = ''
+    dismissedSavedEmail.value = ''
     orders.value = []
     pagination.value = {
       page: 1,
@@ -71,6 +87,8 @@ export function useGuestOrders() {
 
   const loadOrders = async (page: number) => {
     loading.value = true
+    const queryEmail = email.value.trim()
+    searchedEmail.value = queryEmail
     try {
       const response = await guestOrderAPI.list({
         email: email.value,
@@ -98,8 +116,26 @@ export function useGuestOrders() {
     if (orderNo.value) {
       return t('guestOrders.emptyOrderNo')
     }
+    if (searchedEmail.value) {
+      return t('emailTypo.emptyDescription')
+    }
     return t('guestOrders.empty')
   })
+
+  const emptyTitle = computed(() => {
+    if (orderNo.value || !searchedEmail.value) return ''
+    return t('emailTypo.emptyTitle')
+  })
+
+  const emptyDescription = computed(() => emptyMessage.value)
+
+  const applySavedEmailFix = async (suggestion?: string) => {
+    const target = suggestion || savedEmailTypo.value?.suggestion
+    if (!target) return
+    email.value = target
+    dismissedSavedEmail.value = savedEmailTypo.value?.email || ''
+    await handleSearch()
+  }
 
   const changePage = (page: number) => {
     if (page < 1 || page > pagination.value.total_page) return
@@ -173,9 +209,18 @@ export function useGuestOrders() {
     orders,
     pagination,
     hasSavedAuth,
+    savedEmailTypo,
+    savedTypoVisible,
+    searchedEmail,
+    searchedEmailTypo,
+    dismissSavedTypo,
+    ignoreSavedEmailTypo,
+    applySavedEmailFix,
     clearSaved,
     handleSearch,
     emptyMessage,
+    emptyTitle,
+    emptyDescription,
     changePage,
     statusLabel,
     statusVariant,

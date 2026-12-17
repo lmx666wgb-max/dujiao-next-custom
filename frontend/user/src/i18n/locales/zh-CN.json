@@ -1735,6 +1735,21 @@
     "fulfillmentDownloading": "下载中...",
     "fulfillmentTruncatedHint": "当前仅显示前 100 条预览，请下载获取完整发货内容"
   },
+  "emailTypo": {
+    "inlineTitle": "邮箱域名疑似拼写错误",
+    "currentInput": "当前输入",
+    "shouldBe": "是否应为",
+    "apply": "改为 {email}",
+    "keepCurrent": "继续使用当前邮箱",
+    "savedTitle": "已保存邮箱疑似拼写错误",
+    "savedCurrent": "当前为",
+    "savedShould": "是否应为",
+    "applyAndSearch": "改为 {email} 并查询",
+    "keepOriginal": "继续使用原邮箱",
+    "emptyTitle": "没有查到该邮箱下的订单",
+    "emptyDescription": "请确认邮箱与下单时一致；qq.com 与 qq.cpm 会查询到不同结果。",
+    "currentQuery": "当前查询邮箱"
+  },
   "guestOrders": {
     "title": "游客订单查询",
     "subtitle": "输入邮箱与订单密码查看最近 3 笔游客订单；账号订单请登录查看",
