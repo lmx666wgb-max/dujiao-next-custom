@@ -9,6 +9,7 @@ import { formatDate, formatMoney, getLocalizedText, toRFC3339 } from '@/utils/fo
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { toggleArrayMember } from '@/lib/utils'
 import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogHeader, DialogScrollContent, DialogTitle } from '@/components/ui/dialog'
@@ -500,7 +501,7 @@ onMounted(() => {
           <div class="grid grid-cols-1 gap-4">
             <div>
               <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.users.form.email') }}</label>
-              <Input v-model="form.email" :placeholder="t('admin.users.form.emailPlaceholder')" />
+              <EmailTypoInput v-model="form.email" type="email" :placeholder="t('admin.users.form.emailPlaceholder')" />
               <p v-if="formErrors.email" class="text-xs text-danger-fg mt-1">{{ formErrors.email }}</p>
             </div>
             <div>

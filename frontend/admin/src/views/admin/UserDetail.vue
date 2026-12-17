@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogHeader, DialogTitle, DialogScrollContent } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
@@ -1252,7 +1253,7 @@ watch(
           </div>
           <div class="space-y-2">
             <label class="text-xs font-medium text-muted-foreground">{{ t('admin.userDetail.fields.email') }}</label>
-            <Input v-model="profileForm.email" type="email" />
+            <EmailTypoInput v-model="profileForm.email" type="email" />
           </div>
           <div class="space-y-2">
             <label class="text-xs font-medium text-muted-foreground">{{ t('admin.userDetail.fields.locale') }}</label>

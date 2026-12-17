@@ -88,7 +88,7 @@
           <FormField :label="t('auth.login.emailLabel')" :error="formValidation.getError('email')">
             <template #icon><Mail class="h-3.5 w-3.5" aria-hidden="true" /></template>
             <template #default="{ id, hasError, describedBy }">
-              <Input
+              <EmailTypoInput
                 :id="id"
                 v-model="email"
                 type="email"
@@ -239,6 +239,7 @@
 </template>
 
 <script setup lang="ts">
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, Eye, EyeOff, Lock, LogIn, Mail, ShieldCheck } from 'lucide-vue-next'
 import ImageCaptcha from '../../../components/captcha/ImageCaptcha.vue'

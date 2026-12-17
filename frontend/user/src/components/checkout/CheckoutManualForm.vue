@@ -65,11 +65,20 @@
               </label>
             </div>
 
+            <EmailTypoInput
+              v-else-if="field.type === 'email'"
+              :model-value="getFieldValue(manualItem.itemKey, field.key)"
+              @update:model-value="updateFieldValue(manualItem.itemKey, field.key, $event)"
+              type="email"
+              :placeholder="getManualFieldPlaceholder(field)"
+              class="h-10 bg-card"
+            />
+
             <Input
               v-else
               :model-value="getFieldValue(manualItem.itemKey, field.key)"
               @update:model-value="updateFieldValue(manualItem.itemKey, field.key, $event)"
-              :type="field.type === 'number' ? 'number' : field.type === 'email' ? 'email' : field.type === 'phone' ? 'tel' : 'text'"
+              :type="field.type === 'number' ? 'number' : field.type === 'phone' ? 'tel' : 'text'"
               :placeholder="getManualFieldPlaceholder(field)"
               class="h-10 bg-card"
             />
@@ -88,6 +97,7 @@
 </template>
 
 <script setup lang="ts">
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { useI18n } from 'vue-i18n'
 import { useLocalized } from '../../composables/useProduct'
 import { Input } from '@/components/ui/input'

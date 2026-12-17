@@ -29,7 +29,7 @@
               <Mail class="h-3.5 w-3.5 opacity-60" />
               {{ t('auth.forgot.emailLabel') }}
             </label>
-            <Input
+            <EmailTypoInput
               v-model="email"
               type="email"
               required
@@ -121,6 +121,7 @@
 </template>
 
 <script setup lang="ts">
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { useI18n } from 'vue-i18n'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'

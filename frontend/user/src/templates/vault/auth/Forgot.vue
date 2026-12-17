@@ -28,7 +28,7 @@
             <label class="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
               <Mail class="h-3.5 w-3.5 opacity-70" /> {{ t('auth.forgot.emailLabel') }}
             </label>
-            <Input v-model="email" type="email" required class="h-11" :placeholder="t('auth.forgot.emailPlaceholder')" />
+            <EmailTypoInput v-model="email" type="email" required class="h-11" :placeholder="t('auth.forgot.emailPlaceholder')" />
           </div>
 
           <!-- 图形验证 -->
@@ -91,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowLeft, Mail, ShieldCheck, KeyRound, RotateCw } from 'lucide-vue-next'
 import ImageCaptcha from '../../../components/captcha/ImageCaptcha.vue'
