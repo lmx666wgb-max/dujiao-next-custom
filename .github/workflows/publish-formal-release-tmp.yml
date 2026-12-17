@@ -1,0 +1,27 @@
+name: mark-v1.6.1-3-formal
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-formal-release-tmp.yml'
+permissions:
+  contents: write
+jobs:
+  mark-formal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mark release v1.6.1-3 as formal
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          code=$(curl -sS -L -X PATCH \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/$REPO/releases/486892121" \
+            -d '{"prerelease":false,"make_latest":"true"}' \
+            -o /tmp/release-patch.json -w "%{http_code}")
+          echo "http_status=$code"
+          head -c 2000 /tmp/release-patch.json
+          test "$code" = "200"
+          grep -q '"prerelease":false' /tmp/release-patch.json
