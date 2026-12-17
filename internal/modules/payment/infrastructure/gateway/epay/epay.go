@@ -292,6 +292,50 @@ func buildRedirectV1(cfg *Config, input CreateInput, payType string) (*CreateRes
 	return buildRedirectResult(endpoint, payType, params), nil
 }
 
+// CloseOrder 调用易支付网关关闭未支付订单（v1 商户签名）。
+func CloseOrder(ctx context.Context, cfg *Config, outTradeNo string) error {
+	if cfg == nil || cfg.GatewayURL == "" || cfg.MerchantID == "" {
+		return ErrConfigInvalid
+	}
+	outTradeNo = strings.TrimSpace(outTradeNo)
+	if outTradeNo == "" {
+		return ErrConfigInvalid
+	}
+	if cfg.EpayVersion == VersionV2 {
+		return fmt.Errorf("%w: close order only supports v1 gateway", ErrConfigInvalid)
+	}
+	if strings.TrimSpace(cfg.MerchantKey) == "" {
+		return ErrConfigInvalid
+	}
+	params := map[string]string{
+		"pid":          cfg.MerchantID,
+		"act":          "close",
+		"out_trade_no": outTradeNo,
+	}
+	params["sign"] = signMD5(buildSignContent(params) + cfg.MerchantKey)
+	params["sign_type"] = cfg.SignType
+	endpoint := buildEndpoint(cfg.GatewayURL, "/api.php")
+	respBytes, err := postForm(ctx, endpoint, params)
+	if err != nil {
+		return ErrRequestFailed
+	}
+	respBytes, err = normalizeResponseBody(respBytes)
+	if err != nil {
+		return ErrResponseInvalid
+	}
+	var resp struct {
+		Code int    `json:"code"`
+		Msg  string `json:"msg"`
+	}
+	if err := json.Unmarshal(respBytes, &resp); err != nil {
+		return ErrResponseInvalid
+	}
+	if resp.Code != 1 {
+		return fmt.Errorf("%w: %s", ErrResponseInvalid, strings.TrimSpace(resp.Msg))
+	}
+	return nil
+}
+
 // VerifyCallback 验证易支付回调签名
 func VerifyCallback(cfg *Config, form map[string][]string) error {
 	if cfg == nil {

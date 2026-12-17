@@ -16,6 +16,7 @@ import (
 
 	"github.com/dujiao-next/internal/constants"
 	resellercontract "github.com/dujiao-next/internal/modules/reseller/contract"
+	"github.com/dujiao-next/internal/shared/guestcred"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/money"
 	"github.com/dujiao-next/internal/shared/outboundctx"
@@ -156,6 +157,16 @@ func (s *PaymentService) applyProviderPayment(input CreatePaymentInput, order *o
 		returnMarker = channelType + "_return"
 	}
 	returnURLQuery := buildPaymentReturnQuery(input, order, returnMarker, "")
+	// 游客回跳凭证：支付渠道跳回 /pay 时可能已换标签页/浏览器容器，
+	// sessionStorage 丢失后靠加密凭证恢复游客身份，避免返回首页或无法弹确认框。
+	if order != nil && (input.ReturnGuest || order.UserID == 0) {
+		if email, password, ok := guestcred.FromContext(input.Context); ok {
+			returnURLQuery["guest"] = "1"
+			if token := guestcred.IssueResumeToken(s.guestResumeSecret, order.OrderNo, email, password, time.Now(), guestcred.ResumeTTL); token != "" {
+				returnURLQuery[guestcred.ResumeQueryKey] = token
+			}
+		}
+	}
 
 	// customerEmail 用于渠道预填邮箱（如 Stripe customer_email），来自会员邮箱或游客下单邮箱。
 	customerEmail, _, _ := s.resolveNotificationCustomer(order)

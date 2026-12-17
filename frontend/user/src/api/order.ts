@@ -1,5 +1,6 @@
 import { userApi } from './client'
 import type { CreatePaymentPayload } from './types'
+import { GUEST_RESUME_HEADER, getGuestPayResumeToken } from '../utils/guestOrderAuth'
 
 type GuestAuthInput = {
     email?: string
@@ -22,11 +23,17 @@ function encodeGuestAuthorization(email: string, orderPassword: string): string 
 
 function splitGuestAuth(input: GuestAuthInput = {}) {
     const { email = '', order_password = '', ...payload } = input
+    const headers: Record<string, string> = {}
+    if (String(email).trim() !== '') {
+        headers.Authorization = encodeGuestAuthorization(String(email), String(order_password))
+    }
+    const resumeToken = getGuestPayResumeToken()
+    if (resumeToken) {
+        headers[GUEST_RESUME_HEADER] = resumeToken
+    }
     return {
         payload,
-        headers: {
-            Authorization: encodeGuestAuthorization(String(email), String(order_password)),
-        },
+        headers,
     }
 }
 

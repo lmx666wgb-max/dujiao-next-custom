@@ -4,6 +4,9 @@ export interface GuestOrderAuth {
 }
 
 const GUEST_ORDER_AUTH_KEY = 'guest_order_auth'
+const GUEST_RESUME_TOKEN_KEY = 'guest_pay_resume'
+export const GUEST_RESUME_QUERY_KEY = 'pay_resume'
+export const GUEST_RESUME_HEADER = 'X-Guest-Pay-Resume'
 const EMPTY_GUEST_ORDER_AUTH: GuestOrderAuth = {
   email: '',
   order_password: '',
@@ -89,6 +92,46 @@ export const saveGuestOrderAuth = (auth: GuestOrderAuth) => {
   writeStorage('sessionStorage', GUEST_ORDER_AUTH_KEY, JSON.stringify(normalized))
   // 不回退到 localStorage，避免把游客订单凭据重新变成长生命周期数据。
   removeStorage('localStorage', GUEST_ORDER_AUTH_KEY)
+}
+
+let volatileResumeToken = ''
+
+const readResumeToken = (): string => {
+  if (typeof window === 'undefined') return volatileResumeToken
+  if (volatileResumeToken) return volatileResumeToken
+  const value = readStorage('sessionStorage', GUEST_RESUME_TOKEN_KEY)
+    || readStorage('localStorage', GUEST_RESUME_TOKEN_KEY)
+    || ''
+  if (value) volatileResumeToken = value
+  return value
+}
+
+// 从支付渠道同步回跳 URL 中提取加密的游客凭证，存到同源存储供游客接口携带。
+export const captureGuestPayResumeFromLocation = (search?: string): string => {
+  if (typeof window === 'undefined') return ''
+  const query = typeof search === 'string' ? search : window.location.search
+  try {
+    const params = new URLSearchParams(query.startsWith('?') ? query.slice(1) : query)
+    const token = String(params.get(GUEST_RESUME_QUERY_KEY) || '').trim()
+    if (token) {
+      volatileResumeToken = token
+      writeStorage('sessionStorage', GUEST_RESUME_TOKEN_KEY, token)
+      writeStorage('localStorage', GUEST_RESUME_TOKEN_KEY, token)
+      return token
+    }
+  } catch {
+    // ignore malformed query
+  }
+  return readResumeToken()
+}
+
+export const getGuestPayResumeToken = (): string => readResumeToken()
+
+export const clearGuestPayResumeToken = () => {
+  volatileResumeToken = ''
+  if (typeof window === 'undefined') return
+  removeStorage('sessionStorage', GUEST_RESUME_TOKEN_KEY)
+  removeStorage('localStorage', GUEST_RESUME_TOKEN_KEY)
 }
 
 export const clearGuestOrderAuth = () => {

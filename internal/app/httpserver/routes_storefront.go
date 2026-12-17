@@ -107,6 +107,7 @@ func registerStorefrontRoutes(
 
 	// 游客接口
 	guest := storefront.Group("/guest")
+	guest.Use(middleware.GuestResumeMiddleware(cfg.App.SecretKey))
 	guestRead := guest.Group("")
 	guestRead.Use(middleware.RateLimitMiddleware(redisClient, guestReadRule, middleware.KeyByIP))
 	{

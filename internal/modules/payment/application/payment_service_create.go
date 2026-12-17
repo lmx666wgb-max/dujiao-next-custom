@@ -289,6 +289,7 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 			"provider_type", payment.ProviderType,
 			"channel_type", payment.ChannelType,
 		)
+		s.closeSupersededPayments(order.ID, payment.ID, log)
 		return &CreatePaymentResult{
 			Payment:          payment,
 			Channel:          channel,
@@ -309,6 +310,7 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 			"online_pay_amount", order.OnlinePaidAmount.String(),
 		)
 		s.enqueueOrderPaidAsync(order, payment, log)
+		s.closeSupersededPayments(order.ID, payment.ID, log)
 		return &CreatePaymentResult{
 			Payment:          nil,
 			Channel:          nil,
@@ -404,6 +406,7 @@ func (s *PaymentService) CreatePayment(input CreatePaymentInput) (*CreatePayment
 		return takenOverResult(takenOver)
 	}
 
+	s.closeSupersededPayments(order.ID, payment.ID, log)
 	log.Infow("payment_create_success",
 		"payment_id", payment.ID,
 		"provider_type", payment.ProviderType,

@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"encoding/base64"
 	resellercontract "github.com/dujiao-next/internal/modules/reseller/contract"
 	settingsstorefront "github.com/dujiao-next/internal/modules/settings/schema/storefront"
 	"net/http"
@@ -24,6 +25,7 @@ import (
 	adminauthapp "github.com/dujiao-next/internal/modules/identity/adminauth/application"
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
 	"github.com/dujiao-next/internal/platform/http/response"
+	"github.com/dujiao-next/internal/shared/guestcred"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -483,6 +485,23 @@ func requireStorefrontFeature(reader StorefrontFeatureReader, enabled func(setti
 			ginutil.RespondError(c, response.CodeForbidden, "error.feature_disabled", nil)
 			c.Abort()
 			return
+		}
+		c.Next()
+	}
+}
+
+// GuestResumeMiddleware 允许支付回跳页通过加密回跳凭证恢复游客身份。
+// 仅在请求未携带标准 Authorization 时生效，后续 handler 无需感知回跳凭证。
+func GuestResumeMiddleware(secret string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if strings.TrimSpace(c.GetHeader("Authorization")) == "" {
+			token := strings.TrimSpace(c.GetHeader(guestcred.ResumeHeader))
+			if token != "" {
+				if _, email, password, ok := guestcred.ParseResumeToken(secret, token, time.Now()); ok {
+					encoded := base64.RawURLEncoding.EncodeToString([]byte(email + "\n" + password))
+					c.Request.Header.Set("Authorization", "Guest "+encoded)
+				}
+			}
 		}
 		c.Next()
 	}
