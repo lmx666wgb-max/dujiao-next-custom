@@ -68,6 +68,7 @@ type PaymentService struct {
 	memberLevelSvc          MemberLevelProgressor
 	paymentProviderRegistry paymentcontract.GatewayRegistry
 	resellerAccounting      resellerAccountingTransactions
+	guestResumeSecret       string
 }
 
 type MemberLevelProgressor interface {
@@ -127,6 +128,7 @@ type PaymentServiceOptions struct {
 	NotificationService     notificationcontract.NotificationEnqueuer
 	PaymentProviderRegistry paymentcontract.GatewayRegistry
 	ResellerAccounting      resellerAccountingTransactions
+	GuestResumeSecret       string
 }
 
 // NewPaymentService 创建支付服务
@@ -149,6 +151,7 @@ func NewPaymentService(opts PaymentServiceOptions) *PaymentService {
 		notificationSvc:         opts.NotificationService,
 		paymentProviderRegistry: opts.PaymentProviderRegistry,
 		resellerAccounting:      opts.ResellerAccounting,
+		guestResumeSecret:       opts.GuestResumeSecret,
 	}
 }
 

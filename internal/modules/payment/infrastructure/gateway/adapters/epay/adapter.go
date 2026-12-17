@@ -35,7 +35,20 @@ func NewEpayAdapter() paymentcontract.GatewayProvider { return &epayAdapter{} }
 var (
 	_ paymentcontract.GatewayProvider         = (*epayAdapter)(nil)
 	_ paymentcontract.GatewayCallbackVerifier = (*epayAdapter)(nil)
+	_ paymentcontract.GatewayOrderCloser      = (*epayAdapter)(nil)
 )
+
+// ClosePayment 关闭旧支付链接对应的网关未支付订单，失败由调用方记录日志，不阻断新支付。
+func (a *epayAdapter) ClosePayment(ctx context.Context, raw jsonmap.JSON, input paymentcontract.GatewayCloseInput) error {
+	cfg, err := epay.ParseConfig(raw)
+	if err != nil {
+		return mapEpayError(err)
+	}
+	if err := epay.CloseOrder(ctx, cfg, input.OrderNo); err != nil {
+		return mapEpayError(err)
+	}
+	return nil
+}
 
 // Type 返回 provider 标识。
 func (a *epayAdapter) Type() string {

@@ -4,6 +4,7 @@ import { useUserAuthStore } from '../stores/userAuth'
 import { useAppStore } from '../stores/app'
 import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
 import { captureAffiliateFromRoute, getAffiliateCode } from '../utils/affiliate'
+import { captureGuestPayResumeFromLocation } from '../utils/guestOrderAuth'
 import { templateView } from '../templates/registry'
 import { GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH } from '../utils/googleRedirect'
 import { waitForListScrollSignal } from '../utils/listScrollSignal'
@@ -433,8 +434,35 @@ const router = createRouter({
     ],
 })
 
+const PAYMENT_RETURN_MARKERS = [
+    'epay_return',
+    'alipay_return',
+    'wechat_return',
+    'epusdt_return',
+    'bepusdt_return',
+    'tokenpay_return',
+    'okpay_return',
+    'pp_return',
+    'stripe_return',
+]
+
+const hasPaymentReturnQuery = (query: Record<string, unknown>) => PAYMENT_RETURN_MARKERS.some(
+    (marker) => String(query[marker] ?? '').toLowerCase() === '1',
+)
+
+const extractSearchFromFullPath = (fullPath: string) => {
+    const index = fullPath.indexOf('?')
+    return index >= 0 ? fullPath.slice(index) : ''
+}
+
 // Navigation Guard
 router.beforeEach(async (to, from, next) => {
+    // 支付回跳携带的游客凭证先落盘，后续路由重定向/清理 query 不会丢失。
+    captureGuestPayResumeFromLocation(extractSearchFromFullPath(to.fullPath))
+    if (to.name !== 'payment' && hasPaymentReturnQuery(to.query as Record<string, unknown>)) {
+        next({ path: '/pay', query: to.query, replace: true })
+        return
+    }
     // 离开列表页前记住用户正在看的商品，返回时按锚点恢复
     if (from.name && to.path !== from.path && LIST_ANCHOR_ROUTES.has(String(from.name))) {
         captureListAnchor(from.path)
@@ -452,7 +480,7 @@ router.beforeEach(async (to, from, next) => {
 
     // 通过推广链接进入的访客必须登录/注册后才能下单，避免佣金绕过注册绑定。
     // 游客查单、商品浏览、公告、客服等功能不受影响。
-    if ((to.name === 'checkout' || to.name === 'payment') && !userAuthStore.isAuthenticated && getAffiliateCode()) {
+    if ((to.name === 'checkout' || to.name === 'payment') && !userAuthStore.isAuthenticated && getAffiliateCode() && !hasPaymentReturnQuery(to.query as Record<string, unknown>)) {
         const redirect = encodeURIComponent(to.fullPath)
         next(`/auth/login?redirect=${redirect}`)
         return
@@ -500,8 +528,18 @@ router.afterEach(() => {
 })
 
 // 滚动完全交给 scrollBehavior / 锚点恢复，避免浏览器原生恢复抢跑后再被纠正
-if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
-    window.history.scrollRestoration = 'manual'
+if (typeof window !== 'undefined') {
+    // 从支付 App 返回触发 bfcache 恢复时，若停留在首页等非支付页，兜底送回支付返回页。
+    window.addEventListener('pageshow', (event) => {
+        if (!event.persisted) return
+        const current = router.currentRoute.value
+        if (current.name !== 'payment' && hasPaymentReturnQuery(current.query as Record<string, unknown>)) {
+            void router.replace({ path: '/pay', query: current.query })
+        }
+    })
+    if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual'
+    }
 }
 
 export default router

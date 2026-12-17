@@ -12,6 +12,7 @@ import (
 	paymentdomain "github.com/dujiao-next/internal/modules/payment/domain"
 
 	ginutil "github.com/dujiao-next/internal/platform/http/ginutil"
+	"github.com/dujiao-next/internal/shared/guestcred"
 	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/dujiao-next/internal/i18n"
@@ -238,7 +239,7 @@ func (h *WriteHandler) CreateGuestPayment(c *gin.Context) {
 		ChannelID:     req.ChannelID,
 		UseBalance:    false,
 		ClientIP:      c.ClientIP(),
-		Context:       c.Request.Context(),
+		Context:       guestcred.WithCredentials(c.Request.Context(), email, password),
 		RequestScheme: ginutil.RequestScheme(c),
 	})
 	if err != nil {

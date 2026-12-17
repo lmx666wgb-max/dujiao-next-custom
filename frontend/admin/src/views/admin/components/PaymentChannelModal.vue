@@ -416,15 +416,21 @@ const resetWechatConfig = () => {
   wechatConfig.exchange_rate = ''
 }
 
+const resolveAdminOrigin = () => {
+  if (typeof window === 'undefined' || !window.location?.origin) return ''
+  return window.location.origin.replace(/\/+$/, '')
+}
+
 const resetBepusdtConfig = () => {
+  const origin = resolveAdminOrigin()
   bepusdtConfig.gateway_url = ''
   bepusdtConfig.auth_token = ''
   bepusdtConfig.order_mode = 'transaction'
   bepusdtConfig.trade_type = 'usdt.trc20'
   bepusdtConfig.currencies = ''
   bepusdtConfig.fiat = 'CNY'
-  bepusdtConfig.notify_url = 'https://api.yourdomain.com/api/v1/payments/callback'
-  bepusdtConfig.return_url = 'https://yourdomain.com/pay'
+  bepusdtConfig.notify_url = origin ? `${origin}/api/v1/payments/callback` : ''
+  bepusdtConfig.return_url = origin ? `${origin}/pay` : ''
 }
 
 const resetEpusdtConfig = () => {
@@ -746,12 +752,15 @@ const buildBepusdtConfig = () => {
   config.auth_token = String(bepusdtConfig.auth_token || '').trim()
   config.order_mode = String(bepusdtConfig.order_mode || 'transaction') === 'cashier' ? 'cashier' : 'transaction'
 
-  // notify_url and return_url: ensure always have value
+  // notify_url / return_url 只保存用户填写的地址，空值不写入占位域名。
   const notifyUrl = String(bepusdtConfig.notify_url || '').trim()
   const returnUrl = String(bepusdtConfig.return_url || '').trim()
-
-  config.notify_url = notifyUrl || 'https://api.yourdomain.com/api/v1/payments/callback'
-  config.return_url = returnUrl || 'https://yourdomain.com/pay'
+  if (notifyUrl !== '') {
+    config.notify_url = notifyUrl
+  }
+  if (returnUrl !== '') {
+    config.return_url = returnUrl
+  }
 
   // Optional fields
   const tradeType = String(bepusdtConfig.trade_type || '').trim()

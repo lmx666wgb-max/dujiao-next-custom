@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"strings"
@@ -148,6 +149,9 @@ func ValidateConfig(cfg *Config) error {
 	}
 	if strings.TrimSpace(cfg.ReturnURL) == "" {
 		return fmt.Errorf("%w: return_url is required", ErrConfigInvalid)
+	}
+	if isPlaceholderBepusdtURL(cfg.NotifyURL) || isPlaceholderBepusdtURL(cfg.ReturnURL) {
+		return fmt.Errorf("%w: notify_url/return_url contains placeholder domain", ErrConfigInvalid)
 	}
 	orderMode := strings.ToLower(strings.TrimSpace(cfg.OrderMode))
 	if orderMode != "" && orderMode != constants.PaymentBepusdtOrderModeTransaction && orderMode != constants.PaymentBepusdtOrderModeCashier {
@@ -349,20 +353,17 @@ func VerifyCallback(cfg *Config, data *CallbackData) error {
 	if cfg == nil || data == nil {
 		return ErrConfigInvalid
 	}
-
-	if data.Status != StatusSuccess {
-		return fmt.Errorf("%w: %s", ErrResponseInvalid, bepusdtStatusSuccessMsg)
-	}
-
+	// 过期/非成功状态也要验签后交给业务层更新状态，避免过期回调被误判为非法请求。
 	params := map[string]interface{}{
 		"trade_id":             data.TradeID,
 		"order_id":             data.OrderID,
-		"amount":               data.GetAmount(),
-		"actual_amount":        data.GetActualAmount(),
+		"amount":               bepusdtSignAmount(data.Amount),
+		"actual_amount":        bepusdtSignAmount(data.ActualAmount),
 		"token":                data.Token,
 		"block_transaction_id": data.BlockTransactionID,
 		"status":               data.Status,
 	}
+	_ = bepusdtStatusSuccessMsg
 
 	if strings.TrimSpace(cfg.AuthToken) == "" {
 		return ErrConfigInvalid
@@ -372,6 +373,31 @@ func VerifyCallback(cfg *Config, data *CallbackData) error {
 		return ErrSignatureInvalid
 	}
 	return nil
+}
+
+// bepusdtSignAmount 保留回调里金额的原始字符串格式参与签名，避免 10.00 被 float 重建为 10 导致验签失败。
+func bepusdtSignAmount(value interface{}) interface{} {
+	switch v := value.(type) {
+	case string:
+		return strings.TrimSpace(v)
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64)
+	default:
+		return v
+	}
+}
+
+func isPlaceholderBepusdtURL(raw string) bool {
+	value := strings.ToLower(strings.TrimSpace(raw))
+	if value == "" {
+		return false
+	}
+	parsed, err := url.Parse(value)
+	if err != nil {
+		return false
+	}
+	host := strings.ToLower(parsed.Hostname())
+	return host == "yourdomain.com" || strings.HasSuffix(host, ".yourdomain.com")
 }
 
 // ParseCallback 解析回调数据

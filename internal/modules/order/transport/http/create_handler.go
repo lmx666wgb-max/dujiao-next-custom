@@ -16,6 +16,7 @@ import (
 	orderpresenter "github.com/dujiao-next/internal/modules/order/transport/presenter"
 	"github.com/dujiao-next/internal/platform/http/ginutil"
 	"github.com/dujiao-next/internal/platform/http/response"
+	"github.com/dujiao-next/internal/shared/guestcred"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/money"
 
@@ -246,6 +247,7 @@ func (h *CreateHandler) CreateGuestOrderAndPay(c *gin.Context) {
 		return
 	}
 
+	c.Request = c.Request.WithContext(guestcred.WithCredentials(c.Request.Context(), req.Email, req.OrderPassword))
 	h.respondCreateAndPay(c, order, orderResp, req.ChannelID, false)
 }
 

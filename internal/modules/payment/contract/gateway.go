@@ -94,6 +94,18 @@ type GatewaySecurityTester interface {
 	TestSecurity(ctx context.Context, cfg jsonmap.JSON) (*GatewaySecurityTestResult, error)
 }
 
+// GatewayCloseInput 是关闭旧支付链接的输入。
+type GatewayCloseInput struct {
+	// OrderNo 是提交给网关的商户订单号（payment.gateway_order_no）。
+	OrderNo string
+}
+
+// GatewayOrderCloser 是支持关闭未支付订单的可选能力。
+type GatewayOrderCloser interface {
+	GatewayProvider
+	ClosePayment(ctx context.Context, cfg jsonmap.JSON, input GatewayCloseInput) error
+}
+
 type GatewayCallbackVerifier interface {
 	GatewayProvider
 	VerifyCallback(cfg jsonmap.JSON, form map[string][]string, body []byte) (*GatewayCallbackResult, error)

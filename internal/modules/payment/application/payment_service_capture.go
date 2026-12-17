@@ -20,6 +20,7 @@ import (
 	walletdomain "github.com/dujiao-next/internal/modules/wallet/domain"
 
 	"github.com/shopspring/decimal"
+	"go.uber.org/zap"
 )
 
 // CapturePaymentInput 捕获支付输入。
@@ -367,4 +368,80 @@ func allocateChildPaidAmounts(children []orderdomain.Order, parentTotal, walletP
 
 func childPaidMoney(amount decimal.Decimal) money.Amount {
 	return money.FromDecimal(amount.Round(2))
+}
+
+// closeSupersededPayments 异步关闭被新支付替代的旧支付链接，避免用户在旧页面二次付款。
+// 关闭失败只记录日志，不影响新支付结果。
+func (s *PaymentService) closeSupersededPayments(orderID, replacementPaymentID uint, log *zap.SugaredLogger) {
+	if orderID == 0 || replacementPaymentID == 0 || s.paymentRepo == nil || s.channelRepo == nil || s.paymentProviderRegistry == nil {
+		return
+	}
+	payments, err := s.paymentRepo.ListByOrderID(orderID)
+	if err != nil {
+		if log != nil {
+			log.Warnw("payment_close_previous_list_failed", "order_id", orderID, "error", err)
+		}
+		return
+	}
+	type closeTarget struct {
+		payment *paymentdomain.Payment
+		channel *paymentdomain.PaymentChannel
+	}
+	targets := make([]closeTarget, 0)
+	for i := range payments {
+		p := payments[i]
+		if p.SupersededByPaymentID == nil || *p.SupersededByPaymentID != replacementPaymentID {
+			continue
+		}
+		if p.Status != constants.PaymentStatusExpired {
+			continue
+		}
+		if strings.TrimSpace(p.GatewayOrderNo) == "" || p.ChannelID == 0 {
+			continue
+		}
+		channel, err := s.channelRepo.GetByID(p.ChannelID)
+		if err != nil || channel == nil {
+			continue
+		}
+		targets = append(targets, closeTarget{payment: &payments[i], channel: channel})
+	}
+	if len(targets) == 0 {
+		return
+	}
+	go func() {
+		for _, target := range targets {
+			s.closeSupersededPayment(target.payment, target.channel, log)
+		}
+	}()
+}
+
+func (s *PaymentService) closeSupersededPayment(payment *paymentdomain.Payment, channel *paymentdomain.PaymentChannel, log *zap.SugaredLogger) {
+	provider, ok := s.paymentProviderRegistry.Lookup(channel.ProviderType, channel.ChannelType)
+	if !ok {
+		return
+	}
+	closer, ok := provider.(paymentcontract.GatewayOrderCloser)
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+	if err := closer.ClosePayment(ctx, channel.ConfigJSON, paymentcontract.GatewayCloseInput{OrderNo: strings.TrimSpace(payment.GatewayOrderNo)}); err != nil {
+		if log != nil {
+			log.Warnw("payment_close_previous_failed",
+				"payment_id", payment.ID,
+				"channel_id", channel.ID,
+				"gateway_order_no", payment.GatewayOrderNo,
+				"error", err,
+			)
+		}
+		return
+	}
+	if log != nil {
+		log.Infow("payment_close_previous_success",
+			"payment_id", payment.ID,
+			"channel_id", channel.ID,
+			"gateway_order_no", payment.GatewayOrderNo,
+		)
+	}
 }
