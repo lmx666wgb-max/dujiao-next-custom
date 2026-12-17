@@ -488,6 +488,20 @@
     </div>
   </div>
 
+  <PaymentLaunchOverlay
+    :phase="paymentLaunchPhase"
+    :link-ready="paymentLaunchLinkReady"
+    :retrying="paymentLaunchRetrying"
+    :retry-failed="paymentLaunchRetryFailed"
+    :order-ready="paymentLaunchOrderReady"
+    :channel-name="paymentLaunchChannelName"
+    :amount-display="paymentLaunchAmountDisplay"
+    @open-link="handlePaymentLaunchOpenLink"
+    @retry="handlePaymentLaunchRetry"
+    @change-method="handlePaymentLaunchChangeMethod"
+    @close="handlePaymentLaunchClose"
+  />
+
   <PaymentResultDialog
     :open="resultDialogOpen"
     :state="resultDialogState"
@@ -507,6 +521,7 @@ import { ChevronRight, Copy, ExternalLink } from 'lucide-vue-next'
 import { pageAlertVariant, pageAlertToneClass } from '../utils/alerts'
 import PaymentAmountBreakdown from '../components/payment/PaymentAmountBreakdown.vue'
 import PaymentChannelSelector from '../components/payment/PaymentChannelSelector.vue'
+import PaymentLaunchOverlay from '../components/payment/PaymentLaunchOverlay.vue'
 import PaymentResultDialog from '../components/payment/PaymentResultDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import CheckoutSteps from '../components/checkout/CheckoutSteps.vue'
@@ -522,6 +537,8 @@ const { t } = useI18n()
 const {
   loading, submitting, order, paymentResult, selectedChannelId, copied, walletAddressCopied,
   openedPayWindow, cachedPayment, resultDialogOpen, resultDialogState, paymentMethodReplacedNotice,
+  paymentLaunchPhase, paymentLaunchRetrying, paymentLaunchRetryFailed, paymentLaunchLinkReady,
+  paymentLaunchOrderReady, paymentLaunchChannelName, paymentLaunchAmountDisplay,
   guestAuth, guestAuthError, walletLoading, useBalance,
   backLink, showGuestAuthForm, walletOnlyPayment, showBalanceOption, configReady, channels,
   selectedChannel, selectedChannelName, cachedChannelName, resultChannelName, interactionLabel,
@@ -533,6 +550,7 @@ const {
   paymentWalletPaidDisplay, paymentOnlinePayDisplay, isChannelDisabledForAmount, channelAmountLimitHint, canSubmitPayment,
   formatDate, statusLabel, formatMoney, hasDiscountAmount, formatDiscountMoney, getLocalizedText, orderItemSkuText, fulfillmentTypeLabelText,
   handleCopyPayLink, handleCopyWalletAddress, handleOpenPayLink, restoreCachedPayment, handleChangePaymentMethod,
+  handlePaymentLaunchOpenLink, handlePaymentLaunchChangeMethod, handlePaymentLaunchRetry, handlePaymentLaunchClose,
   handleConfirmPaymentPaid, handleLaterPayment, dismissPaymentMethodReplacedNotice,
   handlePayment, handleGuestAuthSubmit, handleRefresh,
 } = usePayment()

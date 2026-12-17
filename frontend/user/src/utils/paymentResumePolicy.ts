@@ -114,6 +114,25 @@ export const shouldAutoOpenPaymentLink = (payment?: { interaction_mode?: unknown
   return resolveCheckoutPaymentRedirectURL(payment) !== ''
 }
 
+export type PaymentLaunchPhase = 'idle' | 'waiting' | 'timeout'
+export type PaymentLaunchDecision = 'auto-launch' | 'manual-only' | 'none'
+
+/**
+ * 首次自动拉起期间拿到支付链接后的处理方式：
+ * - auto-launch：等待态/无弹窗且未被中止，允许自动跳转收银台；
+ * - manual-only：已超时或用户已中止自动拉起，只更新为手动打开，不自动跳转；
+ * - none：不满足首次自动拉起条件，只按普通支付页逻辑展示。
+ */
+export const resolvePaymentLaunchDecision = (input: {
+  shouldAutoLaunch: boolean
+  phase: PaymentLaunchPhase
+  suppressed: boolean
+}): PaymentLaunchDecision => {
+  if (!input.shouldAutoLaunch) return 'none'
+  if (input.phase === 'timeout' || input.suppressed) return 'manual-only'
+  return 'auto-launch'
+}
+
 export interface PaymentStorageLike {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
