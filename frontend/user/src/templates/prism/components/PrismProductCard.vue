@@ -48,7 +48,7 @@
         <p v-if="description" class="mt-0.5 truncate text-xs text-muted-foreground max-md:hidden">
           {{ description }}
         </p>
-        <!-- 小屏将交付方式与库存并入标题下方 -->
+        <!-- 小屏将发货方式与库存并入标题下方 -->
         <p class="mt-1 flex items-center gap-2 truncate text-xs text-muted-foreground md:hidden">
           <span class="inline-flex items-center gap-1">
             <span
@@ -66,7 +66,7 @@
       </div>
     </div>
 
-    <!-- 交付方式 -->
+    <!-- 发货方式 -->
     <div class="max-md:hidden">
       <span
         class="inline-flex h-6 items-center gap-1.5 rounded-[6px] border px-2 text-[11.5px] font-semibold"
@@ -187,7 +187,7 @@
       {{ description }}
     </p>
 
-    <!-- 真实属性芯片：交付方式 + 实时库存状态 + 商品标签 -->
+    <!-- 真实属性芯片：发货方式 + 实时库存状态 + 商品标签 -->
     <div class="mb-4 mt-3 flex flex-wrap items-center gap-1.5">
       <span
         class="inline-flex h-[22px] items-center gap-1.5 rounded-[6px] border px-2 text-[12px] font-semibold"
@@ -256,7 +256,7 @@
 </template>
 
 <script lang="ts">
-/** 规格横表列宽：商品 | 交付方式 | 库存 | 单价 | 操作。表头与行共用保证严格对齐 */
+/** 规格横表列宽：商品 | 发货方式 | 库存 | 单价 | 操作。表头与行共用保证严格对齐 */
 export const prismRowColsClass = 'md:grid md:grid-cols-[minmax(0,1.9fr)_7.25rem_7.5rem_8.25rem_5.5rem]'
 </script>
 
@@ -383,7 +383,7 @@ const deal = computed(() => {
 
 const flag = computed(() => deal.value)
 
-/** 交付方式用中性芯片，只让圆点跟随库存语义色，避免和库存胶囊抢视觉 */
+/** 发货方式用中性芯片，只让圆点跟随库存语义色，避免和库存胶囊抢视觉 */
 const deliveryTone = computed(() => ({
   chip: 'border-border bg-secondary text-muted-foreground',
   dot: soldOut.value ? 'bg-[var(--stock-out-fg)]' : 'bg-[var(--stock-in-fg)]',

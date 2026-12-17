@@ -170,13 +170,13 @@ func (c *Consumer) handleOrderStatusEmail(ctx context.Context, task *asynq.Task)
 		CustomVariables: customVariables,
 	}
 	if fulfillmentdomain.ShouldAttachFulfillmentPayload(payloadText) {
-		// 交付内容过大，正文不放交付内容，以附件形式发送
+		// 发货内容过大，正文不放发货内容，以附件形式发送
 		input.AttachmentName = fmt.Sprintf("order_%s_delivery.txt", order.OrderNo)
 		input.AttachmentContent = payloadText
 	} else {
 		input.FulfillmentInfo = payloadText
 	}
-	// 使用说明只在交付类场景追加，避免被追加到退款/取消等无关邮件正文里。
+	// 使用说明只在发货类场景追加，避免被追加到退款/取消等无关邮件正文里。
 	if status == constants.OrderStatusDelivered || status == constants.OrderStatusCompleted {
 		input.Instructions = buildOrderInstructionsEmailText(order, locale)
 	}
@@ -329,7 +329,7 @@ func (c *Consumer) resolveOrderEmailBrand(ctx context.Context, order *orderdomai
 	return mailbrand.Brand{}, nil
 }
 
-// handleOrderAutoFulfill 处理自动交付任务。
+// handleOrderAutoFulfill 处理自动发货任务。
 func (c *Consumer) handleOrderAutoFulfill(_ context.Context, task *asynq.Task) error {
 	if c == nil || task == nil {
 		logger.Debugw("worker_order_auto_fulfill_skip_nil", "consumer_nil", c == nil, "task_nil", task == nil)
@@ -446,7 +446,7 @@ func (c *Consumer) handleWalletRechargeExpire(_ context.Context, task *asynq.Tas
 	return nil
 }
 
-// buildOrderInstructionsEmailText 收集订单项的交付使用说明（多语言选取 + HTML 去标签 + 去重）。
+// buildOrderInstructionsEmailText 收集订单项的发货使用说明（多语言选取 + HTML 去标签 + 去重）。
 func buildOrderInstructionsEmailText(order *orderdomain.Order, locale string) string {
 	if order == nil {
 		return ""
@@ -556,7 +556,7 @@ func localizedInstructionsText(raw jsonmap.JSON, locale string) string {
 	return ""
 }
 
-// buildOrderFulfillmentEmailPayload 组装订单状态邮件中的交付内容文本。
+// buildOrderFulfillmentEmailPayload 组装订单状态邮件中的发货内容文本。
 func buildOrderFulfillmentEmailPayload(order *orderdomain.Order) string {
 	if order == nil {
 		return ""

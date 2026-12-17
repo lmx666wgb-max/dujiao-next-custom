@@ -232,11 +232,11 @@ func NotificationCenterDefaultSetting() NotificationCenterSetting {
 			OrderPaidSuccess: NotificationSceneTemplate{
 				ZHCN: NotificationLocalizedTemplate{
 					Title: "订单支付成功通知",
-					Body:  "购买人：{{customer_label}}\n邮箱：{{customer_email}}\n订单号：{{order_no}}\n订单金额：{{amount}} {{currency}}\n支付渠道：{{payment_channel}}\n商品明细：\n{{items_summary}}\n交付摘要：{{delivery_summary}}",
+					Body:  "购买人：{{customer_label}}\n邮箱：{{customer_email}}\n订单号：{{order_no}}\n订单金额：{{amount}} {{currency}}\n支付渠道：{{payment_channel}}\n商品明细：\n{{items_summary}}\n发货摘要：{{delivery_summary}}",
 				},
 				ZHTW: NotificationLocalizedTemplate{
 					Title: "訂單支付成功通知",
-					Body:  "購買人：{{customer_label}}\n郵箱：{{customer_email}}\n訂單號：{{order_no}}\n訂單金額：{{amount}} {{currency}}\n支付渠道：{{payment_channel}}\n商品明細：\n{{items_summary}}\n交付摘要：{{delivery_summary}}",
+					Body:  "購買人：{{customer_label}}\n郵箱：{{customer_email}}\n訂單號：{{order_no}}\n訂單金額：{{amount}} {{currency}}\n支付渠道：{{payment_channel}}\n商品明細：\n{{items_summary}}\n發貨摘要：{{delivery_summary}}",
 				},
 				ENUS: NotificationLocalizedTemplate{
 					Title: "Order Payment Succeeded",
@@ -245,12 +245,12 @@ func NotificationCenterDefaultSetting() NotificationCenterSetting {
 			},
 			ManualFulfillmentPending: NotificationSceneTemplate{
 				ZHCN: NotificationLocalizedTemplate{
-					Title: "待人工交付订单提醒",
-					Body:  "购买人：{{customer_label}}\n邮箱：{{customer_email}}\n订单号：{{order_no}}\n订单状态：{{order_status}}\n待处理商品：\n{{fulfillment_items_summary}}\n交付摘要：{{delivery_summary}}",
+					Title: "待人工发货订单提醒",
+					Body:  "购买人：{{customer_label}}\n邮箱：{{customer_email}}\n订单号：{{order_no}}\n订单状态：{{order_status}}\n待处理商品：\n{{fulfillment_items_summary}}\n发货摘要：{{delivery_summary}}",
 				},
 				ZHTW: NotificationLocalizedTemplate{
-					Title: "待人工交付訂單提醒",
-					Body:  "購買人：{{customer_label}}\n郵箱：{{customer_email}}\n訂單號：{{order_no}}\n訂單狀態：{{order_status}}\n待處理商品：\n{{fulfillment_items_summary}}\n交付摘要：{{delivery_summary}}",
+					Title: "待人工發貨訂單提醒",
+					Body:  "購買人：{{customer_label}}\n郵箱：{{customer_email}}\n訂單號：{{order_no}}\n訂單狀態：{{order_status}}\n待處理商品：\n{{fulfillment_items_summary}}\n發貨摘要：{{delivery_summary}}",
 				},
 				ENUS: NotificationLocalizedTemplate{
 					Title: "Manual Fulfillment Required",

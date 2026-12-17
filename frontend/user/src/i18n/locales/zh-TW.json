@@ -71,16 +71,16 @@
       "shop": "商城",
       "support": "支援",
       "legal": "條款",
-      "tagline": "數位商品自動發貨平台。卡密、授權、儲值，付款即交付。",
+      "tagline": "數位商品自動發貨平台。卡密、授權、儲值，付款即發貨。",
       "faq": "常見問題",
       "payAlipay": "支付寶",
       "payWechat": "微信"
     }
   },
   "atelier": {
-    "trustAuto": "7×24h 自動化秒級交付",
-    "autoShort": "自動交付",
-    "manualShort": "人工交付",
+    "trustAuto": "7×24h 自動化秒級發貨",
+    "autoShort": "自動發貨",
+    "manualShort": "人工發貨",
     "buyShort": "選購",
     "quickSearch": "快速檢索",
     "heroSubtitle": "直接輸入關鍵詞或選擇分類，快速查看即時庫存與規格報價。",
@@ -92,7 +92,7 @@
     "receiptUnavailable": "暫不可購",
     "receiptProduct": "商品",
     "receiptSku": "已選規格",
-    "receiptDelivery": "交付方式",
+    "receiptDelivery": "發貨方式",
     "receiptUnitQty": "單價 × 數量",
     "receiptSubtotal": "預計小計",
     "stepSku": "選擇商品規格",
@@ -100,8 +100,8 @@
     "stepDetail": "商品詳情與說明",
     "changelogTag": "UPDATES",
     "assurance": {
-      "autoDesc": "支付完成後系統自動交付",
-      "manualDesc": "專人核驗快速交付"
+      "autoDesc": "支付完成後系統自動發貨",
+      "manualDesc": "專人核驗快速發貨"
     }
   },
   "breadcrumb": {
@@ -197,8 +197,8 @@
       "outOfStock": "售罄"
     },
     "fulfillmentType": {
-      "manual": "人工交付",
-      "auto": "自動交付"
+      "manual": "人工發貨",
+      "auto": "自動發貨"
     },
     "filter": "篩選",
     "closeFilter": "關閉篩選",
@@ -233,7 +233,7 @@
     "affiliateRateHint": "推廣此商品可獲 {rate}% 返利",
     "affiliateRateNone": "此商品不參與推廣返利",
     "buyNow": "立即購買",
-    "fulfillmentLabel": "交付方式",
+    "fulfillmentLabel": "發貨方式",
     "skuTitle": "選擇規格",
     "skuRequired": "請先選擇商品規格再購買",
     "skuFallback": "預設規格",
@@ -1184,10 +1184,10 @@
     "status": {
       "pending_payment": "待支付",
       "paid": "已支付",
-      "fulfilling": "處理中",
-      "partially_delivered": "部分交付",
+      "fulfilling": "發貨中",
+      "partially_delivered": "部分發貨",
       "partially_refunded": "部分退款",
-      "delivered": "已交付",
+      "delivered": "已發貨",
       "completed": "已完成",
       "expired": "已過期",
       "canceled": "已取消",
@@ -1235,8 +1235,8 @@
       "email": "信箱：請填寫一個可接收郵件的信箱，您在付款後我們可通過該信箱向您發送商品資訊並可通過該信箱聯絡您",
       "password": "訂單密碼：請自行設置一個複雜密碼並妥善保管，該密碼用於您在購買之後，通過“遊客查單”菜單，查詢您所購買的商品"
     },
-    "manualFormTitle": "交付資訊填寫",
-    "manualFormTip": "人工交付資訊按商品收集：同一商品購買多個 SKU 時僅需填寫一次。",
+    "manualFormTitle": "發貨資訊填寫",
+    "manualFormTip": "人工發貨資訊按商品收集：同一商品購買多個 SKU 時僅需填寫一次。",
     "manualFormAppliesToSkuCount": "適用於已選 {count} 個 SKU",
     "manualFormSelectPlaceholder": "請選擇",
     "manualFormFieldRequired": "{name} 為必填項",
@@ -1274,7 +1274,7 @@
       "guestPasswordTooShort": "訂單密碼至少 6 位",
       "loginOrGuest": "請先登入或使用遊客購買",
       "submitFailed": "提交失敗，請稍後重試",
-      "manualFormInvalid": "請先完善交付資訊再提交",
+      "manualFormInvalid": "請先完善發貨資訊再提交",
       "selectPayment": "請選擇支付方式",
       "missingGuestEmail": "請輸入下單信箱"
     },
@@ -1632,7 +1632,7 @@
         "pending_payment": "待支付",
         "paid": "已支付",
         "completed": "已完成",
-        "delivered": "已交付",
+        "delivered": "已發貨",
         "partially_refunded": "部分退款",
         "refunded": "已退款",
         "canceled": "已取消"
@@ -1704,7 +1704,7 @@
       "totalMatched": "匹配訂單總數",
       "currentPage": "當前頁訂單數",
       "pendingPayment": "待支付",
-      "finished": "已完成/已交付"
+      "finished": "已完成/已發貨"
     }
   },
   "rechargeOrder": {
@@ -1722,7 +1722,7 @@
   },
   "orderDetail": {
     "title": "訂單詳情",
-    "subtitle": "查看訂單狀態與交付資訊",
+    "subtitle": "查看訂單狀態與發貨資訊",
     "notFound": "訂單不存在或已被刪除",
     "payNow": "去支付",
     "cancel": "取消訂單",
@@ -1757,7 +1757,7 @@
     "itemPaidAmountLabel": "實付金額",
     "quantityLabel": "數量",
     "itemSkuLabel": "規格",
-    "itemFulfillmentLabel": "交付方式",
+    "itemFulfillmentLabel": "發貨方式",
     "unitPriceLabel": "單價",
     "totalPriceLabel": "小計",
     "noItems": "暫無訂單項",
@@ -1765,27 +1765,27 @@
     "childOrderNo": "子訂單號",
     "childOrderAmount": "子訂單金額",
     "childItemsTitle": "子訂單明細",
-    "childFulfillmentTitle": "子訂單交付",
-    "childFulfillmentEmpty": "暫無交付資訊",
+    "childFulfillmentTitle": "子訂單發貨",
+    "childFulfillmentEmpty": "暫無發貨資訊",
     "manualSubmissionTitle": "提交資訊",
-    "fulfillmentTitle": "交付資訊",
+    "fulfillmentTitle": "發貨資訊",
     "fulfillmentType": "類型",
     "fulfillmentStatus": "狀態",
     "instructionsTitle": "使用說明",
     "fulfillmentTypes": {
-      "manual": "人工交付",
-      "auto": "自動交付"
+      "manual": "人工發貨",
+      "auto": "自動發貨"
     },
     "fulfillmentStatuses": {
-      "pending": "待交付",
-      "delivered": "已交付"
+      "pending": "待發貨",
+      "delivered": "已發貨"
     },
     "fulfillmentCopy": "複製內容",
     "fulfillmentCopied": "已複製",
-    "fulfillmentDownload": "下載交付內容",
-    "fulfillmentTotalLines": "共 {count} 條交付內容",
+    "fulfillmentDownload": "下載發貨內容",
+    "fulfillmentTotalLines": "共 {count} 條發貨內容",
     "fulfillmentDownloading": "下載中...",
-    "fulfillmentTruncatedHint": "當前僅顯示前 100 條預覽，請下載獲取完整交付內容"
+    "fulfillmentTruncatedHint": "當前僅顯示前 100 條預覽，請下載獲取完整發貨內容"
   },
   "guestOrders": {
     "title": "遊客訂單查詢",
@@ -1813,7 +1813,7 @@
   },
   "guestOrderDetail": {
     "title": "遊客訂單詳情",
-    "subtitle": "查看訂單狀態與交付資訊",
+    "subtitle": "查看訂單狀態與發貨資訊",
     "backSearch": "返回查詢",
     "notFound": "訂單不存在或資訊不匹配",
     "authTitle": "補錄訂單憑據",

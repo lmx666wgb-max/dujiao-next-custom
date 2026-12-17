@@ -333,7 +333,7 @@ func (u formUnitOfWork) WithinTransaction(fn func(TransactionRepositories) error
 	return fn(u.repos)
 }
 
-// 后台编辑对接商品（如仅改价）不得清空上游同步下来的交付表单。
+// 后台编辑对接商品（如仅改价）不得清空上游同步下来的发货表单。
 func TestUpdateMappedProductPreservesUpstreamManualForm(t *testing.T) {
 	schema := jsonmap.JSON{"fields": []interface{}{map[string]interface{}{
 		"key": "x_handle", "type": "text", "required": true,

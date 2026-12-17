@@ -23,8 +23,8 @@
   },
   "about": {
     "fallbackHeading": "认识 {site}",
-    "fallbackBody": "{site} 是一家专注数字商品与即时交付的线上小店。我们把选品、下单和售后尽量做得简单直接，让你更快拿到需要的东西。",
-    "fallbackService1": "数字商品与卡密，支付后尽快交付",
+    "fallbackBody": "{site} 是一家专注数字商品与即时发货的线上小店。我们把选品、下单和售后尽量做得简单直接，让你更快拿到需要的东西。",
+    "fallbackService1": "数字商品与卡密，支付后尽快发货",
     "fallbackService2": "订单进度、凭证与邮件通知可追踪",
     "fallbackService3": "遇到问题可以通过页脚联系方式找到我们",
     "fallbackBrowse": "去逛商品",
@@ -131,7 +131,7 @@
   "guestOrders": {
     "subtitleEmailOnly": "输入下单邮箱查看最近 3 笔订单；账号订单仅显示商品与状态，详情请登录查看",
     "recentLimitTip": "仅显示最近 3 笔订单",
-    "tipEmailOnly": "游客订单可查看详情；账号订单需登录同邮箱账号查看交付内容",
+    "tipEmailOnly": "游客订单可查看详情；账号订单需登录同邮箱账号查看发货内容",
     "loginToView": "登录查看",
     "accountOrder": "账号订单",
     "moreItems": "等 {count} 件商品",
@@ -164,9 +164,9 @@
     "disableAria": "关闭到货提醒"
   },
   "prism": {
-    "trustAuto": "7×24h 自动化秒级交付",
-    "autoShort": "自动交付",
-    "manualShort": "人工交付",
+    "trustAuto": "7×24h 自动化秒级发货",
+    "autoShort": "自动发货",
+    "manualShort": "人工发货",
     "buyShort": "选购",
     "quickSearch": "快速检索",
     "heroSubtitle": "直接输入关键词或选择分类，快速查看实时库存与规格报价。",
@@ -185,15 +185,15 @@
     "receiptUnavailable": "暂不可购",
     "receiptProduct": "商品",
     "receiptSku": "已选规格",
-    "receiptDelivery": "交付方式",
+    "receiptDelivery": "发货方式",
     "receiptUnitQty": "单价 × 数量",
     "receiptSubtotal": "预计小计",
     "stepSku": "选择商品规格",
     "stepQty": "配置购买数量",
     "stepDetail": "商品详情与说明",
     "assurance": {
-      "autoDesc": "支付完成后系统自动交付",
-      "manualDesc": "专人核验快速交付"
+      "autoDesc": "支付完成后系统自动发货",
+      "manualDesc": "专人核验快速发货"
     },
     "homeTagline": "数字商品商店",
     "catalogSubtitleCount": "{n} 件数字商品 · 即买即用",

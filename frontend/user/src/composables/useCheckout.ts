@@ -392,7 +392,7 @@ export function useCheckout() {
   const manualFormProducts = computed<ManualFormProduct[]>(() => {
     const grouped = new Map<number, ManualFormProduct>()
     cartItems.value.forEach((item) => {
-      // 按 schema 而非交付类型判断：对接商品对外展示为 auto 时也可能需要交付资料
+      // 按 schema 而非发货类型判断：对接商品对外展示为 auto 时也可能需要发货资料
       const fields = normalizeManualFormSchema(item.manualFormSchema)
       if (fields.length === 0) {
         return

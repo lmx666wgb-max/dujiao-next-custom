@@ -42,8 +42,8 @@
   },
   "about": {
     "fallbackHeading": "認識 {site}",
-    "fallbackBody": "{site} 是一家專注數位商品與即時交付的線上小店。我們把選品、下單和售後盡量做得簡單直接，讓你更快拿到需要的東西。",
-    "fallbackService1": "數位商品與卡密，付款後盡快交付",
+    "fallbackBody": "{site} 是一家專注數位商品與即時發貨的線上小店。我們把選品、下單和售後盡量做得簡單直接，讓你更快拿到需要的東西。",
+    "fallbackService1": "數位商品與卡密，付款後盡快發貨",
     "fallbackService2": "訂單進度、憑證與郵件通知可追蹤",
     "fallbackService3": "遇到問題可以透過頁腳聯絡方式找到我們",
     "fallbackBrowse": "去逛商品",
@@ -150,7 +150,7 @@
   "guestOrders": {
     "subtitleEmailOnly": "輸入下單信箱查看最近 3 筆訂單；帳號訂單僅顯示商品與狀態，詳情請登入查看",
     "recentLimitTip": "僅顯示最近 3 筆訂單",
-    "tipEmailOnly": "遊客訂單可查看詳情；帳號訂單需登入同信箱帳號查看交付內容",
+    "tipEmailOnly": "遊客訂單可查看詳情；帳號訂單需登入同信箱帳號查看發貨內容",
     "loginToView": "登入查看",
     "accountOrder": "帳號訂單",
     "moreItems": "等 {count} 件商品",
@@ -164,9 +164,9 @@
     "authRequiredEmail": "請填寫下單信箱"
   },
   "prism": {
-    "trustAuto": "7×24h 自動化秒級交付",
-    "autoShort": "自動交付",
-    "manualShort": "人工交付",
+    "trustAuto": "7×24h 自動化秒級發貨",
+    "autoShort": "自動發貨",
+    "manualShort": "人工發貨",
     "buyShort": "選購",
     "quickSearch": "快速檢索",
     "heroSubtitle": "直接輸入關鍵詞或選擇分類，快速查看即時庫存與規格報價。",
@@ -185,15 +185,15 @@
     "receiptUnavailable": "暫不可購",
     "receiptProduct": "商品",
     "receiptSku": "已選規格",
-    "receiptDelivery": "交付方式",
+    "receiptDelivery": "發貨方式",
     "receiptUnitQty": "單價 × 數量",
     "receiptSubtotal": "預計小計",
     "stepSku": "選擇商品規格",
     "stepQty": "配置購買數量",
     "stepDetail": "商品詳情與說明",
     "assurance": {
-      "autoDesc": "支付完成後系統自動交付",
-      "manualDesc": "專人核驗快速交付"
+      "autoDesc": "支付完成後系統自動發貨",
+      "manualDesc": "專人核驗快速發貨"
     },
     "homeTagline": "數位商品商店",
     "catalogSubtitleCount": "{n} 件數位商品 · 即買即用",

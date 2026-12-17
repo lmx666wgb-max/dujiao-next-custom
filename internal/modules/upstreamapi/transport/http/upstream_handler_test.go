@@ -177,7 +177,7 @@ type formTestSettings struct{ Settings }
 
 func (formTestSettings) GetSiteCurrency(string) (string, error) { return "CNY", nil }
 
-// 接收端不得按交付类型丢弃 manual_form_data：对接商品（upstream）同样可能带必填表单。
+// 接收端不得按发货类型丢弃 manual_form_data：对接商品（upstream）同样可能带必填表单。
 func TestCreateOrderPassesManualFormDataForAllFulfillmentTypes(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	for _, kind := range []string{constants.FulfillmentTypeManual, constants.FulfillmentTypeAuto, constants.FulfillmentTypeUpstream} {

@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-5">
-    <!-- 子订单（拆分交付） -->
+    <!-- 子订单（拆分发货） -->
     <section v-if="order.children && order.children.length > 0" class="atelier-card rounded-[16px] bg-card p-5 md:p-6">
       <h2 class="mb-4 border-b pb-3 text-base font-bold tracking-[-0.015em]">{{ t('orderDetail.childOrdersTitle') }}</h2>
       <div class="space-y-4">
@@ -87,7 +87,7 @@
             <div v-else class="text-sm text-muted-foreground">{{ t('orderDetail.noItems') }}</div>
           </div>
 
-          <!-- 子订单交付凭证 -->
+          <!-- 子订单发货凭证 -->
           <div class="mt-4 border-t pt-4">
             <div class="mb-3 flex items-center justify-between gap-2">
               <h3 class="text-xs font-bold tracking-[0.04em] text-muted-foreground uppercase">
@@ -163,7 +163,7 @@
       </div>
     </section>
 
-    <!-- 顶层交付凭证 -->
+    <!-- 顶层发货凭证 -->
     <section v-if="order.fulfillment" class="atelier-card rounded-[16px] bg-card p-5 md:p-6">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
         <h2 class="text-base font-bold tracking-[-0.015em]">{{ t('orderDetail.fulfillmentTitle') }}</h2>

@@ -132,7 +132,7 @@ type CreateUpstreamOrderResp struct {
 	ErrorMessage string `json:"error_message,omitempty"`
 }
 
-// UpstreamFulfillment 上游交付信息
+// UpstreamFulfillment 上游发货信息
 type UpstreamFulfillment struct {
 	Type         string       `json:"type"`
 	Status       string       `json:"status"`

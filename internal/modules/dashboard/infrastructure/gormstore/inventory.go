@@ -83,7 +83,7 @@ func (r *Store) GetStockStats(lowStockThreshold int64) (dashboard.StockStatsRow,
 		case constants.NotificationAlertTypeLowStockProducts:
 			result.LowStockProducts += 1
 		}
-		// 手动交付 SKU 维度统计
+		// 手动发货 SKU 维度统计
 		activeSKUs := activeProductSKUs(product.SKUs)
 		for _, sku := range activeSKUs {
 			if sku.ManualStockTotal == constants.ManualStockUnlimited {

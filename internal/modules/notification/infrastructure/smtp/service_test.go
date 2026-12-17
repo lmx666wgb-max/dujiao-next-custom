@@ -51,10 +51,10 @@ func TestBuildOrderStatusContent(t *testing.T) {
 			payload: "CODE-A\nCODE-B",
 			wantSubjectContains: []string{
 				"訂單狀態更新",
-				"已交付",
+				"已發貨",
 			},
 			wantBodyContains: []string{
-				"交付內容",
+				"發貨內容",
 				"CODE-A",
 			},
 		},
@@ -82,7 +82,7 @@ func TestBuildOrderStatusContent(t *testing.T) {
 				"已完成",
 			},
 			wantBodyContains: []string{
-				"交付内容",
+				"发货内容",
 				"AUTO-CODE-001",
 			},
 		},
@@ -257,7 +257,7 @@ func TestBuildOrderStatusContentFromTemplateIncludesSiteBrand(t *testing.T) {
 func TestBuildOrderStatusContentFromTemplateCustomVariables(t *testing.T) {
 	tmpl := settingsmessaging.DefaultOrderEmailTemplateSetting()
 	tmpl.Templates.DeliveredWithContent.ZHCN.Body = "订单 {{order_no}}\n客服：{{custom_support}}\n说明：{{instructions}}"
-	tmpl.Templates.DeliveredWithContent.ZHCN.Subject = "已交付 {{custom_support}}"
+	tmpl.Templates.DeliveredWithContent.ZHCN.Subject = "已发货 {{custom_support}}"
 
 	input := notificationcontract.OrderStatusEmailInput{
 		OrderNo:         "DJ-CUSTOM-001",
@@ -274,7 +274,7 @@ func TestBuildOrderStatusContentFromTemplateCustomVariables(t *testing.T) {
 	}
 
 	subject, body := buildOrderStatusContentFromTemplate(input, i18n.LocaleZH, tmpl)
-	if subject != "已交付 miaomiao-service" {
+	if subject != "已发货 miaomiao-service" {
 		t.Fatalf("unexpected subject: %q", subject)
 	}
 	if !strings.Contains(body, "客服：miaomiao-service") {

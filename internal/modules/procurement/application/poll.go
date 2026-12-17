@@ -13,7 +13,7 @@ import (
 	procurementdomain "github.com/dujiao-next/internal/modules/procurement/domain"
 )
 
-// pollIntervals 短期轮询间隔：捕获自动交付等快速场景（共约30分钟后停止）
+// pollIntervals 短期轮询间隔：捕获自动发货等快速场景（共约30分钟后停止）
 // 超时后不标记失败，交由回调和定时巡检接管
 var pollIntervals = []time.Duration{
 	30 * time.Second, 30 * time.Second,

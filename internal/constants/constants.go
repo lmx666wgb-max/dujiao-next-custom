@@ -20,7 +20,7 @@ const (
 	OrderRefundTypeWallet = "wallet"
 )
 
-// 交付类型与状态常量
+// 发货类型与状态常量
 const (
 	FulfillmentTypeAuto        = "auto"
 	FulfillmentTypeManual      = "manual"

@@ -26,7 +26,7 @@
           <span class="line-clamp-2 md:line-clamp-1">{{ title }}</span>
           <span v-if="flag" class="pcard-flag shrink-0 max-md:hidden" :class="flag.class">{{ flag.label }}</span>
         </h3>
-        <!-- 小屏没有独立的列，交付方式和库存并到标题下面 -->
+        <!-- 小屏没有独立的列，发货方式和库存并到标题下面 -->
         <p v-if="description" class="mt-0.5 truncate text-[13px] text-muted-foreground max-md:hidden">{{ description }}</p>
         <p class="mt-1 flex items-center gap-1.5 truncate text-xs text-muted-foreground empty:hidden">
           <span class="inline-flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap md:hidden">
@@ -181,7 +181,7 @@
 </template>
 
 <script lang="ts">
-/** 列表模式的列：商品 | 交付方式 | 库存 | 价格 | 购买。表头和每一行共用，才能对齐 */
+/** 列表模式的列：商品 | 发货方式 | 库存 | 价格 | 购买。表头和每一行共用，才能对齐 */
 export const rowColsClass = 'md:grid md:grid-cols-[minmax(0,1fr)_6.5rem_8.5rem_8rem_5.25rem]'
 </script>
 

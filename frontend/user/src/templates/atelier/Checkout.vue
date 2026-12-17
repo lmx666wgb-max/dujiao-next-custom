@@ -22,7 +22,7 @@
       />
 
       <div v-else class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <!-- 左侧 7 列：商品清单 / 人工交付表单 / 购买方式 / 优惠码 -->
+        <!-- 左侧 7 列：商品清单 / 人工发货表单 / 购买方式 / 优惠码 -->
         <div class="flex flex-col gap-5 lg:col-span-7">
           <section class="atelier-card rounded-[16px] bg-card p-5 md:p-6">
             <h2 class="border-b pb-3 text-base font-bold tracking-[-0.015em]">{{ t('checkout.itemsTitle') }}</h2>

@@ -224,7 +224,7 @@ func (h *Handler) ListOrders(c *gin.Context) {
 	})
 }
 
-// joinLocalizedInstructions 拼接 items 的多语言交付说明（去重，按 locale 取值）。
+// joinLocalizedInstructions 拼接 items 的多语言发货说明（去重，按 locale 取值）。
 func joinLocalizedInstructions(items []orderdomain.OrderItem, locale string) string {
 	if len(items) == 0 {
 		return ""

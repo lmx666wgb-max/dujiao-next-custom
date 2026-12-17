@@ -153,12 +153,12 @@ func buildOrderStatusContentFromTemplate(input notificationcontract.OrderStatusE
 	body := renderTemplateWithCustom(localeTmpl.Body, variables, input.CustomVariables)
 
 	// 存量兼容：历史自定义模板未引用 {{instructions}} 时自动在末尾追加使用说明，避免因占位符缺失导致说明丢失。
-	// 只在交付含内容场景生效（此时 input.Instructions 才会被填充）。
+	// 只在发货含内容场景生效（此时 input.Instructions 才会被填充）。
 	if strings.TrimSpace(input.Instructions) != "" && !templatevars.ContainsKey(localeTmpl.Body, "instructions") {
 		body = strings.TrimRight(body, "\n") + "\n\n" + strings.TrimSpace(input.Instructions)
 	}
 
-	// 交付内容以附件形式发送时追加提示
+	// 发货内容以附件形式发送时追加提示
 	if input.AttachmentName != "" {
 		tip := strings.TrimSpace(settingsmessaging.ResolveOrderEmailFulfillmentAttachmentTip(tmplSetting.FulfillmentAttachmentTip, normalized))
 		if tip != "" {

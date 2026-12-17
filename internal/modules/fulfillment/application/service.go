@@ -39,7 +39,7 @@ var (
 	ErrTemplateNotFound        = errors.New("delivery template not found")
 )
 
-// Service 编排人工交付与自动交付。
+// Service 编排人工发货与自动发货。
 type Service struct {
 	orderStore            ordercontract.Store
 	fulfillmentRepo       fulfillmentcontract.Store
@@ -66,7 +66,7 @@ func (s *Service) SetDownstreamCallbackService(svc DownstreamCallbackEnqueuer) {
 	s.downstreamCallbackSvc = svc
 }
 
-// Options 汇总交付用例依赖。
+// Options 汇总发货用例依赖。
 type Options struct {
 	OrderStore            ordercontract.Store
 	FulfillmentStore      fulfillmentcontract.Store
@@ -79,7 +79,7 @@ type Options struct {
 	UserStore             usercontract.Store
 }
 
-// New 创建交付服务。
+// New 创建发货服务。
 func New(
 	opts Options,
 ) *Service {
@@ -96,7 +96,7 @@ func New(
 	}
 }
 
-// CreateManualInput 创建人工交付输入
+// CreateManualInput 创建人工发货输入
 type CreateManualInput struct {
 	OrderID      uint
 	AdminID      uint
@@ -108,7 +108,7 @@ type CreateManualInput struct {
 	DeliveredAt  *time.Time
 }
 
-// CreateManual 创建人工交付
+// CreateManual 创建人工发货
 func (s *Service) CreateManual(input CreateManualInput) (*fulfillmentdomain.Fulfillment, error) {
 	if input.OrderID == 0 || input.AdminID == 0 {
 		return nil, ErrFulfillmentInvalid
@@ -234,20 +234,20 @@ func (s *Service) CreateManual(input CreateManualInput) (*fulfillmentdomain.Fulf
 			}
 		}
 	}
-	// Telegram 通知：交付完成后推送给用户
+	// Telegram 通知：发货完成后推送给用户
 	notifyOrderID := input.OrderID
 	if order.ParentID != nil {
 		notifyOrderID = *order.ParentID
 	}
 	go s.NotifyBotOrderFulfilled(order.UserID, notifyOrderID)
-	// B 侧：人工交付完成后触发下游回调
+	// B 侧：人工发货完成后触发下游回调
 	if s.downstreamCallbackSvc != nil {
 		s.downstreamCallbackSvc.EnqueueCallback(input.OrderID)
 	}
 	return created, nil
 }
 
-// CreateAuto 自动交付
+// CreateAuto 自动发货
 func (s *Service) CreateAuto(orderID uint) (*fulfillmentdomain.Fulfillment, error) {
 	if orderID == 0 {
 		return nil, ErrFulfillmentInvalid
@@ -452,13 +452,13 @@ func (s *Service) CreateAuto(orderID uint) (*fulfillmentdomain.Fulfillment, erro
 			}
 		}
 	}
-	// Telegram 通知：交付完成后推送给用户
+	// Telegram 通知：发货完成后推送给用户
 	notifyOrderID := orderID
 	if order.ParentID != nil {
 		notifyOrderID = *order.ParentID
 	}
 	go s.NotifyBotOrderFulfilled(order.UserID, notifyOrderID)
-	// B 侧：自动交付完成后触发下游回调
+	// B 侧：自动发货完成后触发下游回调
 	if s.downstreamCallbackSvc != nil {
 		s.downstreamCallbackSvc.EnqueueCallback(orderID)
 	}

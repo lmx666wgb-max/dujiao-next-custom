@@ -46,7 +46,7 @@ type Order struct {
 
 	Items []OrderItem `gorm:"foreignKey:OrderID" json:"items,omitempty"` // 订单项
 	// 关联
-	Fulfillment *fulfillmentdomain.Fulfillment `gorm:"foreignKey:OrderID" json:"fulfillment,omitempty"` // 交付记录
+	Fulfillment *fulfillmentdomain.Fulfillment `gorm:"foreignKey:OrderID" json:"fulfillment,omitempty"` // 发货记录
 	Children    []Order                        `gorm:"foreignKey:ParentID" json:"children,omitempty"`   // 子订单
 }
 
@@ -65,7 +65,7 @@ func (o *Order) StripCostPrice() {
 	}
 }
 
-// MaskUpstreamFulfillmentType 将订单及子订单中的 upstream 交付类型替换为 manual，
+// MaskUpstreamFulfillmentType 将订单及子订单中的 upstream 发货类型替换为 manual，
 // 避免前台用户感知到上游对接的存在。
 func (o *Order) MaskUpstreamFulfillmentType() {
 	const upstream = "upstream"
@@ -83,7 +83,7 @@ func (o *Order) MaskUpstreamFulfillmentType() {
 	}
 }
 
-// TruncateFulfillmentPayload 截断订单及子订单中超长的交付内容，防止前端渲染崩溃。
+// TruncateFulfillmentPayload 截断订单及子订单中超长的发货内容，防止前端渲染崩溃。
 func (o *Order) TruncateFulfillmentPayload() {
 	if o.Fulfillment != nil {
 		o.Fulfillment.TruncatePayload(fulfillmentdomain.PayloadMaxPreviewLines)

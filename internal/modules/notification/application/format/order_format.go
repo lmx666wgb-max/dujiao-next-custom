@@ -85,8 +85,8 @@ func buildNotificationSKUSummary(snapshot jsonmap.JSON, locale string) string {
 func BuildDeliverySummary(locale string, counts OrderItemCounts) string {
 	return localizedNotificationText(
 		locale,
-		fmt.Sprintf("共%d项，自动交付%d项，人工交付%d项，上游交付%d项", counts.Total, counts.Auto, counts.Manual, counts.Upstream),
-		fmt.Sprintf("共%d項，自動交付%d項，人工交付%d項，上游交付%d項", counts.Total, counts.Auto, counts.Manual, counts.Upstream),
+		fmt.Sprintf("共%d项，自动发货%d项，人工发货%d项，上游发货%d项", counts.Total, counts.Auto, counts.Manual, counts.Upstream),
+		fmt.Sprintf("共%d項，自動發貨%d項，人工發貨%d項，上游發貨%d項", counts.Total, counts.Auto, counts.Manual, counts.Upstream),
 		fmt.Sprintf("Total %d items, auto %d, manual %d, upstream %d", counts.Total, counts.Auto, counts.Manual, counts.Upstream),
 	)
 }
@@ -94,11 +94,11 @@ func BuildDeliverySummary(locale string, counts OrderItemCounts) string {
 func notificationFulfillmentLabel(locale, fulfillmentType string) string {
 	switch NormalizeFulfillmentType(fulfillmentType) {
 	case constants.FulfillmentTypeAuto:
-		return localizedNotificationText(locale, "自动交付", "自動交付", "Auto")
+		return localizedNotificationText(locale, "自动发货", "自動發貨", "Auto")
 	case constants.FulfillmentTypeUpstream:
-		return localizedNotificationText(locale, "上游交付", "上游交付", "Upstream")
+		return localizedNotificationText(locale, "上游发货", "上游發貨", "Upstream")
 	default:
-		return localizedNotificationText(locale, "人工交付", "人工交付", "Manual")
+		return localizedNotificationText(locale, "人工发货", "人工發貨", "Manual")
 	}
 }
 

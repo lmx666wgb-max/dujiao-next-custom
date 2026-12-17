@@ -187,7 +187,7 @@ func (h *UserHandler) GetOrderByOrderNo(c *gin.Context) {
 	response.Success(c, orderDetail)
 }
 
-// DownloadFulfillment 下载订单交付内容（登录用户）
+// DownloadFulfillment 下载订单发货内容（登录用户）
 func (h *UserHandler) DownloadFulfillment(c *gin.Context) {
 	uid, ok := ginutil.GetUserID(c)
 	if !ok {

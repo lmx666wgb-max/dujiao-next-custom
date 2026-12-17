@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// CreateForOrder 为已支付订单创建采购单（上游交付类型）
+// CreateForOrder 为已支付订单创建采购单（上游发货类型）
 func (s *Service) CreateForOrder(orderID uint) error {
 	order, err := s.orderRepo.GetByID(orderID)
 	if err != nil {
@@ -108,7 +108,7 @@ func (s *Service) createProcurementForSingleOrder(order *procurementdomain.Local
 	return nil
 }
 
-// hasUpstreamItems 检查订单是否包含上游交付类型的商品
+// hasUpstreamItems 检查订单是否包含上游发货类型的商品
 func (s *Service) hasUpstreamItems(order *procurementdomain.LocalOrder) bool {
 	for _, item := range order.Items {
 		if strings.TrimSpace(item.FulfillmentType) == constants.FulfillmentTypeUpstream {

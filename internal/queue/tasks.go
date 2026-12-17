@@ -12,7 +12,7 @@ const (
 	TaskWalletRechargeRefundEmail = constants.TaskWalletRechargeRefundEmail
 	// TaskOrderStatusEmail 订单状态邮件通知任务
 	TaskOrderStatusEmail = constants.TaskOrderStatusEmail
-	// TaskOrderAutoFulfill 自动交付任务
+	// TaskOrderAutoFulfill 自动发货任务
 	TaskOrderAutoFulfill = constants.TaskOrderAutoFulfill
 	// TaskOrderTimeoutCancel 超时取消任务
 	TaskOrderTimeoutCancel = constants.TaskOrderTimeoutCancel
@@ -38,7 +38,7 @@ const (
 	TaskDownstreamCallback = constants.TaskDownstreamCallback
 	// TaskReconciliationRun 对账执行任务
 	TaskReconciliationRun = constants.TaskReconciliationRun
-	// TaskBotNotify Bot 交付通知任务
+	// TaskBotNotify Bot 发货通知任务
 	TaskBotNotify = constants.TaskBotNotify
 	// TaskTelegramBroadcast Telegram 群发任务
 	TaskTelegramBroadcast = constants.TaskTelegramBroadcast
@@ -62,7 +62,7 @@ type OrderStatusEmailPayload struct {
 	Status         string `json:"status"`
 }
 
-// OrderAutoFulfillPayload 自动交付任务载荷
+// OrderAutoFulfillPayload 自动发货任务载荷
 type OrderAutoFulfillPayload struct {
 	OrderID uint `json:"order_id"`
 }
@@ -110,7 +110,7 @@ func NewOrderStatusEmailTask(payload OrderStatusEmailPayload) (*asynq.Task, erro
 	return asynq.NewTask(TaskOrderStatusEmail, body), nil
 }
 
-// NewOrderAutoFulfillTask 创建自动交付任务
+// NewOrderAutoFulfillTask 创建自动发货任务
 func NewOrderAutoFulfillTask(payload OrderAutoFulfillPayload) (*asynq.Task, error) {
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -243,7 +243,7 @@ func NewDownstreamCallbackTask(payload DownstreamCallbackPayload) (*asynq.Task, 
 	return asynq.NewTask(TaskDownstreamCallback, body), nil
 }
 
-// BotNotifyPayload Bot 交付通知任务载荷
+// BotNotifyPayload Bot 发货通知任务载荷
 type BotNotifyPayload struct {
 	EventType      string `json:"event_type,omitempty"`
 	OrderID        uint   `json:"order_id"`
@@ -256,13 +256,13 @@ type BotNotifyPayload struct {
 const (
 	// BotNotifyEventOrderPaid 订单支付成功通知事件。
 	BotNotifyEventOrderPaid = "order_paid"
-	// BotNotifyEventOrderFulfilled 订单交付通知事件。
+	// BotNotifyEventOrderFulfilled 订单发货通知事件。
 	BotNotifyEventOrderFulfilled = "order_fulfilled"
 	// BotNotifyEventWalletRechargeSucceeded 钱包充值成功通知事件。
 	BotNotifyEventWalletRechargeSucceeded = "wallet_recharge_succeeded"
 )
 
-// NewBotNotifyTask 创建 Bot 交付通知任务
+// NewBotNotifyTask 创建 Bot 发货通知任务
 func NewBotNotifyTask(payload BotNotifyPayload) (*asynq.Task, error) {
 	body, err := json.Marshal(payload)
 	if err != nil {

@@ -446,33 +446,33 @@
         </aside>
       </div>
     </div>
+
+    <PaymentLaunchOverlay
+      :phase="paymentLaunchPhase"
+      :link-ready="paymentLaunchLinkReady"
+      :retrying="paymentLaunchRetrying"
+      :retry-failed="paymentLaunchRetryFailed"
+      :order-ready="paymentLaunchOrderReady"
+      :channel-name="paymentLaunchChannelName"
+      :amount-display="paymentLaunchAmountDisplay"
+      @open-link="handlePaymentLaunchOpenLink"
+      @retry="handlePaymentLaunchRetry"
+      @change-method="handlePaymentLaunchChangeMethod"
+      @close="handlePaymentLaunchClose"
+    />
+
+    <PaymentResultDialog
+      :open="resultDialogOpen"
+      :state="resultDialogState"
+      :channel-name="resultChannelName"
+      :amount-display="payableAmountDisplay"
+      :notice="paymentMethodReplacedNotice"
+      @confirm="handleConfirmPaymentPaid"
+      @later="handleLaterPayment"
+      @recheck="handleConfirmPaymentPaid"
+      @dismiss-notice="dismissPaymentMethodReplacedNotice"
+    />
   </div>
-
-  <PaymentLaunchOverlay
-    :phase="paymentLaunchPhase"
-    :link-ready="paymentLaunchLinkReady"
-    :retrying="paymentLaunchRetrying"
-    :retry-failed="paymentLaunchRetryFailed"
-    :order-ready="paymentLaunchOrderReady"
-    :channel-name="paymentLaunchChannelName"
-    :amount-display="paymentLaunchAmountDisplay"
-    @open-link="handlePaymentLaunchOpenLink"
-    @retry="handlePaymentLaunchRetry"
-    @change-method="handlePaymentLaunchChangeMethod"
-    @close="handlePaymentLaunchClose"
-  />
-
-  <PaymentResultDialog
-    :open="resultDialogOpen"
-    :state="resultDialogState"
-    :channel-name="resultChannelName"
-    :amount-display="payableAmountDisplay"
-    :notice="paymentMethodReplacedNotice"
-    @confirm="handleConfirmPaymentPaid"
-    @later="handleLaterPayment"
-    @recheck="handleConfirmPaymentPaid"
-    @dismiss-notice="dismissPaymentMethodReplacedNotice"
-  />
 </template>
 
 <script setup lang="ts">

@@ -122,7 +122,7 @@ func (s *Service) SyncProduct(mappingID uint) error {
 	}
 	if localProduct != nil {
 		needsProductUpdate := false
-		// 同步人工交付表单配置
+		// 同步人工发货表单配置
 		if upProduct.ManualFormSchema != nil {
 			localProduct.ManualFormSchemaJSON = upProduct.ManualFormSchema
 			needsProductUpdate = true
@@ -246,7 +246,7 @@ func (s *Service) SyncProduct(mappingID uint) error {
 		}
 	}
 
-	// ── 3. 更新同步时间 + 上游交付类型 + 状态恢复 ──
+	// ── 3. 更新同步时间 + 上游发货类型 + 状态恢复 ──
 	upFulfillment := upProduct.FulfillmentType
 	if upFulfillment != constants.FulfillmentTypeAuto {
 		upFulfillment = constants.FulfillmentTypeManual

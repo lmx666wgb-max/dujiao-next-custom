@@ -257,7 +257,7 @@ func TestGuestLookupOrderOnlyExposesSummary(t *testing.T) {
 				Quantity:                 1,
 				UnitPrice:                newMoney("22.80"),
 				ManualFormSubmissionJSON: jsonmap.JSON{"secret": "do-not-leak"},
-				InstructionsJSON:         jsonmap.JSON{"zh-CN": "交付说明"},
+				InstructionsJSON:         jsonmap.JSON{"zh-CN": "发货说明"},
 			},
 		},
 		Fulfillment: &fulfillmentdomain.Fulfillment{

@@ -36,7 +36,7 @@ func NormalizePurchaseType(raw string) string {
 	}
 }
 
-// NormalizeFulfillmentType 归一化商品交付类型。
+// NormalizeFulfillmentType 归一化商品发货类型。
 func NormalizeFulfillmentType(raw string) string {
 	value := strings.ToLower(strings.TrimSpace(raw))
 	switch value {

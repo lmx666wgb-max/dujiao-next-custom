@@ -1,4 +1,4 @@
-// Package templatevars 提供订单邮件模板与交付模板共用的变量注册表、校验和渲染器。
+// Package templatevars 提供订单邮件模板与发货模板共用的变量注册表、校验和渲染器。
 package templatevars
 
 import (
@@ -46,18 +46,18 @@ var systemVariables = []SystemVariable{
 	{Key: "currency", LabelZh: "币种", AppliesTo: ScopeBoth, Sample: "CNY", Description: "订单币种代码", System: true},
 	{Key: "refund_amount", LabelZh: "退款金额", AppliesTo: ScopeOrderEmail, Sample: "99.00", Description: "仅已退款、部分退款场景有值", System: true},
 	{Key: "refund_reason", LabelZh: "退款原因", AppliesTo: ScopeOrderEmail, Sample: "用户申请退款", Description: "仅已退款、部分退款场景有值", System: true},
-	{Key: "fulfillment_info", LabelZh: "交付内容", AppliesTo: ScopeOrderEmail, Sample: "卡密：ABC-123", Description: "仅已交付（含内容）场景有值；内容过大时改为附件", System: true},
-	{Key: "instructions", LabelZh: "使用说明", AppliesTo: ScopeOrderEmail, Sample: "请在 24 小时内完成兑换", Description: "仅已交付场景有值，已转为纯文本", System: true},
+	{Key: "fulfillment_info", LabelZh: "发货内容", AppliesTo: ScopeOrderEmail, Sample: "卡密：ABC-123", Description: "仅已发货（含内容）场景有值；内容过大时改为附件", System: true},
+	{Key: "instructions", LabelZh: "使用说明", AppliesTo: ScopeOrderEmail, Sample: "请在 24 小时内完成兑换", Description: "仅已发货场景有值，已转为纯文本", System: true},
 	{Key: "cards", LabelZh: "卡密列表", AppliesTo: ScopeDelivery, Sample: "CARD-0001\nCARD-0002", Description: "每行一条卡密", System: true},
 	{Key: "card_count", LabelZh: "卡密数量", AppliesTo: ScopeDelivery, Sample: "2", Description: "卡密行数", System: true},
 	{Key: "product_name", LabelZh: "商品名称", AppliesTo: ScopeBoth, Sample: "示例商品", Description: "订单中的商品名称", System: true},
 	{Key: "buyer_email", LabelZh: "买家邮箱", AppliesTo: ScopeBoth, Sample: "buyer@example.com", Description: "接收通知的邮箱", System: true},
-	{Key: "delivery_time", LabelZh: "交付时间", AppliesTo: ScopeBoth, Sample: "2026-12-06 12:00", Description: "交付完成时间", System: true},
+	{Key: "delivery_time", LabelZh: "发货时间", AppliesTo: ScopeBoth, Sample: "2026-12-06 12:00", Description: "发货完成时间", System: true},
 	{Key: "shop_name", LabelZh: "店铺名称", AppliesTo: ScopeBoth, Sample: "喵喵小店", Description: "站点名称", System: true},
 	{Key: "site_name", LabelZh: "站点名称", AppliesTo: ScopeBoth, Sample: "喵喵小店", Description: "站点名称", System: true},
 	{Key: "site_url", LabelZh: "站点地址", AppliesTo: ScopeBoth, Sample: "https://example.com", Description: "站点根地址", System: true},
 	{Key: "order_url", LabelZh: "订单链接", AppliesTo: ScopeBoth, Sample: "https://example.com/orders/DJ202612060001", Description: "买家查看订单的链接", System: true},
-	{Key: "note", LabelZh: "备注", AppliesTo: ScopeDelivery, Sample: "请妥善保管", Description: "人工交付时填写的备注", System: true},
+	{Key: "note", LabelZh: "备注", AppliesTo: ScopeDelivery, Sample: "请妥善保管", Description: "人工发货时填写的备注", System: true},
 }
 
 var customKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)

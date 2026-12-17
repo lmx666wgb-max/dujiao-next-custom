@@ -8,7 +8,7 @@ import (
 	"github.com/dujiao-next/internal/queue"
 )
 
-// BotNotifier 把平台队列适配成交付通知端口。
+// BotNotifier 把平台队列适配成发货通知端口。
 type BotNotifier struct {
 	client *queue.Client
 }

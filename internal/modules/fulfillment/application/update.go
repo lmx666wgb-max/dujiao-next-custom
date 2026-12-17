@@ -14,7 +14,7 @@ import (
 	"github.com/dujiao-next/internal/logger"
 )
 
-// UpdateManualInput 修改已有人工交付内容。
+// UpdateManualInput 修改已有人工发货内容。
 type UpdateManualInput struct {
 	OrderID      uint
 	AdminID      uint
@@ -25,7 +25,7 @@ type UpdateManualInput struct {
 	ChangeNote   string
 }
 
-// UpdateManual 修改交付：写 payload + cards_text + 新版本快照；买家仍只看到最新内容。
+// UpdateManual 修改发货：写 payload + cards_text + 新版本快照；买家仍只看到最新内容。
 func (s *Service) UpdateManual(input UpdateManualInput) (*fulfillmentdomain.Fulfillment, error) {
 	if input.OrderID == 0 || input.AdminID == 0 {
 		return nil, ErrFulfillmentInvalid
@@ -126,7 +126,7 @@ func (s *Service) UpdateManual(input UpdateManualInput) (*fulfillmentdomain.Fulf
 	return updated, nil
 }
 
-// ListRevisions 返回后台交付版本记录。
+// ListRevisions 返回后台发货版本记录。
 func (s *Service) ListRevisions(orderID uint) ([]fulfillmentdomain.FulfillmentRevision, error) {
 	if orderID == 0 {
 		return nil, ErrFulfillmentInvalid

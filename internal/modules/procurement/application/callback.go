@@ -23,7 +23,7 @@ func (s *Service) HandleUpstreamCallback(procurementOrderID uint, upstreamStatus
 	now := time.Now()
 	upstreamStatus = strings.ToLower(strings.TrimSpace(upstreamStatus))
 
-	// 状态机守卫：已进入终态的采购单不再接受交付 / 取消回调
+	// 状态机守卫：已进入终态的采购单不再接受发货 / 取消回调
 	if !isUpstreamTransitionAllowed(procOrder.Status, upstreamStatus) {
 		logger.Warnw("procurement_callback_transition_rejected",
 			"procurement_order_id", procOrder.ID,
@@ -35,7 +35,7 @@ func (s *Service) HandleUpstreamCallback(procurementOrderID uint, upstreamStatus
 
 	switch upstreamStatus {
 	case "delivered", "completed", "fulfilled":
-		// 先在一个事务里复核本地订单、写交付记录并置为已交付（幂等），再推进采购单状态；
+		// 先在一个事务里复核本地订单、写发货记录并置为已发货（幂等），再推进采购单状态；
 		// 写入失败时采购单保持非终态以便上游重试
 		delivered := true
 		if s.orderLifecycle != nil {
@@ -63,13 +63,13 @@ func (s *Service) HandleUpstreamCallback(procurementOrderID uint, upstreamStatus
 			return fmt.Errorf("update procurement status: %w", err)
 		}
 		if !fulfilled {
-			// 回调与轮询/巡检并发：已由另一路径完成交付，避免重复通知
+			// 回调与轮询/巡检并发：已由另一路径完成发货，避免重复通知
 			return nil
 		}
 
 		if !delivered {
 			// 本地订单已全额退款或取消：上游货已到但不能再发给买家。
-			// 交付内容只留在采购单上，交给管理员人工处理（向上游申请退款等）。
+			// 发货内容只留在采购单上，交给管理员人工处理（向上游申请退款等）。
 			logger.Warnw("procurement_fulfilled_after_local_refund",
 				"procurement_order_id", procOrder.ID,
 				"local_order_id", procOrder.LocalOrderID,
@@ -99,7 +99,7 @@ func (s *Service) HandleUpstreamCallback(procurementOrderID uint, upstreamStatus
 			_, _ = s.orderLifecycle.EnqueueStatusEmail(localOrder.ID, constants.OrderStatusDelivered)
 		}
 
-		// 触发下游回调（多级连跳：本站作为中间节点，通知下游交付完成）
+		// 触发下游回调（多级连跳：本站作为中间节点，通知下游发货完成）
 		if s.downstreamCallback != nil {
 			s.downstreamCallback.EnqueueCallback(procOrder.LocalOrderID)
 			// 如果有父订单，也通知父订单的下游
@@ -108,7 +108,7 @@ func (s *Service) HandleUpstreamCallback(procurementOrderID uint, upstreamStatus
 			}
 		}
 
-		// 通知 Bot 订单已交付
+		// 通知 Bot 订单已发货
 		if s.botNotifier != nil && localOrder != nil {
 			notifyOrderID := localOrder.ID
 			if localOrder.ParentID != nil {
@@ -172,15 +172,15 @@ func (s *Service) HandleUpstreamCallback(procurementOrderID uint, upstreamStatus
 	return nil
 }
 
-// createUpstreamFulfillment 复核本地订单后写入上游交付记录并置为已交付；订单已退款/取消时返回 false
+// createUpstreamFulfillment 复核本地订单后写入上游发货记录并置为已发货；订单已退款/取消时返回 false
 func (s *Service) createUpstreamFulfillment(orderID uint, uf *procurementcontract.Fulfillment, now time.Time) (bool, error) {
 	return s.orderLifecycle.DeliverUpstreamOrder(orderID, uf, now)
 }
 
 // isUpstreamTransitionAllowed 上游回调允许的采购单状态转换：
-// 已交付、已全额退款、已取消的采购单不再接受 delivered / canceled；
-// 退款类回调基本不受限（部分退款可能先于交付到达），但全额退款是终态，
-// 迟到的部分退款通知不能把它降级，否则采购单又能接收交付。
+// 已发货、已全额退款、已取消的采购单不再接受 delivered / canceled；
+// 退款类回调基本不受限（部分退款可能先于发货到达），但全额退款是终态，
+// 迟到的部分退款通知不能把它降级，否则采购单又能接收发货。
 func isUpstreamTransitionAllowed(current, upstreamStatus string) bool {
 	switch upstreamStatus {
 	case "partially_refunded":
