@@ -8,7 +8,7 @@ import { useUserAuthStore } from '../stores/userAuth'
 import { guestOrderAPI, userOrderAPI, walletAPI, type CaptchaPayload } from '../api'
 import { debounceAsync } from '../utils/debounce'
 import { type PageAlert } from '../utils/alerts'
-import { amountToCents, basisPointsToPercent, centsToAmount, parseInteger, rateToBasisPoints } from '../utils/money'
+import { amountToCents, centsToAmount, parseInteger } from '../utils/money'
 import { formatCurrencyParts } from '../utils/currency'
 import { isFeatureFlagEnabled } from '../features/feature-flags/featureFlags'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
@@ -240,20 +240,6 @@ export function useCheckout() {
     if (!isChannelDisabledForAmount(channel)) return ''
     return channelAmountLimitHint(channel)
   })
-
-  const formatChannelFeeRate = (channel?: any) => {
-    const bp = rateToBasisPoints(channel?.fee_rate)
-    if (bp === null) return '0.00%'
-    return `${basisPointsToPercent(bp)}%`
-  }
-
-  const formatChannelFixedFee = (channel?: any) => {
-    const fixed = channel?.fixed_fee
-    if (fixed === null || fixed === undefined || fixed === '' || Number(fixed) === 0) {
-      return formatPrice('0.00', previewCurrency.value)
-    }
-    return formatPrice(String(fixed), previewCurrency.value)
-  }
 
   const totalAmount = computed(() => {
     const totalCents = cartItems.value.reduce((sum, item) => {
@@ -1242,8 +1228,6 @@ export function useCheckout() {
     isChannelDisabledForAmount,
     channelAmountLimitHint,
     handleSelectChannel,
-    formatChannelFeeRate,
-    formatChannelFixedFee,
     // submit
     submitting,
     canSubmit,

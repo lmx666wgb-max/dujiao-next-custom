@@ -1311,6 +1311,9 @@
     "walletOnlyHint": "Only wallet balance payment is accepted",
     "walletInsufficientHint": "Insufficient wallet balance, please recharge first",
     "feeFree": "No fee",
+    "feeRateText": "Fee {rate}",
+    "feeFixedText": "Fixed fee {amount}",
+    "feeCombinedText": "Fee {rate} + fixed {amount}",
     "channelTypes": {
       "wechat": "WeChat",
       "wxpay": "WeChat",

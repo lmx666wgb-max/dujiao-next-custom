@@ -160,29 +160,37 @@
           </div>
 
           <template v-if="!walletOnlyPayment">
-            <div v-if="requiresOnlineChannel && paymentChannels.length > 0" class="grid gap-2.5 sm:grid-cols-2">
+            <div v-if="requiresOnlineChannel && paymentChannels.length > 0" class="grid auto-rows-fr grid-cols-2 gap-2 md:gap-2.5">
               <button
                 v-for="channel in paymentChannels"
                 :key="channel.id"
                 type="button"
-                class="rounded-sm border-2 bg-card p-2.5 text-left"
-                :class="[
-                  selectedChannelId === channel.id && !isChannelDisabledForAmount(channel) ? 'border-primary bg-primary/10' : 'border-hairline-strong',
-                  isChannelDisabledForAmount(channel) ? 'cursor-not-allowed opacity-55' : '',
-                ]"
                 :disabled="isChannelDisabledForAmount(channel)"
                 :title="isChannelDisabledForAmount(channel) ? channelAmountLimitHint(channel) : ''"
+                :aria-pressed="selectedChannelId === channel.id"
+                class="relative flex min-h-[80px] min-w-0 flex-col justify-between gap-2 rounded-[14px] border-[1.5px] px-2.5 pb-2 pt-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[86px] md:gap-2.5 md:px-3 md:pb-2.5 md:pt-3"
+                :class="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel)
+                  ? 'border-primary bg-primary/10 shadow-xs'
+                  : 'border-border bg-card hover:border-hairline-strong'"
                 @click="handleSelectChannel(channel)"
               >
-                <div class="flex items-center gap-2">
-                  <img v-if="channel.icon" :src="getImageUrl(channel.icon)" loading="lazy" class="h-5 w-5 flex-none rounded-[4px] object-contain" />
-                  <span class="truncate font-semibold text-foreground">{{ channel.name }}</span>
-                </div>
-                <div v-if="channel.fee_policy === 'customer_surcharge'" class="mt-1.5 grid gap-0.5 text-[11.5px] text-warning">
-                  <div>{{ t('payment.feeLabel') }}：{{ formatChannelFeeRate(channel) }}</div>
-                  <div>{{ t('payment.fixedFeeLabel') }}：{{ formatChannelFixedFee(channel) }}</div>
-                </div>
-                <div v-if="isChannelDisabledForAmount(channel)" class="mt-1 text-[11px] text-warning">{{ channelAmountLimitHint(channel) }}</div>
+                <span
+                  v-if="selectedChannelId === channel.id && !isChannelDisabledForAmount(channel)"
+                  class="absolute right-1.5 top-1.5 grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground md:right-2 md:top-2"
+                  aria-hidden="true"
+                >
+                  <Check class="h-2.5 w-2.5" :stroke-width="3" />
+                </span>
+                <span class="flex min-w-0 items-center gap-2 pr-4">
+                  <img v-if="channel.icon" :src="getImageUrl(channel.icon)" alt="" loading="lazy" class="h-5 w-5 shrink-0 rounded object-contain md:h-[22px] md:w-[22px]" />
+                  <span class="block min-w-0 truncate text-[13px] font-semibold leading-tight">{{ channel.name }}</span>
+                </span>
+                <span class="flex min-w-0 flex-col gap-1.5">
+                  <PaymentChannelFeeBadge :channel="channel" :currency="previewCurrency" />
+                  <span v-if="isChannelDisabledForAmount(channel)" class="block text-[10.5px] font-medium leading-snug text-warning">
+                    {{ channelAmountLimitHint(channel) }}
+                  </span>
+                </span>
               </button>
             </div>
             <div v-else-if="requiresOnlineChannel && paymentChannels.length === 0" class="text-[13px] text-muted-foreground">{{ t('checkout.noPaymentChannels') }}</div>
@@ -200,7 +208,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, Package, ShoppingCart } from 'lucide-vue-next'
+import { Check, ChevronRight, Package, ShoppingCart } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
@@ -208,6 +216,7 @@ import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
 import CheckoutManualForm from '../../components/checkout/CheckoutManualForm.vue'
 import VaultCheckoutSteps from './components/VaultCheckoutSteps.vue'
 import { useCheckout } from '../../composables/useCheckout'
+import PaymentChannelFeeBadge from '@/components/payment/PaymentChannelFeeBadge.vue'
 
 const { t } = useI18n()
 
@@ -226,7 +235,7 @@ const {
   showBalanceOption, walletLoading, walletBalance, useBalance, walletOnlyPayment,
   expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents,
   requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,
-  handleSelectChannel, formatChannelFeeRate, formatChannelFixedFee,
+  handleSelectChannel,
   submitting, canSubmit, handleSubmit,
 } = useCheckout()
 

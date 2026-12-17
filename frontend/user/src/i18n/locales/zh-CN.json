@@ -1259,6 +1259,9 @@
     "walletOnlyHint": "当前仅支持钱包余额支付",
     "walletInsufficientHint": "钱包余额不足，请先充值",
     "feeFree": "免手续费",
+    "feeRateText": "手续费 {rate}",
+    "feeFixedText": "固定手续费 {amount}",
+    "feeCombinedText": "手续费 {rate} + 固定 {amount}",
     "channelTypes": {
       "wechat": "微信",
       "wxpay": "微信",
