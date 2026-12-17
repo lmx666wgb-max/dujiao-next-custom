@@ -113,7 +113,7 @@
 
             <template v-if="checkoutMode === 'guest'">
               <div class="mt-4 grid grid-cols-1 gap-3" :class="guestPasswordRequired ? 'md:grid-cols-2' : ''">
-                <Input v-model="guestEmail" type="email" class="h-11 rounded-[12px]" :placeholder="t('checkout.guestEmailPlaceholder')" />
+                <EmailTypoInput v-model="guestEmail" type="email" class="h-11 rounded-[12px]" :placeholder="t('checkout.guestEmailPlaceholder')" />
                 <Input v-if="guestPasswordRequired" v-model="guestPassword" type="password" class="h-11 rounded-[12px]" :placeholder="t('checkout.guestPasswordPlaceholder')" />
               </div>
               <p v-if="guestEmail && !guestEmailValid" class="mt-2 text-xs text-destructive">{{ t('error.email_invalid') }}</p>
@@ -334,6 +334,7 @@ import { pageAlertVariant, pageAlertToneClass } from '../../utils/alerts'
 import ImageCaptcha from './components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from './components/captcha/TurnstileCaptcha.vue'
 import CheckoutManualForm from './components/checkout/CheckoutManualForm.vue'
+import EmailTypoInput from '../../components/common/EmailTypoInput.vue'
 import PrismEmptyState from './components/PrismEmptyState.vue'
 import SmartImage from './components/SmartImage.vue'
 import PrismCheckoutSteps from './components/PrismCheckoutSteps.vue'

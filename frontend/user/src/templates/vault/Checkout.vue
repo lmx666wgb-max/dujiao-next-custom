@@ -83,7 +83,7 @@
 
           <template v-if="checkoutMode === 'guest'">
             <div class="grid gap-3 sm:grid-cols-2">
-              <Input v-model="guestEmail" type="email" class="h-11" :placeholder="t('checkout.guestEmailPlaceholder')" />
+              <EmailTypoInput v-model="guestEmail" type="email" class="h-11" :placeholder="t('checkout.guestEmailPlaceholder')" />
               <Input v-model="guestPassword" type="password" class="h-11" :placeholder="t('checkout.guestPasswordPlaceholder')" />
             </div>
 
@@ -214,6 +214,7 @@ import { Input } from '@/components/ui/input'
 import ImageCaptcha from '../../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
 import CheckoutManualForm from '../../components/checkout/CheckoutManualForm.vue'
+import EmailTypoInput from '../../components/common/EmailTypoInput.vue'
 import VaultCheckoutSteps from './components/VaultCheckoutSteps.vue'
 import { useCheckout } from '../../composables/useCheckout'
 import PaymentChannelFeeBadge from '@/components/payment/PaymentChannelFeeBadge.vue'

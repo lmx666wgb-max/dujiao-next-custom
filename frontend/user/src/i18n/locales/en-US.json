@@ -1787,6 +1787,21 @@
     "fulfillmentDownloading": "Downloading...",
     "fulfillmentTruncatedHint": "Showing first 100 items only. Please download for full content."
   },
+  "emailTypo": {
+    "inlineTitle": "Email domain may be misspelled",
+    "currentInput": "You entered",
+    "shouldBe": "Did you mean",
+    "apply": "Use {email}",
+    "keepCurrent": "Keep current email",
+    "savedTitle": "Saved email may be misspelled",
+    "savedCurrent": "Current",
+    "savedShould": "Did you mean",
+    "applyAndSearch": "Use {email} and search",
+    "keepOriginal": "Keep original email",
+    "emptyTitle": "No orders found for this email",
+    "emptyDescription": "Check that the email matches checkout; qq.com and qq.cpm return different results.",
+    "currentQuery": "Searching email"
+  },
   "guestOrders": {
     "title": "Guest Order Lookup",
     "subtitle": "Enter email and order password to view the latest 3 guest orders. Sign in to view account orders.",

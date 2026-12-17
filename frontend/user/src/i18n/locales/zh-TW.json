@@ -1787,6 +1787,21 @@
     "fulfillmentDownloading": "下載中...",
     "fulfillmentTruncatedHint": "當前僅顯示前 100 條預覽，請下載獲取完整發貨內容"
   },
+  "emailTypo": {
+    "inlineTitle": "信箱網域疑似拼寫錯誤",
+    "currentInput": "目前輸入",
+    "shouldBe": "是否應為",
+    "apply": "改為 {email}",
+    "keepCurrent": "繼續使用目前信箱",
+    "savedTitle": "已保存信箱疑似拼寫錯誤",
+    "savedCurrent": "目前為",
+    "savedShould": "是否應為",
+    "applyAndSearch": "改為 {email} 並查詢",
+    "keepOriginal": "繼續使用原信箱",
+    "emptyTitle": "沒有查到該信箱下的訂單",
+    "emptyDescription": "請確認信箱與下單時一致；qq.com 與 qq.cpm 會查詢到不同結果。",
+    "currentQuery": "目前查詢信箱"
+  },
   "guestOrders": {
     "title": "遊客訂單查詢",
     "subtitle": "輸入信箱與訂單密碼查看最近 3 筆遊客訂單；帳號訂單請登入查看",
