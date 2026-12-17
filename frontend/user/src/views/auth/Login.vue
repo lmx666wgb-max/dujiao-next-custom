@@ -104,7 +104,7 @@
               <Mail class="h-3.5 w-3.5" aria-hidden="true" />
             </template>
             <template #default="{ id, hasError, describedBy }">
-              <Input
+              <EmailTypoInput
                 :id="id"
                 v-model="email"
                 type="email"
@@ -275,6 +275,7 @@ import TurnstileCaptcha from '../../components/captcha/TurnstileCaptcha.vue'
 import FormField from '../../components/FormField.vue'
 import GoogleIdentityButton from '../../components/auth/GoogleIdentityButton.vue'
 import InviteCodeDialog from '../../components/InviteCodeDialog.vue'
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, Mail, Lock, ShieldCheck, Eye, EyeOff, LogIn } from 'lucide-vue-next'
 import { Alert, AlertDescription } from '@/components/ui/alert'

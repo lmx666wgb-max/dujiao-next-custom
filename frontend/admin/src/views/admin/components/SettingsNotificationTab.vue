@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import EmailRecipientsTextarea from '@/components/common/EmailRecipientsTextarea.vue'
 import { getLocalizedText } from '@/utils/format'
 import { notifyError, notifySuccess } from '@/utils/notify'
 
@@ -436,7 +437,7 @@ defineExpose({ save, submitting })
               </div>
               <div class="space-y-2">
                 <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.notification.channels.email.recipients') }}</label>
-                <Textarea
+                <EmailRecipientsTextarea
                   v-model="form.channels.email.recipients_text"
                   rows="5"
                   :placeholder="t('admin.settings.notification.channels.email.recipientsPlaceholder')"

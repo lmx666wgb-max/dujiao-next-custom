@@ -10,9 +10,9 @@
 
     <div>
       <Label class="mb-2 block">{{ t('personalCenter.security.newEmailLabel') }}</Label>
-      <Input
+      <EmailTypoInput
         :model-value="newEmail"
-        @update:model-value="(v) => $emit('update:newEmail', String(v))"
+        @update:model-value="(v: string | number) => $emit('update:newEmail', String(v))"
         type="email"
         :placeholder="t('personalCenter.security.newEmailPlaceholder')"
         class="h-11"
@@ -78,6 +78,7 @@
 </template>
 
 <script setup lang="ts">
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

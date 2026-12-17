@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { notifyError, notifySuccess } from '@/utils/notify'
@@ -200,7 +201,7 @@ defineExpose({ save, submitting, smtpTesting })
           </div>
           <div class="space-y-2">
             <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.from') }}</label>
-            <Input v-model="form.from" :placeholder="t('admin.settings.smtp.fromPlaceholder')" />
+            <EmailTypoInput v-model="form.from" type="email" :placeholder="t('admin.settings.smtp.fromPlaceholder')" />
           </div>
           <div class="space-y-2">
             <label class="text-xs font-medium text-muted-foreground">{{ t('admin.settings.smtp.fromName') }}</label>
@@ -236,7 +237,7 @@ defineExpose({ save, submitting, smtpTesting })
           <h3 class="text-sm font-semibold">{{ t('admin.settings.smtp.testTitle') }}</h3>
           <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.smtp.testSubtitle') }}</p>
           <div class="mt-3 flex flex-col gap-3 md:flex-row">
-            <Input v-model="form.test_email" :placeholder="t('admin.settings.smtp.testEmailPlaceholder')" />
+            <EmailTypoInput v-model="form.test_email" type="email" class="min-w-0 flex-1" :placeholder="t('admin.settings.smtp.testEmailPlaceholder')" />
             <Button variant="secondary" :disabled="smtpTesting" @click="testSMTPSettings">
               {{ smtpTesting ? t('admin.settings.smtp.testing') : t('admin.settings.smtp.testButton') }}
             </Button>

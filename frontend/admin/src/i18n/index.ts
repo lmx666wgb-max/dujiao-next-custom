@@ -2,6 +2,13 @@ import { createI18n } from 'vue-i18n'
 
 const messages = {
   'zh-CN': {
+    emailTypo: {
+      inlineTitle: "邮箱域名疑似拼写错误",
+      currentInput: "当前输入",
+      shouldBe: "是否应为",
+      apply: "改为 {email}",
+      keepCurrent: "继续使用当前邮箱",
+    },
     adminApiTokens: {
       "rotate": "轮换",
       "rotateTitle": "轮换 Token 密钥",
@@ -5316,6 +5323,13 @@ const messages = {
     },
   },
   'zh-TW': {
+    emailTypo: {
+      inlineTitle: "信箱網域疑似拼寫錯誤",
+      currentInput: "目前輸入",
+      shouldBe: "是否應為",
+      apply: "改為 {email}",
+      keepCurrent: "繼續使用目前信箱",
+    },
     adminApiTokens: {
       "rotate": "輪替",
       "rotateTitle": "輪替 Token 密鑰",
@@ -10630,6 +10644,13 @@ const messages = {
     },
   },
   'en-US': {
+    emailTypo: {
+      inlineTitle: "Email domain may be misspelled",
+      currentInput: "You entered",
+      shouldBe: "Did you mean",
+      apply: "Use {email}",
+      keepCurrent: "Keep current email",
+    },
     adminApiTokens: {
       "rotate": "Rotate",
       "rotateTitle": "Rotate token secret",

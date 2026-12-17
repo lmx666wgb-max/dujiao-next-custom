@@ -64,7 +64,7 @@
                   </SelectContent>
                 </Select>
               </div>
-              <Input
+              <EmailTypoInput
                 v-else
                 v-model="email"
                 type="email"
@@ -195,6 +195,7 @@
 </template>
 
 <script setup lang="ts">
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, Eye, EyeOff, Lock, Mail, ShieldCheck, Ticket, UserPlus } from 'lucide-vue-next'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'

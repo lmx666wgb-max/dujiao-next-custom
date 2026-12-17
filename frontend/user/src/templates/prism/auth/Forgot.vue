@@ -31,7 +31,7 @@
               <Mail class="h-3.5 w-3.5 opacity-60" />
               {{ t('auth.forgot.emailLabel') }}
             </label>
-            <Input v-model="email" type="email" required class="h-11 rounded-[12px]" :placeholder="t('auth.forgot.emailPlaceholder')" />
+            <EmailTypoInput v-model="email" type="email" required class="h-11 rounded-[12px]" :placeholder="t('auth.forgot.emailPlaceholder')" />
           </div>
 
           <div v-if="sendCodeCaptchaEnabled">
@@ -96,6 +96,7 @@
 </template>
 
 <script setup lang="ts">
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, KeyRound, Mail, RotateCw, ShieldCheck } from 'lucide-vue-next'
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
