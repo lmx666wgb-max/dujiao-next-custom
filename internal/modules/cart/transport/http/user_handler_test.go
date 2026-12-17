@@ -26,7 +26,7 @@ func TestRespondCartItemUpdateError(t *testing.T) {
 			name: "invalid fulfillment",
 			err:  cartcontract.ErrFulfillmentInvalid,
 			code: response.CodeBadRequest,
-			msg:  "交付信息不合法",
+			msg:  "发货信息不合法",
 		},
 		{
 			name: "manual stock insufficient",

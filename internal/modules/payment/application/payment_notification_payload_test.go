@@ -86,7 +86,7 @@ func TestBuildOrderNotificationPayloadIncludesCustomerAndItemSummary(t *testing.
 			},
 			{
 				TitleJSON: jsonmap.JSON{
-					"zh-CN": "人工交付商品",
+					"zh-CN": "人工发货商品",
 					"en-US": "Manual Product",
 				},
 				SKUSnapshotJSON: jsonmap.JSON{
@@ -243,7 +243,7 @@ func TestBuildOrderNotificationPayloadFallsBackToChildrenItems(t *testing.T) {
 					{
 						OrderID: 2002,
 						TitleJSON: jsonmap.JSON{
-							"zh-CN": "上游交付商品",
+							"zh-CN": "上游发货商品",
 							"en-US": "Upstream Product",
 						},
 						SKUSnapshotJSON: jsonmap.JSON{
@@ -264,7 +264,7 @@ func TestBuildOrderNotificationPayloadFallsBackToChildrenItems(t *testing.T) {
 					{
 						OrderID: 2003,
 						TitleJSON: jsonmap.JSON{
-							"zh-CN": "人工交付商品",
+							"zh-CN": "人工发货商品",
 							"en-US": "Manual Product",
 						},
 						SKUSnapshotJSON: jsonmap.JSON{
@@ -353,7 +353,7 @@ func TestBuildManualFulfillmentNotificationPayloadUsesGuestEmailAndPendingItems(
 	if strings.Contains(fulfillmentSummary, "自动商品") {
 		t.Fatalf("fulfillment_items_summary should not include auto item: %s", fulfillmentSummary)
 	}
-	if !strings.Contains(fulfillmentSummary, "待处理商品 / MANUAL-001 x3 [人工交付]") {
+	if !strings.Contains(fulfillmentSummary, "待处理商品 / MANUAL-001 x3 [人工发货]") {
 		t.Fatalf("fulfillment_items_summary missing pending item detail: %s", fulfillmentSummary)
 	}
 }

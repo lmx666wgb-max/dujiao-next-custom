@@ -24,7 +24,7 @@ type TemplateVariableSettingService interface {
 	GetOrderEmailTemplateSetting() (settingsmessaging.OrderEmailTemplateSetting, error)
 }
 
-// DeliveryTemplateReferenceReader 提供交付模板引用检查所需的只读列表。
+// DeliveryTemplateReferenceReader 提供发货模板引用检查所需的只读列表。
 type DeliveryTemplateReferenceReader interface {
 	ListTemplates() ([]fulfillmentdomain.DeliveryTemplate, error)
 }
@@ -192,8 +192,8 @@ func (h *TemplateVariableHandler) findReferences(key string) []string {
 		}{
 			{"默认", setting.Templates.Default},
 			{"已支付", setting.Templates.Paid},
-			{"已交付（无内容）", setting.Templates.Delivered},
-			{"已交付（含内容）", setting.Templates.DeliveredWithContent},
+			{"已发货（无内容）", setting.Templates.Delivered},
+			{"已发货（含内容）", setting.Templates.DeliveredWithContent},
 			{"已退款", setting.Templates.Refunded},
 			{"部分退款", setting.Templates.PartiallyRefunded},
 		}
@@ -219,7 +219,7 @@ func (h *TemplateVariableHandler) findReferences(key string) []string {
 		if templates, err := h.delivery.ListTemplates(); err == nil {
 			for _, item := range templates {
 				if templatevars.ContainsKey(item.Content, key) {
-					locations = append(locations, fmt.Sprintf("交付模板「%s」", item.Name))
+					locations = append(locations, fmt.Sprintf("发货模板「%s」", item.Name))
 				}
 			}
 		}

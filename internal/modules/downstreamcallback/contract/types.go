@@ -13,7 +13,7 @@ type RefListFilter struct {
 	PageSize       int
 }
 
-// Fulfillment 是回调协议需要的交付快照。
+// Fulfillment 是回调协议需要的发货快照。
 type Fulfillment struct {
 	Type         string       `json:"type"`
 	Status       string       `json:"status"`

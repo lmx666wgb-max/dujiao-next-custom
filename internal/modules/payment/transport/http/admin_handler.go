@@ -81,7 +81,7 @@ type paymentRechargeMeta struct {
 var (
 	// ErrCardSecretInsufficient 人工确认支付重开订单时自动发货卡密库存不足。
 	ErrCardSecretInsufficient = errors.New("card secret insufficient")
-	// ErrManualStockInsufficient 人工确认支付重开订单时人工交付库存不足。
+	// ErrManualStockInsufficient 人工确认支付重开订单时人工发货库存不足。
 	ErrManualStockInsufficient = errors.New("manual stock insufficient")
 	// ErrPaymentUnderpaidCredited 该支付记录是欠付，款项已转入用户余额，不能再用于人工确认。
 	ErrPaymentUnderpaidCredited = errors.New("payment underpaid already credited to wallet")

@@ -124,7 +124,7 @@ func (h *GuestHandler) GetGuestOrderByOrderNo(c *gin.Context) {
 	response.Success(c, orderDetail)
 }
 
-// DownloadGuestFulfillment 下载订单交付内容（游客）
+// DownloadGuestFulfillment 下载订单发货内容（游客）
 // 支持父订单或子订单的 order_no
 func (h *GuestHandler) DownloadGuestFulfillment(c *gin.Context) {
 	email, password, ok := ginutil.GetGuestCredentials(c)

@@ -376,7 +376,7 @@ func TestManualConfirmPaymentCanceledOrderPaymentNotCoveringTotal(t *testing.T) 
 
 func TestManualConfirmPaymentReopenFailsWhenManualStockTakenByOtherOrder(t *testing.T) {
 	fixture := newManualConfirmFixture(t, constants.OrderStatusCanceled, 1)
-	// 把订单项改成人工交付，库存只剩 0 件可售、1 件被其他待支付订单占用。
+	// 把订单项改成人工发货，库存只剩 0 件可售、1 件被其他待支付订单占用。
 	if err := fixture.db.Model(&orderdomain.OrderItem{}).Where("order_id = ?", fixture.order.ID).
 		Update("fulfillment_type", constants.FulfillmentTypeManual).Error; err != nil {
 		t.Fatalf("update item failed: %v", err)

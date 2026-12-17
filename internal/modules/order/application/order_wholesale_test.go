@@ -680,7 +680,7 @@ func (f syncingStockEnsurer) EnsureUpstreamStockForOrder(uint, int) error {
 	return nil
 }
 
-// 下单前的上游库存检查可能实时同步并恢复交付表单，校验必须使用同步后的 schema。
+// 下单前的上游库存检查可能实时同步并恢复发货表单，校验必须使用同步后的 schema。
 func TestBuildOrderResultValidatesManualFormRestoredByUpstreamSync(t *testing.T) {
 	fixture := setupWholesaleOrderFixture(t, "upstream_form_resync", nil, nil, nil)
 	fixture.product.FulfillmentType = constants.FulfillmentTypeUpstream

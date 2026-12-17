@@ -50,7 +50,7 @@ type LowStockThresholdProvider interface {
 	GetDashboardLowStockThreshold() int
 }
 
-// ProductMappingLookup 用于把 upstream 商品展示为真实交付类型与库存。
+// ProductMappingLookup 用于把 upstream 商品展示为真实发货类型与库存。
 type ProductMappingLookup interface {
 	ListByLocalProductIDs(productIDs []uint) ([]mappingdomain.Mapping, error)
 }
@@ -658,7 +658,7 @@ func (h *AdminProductHandler) QuickUpdateProduct(c *gin.Context) {
 	response.Success(c, product)
 }
 
-// applyUpstreamDisplayTypes 将 upstream 类型商品的 FulfillmentType 替换为上游的实际交付类型，并填充库存字段
+// applyUpstreamDisplayTypes 将 upstream 类型商品的 FulfillmentType 替换为上游的实际发货类型，并填充库存字段
 func (h *AdminProductHandler) applyUpstreamDisplayTypes(products []productdomain.Product) {
 	var upstreamIDs []uint
 	idxMap := make(map[uint]int) // localProductID -> products slice index

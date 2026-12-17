@@ -150,7 +150,7 @@ func (s *Service) UpdateTemplate(input TemplateInput) (*fulfillmentdomain.Delive
 	return template, nil
 }
 
-// DeleteTemplate 删除模板；历史交付保留快照。
+// DeleteTemplate 删除模板；历史发货保留快照。
 func (s *Service) DeleteTemplate(id uint) error {
 	if id == 0 {
 		return ErrTemplateInvalid
@@ -503,7 +503,7 @@ func (s *Service) CustomTemplateVariableKeys() []string {
 	return keys
 }
 
-// templateCustomVariables 读取全局自定义变量；读取失败时降级为空，不阻断交付。
+// templateCustomVariables 读取全局自定义变量；读取失败时降级为空，不阻断发货。
 func (s *Service) templateCustomVariables() []templatevars.CustomVariable {
 	if s == nil || s.settingService == nil {
 		return nil

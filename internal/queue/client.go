@@ -83,7 +83,7 @@ func (c *Client) EnqueueWalletRechargeRefundEmail(payload WalletRechargeRefundEm
 	return err
 }
 
-// EnqueueOrderAutoFulfill 推送自动交付任务
+// EnqueueOrderAutoFulfill 推送自动发货任务
 func (c *Client) EnqueueOrderAutoFulfill(payload OrderAutoFulfillPayload, opts ...asynq.Option) error {
 	if !c.Enabled() {
 		return nil
@@ -219,7 +219,7 @@ func (c *Client) EnqueueReconciliationRun(payload ReconciliationRunPayload, opts
 	return err
 }
 
-// EnqueueBotNotify 入队 Bot 交付通知任务
+// EnqueueBotNotify 入队 Bot 发货通知任务
 func (c *Client) EnqueueBotNotify(payload BotNotifyPayload, opts ...asynq.Option) error {
 	if !c.Enabled() {
 		return nil

@@ -149,7 +149,7 @@ func (s *Service) importUpstreamProductData(connectionID uint, conn *siteconnect
 	// 下载 Content 中引用的图片
 	localContent := s.downloadContentImages(ctx, adapter, upProduct.Content)
 
-	// 确定交付类型：上游商品映射后统一使用 upstream 类型
+	// 确定发货类型：上游商品映射后统一使用 upstream 类型
 	fulfillmentType := constants.FulfillmentTypeUpstream
 
 	// 解析价格（先汇率转换，再应用加价比例）
@@ -301,7 +301,7 @@ func (s *Service) importUpstreamProductData(connectionID uint, conn *siteconnect
 			}
 		}
 
-		// 确定上游原始交付类型（auto/manual）
+		// 确定上游原始发货类型（auto/manual）
 		upstreamFulfillmentType := upProduct.FulfillmentType
 		if upstreamFulfillmentType != constants.FulfillmentTypeAuto {
 			upstreamFulfillmentType = constants.FulfillmentTypeManual

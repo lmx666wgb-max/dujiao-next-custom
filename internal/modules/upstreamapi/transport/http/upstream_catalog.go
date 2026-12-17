@@ -134,7 +134,7 @@ func (h *Handler) ListProducts(c *gin.Context) {
 		}
 	}
 
-	// 批量解析映射商品的真实交付类型
+	// 批量解析映射商品的真实发货类型
 	fulfillmentTypeMap := h.resolveEffectiveFulfillmentTypes(products)
 
 	// 专属价整页读一次，避免每个 SKU 都查库。
@@ -197,7 +197,7 @@ func (h *Handler) GetProduct(c *gin.Context) {
 		}
 	}
 
-	// 解析映射商品的真实交付类型
+	// 解析映射商品的真实发货类型
 	fulfillmentTypeMap := h.resolveEffectiveFulfillmentTypes(products)
 
 	successResponse(c, gin.H{
@@ -226,8 +226,8 @@ func (h *Handler) applyUpstreamStockToProducts(products []productdomain.Product)
 	}
 }
 
-// resolveEffectiveFulfillmentTypes 批量解析映射商品的真实交付类型
-// 对于映射商品（FulfillmentType="upstream"），返回 ProductMapping 中保存的原始交付类型
+// resolveEffectiveFulfillmentTypes 批量解析映射商品的真实发货类型
+// 对于映射商品（FulfillmentType="upstream"），返回 ProductMapping 中保存的原始发货类型
 func (h *Handler) resolveEffectiveFulfillmentTypes(products []productdomain.Product) map[uint]string {
 	result := make(map[uint]string)
 	var mappedIDs []uint
@@ -300,7 +300,7 @@ func (h *Handler) toUpstreamProductWithMemberPrice(p productdomain.Product, pric
 		skus = append(skus, si)
 	}
 
-	// 映射商品返回原始交付类型，非映射商品返回自身交付类型
+	// 映射商品返回原始发货类型，非映射商品返回自身发货类型
 	effectiveFulfillmentType := p.FulfillmentType
 	if ft, ok := fulfillmentTypeMap[p.ID]; ok {
 		effectiveFulfillmentType = ft

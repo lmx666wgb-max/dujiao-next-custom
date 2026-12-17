@@ -245,7 +245,7 @@ func TestProcurementStoreUpdateStatusIsCompareAndSet(t *testing.T) {
 	}
 }
 
-// 本地订单已全额退款后，上游交付回调不能再生成交付记录，也不能把退款状态覆盖成已交付。
+// 本地订单已全额退款后，上游发货回调不能再生成发货记录，也不能把退款状态覆盖成已发货。
 func TestHandleUpstreamCallback_Delivered_AfterLocalRefundDoesNotDeliver(t *testing.T) {
 	db := setupProcurementTestDB(t)
 
@@ -274,7 +274,7 @@ func TestHandleUpstreamCallback_Delivered_AfterLocalRefundDoesNotDeliver(t *test
 	if count != 0 {
 		t.Errorf("expected no fulfillment for a refunded order, got %d", count)
 	}
-	// 采购单进入终态，上游重发的交付回调不会再被处理
+	// 采购单进入终态，上游重发的发货回调不会再被处理
 	var updatedProc ProcurementOrder
 	if err := db.First(&updatedProc, proc.ID).Error; err != nil {
 		t.Fatalf("load procurement: %v", err)
@@ -284,7 +284,7 @@ func TestHandleUpstreamCallback_Delivered_AfterLocalRefundDoesNotDeliver(t *test
 	}
 }
 
-// 全额退款是终态：迟到的部分退款通知不能把它降级，随后的交付通知也不能再发货。
+// 全额退款是终态：迟到的部分退款通知不能把它降级，随后的发货通知也不能再发货。
 func TestHandleUpstreamCallback_StalePartialRefundCannotDowngradeRefunded(t *testing.T) {
 	db := setupProcurementTestDB(t)
 

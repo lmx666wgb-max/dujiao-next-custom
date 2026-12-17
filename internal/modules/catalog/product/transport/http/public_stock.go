@@ -114,7 +114,7 @@ func (h *PublicHandler) decorateUpstreamStock(product *productdomain.Product, it
 		return
 	}
 
-	// 根据上游原始交付类型设置展示类型：auto 还是 manual
+	// 根据上游原始发货类型设置展示类型：auto 还是 manual
 	displayType := mapping.UpstreamFulfillmentType
 	if displayType != constants.FulfillmentTypeAuto {
 		displayType = constants.FulfillmentTypeManual

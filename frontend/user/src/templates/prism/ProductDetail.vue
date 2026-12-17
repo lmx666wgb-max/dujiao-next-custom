@@ -455,7 +455,7 @@
                 </div>
               </div>
 
-              <!-- 底部交付提示 -->
+              <!-- 底部发货提示 -->
               <div class="mt-4 flex items-center gap-2 rounded-[10px] border bg-secondary/50 px-3 py-2.5 text-xs text-muted-foreground">
                 <ShieldCheck class="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
                 <span>

@@ -82,23 +82,23 @@ func BuildTestVariables(scene, locale string) map[string]interface{} {
 
 func buildNotificationTestOrderItems(locale string) string {
 	return strings.Join([]string{
-		localizedNotificationText(locale, "1. Netflix 年付 / 区域: HK x1 [自动交付]", "1. Netflix 年付 / 區域: HK x1 [自動交付]", "1. Netflix Annual / Region: HK x1 [Auto]"),
-		localizedNotificationText(locale, "2. ChatGPT Plus 代充 / 周期: 1个月 x1 [人工交付]", "2. ChatGPT Plus 代充 / 週期: 1個月 x1 [人工交付]", "2. ChatGPT Plus Recharge / Cycle: 1 month x1 [Manual]"),
+		localizedNotificationText(locale, "1. Netflix 年付 / 区域: HK x1 [自动发货]", "1. Netflix 年付 / 區域: HK x1 [自動發貨]", "1. Netflix Annual / Region: HK x1 [Auto]"),
+		localizedNotificationText(locale, "2. ChatGPT Plus 代充 / 周期: 1个月 x1 [人工发货]", "2. ChatGPT Plus 代充 / 週期: 1個月 x1 [人工發貨]", "2. ChatGPT Plus Recharge / Cycle: 1 month x1 [Manual]"),
 	}, "\n")
 }
 
 func buildNotificationTestFulfillmentItems(locale string) string {
 	return localizedNotificationText(
 		locale,
-		"1. ChatGPT Plus 代充 / 周期: 1个月 x1 [人工交付]",
-		"1. ChatGPT Plus 代充 / 週期: 1個月 x1 [人工交付]",
+		"1. ChatGPT Plus 代充 / 周期: 1个月 x1 [人工发货]",
+		"1. ChatGPT Plus 代充 / 週期: 1個月 x1 [人工發貨]",
 		"1. ChatGPT Plus Recharge / Cycle: 1 month x1 [Manual]",
 	)
 }
 
 func buildNotificationTestInventoryItems(locale string) string {
 	return strings.Join([]string{
-		localizedNotificationText(locale, "1. Netflix 年付 / 区域: HK [自动交付] 剩余 1（低库存）", "1. Netflix 年付 / 區域: HK [自動交付] 剩餘 1（低庫存）", "1. Netflix Annual / Region: HK [Auto] | Remaining 1 (Low stock)"),
-		localizedNotificationText(locale, "2. ChatGPT Plus 代充 / 周期: 1个月 [人工交付] 剩余 0（缺货）", "2. ChatGPT Plus 代充 / 週期: 1個月 [人工交付] 剩餘 0（缺貨）", "2. ChatGPT Plus Recharge / Cycle: 1 month [Manual] | Remaining 0 (Out of stock)"),
+		localizedNotificationText(locale, "1. Netflix 年付 / 区域: HK [自动发货] 剩余 1（低库存）", "1. Netflix 年付 / 區域: HK [自動發貨] 剩餘 1（低庫存）", "1. Netflix Annual / Region: HK [Auto] | Remaining 1 (Low stock)"),
+		localizedNotificationText(locale, "2. ChatGPT Plus 代充 / 周期: 1个月 [人工发货] 剩余 0（缺货）", "2. ChatGPT Plus 代充 / 週期: 1個月 [人工發貨] 剩餘 0（缺貨）", "2. ChatGPT Plus Recharge / Cycle: 1 month [Manual] | Remaining 0 (Out of stock)"),
 	}, "\n")
 }

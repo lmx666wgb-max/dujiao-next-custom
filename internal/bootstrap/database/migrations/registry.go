@@ -294,9 +294,15 @@ func ensureWithdrawalQuoteBackfill(db *gorm.DB) error {
 		UpdateColumn("rate_source", "legacy").Error
 }
 
-// ensureDefaultDeliveryTemplate 保证系统始终有一个默认交付模板。
-// 内容只有 {{cards}}，不改变未配置模板时的自动交付结果。
+// ensureDefaultDeliveryTemplate 保证系统始终有一个默认发货模板。
+// 内容只有 {{cards}}，不改变未配置模板时的自动发货结果。
 func ensureDefaultDeliveryTemplate(db *gorm.DB) error {
+	// 兼容旧版本已落库的默认模板名称，统一使用“发货”文案。
+	if err := db.Model(&fulfillmentdomain.DeliveryTemplate{}).
+		Where("deleted_at IS NULL AND is_default = ? AND name = ?", true, "系统默认交付").
+		Update("name", "系统默认发货").Error; err != nil {
+		return err
+	}
 	var count int64
 	if err := db.Model(&fulfillmentdomain.DeliveryTemplate{}).
 		Where("deleted_at IS NULL AND is_default = ?", true).
@@ -308,7 +314,7 @@ func ensureDefaultDeliveryTemplate(db *gorm.DB) error {
 	}
 	now := time.Now()
 	template := &fulfillmentdomain.DeliveryTemplate{
-		Name:          "系统默认交付",
+		Name:          "系统默认发货",
 		ScopeType:     fulfillmentdomain.TemplateScopeAll,
 		DeliveryTypes: jsonslice.Strings{"auto", "manual", "upstream"},
 		Content:       "{{cards}}",

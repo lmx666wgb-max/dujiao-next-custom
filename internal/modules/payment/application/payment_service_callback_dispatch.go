@@ -39,7 +39,7 @@ func (s *PaymentService) enqueueOrderPaidAsync(order *orderdomain.Order, payment
 		}
 	}
 	if s.queue != nil && s.queue.Enabled() && !isOrderFullyAutoFulfill(order) {
-		// 完全自动交付的订单会紧接着发送含卡密内容的"已完成"邮件，跳过"已支付"邮件避免重复打扰
+		// 完全自动发货的订单会紧接着发送含卡密内容的"已完成"邮件，跳过"已支付"邮件避免重复打扰
 		if _, err := orderapp.EnqueueStatusEmailTaskIfEligible(s.orderRepo, s.queue, s.settingService, s.defaultEmailConfig, order.ID, constants.OrderStatusPaid); err != nil {
 			log.Warnw("payment_enqueue_status_email_failed",
 				"order_id", order.ID,
@@ -83,7 +83,7 @@ func (s *PaymentService) enqueueOrderPaidAsync(order *orderdomain.Order, payment
 				}
 			}
 		}
-		// 上游采购：为包含上游交付类型的订单创建采购单
+		// 上游采购：为包含上游发货类型的订单创建采购单
 		s.enqueueProcurementAsync(order, log)
 		// B 侧：订单支付成功后检查是否需要回调下游
 		s.enqueueDownstreamCallbackAsync(order, log)
@@ -101,13 +101,13 @@ func (s *PaymentService) enqueueOrderPaidAsync(order *orderdomain.Order, payment
 			)
 		}
 	}
-	// 上游采购：为包含上游交付类型的订单创建采购单
+	// 上游采购：为包含上游发货类型的订单创建采购单
 	s.enqueueProcurementAsync(order, log)
 	// B 侧：订单支付成功后检查是否需要回调下游
 	s.enqueueDownstreamCallbackAsync(order, log)
 }
 
-// enqueueProcurementAsync 如果订单包含上游交付类型商品，创建采购单
+// enqueueProcurementAsync 如果订单包含上游发货类型商品，创建采购单
 func (s *PaymentService) enqueueProcurementAsync(order *orderdomain.Order, log *zap.SugaredLogger) {
 	if s.procurementSvc == nil || order == nil {
 		return
@@ -235,8 +235,8 @@ func (s *PaymentService) enqueueWalletRechargeBotNotifyAsync(recharge *walletdom
 	}
 }
 
-// hasManualFulfillmentItems 判断订单是否包含需要人工交付的商品项。
-// upstream 类型由采购流程自动交付，不触发待人工交付提醒。
+// hasManualFulfillmentItems 判断订单是否包含需要人工发货的商品项。
+// upstream 类型由采购流程自动发货，不触发待人工发货提醒。
 func hasManualFulfillmentItems(order *orderdomain.Order) bool {
 	if order == nil {
 		return false

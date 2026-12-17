@@ -105,14 +105,14 @@ func (s *Service) Delete(id uint) error {
 		return err
 	}
 
-	// 还原本地商品状态：取消映射标记、交付类型改回 manual、自动下架
+	// 还原本地商品状态：取消映射标记、发货类型改回 manual、自动下架
 	if mapping.LocalProductID > 0 {
 		localProduct, err := s.products.GetByID(strconv.FormatUint(uint64(mapping.LocalProductID), 10))
 		if err == nil && localProduct != nil {
 			localProduct.IsMapped = false
 			if localProduct.FulfillmentType == constants.FulfillmentTypeUpstream {
 				localProduct.FulfillmentType = constants.FulfillmentTypeManual
-				localProduct.IsActive = false // 下架，防止用户下单后无法交付
+				localProduct.IsActive = false // 下架，防止用户下单后无法发货
 			}
 			_ = s.products.Update(localProduct)
 		}

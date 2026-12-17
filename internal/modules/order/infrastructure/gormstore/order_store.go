@@ -50,7 +50,7 @@ func (r *Store) withChildren(query *gorm.DB) *gorm.DB {
 		Preload("Children.Fulfillment", "deleted_at IS NULL")
 }
 
-// withLookupChildren 只加载游客查单摘要所需的订单项，不加载交付内容。
+// withLookupChildren 只加载游客查单摘要所需的订单项，不加载发货内容。
 func (r *Store) withLookupChildren(query *gorm.DB) *gorm.DB {
 	return query.
 		Where("orders.deleted_at IS NULL").
@@ -269,7 +269,7 @@ func (r *Store) GetByOrderNoAndUser(orderNo string, userID uint) (*orderdomain.O
 	return &order, nil
 }
 
-// GetAnyByOrderNoAndUser 按订单号查找订单（不限父/子），用于交付下载等场景
+// GetAnyByOrderNoAndUser 按订单号查找订单（不限父/子），用于发货下载等场景
 func (r *Store) GetAnyByOrderNoAndUser(orderNo string, userID uint) (*orderdomain.Order, error) {
 	var order orderdomain.Order
 	query := r.withChildren(r.db)
@@ -282,7 +282,7 @@ func (r *Store) GetAnyByOrderNoAndUser(orderNo string, userID uint) (*orderdomai
 	return &order, nil
 }
 
-// GetAnyByOrderNoAndGuest 按订单号查找游客订单（不限父/子），用于交付下载等场景
+// GetAnyByOrderNoAndGuest 按订单号查找游客订单（不限父/子），用于发货下载等场景
 func (r *Store) GetAnyByOrderNoAndGuest(orderNo, email, password string) (*orderdomain.Order, error) {
 	var order orderdomain.Order
 	query := r.withChildren(r.db)
@@ -400,7 +400,7 @@ func (r *Store) applyGuestCredential(query *gorm.DB, cred ordercontract.GuestCre
 }
 
 // applyGuestLookupEmail 合并同邮箱游客订单与已验证账号订单。
-// 账号订单只用于游客查单摘要，详情与交付仍由 applyGuestCredential 限制为 user_id=0。
+// 账号订单只用于游客查单摘要，详情与发货仍由 applyGuestCredential 限制为 user_id=0。
 func applyGuestLookupEmail(query *gorm.DB, email string) *gorm.DB {
 	email = strings.ToLower(strings.TrimSpace(email))
 	return query.Where(

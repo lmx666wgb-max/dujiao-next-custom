@@ -31,7 +31,7 @@ type OrderEmailGuestTip struct {
 	ENUS string `json:"en-US"`
 }
 
-// OrderEmailFulfillmentAttachmentTip 交付内容附件提示（多语言）
+// OrderEmailFulfillmentAttachmentTip 发货内容附件提示（多语言）
 type OrderEmailFulfillmentAttachmentTip struct {
 	ZHCN string `json:"zh-CN"`
 	ZHTW string `json:"zh-TW"`
@@ -77,7 +77,7 @@ type OrderEmailGuestTipPatch struct {
 	ENUS *string `json:"en-US"`
 }
 
-// OrderEmailFulfillmentAttachmentTipPatch 交付内容附件提示补丁
+// OrderEmailFulfillmentAttachmentTipPatch 发货内容附件提示补丁
 type OrderEmailFulfillmentAttachmentTipPatch struct {
 	ZHCN *string `json:"zh-CN"`
 	ZHTW *string `json:"zh-TW"`
@@ -124,11 +124,11 @@ func DefaultOrderEmailTemplateSetting() OrderEmailTemplateSetting {
 			Paid: OrderEmailSceneTemplate{
 				ZHCN: OrderEmailLocalizedTemplate{
 					Subject: "订单状态更新：{{status}}",
-					Body:    "订单号：{{order_no}}\n状态：{{status}}\n金额：{{amount}} {{currency}}\n\n我们已收到您的付款，将尽快完成交付。\n\n{{site_name}} 的网址：{{site_url}}",
+					Body:    "订单号：{{order_no}}\n状态：{{status}}\n金额：{{amount}} {{currency}}\n\n我们已收到您的付款，将尽快完成发货。\n\n{{site_name}} 的网址：{{site_url}}",
 				},
 				ZHTW: OrderEmailLocalizedTemplate{
 					Subject: "訂單狀態更新：{{status}}",
-					Body:    "訂單號：{{order_no}}\n狀態：{{status}}\n金額：{{amount}} {{currency}}\n\n已收到付款，將盡快完成交付。\n\n{{site_name}} 的網址：{{site_url}}",
+					Body:    "訂單號：{{order_no}}\n狀態：{{status}}\n金額：{{amount}} {{currency}}\n\n已收到付款，將盡快完成發貨。\n\n{{site_name}} 的網址：{{site_url}}",
 				},
 				ENUS: OrderEmailLocalizedTemplate{
 					Subject: "Order status updated: {{status}}",
@@ -138,11 +138,11 @@ func DefaultOrderEmailTemplateSetting() OrderEmailTemplateSetting {
 			Delivered: OrderEmailSceneTemplate{
 				ZHCN: OrderEmailLocalizedTemplate{
 					Subject: "订单状态更新：{{status}}",
-					Body:    "订单号：{{order_no}}\n状态：{{status}}\n金额：{{amount}} {{currency}}\n\n交付已完成，感谢您的购买。\n\n{{site_name}} 的网址：{{site_url}}",
+					Body:    "订单号：{{order_no}}\n状态：{{status}}\n金额：{{amount}} {{currency}}\n\n发货已完成，感谢您的购买。\n\n{{site_name}} 的网址：{{site_url}}",
 				},
 				ZHTW: OrderEmailLocalizedTemplate{
 					Subject: "訂單狀態更新：{{status}}",
-					Body:    "訂單號：{{order_no}}\n狀態：{{status}}\n金額：{{amount}} {{currency}}\n\n交付已完成，感謝您的購買。\n\n{{site_name}} 的網址：{{site_url}}",
+					Body:    "訂單號：{{order_no}}\n狀態：{{status}}\n金額：{{amount}} {{currency}}\n\n發貨已完成，感謝您的購買。\n\n{{site_name}} 的網址：{{site_url}}",
 				},
 				ENUS: OrderEmailLocalizedTemplate{
 					Subject: "Order status updated: {{status}}",
@@ -152,11 +152,11 @@ func DefaultOrderEmailTemplateSetting() OrderEmailTemplateSetting {
 			DeliveredWithContent: OrderEmailSceneTemplate{
 				ZHCN: OrderEmailLocalizedTemplate{
 					Subject: "订单状态更新：{{status}}",
-					Body:    "订单号：{{order_no}}\n状态：{{status}}\n金额：{{amount}} {{currency}}\n\n交付内容：\n{{fulfillment_info}}\n\n使用说明：\n{{instructions}}\n\n感谢您的购买。\n\n{{site_name}} 的网址：{{site_url}}",
+					Body:    "订单号：{{order_no}}\n状态：{{status}}\n金额：{{amount}} {{currency}}\n\n发货内容：\n{{fulfillment_info}}\n\n使用说明：\n{{instructions}}\n\n感谢您的购买。\n\n{{site_name}} 的网址：{{site_url}}",
 				},
 				ZHTW: OrderEmailLocalizedTemplate{
 					Subject: "訂單狀態更新：{{status}}",
-					Body:    "訂單號：{{order_no}}\n狀態：{{status}}\n金額：{{amount}} {{currency}}\n\n交付內容：\n{{fulfillment_info}}\n\n使用說明：\n{{instructions}}\n\n感謝您的購買。\n\n{{site_name}} 的網址：{{site_url}}",
+					Body:    "訂單號：{{order_no}}\n狀態：{{status}}\n金額：{{amount}} {{currency}}\n\n發貨內容：\n{{fulfillment_info}}\n\n使用說明：\n{{instructions}}\n\n感謝您的購買。\n\n{{site_name}} 的網址：{{site_url}}",
 				},
 				ENUS: OrderEmailLocalizedTemplate{
 					Subject: "Order status updated: {{status}}",
@@ -198,8 +198,8 @@ func DefaultOrderEmailTemplateSetting() OrderEmailTemplateSetting {
 			ENUS: "Guest orders can be queried on the site using the checkout email and order password.",
 		},
 		FulfillmentAttachmentTip: OrderEmailFulfillmentAttachmentTip{
-			ZHCN: "交付内容较多，已作为附件发送，请查看邮件附件获取完整交付内容。",
-			ZHTW: "交付內容較多，已作為附件發送，請查看郵件附件獲取完整交付內容。",
+			ZHCN: "发货内容较多，已作为附件发送，请查看邮件附件获取完整发货内容。",
+			ZHTW: "發貨內容較多，已作為附件發送，請查看郵件附件獲取完整發貨內容。",
 			ENUS: "The delivery content is included as an attachment. Please check the email attachment for the full content.",
 		},
 	}
@@ -370,7 +370,7 @@ func ResolveOrderEmailLocaleTemplate(t OrderEmailSceneTemplate, locale string) O
 	}
 }
 
-// ResolveOrderEmailFulfillmentAttachmentTip 按 locale 选择交付内容附件提示
+// ResolveOrderEmailFulfillmentAttachmentTip 按 locale 选择发货内容附件提示
 func ResolveOrderEmailFulfillmentAttachmentTip(tip OrderEmailFulfillmentAttachmentTip, locale string) string {
 	switch locale {
 	case constants.LocaleZhTW:

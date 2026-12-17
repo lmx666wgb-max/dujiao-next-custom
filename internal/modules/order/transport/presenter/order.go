@@ -19,7 +19,7 @@ const (
 )
 
 // GuestLookupOrder 游客查单最小摘要。
-// 账号订单只返回该结构，详情与交付内容必须由登录态接口提供。
+// 账号订单只返回该结构，详情与发货内容必须由登录态接口提供。
 type GuestLookupOrder struct {
 	OrderNo      string            `json:"order_no"`
 	Status       string            `json:"status"`
@@ -203,7 +203,7 @@ func NewOrderDetail(o *orderdomain.Order) OrderDetail {
 	return d
 }
 
-// NewOrderDetailTruncated 同 NewOrderDetail，但额外截断交付内容。
+// NewOrderDetailTruncated 同 NewOrderDetail，但额外截断发货内容。
 func NewOrderDetailTruncated(o *orderdomain.Order) OrderDetail {
 	d := NewOrderDetail(o)
 	truncateFulfillment(&d)
@@ -236,7 +236,7 @@ type OrderItemResp struct {
 	FulfillmentType          string            `json:"fulfillment_type"`
 	ManualFormSchemaSnapshot jsonmap.JSON      `json:"manual_form_schema_snapshot"`
 	ManualFormSubmission     jsonmap.JSON      `json:"manual_form_submission"`
-	// Instructions 交付使用说明（多语言 raw JSON，与 Title 字段契约一致，由前端按 locale 解析）。
+	// Instructions 发货使用说明（多语言 raw JSON，与 Title 字段契约一致，由前端按 locale 解析）。
 	// 仅在订单已付款时填充，未付款订单会在 NewOrderDetail 中置 nil；列表场景（NewOrderSummary）永远为 nil。
 	// 注意：渠道 API（channel_order.go）为服务端消费者（如 Telegram Bot），那里返回已按 locale 解析的字符串而非 raw JSON。
 	Instructions jsonmap.JSON `json:"instructions,omitempty"`
@@ -268,7 +268,7 @@ func newOrderItemResp(item *orderdomain.OrderItem) OrderItemResp {
 	// 注意：CostPrice 不在 DTO 中，白名单模式天然排除
 }
 
-// FulfillmentResp 交付记录响应
+// FulfillmentResp 发货记录响应
 type FulfillmentResp struct {
 	Type             string       `json:"type"`
 	Status           string       `json:"status"`

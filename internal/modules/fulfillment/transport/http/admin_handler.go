@@ -25,7 +25,7 @@ var (
 	ErrTemplateNotFound    = errors.New("delivery template not found")
 )
 
-// CreateManualInput 创建人工交付输入。
+// CreateManualInput 创建人工发货输入。
 type CreateManualInput struct {
 	OrderID      uint
 	AdminID      uint
@@ -36,7 +36,7 @@ type CreateManualInput struct {
 	ChangeNote   string
 }
 
-// UpdateManualInput 修改人工交付输入。
+// UpdateManualInput 修改人工发货输入。
 type UpdateManualInput struct {
 	OrderID      uint
 	AdminID      uint
@@ -86,12 +86,12 @@ type TemplatePreviewResult struct {
 	Variables map[string]string                   `json:"variables"`
 }
 
-// ManualCreator 创建人工交付端口。
+// ManualCreator 创建人工发货端口。
 type ManualCreator interface {
 	CreateManual(input CreateManualInput) (*fulfillmentdomain.Fulfillment, error)
 }
 
-// ManualService 管理端交付与模板服务端口。
+// ManualService 管理端发货与模板服务端口。
 type ManualService interface {
 	ManualCreator
 	UpdateManual(input UpdateManualInput) (*fulfillmentdomain.Fulfillment, error)
@@ -104,12 +104,12 @@ type ManualService interface {
 	PreviewTemplate(input TemplatePreviewInput) (*TemplatePreviewResult, error)
 }
 
-// AdminOrderReader 管理端订单读取端口（下载交付用）。
+// AdminOrderReader 管理端订单读取端口（下载发货用）。
 type AdminOrderReader interface {
 	GetOrderForAdmin(orderID uint) (*orderdomain.Order, error)
 }
 
-// AdminHandler 处理后台交付相关 HTTP 请求。
+// AdminHandler 处理后台发货相关 HTTP 请求。
 type AdminHandler struct {
 	service ManualService
 	orders  AdminOrderReader
@@ -125,7 +125,7 @@ func NewAdminHandler(service ManualService, orders AdminOrderReader) *AdminHandl
 	return &AdminHandler{service: service, orders: orders}
 }
 
-// AdminCreateFulfillmentRequest 管理端录入交付请求。
+// AdminCreateFulfillmentRequest 管理端录入发货请求。
 type AdminCreateFulfillmentRequest struct {
 	OrderID      uint         `json:"order_id" binding:"required"`
 	Payload      string       `json:"payload"`
@@ -135,7 +135,7 @@ type AdminCreateFulfillmentRequest struct {
 	ChangeNote   string       `json:"change_note"`
 }
 
-// AdminUpdateFulfillmentRequest 管理端修改交付请求。
+// AdminUpdateFulfillmentRequest 管理端修改发货请求。
 type AdminUpdateFulfillmentRequest struct {
 	Payload      string       `json:"payload"`
 	CardsText    string       `json:"cards_text"`

@@ -71,16 +71,16 @@
       "shop": "商城",
       "support": "支持",
       "legal": "条款",
-      "tagline": "数字商品自动发货平台。卡密、授权、充值，付款即交付。",
+      "tagline": "数字商品自动发货平台。卡密、授权、充值，付款即发货。",
       "faq": "常见问题",
       "payAlipay": "支付宝",
       "payWechat": "微信"
     }
   },
   "atelier": {
-    "trustAuto": "7×24h 自动化秒级交付",
-    "autoShort": "自动交付",
-    "manualShort": "人工交付",
+    "trustAuto": "7×24h 自动化秒级发货",
+    "autoShort": "自动发货",
+    "manualShort": "人工发货",
     "buyShort": "选购",
     "quickSearch": "快速检索",
     "heroSubtitle": "直接输入关键词或选择分类，快速查看实时库存与规格报价。",
@@ -92,7 +92,7 @@
     "receiptUnavailable": "暂不可购",
     "receiptProduct": "商品",
     "receiptSku": "已选规格",
-    "receiptDelivery": "交付方式",
+    "receiptDelivery": "发货方式",
     "receiptUnitQty": "单价 × 数量",
     "receiptSubtotal": "预计小计",
     "stepSku": "选择商品规格",
@@ -100,8 +100,8 @@
     "stepDetail": "商品详情与说明",
     "changelogTag": "UPDATES",
     "assurance": {
-      "autoDesc": "支付完成后系统自动交付",
-      "manualDesc": "专人核验快速交付"
+      "autoDesc": "支付完成后系统自动发货",
+      "manualDesc": "专人核验快速发货"
     }
   },
   "breadcrumb": {
@@ -197,8 +197,8 @@
       "outOfStock": "售罄"
     },
     "fulfillmentType": {
-      "manual": "人工交付",
-      "auto": "自动交付"
+      "manual": "人工发货",
+      "auto": "自动发货"
     },
     "filter": "筛选",
     "closeFilter": "关闭筛选",
@@ -1132,10 +1132,10 @@
     "status": {
       "pending_payment": "待支付",
       "paid": "已支付",
-      "fulfilling": "处理中",
-      "partially_delivered": "部分交付",
+      "fulfilling": "发货中",
+      "partially_delivered": "部分发货",
       "partially_refunded": "部分退款",
-      "delivered": "已交付",
+      "delivered": "已发货",
       "completed": "已完成",
       "expired": "已过期",
       "canceled": "已取消",
@@ -1183,8 +1183,8 @@
       "email": "邮箱：请填写一个可接收邮件的邮箱，您在付款后我们可通过该邮箱向您发送商品信息并可通过该邮箱联系您",
       "password": "订单密码：请自行设置一个复杂密码并妥善保管，该密码用于您在购买之后，通过“游客查单”菜单，查询您所购买的商品"
     },
-    "manualFormTitle": "交付信息填写",
-    "manualFormTip": "人工交付信息按商品收集：同一商品购买多个 SKU 时仅需填写一次。",
+    "manualFormTitle": "发货信息填写",
+    "manualFormTip": "人工发货信息按商品收集：同一商品购买多个 SKU 时仅需填写一次。",
     "manualFormAppliesToSkuCount": "适用于已选 {count} 个 SKU",
     "manualFormSelectPlaceholder": "请选择",
     "manualFormFieldRequired": "{name} 为必填项",
@@ -1222,7 +1222,7 @@
       "guestPasswordTooShort": "订单密码至少 6 位",
       "loginOrGuest": "请先登录或使用游客购买",
       "submitFailed": "提交失败，请稍后重试",
-      "manualFormInvalid": "请完善交付信息后再提交",
+      "manualFormInvalid": "请完善发货信息后再提交",
       "selectPayment": "请选择支付方式",
       "missingGuestEmail": "请输入下单邮箱"
     },
@@ -1580,7 +1580,7 @@
         "pending_payment": "待支付",
         "paid": "已支付",
         "completed": "已完成",
-        "delivered": "已交付",
+        "delivered": "已发货",
         "partially_refunded": "部分退款",
         "refunded": "已退款",
         "canceled": "已取消"
@@ -1652,7 +1652,7 @@
       "totalMatched": "匹配订单总数",
       "currentPage": "当前页订单数",
       "pendingPayment": "待支付",
-      "finished": "已完成/已交付"
+      "finished": "已完成/已发货"
     }
   },
   "rechargeOrder": {
@@ -1670,7 +1670,7 @@
   },
   "orderDetail": {
     "title": "订单详情",
-    "subtitle": "查看订单状态与交付信息",
+    "subtitle": "查看订单状态与发货信息",
     "notFound": "订单不存在或已被删除",
     "payNow": "去支付",
     "cancel": "取消订单",
@@ -1705,7 +1705,7 @@
     "itemPaidAmountLabel": "实付金额",
     "quantityLabel": "数量",
     "itemSkuLabel": "规格",
-    "itemFulfillmentLabel": "交付方式",
+    "itemFulfillmentLabel": "发货方式",
     "unitPriceLabel": "单价",
     "totalPriceLabel": "小计",
     "noItems": "暂无订单项",
@@ -1713,27 +1713,27 @@
     "childOrderNo": "子订单号",
     "childOrderAmount": "子订单金额",
     "childItemsTitle": "子订单明细",
-    "childFulfillmentTitle": "子订单交付",
-    "childFulfillmentEmpty": "暂无交付信息",
+    "childFulfillmentTitle": "子订单发货",
+    "childFulfillmentEmpty": "暂无发货信息",
     "manualSubmissionTitle": "提交信息",
-    "fulfillmentTitle": "交付信息",
+    "fulfillmentTitle": "发货信息",
     "fulfillmentType": "类型",
     "fulfillmentStatus": "状态",
     "instructionsTitle": "使用说明",
     "fulfillmentTypes": {
-      "manual": "人工交付",
-      "auto": "自动交付"
+      "manual": "人工发货",
+      "auto": "自动发货"
     },
     "fulfillmentStatuses": {
-      "pending": "待交付",
-      "delivered": "已交付"
+      "pending": "待发货",
+      "delivered": "已发货"
     },
     "fulfillmentCopy": "复制内容",
     "fulfillmentCopied": "已复制",
-    "fulfillmentDownload": "下载交付内容",
-    "fulfillmentTotalLines": "共 {count} 条交付内容",
+    "fulfillmentDownload": "下载发货内容",
+    "fulfillmentTotalLines": "共 {count} 条发货内容",
     "fulfillmentDownloading": "下载中...",
-    "fulfillmentTruncatedHint": "当前仅显示前 100 条预览，请下载获取完整交付内容"
+    "fulfillmentTruncatedHint": "当前仅显示前 100 条预览，请下载获取完整发货内容"
   },
   "guestOrders": {
     "title": "游客订单查询",
@@ -1761,7 +1761,7 @@
   },
   "guestOrderDetail": {
     "title": "游客订单详情",
-    "subtitle": "查看订单状态与交付信息",
+    "subtitle": "查看订单状态与发货信息",
     "backSearch": "返回查询",
     "notFound": "订单不存在或信息不匹配",
     "authTitle": "补录订单凭据",
@@ -1788,7 +1788,7 @@
     "affiliateRateHint": "推广此商品可获 {rate}% 返利",
     "affiliateRateNone": "此商品不参与推广返利",
     "buyNow": "立即购买",
-    "fulfillmentLabel": "交付方式",
+    "fulfillmentLabel": "发货方式",
     "skuTitle": "选择规格",
     "skuRequired": "请选择商品规格后再购买",
     "skuFallback": "默认规格",

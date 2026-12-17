@@ -142,7 +142,7 @@ func (h *AdminHandler) GetProcurementOrder(c *gin.Context) {
 	response.Success(c, order)
 }
 
-// DownloadProcurementUpstreamPayload 下载采购单上游交付内容
+// DownloadProcurementUpstreamPayload 下载采购单上游发货内容
 func (h *AdminHandler) DownloadProcurementUpstreamPayload(c *gin.Context) {
 	if h.service == nil {
 		ginutil.RespondErrorWithMsg(c, response.CodeInternal, "service not available", nil)

@@ -109,7 +109,7 @@ func (h *Handler) CreateOrder(c *gin.Context) {
 
 	// 构建手动表单数据
 	var manualFormData map[string]jsonmap.JSON
-	// 不按交付类型过滤：对接商品（upstream）也可能带表单，是否必填由订单服务按 schema 校验。
+	// 不按发货类型过滤：对接商品（upstream）也可能带表单，是否必填由订单服务按 schema 校验。
 	if req.ManualFormData != nil {
 		manualFormData = map[string]jsonmap.JSON{
 			fmt.Sprintf("%d", sku.ProductID): req.ManualFormData,
@@ -272,7 +272,7 @@ func (h *Handler) GetOrder(c *gin.Context) {
 		"refund_records":  localRefundRecords,
 	}
 
-	// 若已交付，返回交付信息（优先使用订单自身的 fulfillment，否则从子订单获取）
+	// 若已发货，返回发货信息（优先使用订单自身的 fulfillment，否则从子订单获取）
 	sourceFulfillment := order.Fulfillment
 	if sourceFulfillment == nil && len(order.Children) > 0 {
 		for i := range order.Children {

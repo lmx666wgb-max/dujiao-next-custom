@@ -161,7 +161,7 @@ func (h *Handler) GetProducts(c *gin.Context) {
 		logger.Warnw("channel_catalog_apply_stock", "error", err)
 	}
 
-	// 批量解析映射商品的真实交付类型，并将上游 SKU 库存写回到本地库存字段
+	// 批量解析映射商品的真实发货类型，并将上游 SKU 库存写回到本地库存字段
 	fulfillmentTypeMap := h.applyUpstreamMappings(products)
 
 	currency, err := h.SettingService.GetSiteCurrency("CNY")
@@ -213,7 +213,7 @@ func (h *Handler) GetProducts(c *gin.Context) {
 			imageURL = string(p.Images[0])
 		}
 
-		// 映射商品使用真实交付类型计算库存
+		// 映射商品使用真实发货类型计算库存
 		ft := p.FulfillmentType
 		if eft, ok := fulfillmentTypeMap[p.ID]; ok {
 			ft = eft
@@ -503,11 +503,11 @@ func normalizeChannelMinPurchaseQuantity(value int) int {
 }
 
 // applyUpstreamMappings 一次性完成 upstream 映射商品的处理：
-//  1. 批量解析每个映射商品的真实交付类型（auto / manual）；
+//  1. 批量解析每个映射商品的真实发货类型（auto / manual）；
 //  2. 批量拉取 SKU 映射，并将上游库存写回 Product/SKU 的本地库存字段，
 //     使下游共享库存策略无需感知 upstream 即可正确工作。
 //
-// 返回 productID -> displayFulfillmentType 映射，调用方据此决定对外展示的交付类型。
+// 返回 productID -> displayFulfillmentType 映射，调用方据此决定对外展示的发货类型。
 // 必须在 ApplyAutoStockCounts 之后调用。
 //
 // 降级语义（与 web 端 decorateUpstreamStock 一致）：

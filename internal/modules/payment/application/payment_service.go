@@ -80,7 +80,7 @@ type ProcurementCreator interface {
 	CreateForOrder(orderID uint) error
 }
 
-// DownstreamCallbackEnqueuer 是支付与交付上下文触发下游回调所需的最小端口。
+// DownstreamCallbackEnqueuer 是支付与发货上下文触发下游回调所需的最小端口。
 type DownstreamCallbackEnqueuer interface {
 	EnqueueCallback(orderID uint)
 }

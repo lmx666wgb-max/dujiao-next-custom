@@ -51,7 +51,7 @@ func (s *WriteService) Update(id string, input CreateProductInput) (*productdoma
 	product.DescriptionJSON = jsonmap.JSON(input.DescriptionJSON)
 	product.ContentJSON = jsonmap.JSON(input.ContentJSON)
 	product.InstructionsJSON = jsonmap.JSON(input.InstructionsJSON)
-	// 对接商品的交付表单由上游同步维护，后台编辑不得清空。
+	// 对接商品的发货表单由上游同步维护，后台编辑不得清空。
 	if !product.IsMapped {
 		product.ManualFormSchemaJSON = jsonmap.JSON{}
 	}
@@ -107,7 +107,7 @@ func (s *WriteService) Update(id string, input CreateProductInput) (*productdoma
 	if fulfillmentType == "" {
 		return nil, productcontract.ErrFulfillmentInvalid
 	}
-	// 对接商品的真实交付类型必须保持 upstream，后台返回的 auto/manual 仅用于展示。
+	// 对接商品的真实发货类型必须保持 upstream，后台返回的 auto/manual 仅用于展示。
 	if product.IsMapped {
 		fulfillmentType = constants.FulfillmentTypeUpstream
 	}

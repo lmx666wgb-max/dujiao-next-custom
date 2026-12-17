@@ -91,7 +91,7 @@ func (s *Store) NewLifecycle(
 func (l *Lifecycle) DeliverUpstreamOrder(orderID uint, fulfillment *procurementcontract.Fulfillment, now time.Time) (bool, error) {
 	delivered := false
 	err := l.db.Transaction(func(tx *gorm.DB) error {
-		// 先锁订单再复核状态（与退款的加锁顺序一致）：退款先提交时不能再交付，也不能覆盖退款状态。
+		// 先锁订单再复核状态（与退款的加锁顺序一致）：退款先提交时不能再发货，也不能覆盖退款状态。
 		var order lifecycleOrderRecord
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&order, orderID).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {

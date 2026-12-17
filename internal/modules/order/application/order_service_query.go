@@ -794,7 +794,7 @@ func (s *OrderService) ListGuestLookupForTenant(tenant resellercontract.TenantCo
 }
 
 // GetGuestLookupOrderByOrderNoForTenant 按订单号获取游客查单摘要。
-// 账号订单只允许出现在摘要中，不能复用该结果读取详情或交付内容。
+// 账号订单只允许出现在摘要中，不能复用该结果读取详情或发货内容。
 func (s *OrderService) GetGuestLookupOrderByOrderNoForTenant(tenant resellercontract.TenantContext, orderNo, email, password string) (*orderdomain.Order, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if err := s.validateGuestQueryCredential(email, password); err != nil {

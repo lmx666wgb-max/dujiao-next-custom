@@ -2,7 +2,7 @@ package contract
 
 import fulfillmentdomain "github.com/dujiao-next/internal/modules/fulfillment/domain"
 
-// Store 是交付记录持久化端口。
+// Store 是发货记录持久化端口。
 type Store interface {
 	Create(fulfillment *fulfillmentdomain.Fulfillment) error
 	Update(fulfillment *fulfillmentdomain.Fulfillment) error

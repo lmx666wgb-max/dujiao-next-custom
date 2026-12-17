@@ -39,7 +39,7 @@ const (
 	TemplateScopeProduct  = "product"
 )
 
-// DeliveryTemplate 交付内容模板。
+// DeliveryTemplate 发货内容模板。
 type DeliveryTemplate struct {
 	ID            uint              `gorm:"primarykey" json:"id"`
 	Name          string            `gorm:"type:varchar(120);not null" json:"name"`
@@ -60,7 +60,7 @@ func (DeliveryTemplate) TableName() string {
 	return "delivery_templates"
 }
 
-// HasDeliveryType 判断模板是否适用于指定交付类型。
+// HasDeliveryType 判断模板是否适用于指定发货类型。
 func (t *DeliveryTemplate) HasDeliveryType(deliveryType string) bool {
 	if t == nil {
 		return false

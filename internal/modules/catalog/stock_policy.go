@@ -135,7 +135,7 @@ func StockRange(quantity int64) (string, *int, *int) {
 	}
 }
 
-// StockQuantity 按交付类型选择已经计算完成的可用库存。
+// StockQuantity 按发货类型选择已经计算完成的可用库存。
 func StockQuantity(fulfillmentType string, autoStockAvailable int64, manualStockAvailable int) int64 {
 	if strings.TrimSpace(fulfillmentType) == constants.FulfillmentTypeAuto {
 		return autoStockAvailable
