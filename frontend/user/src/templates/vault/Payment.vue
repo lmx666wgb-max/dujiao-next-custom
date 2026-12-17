@@ -205,6 +205,7 @@
             <PaymentChannelSelector
               v-if="!walletOnlyPayment"
               :channels="channels"
+              :currency="order?.currency"
               :model-value="selectedChannelId"
               :show-balance-option="showBalanceOption"
               :is-channel-disabled-for-amount="isChannelDisabledForAmount"
