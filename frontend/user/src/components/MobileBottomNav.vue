@@ -41,8 +41,6 @@ import { Home, LayoutGrid, MessageCircle, ShoppingCart, User } from 'lucide-vue-
 import { useCartStore } from '../stores/cart'
 import { useUserAuthStore } from '../stores/userAuth'
 import { useAppStore } from '../stores/app'
-import { requestOpenSupport } from '../features/support/supportBus'
-import { resolveSupportWidgetConfig } from '../features/support/supportConfig'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -67,27 +65,20 @@ const isActive = (path: string) => {
   return route.path.startsWith(path)
 }
 
-// 手机端关闭悬浮球后，用底部导航承接客服入口
-const mobileSupportHidden = computed(() => !resolveSupportWidgetConfig(appStore.config?.support_widget_config).mobile.enabled)
-
 const navItems = computed<NavItem[]>(() => {
-  const items: NavItem[] = [
+  return [
     { key: 'home', to: '/', icon: 'home', label: 'bottomNav.home', active: isActive('/') },
     ...(!isListMode.value
       ? [{ key: 'products', to: '/products', icon: 'products', label: 'bottomNav.products', active: isActive('/products') }]
       : []),
     { key: 'cart', to: '/cart', icon: 'cart', label: 'bottomNav.cart', active: isActive('/cart') },
+    {
+      key: 'me',
+      to: userAuthStore.isAuthenticated ? '/me' : '/auth/login',
+      icon: 'me',
+      label: 'bottomNav.me',
+      active: isActive(userAuthStore.isAuthenticated ? '/me' : '/auth/login'),
+    },
   ]
-  if (mobileSupportHidden.value) {
-    items.push({ key: 'support', icon: 'support', label: 'bottomNav.support', onClick: requestOpenSupport })
-  }
-  items.push({
-    key: 'me',
-    to: userAuthStore.isAuthenticated ? '/me' : '/auth/login',
-    icon: 'me',
-    label: 'bottomNav.me',
-    active: isActive(userAuthStore.isAuthenticated ? '/me' : '/auth/login'),
-  })
-  return items
 })
 </script>

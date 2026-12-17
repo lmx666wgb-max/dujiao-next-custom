@@ -70,8 +70,6 @@ import { useCartStore } from '@/stores/cart'
 import { useUserAuthStore } from '@/stores/userAuth'
 import { useAppStore } from '@/stores/app'
 import { trackFlySource } from '@/features/fly-to-cart/useFlyToCart'
-import { requestOpenSupport } from '@/features/support/supportBus'
-import { resolveSupportWidgetConfig } from '@/features/support/supportConfig'
 import type { NavItem } from '@/features/navigation/useNavConfig'
 import MobileBottomNavIcon from './MobileBottomNavIcon.vue'
 
@@ -106,10 +104,6 @@ const appStore = useAppStore()
 
 const cartCount = computed(() => cartStore.totalItems)
 const isListMode = computed(() => appStore.config?.template_mode === 'list')
-// 手机端关闭悬浮球后，用底部导航承接客服入口
-const mobileSupportHidden = computed(
-  () => !resolveSupportWidgetConfig(appStore.config?.support_widget_config).mobile.enabled,
-)
 
 const navItems = computed<BottomNavItem[]>(() => {
   const items: BottomNavItem[] = [
@@ -129,19 +123,7 @@ const navItems = computed<BottomNavItem[]>(() => {
     },
   ]
 
-  const supportItem: BottomNavItem = {
-    key: 'support',
-    path: '',
-    label: '',
-    labelKey: 'bottomNav.support',
-    iconKey: 'support',
-    type: 'action',
-    target: '_self',
-    onClick: requestOpenSupport,
-  }
-
   if (!props.floating) {
-    if (mobileSupportHidden.value) items.splice(items.length - 1, 0, supportItem)
     return items
   }
 
@@ -155,11 +137,6 @@ const navItems = computed<BottomNavItem[]>(() => {
   }))
   if (customItems[0]) items.splice(1, 0, customItems[0])
   if (customItems[1]) items.splice(items.length - 1, 0, customItems[1])
-  if (mobileSupportHidden.value) {
-    // 悬浮卡最多 5 个入口：客服占位时先让出多余的自定义按钮，保持悬浮形态
-    while (items.length >= 5) items.splice(items.length - 2, 1)
-    items.splice(items.length - 1, 0, supportItem)
-  }
   return items
 })
 
