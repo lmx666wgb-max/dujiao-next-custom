@@ -17,6 +17,7 @@ import ResellerLocaleSwitch from '@/components/admin/ResellerLocaleSwitch.vue'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogScrollContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
@@ -526,7 +527,7 @@ onMounted(() => {
             </div>
             <div class="grid gap-2">
               <Label>{{ t('admin.resellerSiteConfigs.fields.email') }}</Label>
-              <Input v-model="form.support.email" />
+              <EmailTypoInput v-model="form.support.email" type="email" />
             </div>
             <div class="grid gap-2">
               <Label>{{ t('admin.resellerSiteConfigs.fields.supportUrl') }}</Label>

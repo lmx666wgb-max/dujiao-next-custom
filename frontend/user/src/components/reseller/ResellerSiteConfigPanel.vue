@@ -105,7 +105,14 @@
             <span class="mb-2 block text-sm font-medium text-muted-foreground">{{ t(item.label) }}</span>
             <div class="relative">
               <component :is="item.icon" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input v-model.trim="form.support![item.key]" type="text" class="pl-9" :placeholder="item.placeholder" />
+              <EmailTypoInput
+                v-if="item.key === 'email'"
+                v-model="form.support![item.key]"
+                type="email"
+                class="pl-9"
+                :placeholder="item.placeholder"
+              />
+              <Input v-else v-model.trim="form.support![item.key]" type="text" class="pl-9" :placeholder="item.placeholder" />
             </div>
             <p class="mt-1.5 tabular-nums text-xs text-muted-foreground/80">{{ item.hint }}</p>
           </label>
@@ -383,6 +390,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
