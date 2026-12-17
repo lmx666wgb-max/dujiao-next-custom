@@ -15,17 +15,6 @@
       <path d="M12 3.5 19 6v5.2c0 4.3-2.8 7.3-7 9.3-4.2-2-7-5-7-9.3V6l7-2.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
       <path d="m8.8 12 2.2 2.1 4.2-4.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
-    <svg
-      v-else
-      class="mt-px h-3 w-3 shrink-0"
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle cx="8" cy="8" r="2.3" stroke="currentColor" stroke-width="1.9" />
-      <circle cx="16" cy="16" r="2.3" stroke="currentColor" stroke-width="1.9" />
-      <path d="M18.5 5.5 5.5 18.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
-    </svg>
     <span class="block min-w-0 [word-break:keep-all]">{{ display.text }}</span>
   </span>
 </template>
