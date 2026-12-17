@@ -8,6 +8,7 @@ import type { AdminOrder } from '@/api/types'
 import { Check, Copy, Inbox, Loader2, Pencil, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -17,6 +18,7 @@ import ListPagination from '@/components/ListPagination.vue'
 import { useListRefresh, type ListFetchOptions } from '@/composables/useListRefresh'
 import { copyText } from '@/utils/clipboard'
 import { orderStatusLabel } from '@/utils/status'
+import { detectEmailTypo } from '@/utils/emailTypo'
 import { formatMoney, getLocalizedText, toRFC3339 } from '@/utils/format'
 import { resolveFulfillmentEntry, type FulfillmentEntryMode } from '@/utils/fulfillmentEntry'
 import OrderDetailDialog from './components/OrderDetailDialog.vue'
@@ -443,6 +445,9 @@ const orderUserLabel = (order: any) =>
     ? [order.user_display_name || '-', order.user_email].filter(Boolean).join(' · ')
     : `${t('admin.orders.guestLabel')}: ${order.guest_email || '-'}`
 
+const orderUserEmail = (order: any) => (order.user_id ? order.user_email : order.guest_email) || ''
+const orderEmailHasTypo = (order: any) => Boolean(detectEmailTypo(orderUserEmail(order)))
+
 onMounted(() => {
   const initialUserId = toQueryText(route.query.user_id)
   filters.userId = initialUserId
@@ -596,7 +601,16 @@ watch(
               </div>
             </TableCell>
             <TableCell class="min-w-[210px] px-3 py-2">
-              <div class="truncate text-ui-xs text-muted-foreground" :title="orderUserLabel(order)">{{ orderUserLabel(order) }}</div>
+              <div class="flex min-w-0 items-center gap-1.5">
+                <div class="truncate text-ui-xs text-muted-foreground" :title="orderUserLabel(order)">{{ orderUserLabel(order) }}</div>
+                <span
+                  v-if="orderEmailHasTypo(order)"
+                  data-email-typo-badge
+                  class="shrink-0 rounded-full border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium leading-none text-amber-700 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-200"
+                >
+                  {{ t('emailTypo.suspectedBadge') }}
+                </span>
+              </div>
             </TableCell>
             <TableCell class="paper-mono whitespace-nowrap px-3 py-2 text-right text-ui-xs font-semibold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</TableCell>
             <TableCell class="px-3 py-2">
@@ -701,7 +715,16 @@ watch(
             <span class="mobile-dense-meta shrink-0 font-mono">{{ formatOrderDay(order.created_at) }}</span>
           </div>
           <div class="order-mobile-bottom mobile-dense-meta">
-            <span class="order-mobile-user">{{ orderUserLabel(order) }}</span>
+            <div class="flex min-w-0 flex-1 items-center gap-1.5">
+              <span class="order-mobile-user">{{ orderUserLabel(order) }}</span>
+              <span
+                v-if="orderEmailHasTypo(order)"
+                data-email-typo-badge
+                class="shrink-0 rounded-full border border-amber-300/80 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium leading-none text-amber-700 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-200"
+              >
+                {{ t('emailTypo.suspectedBadge') }}
+              </span>
+            </div>
             <button v-if="fulfillmentAction(order)" type="button" class="order-mobile-action" :class="orderActionTone(order)" @click.stop="handleFulfillmentAction(order)">
               {{ fulfillmentAction(order)?.label }}
             </button>
@@ -771,7 +794,7 @@ watch(
           </div>
           <div class="space-y-1.5">
             <label class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.filterGuestEmail') }}</label>
-            <Input v-model="advancedDraft.guestEmail" class="paper-input h-10" :placeholder="t('admin.orders.filterGuestEmail')" />
+            <EmailTypoInput v-model="advancedDraft.guestEmail" type="email" class="paper-input h-10" :placeholder="t('admin.orders.filterGuestEmail')" />
           </div>
           <div class="space-y-1.5">
             <label class="text-xs font-medium text-muted-foreground">{{ t('admin.orders.filterProductKeyword') }}</label>

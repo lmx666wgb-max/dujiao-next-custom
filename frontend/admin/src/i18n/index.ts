@@ -8,6 +8,7 @@ const messages = {
       shouldBe: "是否应为",
       apply: "改为 {email}",
       keepCurrent: "继续使用当前邮箱",
+      suspectedBadge: "疑似拼写错误",
     },
     adminApiTokens: {
       "rotate": "轮换",
@@ -5329,6 +5330,7 @@ const messages = {
       shouldBe: "是否應為",
       apply: "改為 {email}",
       keepCurrent: "繼續使用目前信箱",
+      suspectedBadge: "疑似拼寫錯誤",
     },
     adminApiTokens: {
       "rotate": "輪替",
@@ -10650,6 +10652,7 @@ const messages = {
       shouldBe: "Did you mean",
       apply: "Use {email}",
       keepCurrent: "Keep current email",
+      suspectedBadge: "Possible typo",
     },
     adminApiTokens: {
       "rotate": "Rotate",

@@ -9,6 +9,7 @@ import IdCell from '@/components/IdCell.vue'
 import OrderRefundsDialog from './components/OrderRefundsDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import EmailTypoInput from '@/components/common/EmailTypoInput.vue'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import TableSkeleton from '@/components/TableSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
@@ -175,7 +176,7 @@ watch(
           <Input v-model="filters.orderNo" :placeholder="t('admin.orderRefunds.filterOrderNo')" @update:modelValue="debouncedSearch" />
         </div>
         <div class="w-full md:w-48">
-          <Input v-model="filters.guestEmail" :placeholder="t('admin.orderRefunds.filterGuestEmail')" @update:modelValue="debouncedSearch" />
+          <EmailTypoInput v-model="filters.guestEmail" type="email" class="h-9" :placeholder="t('admin.orderRefunds.filterGuestEmail')" @update:model-value="debouncedSearch" />
         </div>
         <div class="w-full md:w-48">
           <Input v-model="filters.productKeyword" :placeholder="t('admin.orderRefunds.filterProductKeyword')" @update:modelValue="debouncedSearch" />
