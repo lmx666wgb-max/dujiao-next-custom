@@ -16,6 +16,7 @@ import {
   resolvePaymentAttemptKey,
   resolvePaymentAttemptKeyFromPayment,
   resolvePaymentInteractionLabelKey,
+  resolvePaymentLaunchDecision,
   resolvePaymentLinkNavigationTarget,
   resolvePaymentPresentationMode,
   resolvePaymentResultTitleKey,
@@ -189,4 +190,35 @@ test('inactive latest payment responses and prompt eligibility are explicit', ()
   assert.equal(isInactiveLatestPayment(null), false)
   assert.equal(shouldPromptPaymentResultDialog({ interaction_mode: 'redirect', pay_url: 'https://pay.example.com' }), true)
   assert.equal(shouldPromptPaymentResultDialog({ interaction_mode: 'qr', pay_url: 'https://pay.example.com' }), false)
+})
+
+test('launch overlay waits before auto jump and never auto jumps after timeout or suppression', () => {
+  assert.equal(
+    resolvePaymentLaunchDecision({ shouldAutoLaunch: true, phase: 'waiting', suppressed: false }),
+    'auto-launch',
+  )
+  assert.equal(
+    resolvePaymentLaunchDecision({ shouldAutoLaunch: true, phase: 'idle', suppressed: false }),
+    'auto-launch',
+  )
+  assert.equal(
+    resolvePaymentLaunchDecision({ shouldAutoLaunch: true, phase: 'timeout', suppressed: false }),
+    'manual-only',
+  )
+  assert.equal(
+    resolvePaymentLaunchDecision({ shouldAutoLaunch: true, phase: 'idle', suppressed: true }),
+    'manual-only',
+  )
+  assert.equal(
+    resolvePaymentLaunchDecision({ shouldAutoLaunch: true, phase: 'timeout', suppressed: true }),
+    'manual-only',
+  )
+  assert.equal(
+    resolvePaymentLaunchDecision({ shouldAutoLaunch: false, phase: 'waiting', suppressed: false }),
+    'none',
+  )
+  assert.equal(
+    resolvePaymentLaunchDecision({ shouldAutoLaunch: false, phase: 'timeout', suppressed: true }),
+    'none',
+  )
 })
