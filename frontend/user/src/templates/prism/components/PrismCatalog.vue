@@ -5,7 +5,7 @@
       :class="compactHero ? 'px-3 sm:px-6' : 'px-4 sm:px-6'"
     >
       <!-- 顶部搜索与 Banner/最新动态：保持原版全宽，不受下方分类栏挤压 -->
-      <section class="mx-auto" :class="compactHero ? 'max-w-[900px] pb-1.5 pt-2 text-left sm:pb-7' : 'max-w-[780px] pb-[18px] pt-0 text-center sm:pb-7 sm:pt-0'">
+      <section class="mx-auto" :class="compactHero ? 'max-w-[900px] pb-1.5 pt-2 text-left sm:pb-7' : 'max-w-[780px] pb-2.5 pt-0 text-center sm:pb-7 sm:pt-0'">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <h1
@@ -255,7 +255,7 @@
       <!-- 实时商品货架顶栏：分类标题 + 接口总数 + 精密卡片/规格横表视图切换 -->
       <div
         ref="shelfRef"
-        class="mb-2.5 mt-3 flex flex-wrap items-center justify-between gap-3 scroll-mt-24 sm:mb-4 sm:mt-8"
+        class="mb-2.5 mt-2.5 flex flex-wrap items-center justify-between gap-3 scroll-mt-24 sm:mb-4 sm:mt-8"
         :class="showSubnav ? 'xl:scroll-mt-[190px]' : ''"
       >
         <div class="flex min-w-0 items-baseline gap-2.5">

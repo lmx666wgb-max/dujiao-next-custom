@@ -413,14 +413,14 @@ onUnmounted(() => {
 
 <style scoped>
 .at-mcat-gap {
-  height: 6px;
+  height: 4px;
 }
 
 .at-mcat {
   position: sticky;
   top: 66px;
   z-index: 30;
-  padding: 6px 0;
+  padding: 4px 0;
   background: var(--ui-bg-page);
 }
 
