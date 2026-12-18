@@ -8,26 +8,28 @@
 
       <!-- 查询表单卡 -->
       <section class="prism-card prism-page-head prism-card-pad rounded-[16px] bg-card">
-        <EmailTypoBanner
-          v-if="savedTypoVisible"
-          :email="savedAuth.email || ''"
-          :suggestion="savedEmailTypo?.suggestion"
-          @apply="applySavedEmailFix"
-          @dismiss="dismissSavedTypo"
-          @clear="clearSaved"
-        />
         <div
-          v-else-if="hasSavedAuth"
+          v-if="hasSavedAuth && !savedTypoVisible"
           class="mb-3 flex flex-col justify-between gap-2 rounded-[12px] border bg-background px-4 py-2.5 text-xs text-muted-foreground sm:flex-row sm:items-center"
         >
           <span class="break-all">{{ t('guestOrders.savedHint', { email: savedAuth.email || '-' }) }}</span>
-          <Button type="button" variant="link" class="h-auto shrink-0 p-0 text-xs font-medium text-foreground" @click="clearSaved">
+          <Button type="button" variant="link" class="h-auto shrink-0 p-0 text-xs font-medium text-foreground" @click="handleClearSaved">
             {{ t('guestOrders.clearSaved') }}
           </Button>
         </div>
 
         <div class="grid grid-cols-1 gap-3" :class="guestPasswordRequired ? 'md:grid-cols-4' : 'md:grid-cols-3'">
-          <EmailTypoInput v-model="email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleSearch" @ignore="ignoreSavedEmailTypo" />
+          <EmailTypoInput
+            ref="emailTypoRef"
+            v-model="email"
+            type="email"
+            class="h-11 rounded-[12px]"
+            eager
+            :placeholder="t('guestOrders.emailPlaceholder')"
+            @keydown.enter="handleSearch"
+            @ignore="ignoreSavedEmailTypo"
+            @apply="applySavedEmailFix"
+          />
           <Input v-if="guestPasswordRequired" v-model="orderPassword" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleSearch" />
           <Input v-model="orderNo" type="text" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.orderNoPlaceholder')" @keydown.enter="handleSearch" />
           <Button
@@ -147,13 +149,13 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Search } from 'lucide-vue-next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import EmailTypoBanner from '../../components/common/EmailTypoBanner.vue'
 import EmailTypoInput from '../../components/common/EmailTypoInput.vue'
 import PrismEmptyState from './components/PrismEmptyState.vue'
 import { useGuestOrders } from '../../features/guest-orders/useGuestOrders'
@@ -165,7 +167,7 @@ usePageSeo({ title: () => t('guestOrders.title'), noindex: () => true })
 
 const {
   savedAuth, email, orderPassword, orderNo, loading, error, orders, searchedEmail,
-  hasSavedAuth, savedEmailTypo, savedTypoVisible, searchedEmailTypo, dismissSavedTypo, ignoreSavedEmailTypo, applySavedEmailFix,
+  hasSavedAuth, savedTypoVisible, searchedEmailTypo, ignoreSavedEmailTypo, applySavedEmailFix,
   guestPasswordRequired,
   clearSaved, handleSearch, emptyMessage, emptyDescription,
   statusLabel, statusVariant, formatMoney, orderItems, itemTitle,
@@ -173,4 +175,13 @@ const {
 } = useGuestOrders()
 
 const canViewPickup = (status?: string) => canViewPickupByStatus(status)
+
+const emailTypoRef = ref<{
+  reset?: () => void
+} | null>(null)
+
+const handleClearSaved = () => {
+  emailTypoRef.value?.reset?.()
+  clearSaved()
+}
 </script>

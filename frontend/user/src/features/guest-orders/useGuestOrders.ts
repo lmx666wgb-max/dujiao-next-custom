@@ -6,7 +6,7 @@ import { debounceAsync } from '@/utils/debounce'
 import { formatCurrency } from '@/utils/currency'
 import { getLocalizedText } from '@/utils/resellerSiteConfig'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '@/utils/guestOrderAuth'
-import { detectEmailTypo } from '@/utils/emailTypo'
+import { detectEmailTypo, normalizeEmail } from '@/utils/emailTypo'
 import { useAppStore } from '@/stores/app'
 import { useFeatureFlags } from '@/features/feature-flags/useFeatureFlags'
 
@@ -58,7 +58,10 @@ export function useGuestOrders() {
   const hasSavedAuth = computed(() => Boolean(savedAuth.value.email && (!guestPasswordRequired.value || savedAuth.value.order_password)))
   const savedEmailTypo = computed(() => detectEmailTypo(savedAuth.value.email))
   const savedTypoVisible = computed(
-    () => hasSavedAuth.value && Boolean(savedEmailTypo.value) && dismissedSavedEmail.value !== savedEmailTypo.value?.email,
+    () => hasSavedAuth.value
+      && Boolean(savedEmailTypo.value)
+      && normalizeEmail(email.value) === normalizeEmail(savedAuth.value.email)
+      && dismissedSavedEmail.value !== savedEmailTypo.value?.email,
   )
   const searchedEmailTypo = computed(() => detectEmailTypo(searchedEmail.value))
   const dismissSavedTypo = () => {
