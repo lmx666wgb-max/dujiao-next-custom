@@ -17,6 +17,7 @@ import { getImageUrl } from '../utils/image'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
 import { resolveCheckoutPaymentRedirectURL } from '../utils/paymentResumePolicy'
+import { calculateChannelFeeCents, resolveChannelFeeDisplay } from '../utils/paymentChannelFee'
 import {
   isGuestPasswordRequired as resolveGuestPasswordRequired,
   isGuestPasswordValid,
@@ -167,6 +168,64 @@ export function useCheckout() {
     return paymentBlock.value === 'walletInsufficient'
       ? t('payment.walletInsufficientHint')
       : t('checkout.noPaymentChannelsHint')
+  })
+
+  const selectedPaymentChannel = computed(() => {
+    if (!selectedChannelId.value) return null
+    return paymentChannels.value.find((item: any) => Number(item?.id) === Number(selectedChannelId.value)) || null
+  })
+
+  // 仅当已选在线渠道时预估手续费；未选择或免手续费渠道均返回 0。
+  const estimatedPaymentFeeCents = computed(() => {
+    if (!requiresOnlineChannel.value || !selectedPaymentChannel.value) return 0
+    return calculateChannelFeeCents(selectedPaymentChannel.value, expectedOnlinePayCents.value)
+  })
+
+  const hasEstimatedPaymentFee = computed(() => estimatedPaymentFeeCents.value > 0)
+
+  const estimatedPaymentFeeAmountDisplay = computed(() => {
+    if (!hasEstimatedPaymentFee.value) return ''
+    return `+${formatPrice(centsToAmount(estimatedPaymentFeeCents.value), previewCurrency.value)}`
+  })
+
+  const estimatedPaymentFeeLabel = computed(() => {
+    if (!hasEstimatedPaymentFee.value || !selectedPaymentChannel.value) return ''
+    const channel = selectedPaymentChannel.value
+    const fee = resolveChannelFeeDisplay(channel)
+    const rateText = fee.rate ? `${fee.rate}%` : ''
+    const fixedText = fee.fixed ? formatPrice(fee.fixed, previewCurrency.value) : ''
+    let detail = ''
+    if (rateText && fixedText) {
+      detail = t('checkout.previewFeeCombined', { rate: rateText, amount: fixedText })
+    } else if (rateText) {
+      detail = rateText
+    } else if (fixedText) {
+      detail = t('checkout.previewFeeFixed', { amount: fixedText })
+    }
+    if (!detail) return ''
+    return t('checkout.previewFeeLabel', {
+      channel: String(channel?.name || ''),
+      detail,
+    })
+  })
+
+  const previewEstimatedTotal = computed(() => {
+    if (!hasEstimatedPaymentFee.value) return previewTotal.value
+    const totalCents = amountToCents(previewTotal.value)
+    if (totalCents === null) return previewTotal.value
+    return centsToAmount(totalCents + estimatedPaymentFeeCents.value)
+  })
+
+  const previewEstimatedTotalParts = computed(() => formatCurrencyParts(
+    previewEstimatedTotal.value,
+    previewCurrency.value,
+    appStore.locale,
+    isFeatureFlagEnabled(appStore.config, 'currency_format'),
+  ))
+
+  const expectedOnlinePayWithFeeDisplay = computed(() => {
+    const onlineCents = expectedOnlinePayCents.value + estimatedPaymentFeeCents.value
+    return formatPrice(centsToAmount(onlineCents), previewCurrency.value)
   })
 
   const channelLimitMeta = (channel?: any) => {
@@ -1204,6 +1263,10 @@ export function useCheckout() {
     previewMemberDiscount,
     previewTotal,
     previewTotalParts,
+    previewEstimatedTotalParts,
+    hasEstimatedPaymentFee,
+    estimatedPaymentFeeLabel,
+    estimatedPaymentFeeAmountDisplay,
     previewLoading,
     couponRefreshing,
     previewStatusText,
@@ -1218,6 +1281,7 @@ export function useCheckout() {
     walletOnlyPayment,
     expectedWalletPaidDisplay,
     expectedOnlinePayDisplay,
+    expectedOnlinePayWithFeeDisplay,
     expectedOnlinePayCents,
     // payment channels
     requiresOnlineChannel,
