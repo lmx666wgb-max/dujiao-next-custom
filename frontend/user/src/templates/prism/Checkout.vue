@@ -182,6 +182,10 @@
               <dt>{{ t('checkout.previewMemberDiscount') }}</dt>
               <dd class="tabular-nums text-warning">-{{ formatPrice(previewMemberDiscount, previewCurrency) }}</dd>
             </div>
+            <div v-if="hasEstimatedPaymentFee" class="flex items-center justify-between gap-3">
+              <dt class="min-w-0">{{ estimatedPaymentFeeLabel }}</dt>
+              <dd class="shrink-0 font-medium tabular-nums text-warning">{{ estimatedPaymentFeeAmountDisplay }}</dd>
+            </div>
           </dl>
 
           <div class="mt-4 rounded-[14px] border bg-background px-4 py-3.5">
@@ -191,9 +195,9 @@
                 class="flex items-baseline tabular-nums"
                 :class="(previewLoading || couponRefreshing) && 'opacity-40'"
               >
-                <span v-if="previewTotalParts.prefix" class="mr-1 text-[17px] font-semibold text-muted-foreground">{{ previewTotalParts.prefix }}</span>
-                <b class="text-[30px] font-bold leading-none tracking-[-0.03em] text-foreground">{{ previewTotalParts.amount }}</b>
-                <span v-if="previewTotalParts.suffix" class="ml-1.5 text-xs font-semibold text-muted-foreground">{{ previewTotalParts.suffix.trim() }}</span>
+                <span v-if="previewEstimatedTotalParts.prefix" class="mr-1 text-[17px] font-semibold text-muted-foreground">{{ previewEstimatedTotalParts.prefix }}</span>
+                <b class="text-[30px] font-bold leading-none tracking-[-0.03em] text-foreground">{{ previewEstimatedTotalParts.amount }}</b>
+                <span v-if="previewEstimatedTotalParts.suffix" class="ml-1.5 text-xs font-semibold text-muted-foreground">{{ previewEstimatedTotalParts.suffix.trim() }}</span>
               </span>
             </div>
             <p v-if="previewLoading || couponRefreshing" class="mt-1.5 text-right text-xs text-muted-foreground">
@@ -231,7 +235,7 @@
               </div>
               <div v-if="useBalance" class="mt-2 space-y-1 text-xs text-muted-foreground">
                 <div>{{ t('payment.walletDeductLabel') }}：{{ expectedWalletPaidDisplay }}</div>
-                <div v-if="!walletOnlyPayment">{{ t('payment.onlinePayLabel') }}：{{ expectedOnlinePayDisplay }}</div>
+                <div v-if="!walletOnlyPayment">{{ t('payment.onlinePayLabel') }}：{{ expectedOnlinePayWithFeeDisplay }}</div>
                 <div v-if="walletOnlyPayment && expectedOnlinePayCents > 0" class="text-warning">
                   {{ t('payment.walletInsufficientHint') }}
                 </div>
@@ -360,9 +364,10 @@ const {
   guestCaptchaEnabled, captchaProvider, guestCaptchaPayload, guestTurnstileToken, guestTurnstileSiteKey,
   guestImageCaptchaRef, guestTurnstileRef, handleGuestCaptchaConfigStale,
   previewCurrency, previewOriginal, previewCoupon, previewPromotion, previewWholesale, previewMemberDiscount,
-  previewTotalParts, previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert,
+  previewEstimatedTotalParts, hasEstimatedPaymentFee, estimatedPaymentFeeLabel, estimatedPaymentFeeAmountDisplay,
+  previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert,
   showBalanceOption, walletLoading, walletBalance, useBalance, walletOnlyPayment,
-  expectedWalletPaidDisplay, expectedOnlinePayDisplay, expectedOnlinePayCents,
+  expectedWalletPaidDisplay, expectedOnlinePayWithFeeDisplay, expectedOnlinePayCents,
   requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,
   paymentBlocked, paymentBlockedReason,
   handleSelectChannel,

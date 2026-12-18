@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveChannelFeeDisplay } from '../src/utils/paymentChannelFee.ts'
+import { calculateChannelFeeCents, resolveChannelFeeDisplay } from '../src/utils/paymentChannelFee.ts'
 
 test('merchant bearer and legacy channels hide surcharge fields and show free', () => {
   assert.deepEqual(
@@ -60,4 +60,22 @@ test('customer surcharge ignores invalid and negative fields', () => {
     resolveChannelFeeDisplay({ fee_policy: 'legacy_customer_surcharge', fee_rate: '6.00', fixed_fee: '0' }),
     { free: false, rate: '6', fixed: null },
   )
+})
+
+test('customer surcharge fee estimation matches backend calculation', () => {
+  const rateChannel = { fee_policy: 'customer_surcharge', fee_rate: '6.00', fixed_fee: '0' }
+  assert.equal(calculateChannelFeeCents(rateChannel, 199), 12)
+  assert.equal(calculateChannelFeeCents(rateChannel, 150), 9)
+  assert.equal(calculateChannelFeeCents(rateChannel, 25), 2)
+  assert.equal(calculateChannelFeeCents({ fee_policy: 'customer_surcharge', fee_rate: '', fixed_fee: '1.00' }, 199), 100)
+  assert.equal(calculateChannelFeeCents({ fee_policy: 'customer_surcharge', fee_rate: '6.00', fixed_fee: '1.00' }, 199), 112)
+})
+
+test('fee estimation ignores free, invalid and non-positive amounts', () => {
+  assert.equal(calculateChannelFeeCents({ fee_policy: 'merchant_absorbed', fee_rate: '6.00', fixed_fee: '1.00' }, 199), 0)
+  assert.equal(calculateChannelFeeCents({ fee_policy: 'customer_surcharge', fee_rate: '', fixed_fee: '0' }, 199), 0)
+  assert.equal(calculateChannelFeeCents({ fee_policy: 'customer_surcharge', fee_rate: '-2', fixed_fee: 'abc' }, 199), 0)
+  assert.equal(calculateChannelFeeCents({ fee_policy: 'customer_surcharge', fee_rate: '6.00', fixed_fee: '0' }, 0), 0)
+  assert.equal(calculateChannelFeeCents({ fee_policy: 'customer_surcharge', fee_rate: '6.00', fixed_fee: '0' }, -100), 0)
+  assert.equal(calculateChannelFeeCents(null, 199), 0)
 })
