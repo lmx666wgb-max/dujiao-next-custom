@@ -1,5 +1,5 @@
 <template>
-  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <div class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between md:mb-4">
     <div class="flex min-w-0 items-center gap-3.5">
       <span
         v-if="icon"

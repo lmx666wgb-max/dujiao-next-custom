@@ -17,7 +17,7 @@
         </div>
 
         <template v-else>
-          <div class="mb-6 border-b pb-5">
+          <div class="mb-4 border-b pb-4">
             <span class="inline-flex h-5 items-center rounded-[6px] border bg-background px-2 text-[11px] font-semibold tracking-[0.03em] text-muted-foreground">
               {{ brandSiteName }}
             </span>
@@ -25,7 +25,7 @@
             <p class="mt-1.5 text-sm text-muted-foreground">{{ t(emailVerificationEnabled ? 'auth.register.subtitle' : 'auth.register.subtitleNoVerification') }}</p>
           </div>
 
-          <form class="space-y-5" @submit.prevent="handleRegister">
+          <form class="space-y-3 md:space-y-4" @submit.prevent="handleRegister">
             <div v-if="inviteOnlyEnabled">
               <label class="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground">
                 <Ticket class="h-3.5 w-3.5 opacity-60" />

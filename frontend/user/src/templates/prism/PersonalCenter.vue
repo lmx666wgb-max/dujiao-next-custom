@@ -2,7 +2,7 @@
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
     <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <!-- 顶部账户名片头卡 -->
-      <header class="prism-card mb-6 rounded-[16px] bg-card p-5 md:p-7">
+      <header class="prism-card prism-card-pad mb-4 rounded-[16px] bg-card">
         <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div class="flex min-w-0 items-center gap-4">
             <div class="grid h-14 w-14 shrink-0 place-items-center rounded-[16px] bg-gradient-to-br from-indigo-500 to-cyan-400 text-xl font-bold text-white">
@@ -42,8 +42,8 @@
       </header>
 
       <!-- 左侧开放式导航 + 右侧面板 -->
-      <div class="lg:flex lg:items-start lg:gap-7">
-        <aside class="mb-5 lg:sticky lg:top-[84px] lg:mb-0 lg:w-[224px] lg:shrink-0">
+      <div class="lg:flex lg:items-start lg:gap-5 xl:gap-6">
+        <aside class="mb-4 lg:sticky lg:top-[84px] lg:mb-0 lg:w-[224px] lg:shrink-0">
           <div class="hidden flex-col gap-1 lg:flex">
             <button
               v-for="item in visibleSectionItems"
@@ -114,7 +114,7 @@
           </div>
         </aside>
 
-        <section class="at-pc-panels min-w-0 flex-1 space-y-5">
+        <section class="at-pc-panels min-w-0 flex-1 space-y-3 md:space-y-4">
           <Alert
             v-if="globalAlert"
             :variant="pageAlertVariant(globalAlert.level)"
@@ -169,7 +169,7 @@
             </div>
 
             <!-- 会员等级与升级进度 -->
-            <div v-if="userProfileStore.memberLevels.length > 0" class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+            <div v-if="userProfileStore.memberLevels.length > 0" class="prism-card prism-card-pad rounded-[16px] bg-card">
               <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex items-center gap-3.5">
                   <div class="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border bg-background text-xl">
@@ -257,7 +257,7 @@
             </div>
 
             <!-- 我的专属价 -->
-            <div v-if="exclusivePriceItems.length > 0" class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+            <div v-if="exclusivePriceItems.length > 0" class="prism-card prism-card-pad rounded-[16px] bg-card">
               <div class="mb-1 flex items-center gap-2">
                 <BadgePercent class="h-4.5 w-4.5 text-muted-foreground" />
                 <h3 class="text-base font-bold">{{ t('personalCenter.exclusivePrice.title') }}</h3>
@@ -293,7 +293,7 @@
             </div>
 
             <!-- 近期订单 -->
-            <div class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+            <div class="prism-card prism-card-pad rounded-[16px] bg-card">
               <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
                 <h3 class="text-base font-bold">{{ t('personalCenter.overview.recentOrdersTitle') }}</h3>
                 <RouterLink to="/me/orders" class="theme-pill-link">
@@ -347,7 +347,7 @@
           <OrdersPanel v-else-if="currentSection === 'orders'" />
           <WalletPanel v-else-if="currentSection === 'wallet'" />
           <AffiliatePanel v-else-if="currentSection === 'affiliate'" />
-          <div v-else-if="currentSection === 'reseller' && canAccessResellerConsole" class="prism-card rounded-[16px] bg-card p-6">
+          <div v-else-if="currentSection === 'reseller' && canAccessResellerConsole" class="prism-card prism-card-pad rounded-[16px] bg-card">
             <h2 class="text-lg font-bold text-foreground">{{ t('resellerConsole.title') }}</h2>
             <p class="mt-2 text-sm text-muted-foreground">{{ t('resellerConsole.dashboard.description') }}</p>
             <Button as-child class="mt-5 rounded-[11px] bg-primary font-semibold text-primary-foreground shadow-xs hover:bg-primary/90">

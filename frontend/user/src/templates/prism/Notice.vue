@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
     <div class="at-container-reading mx-auto w-full px-4 sm:px-6">
-      <div class="mb-7 border-b pb-5">
+      <div class="prism-page-head border-b pb-4">
         <h1 class="at-h1">{{ t('nav.notice') }}</h1>
         <p class="mt-1 text-sm text-muted-foreground">{{ t('notice.subtitle') }}</p>
       </div>

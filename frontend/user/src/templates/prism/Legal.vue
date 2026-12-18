@@ -6,7 +6,7 @@
       </div>
 
       <div v-else class="prism-card rounded-[16px] bg-card p-6 md:p-10">
-        <h1 class="at-h1 mb-7 border-b pb-5">
+        <h1 class="at-h1 mb-4 border-b pb-4">
           {{ title }}
         </h1>
 

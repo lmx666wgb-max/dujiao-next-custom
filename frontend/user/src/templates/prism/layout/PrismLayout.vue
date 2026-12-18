@@ -497,7 +497,7 @@
     </footer>
 
     <BackToTop />
-    <MobileBottomNav v-if="route.name !== 'product-detail'" floating :custom-items="visibleBottomActionItems" />
+    <MobileBottomNav v-if="!hideMobileBottomNav" floating :custom-items="visibleBottomActionItems" />
   </div>
 </template>
 
@@ -598,6 +598,10 @@ const topActionsVisible = computed(() => {
 
 const visibleBottomActionItems = computed(() =>
   featureFlags.enabled('prism_bottom_actions') ? bottomActionItems.value : [],
+)
+
+const hideMobileBottomNav = computed(() =>
+  route.name === 'product-detail' || route.name === 'order-pickup' || route.name === 'guest-order-pickup',
 )
 
 const onMobileViewportChange = (event: MediaQueryListEvent) => {

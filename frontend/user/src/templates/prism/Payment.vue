@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
     <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
-      <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
+      <div class="prism-page-head flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-4">
         <div>
           <h1 class="at-h1 flex flex-wrap items-center gap-3">
             <span>{{ t('payment.title') }}</span>
@@ -15,7 +15,7 @@
       </div>
 
       <!-- 骨架屏 -->
-      <div v-if="loading" class="prism-card space-y-5 rounded-[16px] bg-card p-6">
+      <div v-if="loading" class="prism-card prism-card-pad space-y-3 rounded-[16px] bg-card md:space-y-4">
         <div class="flex items-center justify-between gap-4">
           <div class="space-y-2">
             <div class="h-5 w-44 rounded theme-skeleton"></div>
@@ -23,7 +23,7 @@
           </div>
           <div class="h-7 w-24 rounded-full theme-skeleton"></div>
         </div>
-        <div class="grid grid-cols-1 gap-6 border-t pt-5 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 border-t pt-5 md:gap-4 lg:grid-cols-3">
           <div class="space-y-3 lg:col-span-2">
             <div class="mx-auto aspect-square w-full max-w-[240px] rounded-[16px] theme-skeleton lg:mx-0"></div>
           </div>
@@ -36,7 +36,7 @@
       </div>
 
       <!-- 游客订单密码验证 -->
-      <div v-else-if="showGuestAuthForm" class="prism-card mx-auto max-w-xl rounded-[16px] bg-card p-6">
+      <div v-else-if="showGuestAuthForm" class="prism-card mx-auto max-w-xl rounded-[16px] bg-card p-4 md:p-5">
         <h2 class="text-lg font-bold">{{ t('payment.guestAuthTitle') }}</h2>
         <p class="mt-1 text-xs text-muted-foreground">{{ guestPasswordRequired ? t('payment.guestAuthHint') : t('payment.guestAuthHintEmailOnly') }}</p>
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -63,7 +63,7 @@
       />
 
       <!-- 支付凭证结果视图（扫码 / 加密地址 / 外部支付链接） -->
-      <div v-else-if="showResultView" class="prism-card rounded-[16px] bg-card p-5 md:p-7">
+      <div v-else-if="showResultView" class="prism-card rounded-[16px] bg-card p-4 md:p-5">
         <div class="flex flex-col justify-between gap-4 border-b pb-5 md:flex-row md:items-center">
           <div>
             <h2 class="text-xl font-bold tracking-[-0.02em] text-foreground">{{ paymentResultTitle }}</h2>
@@ -82,11 +82,11 @@
           </div>
         </div>
 
-        <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div class="space-y-4 lg:col-span-2">
+        <div class="mt-4 grid grid-cols-1 gap-3 md:mt-5 md:gap-4 lg:grid-cols-3">
+          <div class="space-y-3 lg:col-span-2 md:space-y-4">
             <div
               v-if="showQRCode"
-              class="flex flex-col items-center justify-center rounded-[18px] border bg-background p-6 text-center"
+              class="flex flex-col items-center justify-center rounded-[18px] border bg-background p-4 text-center md:p-5"
             >
               <div class="mb-4 text-sm font-medium text-muted-foreground">{{ paymentGuideTitle }}</div>
               <div class="aspect-square w-full max-w-[240px] overflow-hidden rounded-[16px] border bg-white p-2.5 shadow-xs">
@@ -116,7 +116,7 @@
               </div>
             </div>
 
-            <div v-else class="rounded-[18px] border bg-background p-6">
+            <div v-else class="rounded-[18px] border bg-background p-4 md:p-5">
               <div class="mb-3 text-sm text-muted-foreground">{{ t('payment.openPayLink') }}</div>
               <Button
                 type="button"
@@ -138,7 +138,7 @@
             </div>
           </div>
 
-          <div class="space-y-4">
+          <div class="space-y-3 md:space-y-4">
             <div class="rounded-[16px] border bg-background p-4">
               <div class="text-xs text-muted-foreground">{{ t('payment.orderNo') }}</div>
               <div class="mt-1 font-mono text-sm font-semibold text-foreground">{{ order.order_no }}</div>
@@ -171,7 +171,7 @@
       </div>
 
       <!-- 订单已取消 / 已过期 -->
-      <div v-else-if="orderExpired || orderCanceled" class="prism-card rounded-[16px] bg-card p-6">
+      <div v-else-if="orderExpired || orderCanceled" class="prism-card prism-card-pad rounded-[16px] bg-card">
         <div class="flex flex-col justify-between gap-4 border-b pb-5 md:flex-row md:items-center">
           <div>
             <h2 class="text-xl font-bold text-foreground">
@@ -200,9 +200,9 @@
       </div>
 
       <!-- 主支付视图：左侧订单信息与渠道选择 + 右侧吸顶支付动作 -->
-      <div v-else class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div class="space-y-5 lg:col-span-8">
-          <section class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+      <div v-else class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-12">
+        <div class="space-y-3 md:space-y-4 lg:col-span-8">
+          <section class="prism-card prism-card-pad rounded-[16px] bg-card">
             <div class="flex flex-col justify-between gap-4 md:flex-row md:items-start">
               <div>
                 <h2 class="text-base font-bold tracking-[-0.015em]">{{ t('payment.orderInfo') }}</h2>
@@ -273,7 +273,7 @@
             </div>
           </section>
 
-          <section v-if="orderItems.length" class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+          <section v-if="orderItems.length" class="prism-card prism-card-pad rounded-[16px] bg-card">
             <h2 class="border-b pb-3 text-base font-bold tracking-[-0.015em]">{{ t('payment.itemsTitle') }}</h2>
             <div class="mt-3 divide-y text-sm">
               <div
@@ -297,8 +297,8 @@
             </div>
           </section>
 
-          <section class="prism-card rounded-[16px] bg-card p-5 md:p-6">
-            <h2 class="mb-4 border-b pb-3 text-base font-bold tracking-[-0.015em]">{{ t('payment.channelTitle') }}</h2>
+          <section class="prism-card prism-card-pad rounded-[16px] bg-card">
+            <h2 class="mb-3 border-b pb-2.5 text-base font-bold tracking-[-0.015em] md:mb-4">{{ t('payment.channelTitle') }}</h2>
             <div v-if="!configReady" class="text-sm text-muted-foreground">{{ t('common.loading') }}</div>
             <template v-else>
               <div v-if="showBalanceOption" class="mb-4 rounded-[14px] border bg-background p-4">
@@ -348,7 +348,7 @@
             </template>
           </section>
 
-          <section v-if="paymentResult" class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+          <section v-if="paymentResult" class="prism-card prism-card-pad rounded-[16px] bg-card">
             <h2 class="mb-4 border-b pb-3 text-base font-bold tracking-[-0.015em]">{{ t('payment.infoTitle') }}</h2>
             <div class="space-y-1.5 text-sm text-muted-foreground">
               <div>{{ t('payment.methodLabel') }}：{{ resultChannelName }}</div>
@@ -356,7 +356,7 @@
               <div v-if="paymentResult.expires_at">{{ t('payment.expiresAt') }}：{{ formatDate(paymentResult.expires_at) }}</div>
             </div>
 
-            <div v-if="showQRCode" class="mt-5 grid grid-cols-1 items-center gap-6 md:grid-cols-2">
+            <div v-if="showQRCode" class="mt-4 grid grid-cols-1 items-center gap-3 md:mt-5 md:grid-cols-2 md:gap-4">
               <div class="flex items-center justify-center rounded-[16px] border bg-background p-5">
                 <img :src="qrImageUrl" alt="QR Code" class="h-48 w-48 rounded-[10px] bg-white p-2 object-contain" />
               </div>
@@ -404,7 +404,7 @@
         </div>
 
         <!-- 右侧吸顶支付按钮面板 -->
-        <aside class="prism-card h-fit rounded-[16px] bg-card p-6 lg:sticky lg:top-[84px] lg:col-span-4">
+        <aside class="prism-card prism-card-pad h-fit rounded-[16px] bg-card lg:sticky lg:top-[84px] lg:col-span-4">
           <h2 class="border-b pb-3.5 text-base font-bold tracking-[-0.015em]">{{ t('payment.actionTitle') }}</h2>
 
           <div v-if="showCountdown" class="mt-4 flex items-center justify-between text-xs text-muted-foreground">

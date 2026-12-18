@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6 gift-card-panel-enter">
+  <div class="prism-stack gift-card-panel-enter">
     <div class="rounded-2xl border bg-card p-7 shadow-sm">
       <div>
         <div>
@@ -9,13 +9,13 @@
             </template>
           </PanelHeading>
 
-          <Alert v-if="panelAlert" class="mb-5" :variant="pageAlertVariant(panelAlert.level)" :class="pageAlertToneClass(panelAlert.level)">
+          <Alert v-if="panelAlert" class="mb-3 md:mb-4" :variant="pageAlertVariant(panelAlert.level)" :class="pageAlertToneClass(panelAlert.level)">
             <AlertDescription>{{ panelAlert.message }}</AlertDescription>
           </Alert>
 
           <div
             v-if="lastRedeem"
-            class="mb-6 rounded-2xl border border-success/25 bg-success/10 p-4 shadow-sm success-burst"
+            class="mb-4 rounded-2xl border border-success/25 bg-success/10 p-4 shadow-sm success-burst"
           >
             <div class="flex items-start gap-3">
               <div class="mt-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-success text-white">
@@ -41,7 +41,7 @@
             </div>
           </div>
 
-          <form class="space-y-4" @submit.prevent="submitRedeem">
+          <form class="space-y-3 md:space-y-4" @submit.prevent="submitRedeem">
             <div>
               <Label class="mb-2 block">{{ t('personalCenter.giftCard.codeLabel') }}</Label>
               <Input

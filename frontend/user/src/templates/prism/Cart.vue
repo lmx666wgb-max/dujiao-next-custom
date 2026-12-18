@@ -2,7 +2,7 @@
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
     <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
       <!-- 页面头部与精密步骤条 -->
-      <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
+      <div class="prism-page-head flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-4">
         <div>
           <h1 class="at-h1 flex items-center gap-3">
             <span>{{ t('cart.title') }}</span>
@@ -30,7 +30,7 @@
       />
 
       <!-- 购物清单 + 吸顶账单卡 -->
-      <div v-else class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      <div v-else class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-12">
         <div class="prism-card overflow-hidden rounded-[16px] bg-card lg:col-span-8">
           <div class="divide-y">
             <article
@@ -144,7 +144,7 @@
         </div>
 
         <!-- 右侧吸顶订单摘要 -->
-        <aside class="prism-card h-fit rounded-[16px] bg-card p-6 lg:sticky lg:top-[84px] lg:col-span-4">
+        <aside class="prism-card prism-card-pad h-fit rounded-[16px] bg-card lg:sticky lg:top-[84px] lg:col-span-4">
           <h2 class="border-b pb-3.5 text-base font-bold tracking-[-0.015em]">{{ t('cart.summaryTitle') }}</h2>
 
           <div class="mt-4 flex items-center justify-between text-sm text-muted-foreground">

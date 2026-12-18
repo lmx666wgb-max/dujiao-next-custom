@@ -1,5 +1,5 @@
 <template>
-  <form class="space-y-5" @submit.prevent="$emit('submit')">
+  <form class="space-y-3 md:space-y-4" @submit.prevent="$emit('submit')">
     <div class="grid grid-cols-1 gap-4" :class="requiresOldEmailCode ? 'lg:grid-cols-2' : ''">
       <section class="rounded-[14px] border bg-secondary/25 p-4 sm:p-5">
         <div class="mb-4 flex items-center gap-2.5">
@@ -7,7 +7,7 @@
           <h3 class="text-sm font-bold text-foreground">{{ t('personalCenter.security.emailStepCurrent') }}</h3>
         </div>
 
-        <div class="space-y-4">
+        <div class="space-y-3 md:space-y-4">
           <div>
             <Label class="mb-2 block">{{ t('personalCenter.security.currentEmailLabel') }}</Label>
             <Input :model-value="currentEmailDisplay" disabled class="h-11" />
@@ -46,7 +46,7 @@
           <h3 class="text-sm font-bold text-foreground">{{ t('personalCenter.security.emailStepNew') }}</h3>
         </div>
 
-        <div class="space-y-4">
+        <div class="space-y-3 md:space-y-4">
           <div>
             <Label class="mb-2 block">{{ t('personalCenter.security.newEmailLabel') }}</Label>
             <EmailTypoInput

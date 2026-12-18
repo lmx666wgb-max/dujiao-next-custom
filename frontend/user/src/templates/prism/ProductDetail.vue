@@ -2,13 +2,13 @@
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
     <div class="at-container-reading mx-auto w-full px-4 sm:px-6">
       <!-- 骨架屏 -->
-      <div v-if="loading" class="space-y-5" aria-hidden="true">
-        <div class="mx-auto w-full max-w-[880px] space-y-4">
+      <div v-if="loading" class="space-y-3 md:space-y-4" aria-hidden="true">
+        <div class="mx-auto w-full max-w-[880px] space-y-3 md:space-y-4">
           <div class="h-5 w-48 rounded theme-skeleton"></div>
           <div class="h-44 rounded-[16px] theme-skeleton"></div>
           <div class="h-32 rounded-[16px] theme-skeleton"></div>
           <div class="h-20 rounded-[16px] theme-skeleton"></div>
-          <div class="prism-card space-y-4 rounded-[18px] bg-card p-6">
+          <div class="prism-card space-y-3 rounded-[16px] bg-card p-4 md:space-y-4 md:p-5">
             <div class="h-5 w-32 rounded theme-skeleton"></div>
             <div class="h-24 w-full rounded-[12px] theme-skeleton"></div>
             <div class="h-11 w-full rounded-[11px] theme-skeleton"></div>
@@ -22,7 +22,7 @@
 
         <div class="mx-auto w-full max-w-[880px]">
           <BreadcrumbNav
-            class="mb-5"
+            class="mb-3 md:mb-4"
             size="sm"
             :items="[
               { label: t('nav.home'), to: '/' },
@@ -31,9 +31,9 @@
           />
 
           <!-- 配置器流（头卡 + 画廊 + 步骤 01 SKU + 步骤 02 数量 + 实时回执 + 步骤 03 详情与关联文章） -->
-          <div class="min-w-0 space-y-2.5">
+          <div class="min-w-0 space-y-3 md:space-y-4">
             <!-- 商品概览头卡 -->
-            <section class="prism-card rounded-[16px] bg-card p-4 sm:p-6">
+            <section class="prism-card prism-card-pad rounded-[16px] bg-card">
               <div class="flex flex-row items-start gap-3.5 sm:gap-5">
                 <!-- 商品缩略/多图展台（移动端 92px 缩略图，桌面端 196px 保持不变） -->
                 <div class="w-[92px] shrink-0 sm:w-[196px]">
@@ -185,7 +185,7 @@
             </section>
 
             <!-- 步骤 01：真实 SKU 规格选择 -->
-            <section v-if="activeSkus.length" class="prism-card rounded-[16px] bg-card p-5 sm:p-6">
+            <section v-if="activeSkus.length" class="prism-card prism-card-pad rounded-[16px] bg-card">
               <h2 class="mb-3.5 flex items-center gap-2 text-sm font-bold tracking-[-0.015em] text-foreground">
                 <span class="prism-step-badge font-mono">01</span>
                 <span>{{ t('prism.stepSku') }}</span>
@@ -268,7 +268,7 @@
             </section>
 
             <!-- 步骤 02（无 SKU 时为 01）：数量配置 -->
-            <section class="prism-card flex flex-wrap items-center justify-between gap-4 rounded-[16px] bg-card p-5 sm:px-6">
+            <section class="prism-card prism-card-pad flex flex-wrap items-center justify-between gap-4 rounded-[16px] bg-card">
               <h2 class="flex items-center text-sm font-bold tracking-[-0.015em] text-foreground">
                 <span class="prism-step-badge mr-2 font-mono">{{ activeSkus.length ? '02' : '01' }}</span>
                 <span>{{ t('prism.stepQty') }}</span>
@@ -305,7 +305,7 @@
             </section>
 
             <!-- 实时订单回执：紧跟在数量配置之后，价格与购买动作先于详情出现 -->
-            <section class="prism-card-accent rounded-[18px] bg-card p-5 sm:p-6">
+            <section class="prism-card-accent prism-card-pad rounded-[16px] bg-card">
               <div class="flex items-center justify-between gap-2 border-b border-dashed pb-3.5">
                 <span class="text-sm font-bold tracking-[-0.015em] text-foreground">{{ t('prism.receiptTitle') }}</span>
                 <span
@@ -465,7 +465,7 @@
             </section>
 
             <!-- 步骤 03：真实富文本商品详情 -->
-            <section v-if="product.content" class="prism-card rounded-[16px] bg-card p-5 sm:p-7">
+            <section v-if="product.content" class="prism-card prism-card-pad rounded-[16px] bg-card">
               <h2 class="mb-4 flex items-center border-b pb-3.5 text-sm font-bold tracking-[-0.015em] text-foreground">
                 <span class="prism-step-badge mr-2 font-mono">{{ activeSkus.length ? '03' : '02' }}</span>
                 <span>{{ t('prism.stepDetail') }}</span>

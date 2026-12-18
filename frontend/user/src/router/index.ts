@@ -351,6 +351,12 @@ const router = createRouter({
             meta: { requiresUserAuth: true }
         },
         {
+            path: '/orders/:order_no/pickup',
+            name: 'order-pickup',
+            component: templateView('OrderPickup', () => import('../views/OrderDetail.vue')),
+            meta: { requiresUserAuth: true }
+        },
+        {
             path: '/recharge-orders/:recharge_no',
             name: 'recharge-order-detail',
             component: templateView('RechargeOrderDetail', () => import('../views/RechargeOrderDetail.vue')),
@@ -365,6 +371,11 @@ const router = createRouter({
             path: '/guest/orders/:order_no',
             name: 'guest-order-detail',
             component: templateView('GuestOrderDetail', () => import('../views/GuestOrderDetail.vue')),
+        },
+        {
+            path: '/guest/orders/:order_no/pickup',
+            name: 'guest-order-pickup',
+            component: templateView('GuestOrderPickup', () => import('../views/GuestOrderDetail.vue')),
         },
         {
             path: '/blog',

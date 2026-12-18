@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-4">
+  <div class="space-y-3 md:space-y-4">
     <PanelHeading :title="t('orders.title')" :description="t('orders.subtitle')" :icon="ShoppingBag">
       <template #actions>
         <span
@@ -48,7 +48,7 @@
         <StatCard :label="t('orders.stats.finished')" :value="finishedCount" :icon="CheckCircle2" tone="success" mono />
       </div>
 
-      <div class="rounded-2xl border bg-card p-4 shadow-sm">
+      <div class="prism-card rounded-[16px] bg-card p-4 md:p-5">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
           <div class="w-full lg:max-w-sm">
             <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.filters.keyword') }}</Label>
@@ -92,8 +92,8 @@
         </div>
       </div>
 
-      <div v-if="orderLoading && !orderLoaded" class="space-y-4">
-        <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-2xl border bg-muted"></div>
+      <div v-if="orderLoading && !orderLoaded" class="space-y-3 md:space-y-4">
+        <div v-for="i in 3" :key="i" class="theme-skeleton h-24 rounded-[16px]"></div>
       </div>
 
       <EmptyState
@@ -105,36 +105,59 @@
         action-to="/products"
       />
 
-      <div v-else class="space-y-4">
+      <div v-else class="space-y-3 md:space-y-4">
         <div
           v-for="order in orders"
           :key="order.order_no"
-          class="rounded-2xl border bg-card p-6 shadow-sm transition-all transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
+          class="prism-card prism-card-pad rounded-[16px] bg-card transition-colors hover:border-primary/30"
         >
-          <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div class="text-xs tabular-nums text-muted-foreground">{{ t('orders.orderNo') }}：{{ order.order_no }}</div>
-              <div class="mt-2 text-lg font-bold text-foreground">{{ formatMoney(order.total_amount, order.currency) }}</div>
-              <div v-if="hasDiscount(order)" class="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                <Badge v-if="hasDiscountAmount(order.discount_amount)" variant="success" size="sm">
-                  {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(order.discount_amount, order.currency) }}
-                </Badge>
-                <Badge v-if="hasDiscountAmount(order.promotion_discount_amount)" variant="danger" size="sm">
-                  {{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(order.promotion_discount_amount, order.currency) }}
+          <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2 md:justify-start md:gap-3">
+                <div class="min-w-0 break-all font-mono text-[11px] text-muted-foreground md:break-normal md:text-xs">
+                  {{ t('orders.orderNo') }}：<span class="font-semibold text-foreground">{{ order.order_no }}</span>
+                </div>
+                <Badge :variant="statusVariant(order.status)" size="sm" class="shrink-0">
+                  {{ statusLabel(order.status) }}
                 </Badge>
               </div>
-              <div class="mt-2 text-xs text-muted-foreground">{{ formatDate(order.created_at) }}</div>
+
+              <div v-if="orderItems(order).length" class="mt-2 space-y-1">
+                <div
+                  v-for="(item, index) in orderItems(order)"
+                  :key="`${order.order_no}-${index}`"
+                  class="flex items-start justify-between gap-3 text-xs md:text-sm"
+                >
+                  <span class="min-w-0 break-words text-foreground">{{ itemTitle(item) }}</span>
+                  <span class="shrink-0 font-mono text-[11px] text-muted-foreground md:text-xs">× {{ item.quantity || 1 }}</span>
+                </div>
+              </div>
+
+              <div class="mt-2.5">
+                <div class="text-lg font-bold leading-none tracking-[-0.02em] tabular-nums text-foreground md:text-xl">
+                  {{ formatMoney(order.total_amount, order.currency) }}
+                </div>
+                <div v-if="hasDiscount(order)" class="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                  <Badge v-if="hasDiscountAmount(order.discount_amount)" variant="success" size="sm">
+                    {{ t('orderDetail.couponDiscountLabel') }}：{{ formatDiscountMoney(order.discount_amount, order.currency) }}
+                  </Badge>
+                  <Badge v-if="hasDiscountAmount(order.promotion_discount_amount)" variant="danger" size="sm">
+                    {{ t('orderDetail.promotionDiscountLabel') }}：{{ formatDiscountMoney(order.promotion_discount_amount, order.currency) }}
+                  </Badge>
+                </div>
+                <div class="mt-1.5 text-[11px] text-muted-foreground md:text-xs">{{ formatDate(order.created_at) }}</div>
+              </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-3">
-              <Badge :variant="statusVariant(order.status)" size="sm">
-                {{ statusLabel(order.status) }}
-              </Badge>
-              <Button as-child variant="outline" size="sm">
-                <router-link :to="`/orders/${order.order_no}`">{{ t('orders.viewDetails') }}</router-link>
-              </Button>
-              <Button v-if="order.status === 'pending_payment'" as-child size="sm">
+            <div class="flex w-full flex-wrap items-center gap-2 md:w-auto md:shrink-0 md:justify-end md:gap-2.5">
+              <Button v-if="order.status === 'pending_payment'" as-child size="sm" class="h-10 flex-1 rounded-[10px] text-xs font-semibold md:flex-none">
                 <router-link :to="`/pay?order_no=${order.order_no}`">{{ t('orders.payNow') }}</router-link>
+              </Button>
+              <Button v-if="canViewPickup(order.status)" as-child size="sm" class="h-10 flex-1 rounded-[10px] text-xs font-semibold md:flex-none">
+                <router-link :to="`/orders/${order.order_no}/pickup`">{{ t('orderPickup.viewDelivered') }}</router-link>
+              </Button>
+              <Button as-child variant="outline" size="sm" class="h-10 shrink-0 rounded-[10px] text-xs font-semibold md:flex-none" :class="orderPickupActionClass(order)">
+                <router-link :to="`/orders/${order.order_no}`">{{ t('orders.viewDetails') }}</router-link>
               </Button>
             </div>
           </div>
@@ -158,7 +181,7 @@
         <StatCard :label="t('orders.stats.pendingPayment')" :value="rechargePendingCount" :icon="Clock" tone="warning" mono />
       </div>
 
-      <div class="rounded-2xl border bg-card p-4 shadow-sm">
+      <div class="prism-card rounded-[16px] bg-card p-4 md:p-5">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-end">
           <div class="w-full lg:max-w-sm">
             <Label class="mb-1 block text-xs font-semibold text-muted-foreground">{{ t('orders.rechargeFilters.keyword') }}</Label>
@@ -198,8 +221,8 @@
         </div>
       </div>
 
-      <div v-if="rechargeLoading && !rechargeLoaded" class="space-y-4">
-        <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-2xl border bg-muted"></div>
+      <div v-if="rechargeLoading && !rechargeLoaded" class="space-y-3 md:space-y-4">
+        <div v-for="i in 3" :key="i" class="theme-skeleton h-24 rounded-[16px]"></div>
       </div>
 
       <EmptyState
@@ -211,11 +234,11 @@
         action-to="/me/wallet"
       />
 
-      <div v-else class="space-y-4">
+      <div v-else class="space-y-3 md:space-y-4">
         <div
           v-for="ro in rechargeOrders"
           :key="ro.recharge_no"
-          class="rounded-2xl border bg-card p-6 shadow-sm transition-all transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md"
+          class="prism-card prism-card-pad rounded-[16px] bg-card transition-colors hover:border-primary/30"
         >
           <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
@@ -260,6 +283,8 @@ import { orderStatusVariant, orderStatusLabel, type BadgeTone } from '@/utils/st
 import { debounceAsync } from '@/utils/debounce'
 import { amountToCents } from '@/utils/money'
 import { formatCurrency } from '@/utils/currency'
+import { getLocalizedText } from '@/utils/resellerSiteConfig'
+import { canViewPickupByStatus } from '@/composables/useOrderDelivery'
 import { isFeatureFlagEnabled } from '@/features/feature-flags/featureFlags'
 import { useAppStore } from '@/stores/app'
 import { Badge } from '@/components/ui/badge'
@@ -385,6 +410,11 @@ const refreshOrdersCurrentPage = () => loadOrders(orderPagination.value.page)
 
 const statusLabel = (status: string) => orderStatusLabel(t, status)
 const statusVariant = (status: string) => orderStatusVariant(status)
+const canViewPickup = (status?: string) => canViewPickupByStatus(status)
+const orderItems = (order: any) => (Array.isArray(order?.items) ? order.items : [])
+const itemTitle = (item: any) => getLocalizedText(item?.title, appStore.locale) || t('guestOrders.itemFallback')
+const orderPickupActionClass = (order: any) =>
+  order.status === 'pending_payment' || canViewPickup(order.status) ? '' : 'border-transparent bg-primary text-primary-foreground shadow-xs hover:opacity-90'
 
 // ========== 充值订单 ==========
 const rechargeLoading = ref(false)

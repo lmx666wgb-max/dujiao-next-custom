@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
     <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
-      <div class="mb-7 flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+      <div class="prism-page-head flex flex-wrap items-end justify-between gap-4 border-b pb-4">
         <div>
           <h1 class="at-h1">{{ t('rechargeOrder.title') }}</h1>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('rechargeOrder.subtitle') }}</p>
@@ -24,9 +24,9 @@
         @action="loadDetail()"
       />
 
-      <div v-else class="space-y-5">
+      <div v-else class="prism-stack">
         <!-- 头部信息 -->
-        <section class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+        <section class="prism-card prism-card-pad rounded-[16px] bg-card">
           <div class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div>
               <div class="text-xs text-muted-foreground">{{ t('personalCenter.wallet.rechargeNoLabel') }}</div>
@@ -48,7 +48,7 @@
         </section>
 
         <!-- 金额明细 -->
-        <section class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+        <section class="prism-card prism-card-pad rounded-[16px] bg-card">
           <h2 class="mb-4 border-b pb-3 text-base font-bold tracking-[-0.015em]">{{ t('rechargeOrder.amountTitle') }}</h2>
           <div class="grid grid-cols-1 gap-3 text-sm" :class="customerFeeApplied ? 'sm:grid-cols-3' : 'sm:grid-cols-2'">
             <div class="rounded-[14px] border bg-background p-3.5">
@@ -71,7 +71,7 @@
         </section>
 
         <!-- 时间信息 -->
-        <section class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+        <section class="prism-card prism-card-pad rounded-[16px] bg-card">
           <h2 class="mb-4 border-b pb-3 text-base font-bold tracking-[-0.015em]">{{ t('rechargeOrder.timeTitle') }}</h2>
           <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
             <div class="rounded-[14px] border bg-background p-3.5">
@@ -90,13 +90,13 @@
         </section>
 
         <!-- 备注 -->
-        <section v-if="recharge.remark" class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+        <section v-if="recharge.remark" class="prism-card prism-card-pad rounded-[16px] bg-card">
           <h2 class="mb-2 text-base font-bold">{{ t('rechargeOrder.remarkLabel') }}</h2>
           <p class="text-sm text-muted-foreground">{{ recharge.remark }}</p>
         </section>
 
         <!-- 支付区域 -->
-        <section v-if="isPending" class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+        <section v-if="isPending" class="prism-card prism-card-pad rounded-[16px] bg-card">
           <h2 class="mb-2 border-b pb-3 text-base font-bold tracking-[-0.015em]">{{ t('rechargeOrder.paymentTitle') }}</h2>
           <p class="mb-4 text-xs text-muted-foreground">{{ t('personalCenter.wallet.pendingHint') }}</p>
 
@@ -155,7 +155,7 @@
         </section>
 
         <!-- 充值成功提示 -->
-        <section v-if="recharge.status === 'success'" class="prism-card rounded-[16px] border-l-4 border-l-success bg-card p-5 md:p-6">
+        <section v-if="recharge.status === 'success'" class="prism-card prism-card-pad rounded-[16px] border-l-4 border-l-success bg-card">
           <p class="text-sm font-semibold text-success">{{ t('personalCenter.wallet.rechargeSuccess') }}</p>
         </section>
       </div>

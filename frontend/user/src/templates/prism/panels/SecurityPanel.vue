@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6">
+  <div class="prism-stack">
     <div class="rounded-2xl border bg-card p-7 shadow-sm">
       <PanelHeading
         :title="t('personalCenter.security.title')"
@@ -11,13 +11,13 @@
         </template>
       </PanelHeading>
 
-      <Alert v-if="securityAlert" class="mb-5" :variant="pageAlertVariant(securityAlert.level)" :class="pageAlertToneClass(securityAlert.level)">
+      <Alert v-if="securityAlert" class="mb-3 md:mb-4" :variant="pageAlertVariant(securityAlert.level)" :class="pageAlertToneClass(securityAlert.level)">
         <AlertDescription>{{ securityAlert.message }}</AlertDescription>
       </Alert>
 
       <div
         v-if="disabledProviders"
-        class="mb-5 flex items-center gap-3 rounded-[14px] border border-border bg-secondary/40 px-4 py-3"
+        class="mb-3 flex items-center gap-3 rounded-[14px] border border-border bg-secondary/40 px-4 py-3 md:mb-4"
       >
         <span class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-card text-muted-foreground">
           <LockKeyhole class="h-4 w-4" aria-hidden="true" />

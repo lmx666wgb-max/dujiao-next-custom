@@ -15,7 +15,7 @@
     </Alert>
 
     <!-- 已启用：显示状态、关闭、重新生成恢复码 -->
-    <div v-if="status?.enabled" class="space-y-4">
+    <div v-if="status?.enabled" class="space-y-3 md:space-y-4">
       <div class="rounded-xl border px-4 py-3 text-sm text-muted-foreground">
         <div>{{ t('personalCenter.security.twofa.enabledAt', { date: formatDate(status.enabled_at) }) }}</div>
         <div class="mt-1">
@@ -104,7 +104,7 @@
     </div>
 
     <!-- 未启用：显示绑定流程 -->
-    <div v-else class="space-y-4">
+    <div v-else class="space-y-3 md:space-y-4">
       <p class="text-sm text-muted-foreground">{{ t('personalCenter.security.twofa.notEnabledHint') }}</p>
 
       <div v-if="!setupResult">
