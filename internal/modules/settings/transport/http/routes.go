@@ -13,6 +13,12 @@ func RegisterAdminSMTPRoutes(admin gin.IRoutes, handler *SMTPHandler) {
 	admin.POST("/settings/smtp/test", handler.TestSMTP)
 }
 
+func RegisterAdminSupportConnectionRoutes(admin gin.IRoutes, handler *SupportConnectionHandler) {
+	admin.GET("/settings/support-connection", handler.GetSupportConnection)
+	admin.PUT("/settings/support-connection", handler.UpdateSupportConnection)
+	admin.POST("/settings/support-connection/test", handler.TestSupportConnection)
+}
+
 func RegisterAdminCaptchaRoutes(admin gin.IRoutes, handler *CaptchaHandler) {
 	admin.GET("/settings/captcha", handler.GetCaptcha)
 	admin.PUT("/settings/captcha", handler.UpdateCaptcha)

@@ -76,6 +76,7 @@ import (
 	siteconnectionapp "github.com/dujiao-next/internal/modules/siteconnection/application"
 	siteconnectioncontract "github.com/dujiao-next/internal/modules/siteconnection/contract"
 	sitemapapp "github.com/dujiao-next/internal/modules/sitemap/application"
+	supportmodule "github.com/dujiao-next/internal/modules/support"
 	broadcastapp "github.com/dujiao-next/internal/modules/telegram/broadcast/application"
 	broadcastcontract "github.com/dujiao-next/internal/modules/telegram/broadcast/contract"
 	uploadapp "github.com/dujiao-next/internal/modules/upload/application"
@@ -159,6 +160,7 @@ type Container struct {
 	ContentMediaService           *contentapp.MediaService
 	CategoryService               *categoryapp.Service
 	SettingService                *settingsapp.Service
+	SupportConfig                 *supportmodule.ConfigStore
 	WithdrawalService             *withdrawal.Service
 	SitemapService                *sitemapapp.Service
 	CartService                   *cartapp.Service

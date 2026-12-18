@@ -22,6 +22,7 @@ import SettingsCaptchaTab from './components/SettingsCaptchaTab.vue'
 import SettingsOrderEmailTemplateTab from './components/SettingsOrderEmailTemplateTab.vue'
 import SettingsNavigationTab from './components/SettingsNavigationTab.vue'
 import SettingsStorefrontFeaturesTab from './components/SettingsStorefrontFeaturesTab.vue'
+import SettingsOnlineSupportTab from './components/SettingsOnlineSupportTab.vue'
 import SettingsHomeAnnouncementTab from './components/SettingsHomeAnnouncementTab.vue'
 import SettingsUpstreamSyncTab from './components/SettingsUpstreamSyncTab.vue'
 
@@ -34,6 +35,7 @@ const captchaTabRef = ref<InstanceType<typeof SettingsCaptchaTab>>()
 const orderEmailTemplateTabRef = ref<InstanceType<typeof SettingsOrderEmailTemplateTab>>()
 const navigationTabRef = ref<InstanceType<typeof SettingsNavigationTab>>()
 const storefrontFeaturesTabRef = ref<InstanceType<typeof SettingsStorefrontFeaturesTab>>()
+const onlineSupportTabRef = ref<InstanceType<typeof SettingsOnlineSupportTab>>()
 const homeAnnouncementTabRef = ref<InstanceType<typeof SettingsHomeAnnouncementTab>>()
 const upstreamSyncTabRef = ref<InstanceType<typeof SettingsUpstreamSyncTab>>()
 const siteIconPickerRef = ref<InstanceType<typeof MediaPicker> | null>(null)
@@ -89,6 +91,7 @@ const tabs = computed(() => [
   { label: t('admin.settings.tabs.template'), value: 'template' },
   { label: t('admin.settings.tabs.navigation'), value: 'navigation' },
   { label: t('admin.settings.tabs.storefrontFeatures'), value: 'storefront_features' },
+  { label: t('admin.settings.tabs.onlineSupport'), value: 'online_support' },
   { label: t('admin.settings.tabs.about'), value: 'about' },
   { label: t('admin.settings.tabs.legal'), value: 'legal' },
   { label: t('admin.settings.tabs.homeAnnouncement'), value: 'home_announcement' },
@@ -824,6 +827,10 @@ const saveSettings = async () => {
     await storefrontFeaturesTabRef.value?.save()
     return
   }
+  if (currentTab.value === 'online_support') {
+    await onlineSupportTabRef.value?.save()
+    return
+  }
   if (currentTab.value === 'navigation') {
     await navigationTabRef.value?.save()
     return
@@ -882,7 +889,7 @@ onMounted(() => {
             {{ lang.name }}
           </button>
         </div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="initialLoading || saving || !ready || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || storefrontFeaturesTabRef?.submitting || storefrontFeaturesTabRef?.loading || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
+        <Button size="sm" class="w-full sm:w-auto" :disabled="initialLoading || saving || !ready || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || storefrontFeaturesTabRef?.submitting || storefrontFeaturesTabRef?.loading || onlineSupportTabRef?.submitting || onlineSupportTabRef?.loading || (currentTab === 'online_support' && onlineSupportTabRef?.blockingSave) || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
           <span v-if="initialLoading || saving" class="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
           {{ initialLoading ? t('admin.settings.actions.loading') : saving ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
         </Button>
@@ -1558,6 +1565,10 @@ onMounted(() => {
 
       <TabsContent value="storefront_features" :forceMount="true" v-show="currentTab === 'storefront_features'" class="mt-0">
         <SettingsStorefrontFeaturesTab ref="storefrontFeaturesTabRef" @saved="fetchSettings" />
+      </TabsContent>
+
+      <TabsContent value="online_support" :forceMount="true" v-show="currentTab === 'online_support'" class="mt-0">
+        <SettingsOnlineSupportTab ref="onlineSupportTabRef" @saved="fetchSettings" />
       </TabsContent>
 
       <TabsContent value="telegram" :forceMount="true" v-show="currentTab === 'telegram'" class="space-y-6 mt-0">

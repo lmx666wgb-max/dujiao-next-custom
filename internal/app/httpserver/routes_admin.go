@@ -115,6 +115,7 @@ func registerAdminRoutes(
 	// 设置管理
 	settingstransport.RegisterAdminRoutes(authorized, adminSettingsHandler)
 	settingstransport.RegisterAdminSMTPRoutes(authorized, settingsbootstrap.NewSMTPHandler(c, cfg))
+	settingstransport.RegisterAdminSupportConnectionRoutes(authorized, settingsbootstrap.NewSupportConnectionHandler(c))
 	settingstransport.RegisterAdminCaptchaRoutes(authorized, settingsbootstrap.NewCaptchaHandler(c, cfg))
 	settingstransport.RegisterAdminTelegramAuthRoutes(authorized, settingsbootstrap.NewTelegramAuthHandler(c, cfg))
 	settingstransport.RegisterAdminGoogleAuthRoutes(authorized, settingsbootstrap.NewGoogleAuthHandler(c, cfg))

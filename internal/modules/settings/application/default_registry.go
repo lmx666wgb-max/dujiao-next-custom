@@ -81,6 +81,12 @@ var defaultSettingRegistry = MustNewRegistry(
 		Effects:   []Effect{EffectInvalidatePublicConfigCache},
 	},
 	Definition{
+		Key:       constants.SettingKeySupportConnectionConfig,
+		Normalize: settingsstorefront.NormalizeSupportConnectionSettingJSON,
+		Validate:  settingsstorefront.ValidateSupportConnectionSettingJSON,
+		Effects:   []Effect{EffectInvalidatePublicConfigCache},
+	},
+	Definition{
 		Key:       constants.SettingKeySupportWidgetConfig,
 		Normalize: settingsstorefront.NormalizeSupportWidgetConfigJSON,
 		Validate:  settingsstorefront.ValidateSupportWidgetConfigJSON,

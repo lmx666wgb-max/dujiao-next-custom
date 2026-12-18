@@ -74,6 +74,7 @@ var settingFieldErrorKeys = map[string]string{
 // 走通用接口会跳过这些步骤，导致配置不生效或写入未校验的值。
 var dedicatedSettingEndpoints = map[string]string{
 	constants.SettingKeySMTPConfig:               "/admin/settings/smtp",
+	constants.SettingKeySupportConnectionConfig:  "/admin/settings/support-connection",
 	constants.SettingKeyCaptchaConfig:            "/admin/settings/captcha",
 	constants.SettingKeyTelegramAuthConfig:       "/admin/settings/telegram-auth",
 	constants.SettingKeyGoogleAuthConfig:         "/admin/settings/google-auth",

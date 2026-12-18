@@ -27,6 +27,7 @@ import (
 	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	settingsmessaging "github.com/dujiao-next/internal/modules/settings/schema/messaging"
 	settingssecurity "github.com/dujiao-next/internal/modules/settings/schema/security"
+	supportmodule "github.com/dujiao-next/internal/modules/support"
 	uploadapp "github.com/dujiao-next/internal/modules/upload/application"
 	uploadlocal "github.com/dujiao-next/internal/modules/upload/infrastructure/localstore"
 	withdrawalapp "github.com/dujiao-next/internal/modules/withdrawal"
@@ -47,6 +48,7 @@ func (c *Container) initPolicyAndSettingServices() {
 	}
 
 	c.SettingService = settingsapp.NewService(c.SettingRepo, c.Config.Order)
+	c.SupportConfig = supportmodule.NewConfigStore(c.SettingService, c.Config.App.SecretKey)
 	c.WithdrawalService = withdrawalapp.NewService(c.SettingService)
 	if migrated, err := c.WithdrawalService.MigrateLegacyAffiliateWithdrawal(); err != nil {
 		logger.Warnw("withdrawal_legacy_affiliate_migration_failed", "error", err)

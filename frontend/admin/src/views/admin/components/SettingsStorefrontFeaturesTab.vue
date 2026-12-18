@@ -5,7 +5,6 @@ import { adminAPI } from '@/api/admin'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { notifyError, notifySuccess } from '@/utils/notify'
-import SupportWidgetSettingsCard from './SupportWidgetSettingsCard.vue'
 
 type FeatureKey =
   | 'arrival_reminder'
@@ -54,7 +53,6 @@ const emit = defineEmits<{ saved: [] }>()
 const loading = ref(false)
 const submitting = ref(false)
 const form = reactive<Record<FeatureKey, boolean>>(defaultFlags())
-const supportWidgetRef = ref<InstanceType<typeof SupportWidgetSettingsCard>>()
 
 const featureItems = computed(() =>
   featureDefinitions.map((item) => ({
@@ -90,7 +88,6 @@ const save = async () => {
       key: 'storefront_feature_flags',
       value: { ...form },
     })
-    await supportWidgetRef.value?.save({ silent: true })
     notifySuccess(t('admin.settings.alerts.saveSuccess'))
     emit('saved')
   } catch (err: any) {
@@ -158,7 +155,5 @@ defineExpose({ save, restoreDefaults, submitting, loading })
         </Button>
       </div>
     </div>
-
-    <SupportWidgetSettingsCard ref="supportWidgetRef" @saved="emit('saved')" />
   </div>
 </template>

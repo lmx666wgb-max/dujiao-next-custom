@@ -49,7 +49,8 @@ const LAUNCHER_HEIGHT_MOBILE = 48
 const open = ref(false)
 const isAuthenticated = computed(() => userAuthStore.isAuthenticated)
 const hidden = computed(() => {
-  return route.path.startsWith('/auth/')
+  return appStore.config?.support_available !== true
+    || route.path.startsWith('/auth/')
     || route.path.startsWith('/admin')
     || route.meta.resellerConsole === true
 })

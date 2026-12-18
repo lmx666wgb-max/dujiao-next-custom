@@ -158,6 +158,9 @@ func (h *Handler) GetConfig(c *gin.Context) {
 		if _, ok := cached[constants.SettingKeySupportWidgetConfig]; !ok {
 			cached[constants.SettingKeySupportWidgetConfig] = settingsstorefront.DefaultSupportWidgetConfigMap()
 		}
+		if _, ok := cached["support_available"]; !ok {
+			cached["support_available"] = false
+		}
 		if h.upload != nil {
 			// 上传限制来自 config.yml，不进设置缓存；每次直接覆盖，改配置后立刻生效
 			cached["upload"] = h.upload.PublicConfig()
@@ -263,6 +266,9 @@ func (h *Handler) GetConfig(c *gin.Context) {
 
 	supportWidgetConfig, _ := h.settings.GetByKey(constants.SettingKeySupportWidgetConfig)
 	data[constants.SettingKeySupportWidgetConfig] = settingsstorefront.NormalizeSupportWidgetConfigAny(supportWidgetConfig)
+
+	supportConnectionConfig, _ := h.settings.GetByKey(constants.SettingKeySupportConnectionConfig)
+	data["support_available"] = settingsstorefront.SupportConnectionAvailableAny(supportConnectionConfig)
 
 	if announcement, ok := h.settings.GetActiveHomeAnnouncement(); ok {
 		data["announcement"] = announcement

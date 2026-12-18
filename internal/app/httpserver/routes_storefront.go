@@ -1,8 +1,6 @@
 package httpserver
 
 import (
-	"time"
-
 	"github.com/dujiao-next/internal/app/container"
 	"github.com/dujiao-next/internal/app/httpserver/middleware"
 	affiliatebootstrap "github.com/dujiao-next/internal/bootstrap/affiliate"
@@ -75,16 +73,7 @@ func registerStorefrontRoutes(
 	storefront := apiV1.Group("")
 	storefront.Use(middleware.ResellerTenantMiddleware(c.ResellerDomainResolver))
 	affiliateHandler := affiliatebootstrap.NewStorefrontHandler(c)
-	supportHandler := support.NewHandler(support.NewService(support.Config{
-		Enabled:        cfg.Support.Enabled,
-		LibredeskURL:   cfg.Support.LibredeskURL,
-		InboxID:        cfg.Support.InboxID,
-		InboxSecret:    cfg.Support.InboxSecret,
-		APIBase:        cfg.Support.APIBase,
-		WSPath:         cfg.Support.WSPath,
-		SessionTTL:     time.Duration(cfg.Support.SessionTTL) * time.Second,
-		RequestTimeout: time.Duration(cfg.Support.RequestTimeout) * time.Second,
-	}, c.UserStore, nil))
+	supportHandler := support.NewHandler(support.NewServiceWithStore(c.SupportConfig, c.UserStore))
 	supportRule := middleware.RateLimitRule{
 		Prefix:        loginRule.Prefix + ":support",
 		WindowSeconds: 60,

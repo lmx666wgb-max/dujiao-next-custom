@@ -10,7 +10,6 @@ import (
 
 	"github.com/dujiao-next/internal/app/container"
 	"github.com/dujiao-next/internal/app/httpserver/middleware"
-	"github.com/dujiao-next/internal/shared/imageproc"
 	"github.com/dujiao-next/internal/authz"
 	adminauthwiring "github.com/dujiao-next/internal/bootstrap/adminauth"
 	adminauthzwiring "github.com/dujiao-next/internal/bootstrap/adminauthz"
@@ -53,6 +52,7 @@ import (
 	sitemaptransport "github.com/dujiao-next/internal/modules/sitemap/transport/http"
 	"github.com/dujiao-next/internal/modules/support"
 	telegramchanneltransport "github.com/dujiao-next/internal/modules/telegram/channelbot/transport/http"
+	"github.com/dujiao-next/internal/shared/imageproc"
 	"github.com/dujiao-next/internal/web"
 
 	"github.com/gin-gonic/gin"
@@ -252,13 +252,8 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 	r.Use(middleware.CORSMiddleware(cfg.CORS))
 	r.Use(middleware.CallbackRouteMiddleware(c.SettingService, paymentCallbackHandler, paymentWebhookHandler, upstreamHandler))
 
-	if cfg.Support.Enabled {
-		if err := support.RegisterProxy(r, support.Config{
-			Enabled:      cfg.Support.Enabled,
-			LibredeskURL: cfg.Support.LibredeskURL,
-		}); err != nil {
-			log.Sugar().Fatalf("support.proxy 配置错误: %v", err)
-		}
+	if err := support.RegisterProxy(r, c.SupportConfig); err != nil {
+		log.Sugar().Warnf("support.proxy 初始化异常: %v", err)
 	}
 
 	// 静态文件服务（上传的图片）必须放在前面。

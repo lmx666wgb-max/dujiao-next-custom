@@ -65,14 +65,35 @@ type Session struct {
 
 // Service signs a visitor JWT and exchanges it for a Libredesk session token.
 type Service struct {
-	cfg    Config
-	users  usercontract.Store
-	client *http.Client
-	now    func() time.Time
+	cfg      Config
+	provider *ConfigStore
+	users    usercontract.Store
+	client   *http.Client
+	now      func() time.Time
 }
 
-// NewService builds a support session service.
+// NewService builds a support session service with a fixed config (used by tests
+// and legacy call sites).
 func NewService(cfg Config, users usercontract.Store, client *http.Client) *Service {
+	cfg = normalizeRuntimeConfig(cfg)
+	if client == nil {
+		client = &http.Client{Timeout: cfg.RequestTimeout}
+	}
+	return &Service{cfg: cfg, users: users, client: client, now: time.Now}
+}
+
+// NewServiceWithStore builds a support session service that reads the latest
+// saved connection settings on every request (changes take effect immediately).
+func NewServiceWithStore(store *ConfigStore, users usercontract.Store) *Service {
+	return &Service{
+		provider: store,
+		users:    users,
+		client:   &http.Client{},
+		now:      time.Now,
+	}
+}
+
+func normalizeRuntimeConfig(cfg Config) Config {
 	if cfg.APIBase == "" {
 		cfg.APIBase = "/support-api"
 	}
@@ -85,32 +106,90 @@ func NewService(cfg Config, users usercontract.Store, client *http.Client) *Serv
 	if cfg.RequestTimeout <= 0 {
 		cfg.RequestTimeout = 5 * time.Second
 	}
-	if client == nil {
-		client = &http.Client{Timeout: cfg.RequestTimeout}
+	return cfg
+}
+
+func (s *Service) currentConfig() (Config, error) {
+	if s == nil {
+		return Config{}, ErrNotConfigured
 	}
-	return &Service{cfg: cfg, users: users, client: client, now: time.Now}
+	if s.provider != nil {
+		cfg, err := s.provider.Runtime()
+		if err != nil {
+			return Config{}, err
+		}
+		return normalizeRuntimeConfig(cfg), nil
+	}
+	return normalizeRuntimeConfig(s.cfg), nil
+}
+
+func validateRuntimeConfig(cfg Config, requireEnabled bool) error {
+	if requireEnabled && !cfg.Enabled {
+		return ErrDisabled
+	}
+	if strings.TrimSpace(cfg.InboxID) == "" || strings.TrimSpace(cfg.InboxSecret) == "" {
+		return ErrNotConfigured
+	}
+	base, err := normalizeBaseURL(cfg.LibredeskURL)
+	if err != nil {
+		return ErrNotConfigured
+	}
+	cfg.LibredeskURL = base
+	return nil
 }
 
 // Ready validates the minimum connection settings without exposing secrets.
 func (s *Service) Ready() error {
-	if s == nil || !s.cfg.Enabled {
-		return ErrDisabled
-	}
-	if s.users == nil || strings.TrimSpace(s.cfg.InboxID) == "" || strings.TrimSpace(s.cfg.InboxSecret) == "" {
-		return ErrNotConfigured
-	}
-	base, err := normalizeBaseURL(s.cfg.LibredeskURL)
+	cfg, err := s.currentConfig()
 	if err != nil {
 		return ErrNotConfigured
 	}
-	s.cfg.LibredeskURL = base
+	if err := validateRuntimeConfig(cfg, true); err != nil {
+		return err
+	}
 	return nil
+}
+
+// TestConnection performs a signed visitor exchange against Libredesk to verify
+// the server URL, inbox ID and inbox secret. It ignores the Enabled switch so
+// administrators can test before turning support on.
+func (s *Service) TestConnection(ctx context.Context) error {
+	cfg, err := s.currentConfig()
+	if err != nil {
+		return err
+	}
+	cfg.Enabled = true
+	if err := validateRuntimeConfig(cfg, false); err != nil {
+		return err
+	}
+	now := s.now()
+	claims := jwt.MapClaims{
+		"external_user_id": externalUserIDPrefix + "connection-test",
+		"email":            "support-probe@example.com",
+		"first_name":       "Connection Test",
+		"last_name":        "",
+		"iat":              now.Unix(),
+		"exp":              now.Add(time.Minute).Unix(),
+	}
+	signed, err := signVisitorToken(cfg.InboxSecret, claims)
+	if err != nil {
+		return err
+	}
+	_, err = s.exchange(ctx, signed, cfg)
+	return err
 }
 
 // CreateSession returns a fresh Libredesk widget session for a storefront user.
 func (s *Service) CreateSession(ctx context.Context, userID uint) (*Session, error) {
-	if err := s.Ready(); err != nil {
+	cfg, err := s.currentConfig()
+	if err != nil {
 		return nil, err
+	}
+	if err := validateRuntimeConfig(cfg, true); err != nil {
+		return nil, err
+	}
+	if s.users == nil {
+		return nil, ErrNotConfigured
 	}
 	if userID == 0 {
 		return nil, ErrEmailRequired
@@ -135,40 +214,52 @@ func (s *Service) CreateSession(ctx context.Context, userID uint) (*Session, err
 		"first_name":       supportFirstName(user, email),
 		"last_name":        "",
 		"iat":              now.Unix(),
-		"exp":              now.Add(s.cfg.SessionTTL).Unix(),
+		"exp":              now.Add(cfg.SessionTTL).Unix(),
 	}
-	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(s.cfg.InboxSecret))
+	signed, err := signVisitorToken(cfg.InboxSecret, claims)
 	if err != nil {
-		return nil, fmt.Errorf("signing support visitor token: %w", err)
+		return nil, err
 	}
 
-	token, err := s.exchange(ctx, signed)
+	token, err := s.exchange(ctx, signed, cfg)
 	if err != nil {
 		return nil, err
 	}
 	return &Session{
 		SessionToken: token,
-		APIBase:      s.cfg.APIBase,
-		WSPath:       s.cfg.WSPath,
-		InboxID:      s.cfg.InboxID,
+		APIBase:      cfg.APIBase,
+		WSPath:       cfg.WSPath,
+		InboxID:      cfg.InboxID,
 	}, nil
 }
 
-func (s *Service) exchange(ctx context.Context, signedJWT string) (string, error) {
+func signVisitorToken(secret string, claims jwt.MapClaims) (string, error) {
+	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(secret))
+	if err != nil {
+		return "", fmt.Errorf("signing support visitor token: %w", err)
+	}
+	return signed, nil
+}
+
+func (s *Service) exchange(ctx context.Context, signedJWT string, cfg Config) (string, error) {
 	body, err := json.Marshal(map[string]string{"jwt": signedJWT})
 	if err != nil {
 		return "", fmt.Errorf("encoding support exchange request: %w", err)
 	}
 
-	reqCtx, cancel := context.WithTimeout(ctx, s.cfg.RequestTimeout)
+	base, err := normalizeBaseURL(cfg.LibredeskURL)
+	if err != nil {
+		return "", ErrNotConfigured
+	}
+	reqCtx, cancel := context.WithTimeout(ctx, cfg.RequestTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, s.cfg.LibredeskURL+exchangePath, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, base+exchangePath, bytes.NewReader(body))
 	if err != nil {
 		return "", fmt.Errorf("building support exchange request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("X-Libredesk-Inbox-ID", s.cfg.InboxID)
+	req.Header.Set("X-Libredesk-Inbox-ID", cfg.InboxID)
 	req.Header.Set("User-Agent", "dujiao-next-support/1.0")
 
 	resp, err := s.client.Do(req)

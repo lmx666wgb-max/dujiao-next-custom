@@ -17,22 +17,13 @@ const (
 )
 
 // RegisterProxy mounts the same-origin Libredesk proxy used by the visitor widget.
-// It keeps the browser on the storefront origin, so no CORS or public Libredesk
-// port is required.
-func RegisterProxy(engine *gin.Engine, cfg Config) error {
-	if engine == nil || !cfg.Enabled {
+// Routes are always registered and resolve the current connection settings per
+// request, so saving new settings in the admin panel takes effect immediately.
+func RegisterProxy(engine *gin.Engine, store *ConfigStore) error {
+	if engine == nil {
 		return nil
 	}
-	base, err := normalizeBaseURL(cfg.LibredeskURL)
-	if err != nil {
-		return ErrNotConfigured
-	}
-	target, err := url.Parse(base)
-	if err != nil {
-		return ErrNotConfigured
-	}
 
-	apiProxy := newLibredeskProxy(target, false, supportAPIPrefix)
 	engine.Any(supportAPIPrefix+"/*path", func(c *gin.Context) {
 		if strings.TrimSpace(c.GetHeader("Authorization")) == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "authorization required"})
@@ -43,27 +34,64 @@ func RegisterProxy(engine *gin.Engine, cfg Config) error {
 			c.AbortWithStatus(http.StatusNotFound)
 			return
 		}
-		apiProxy.ServeHTTP(c.Writer, c.Request)
+		target, ok := resolveProxyTarget(c, store)
+		if !ok {
+			return
+		}
+		newLibredeskProxy(target, false, supportAPIPrefix).ServeHTTP(c.Writer, c.Request)
 	})
 
-	mediaProxy := newLibredeskProxy(target, false, supportMediaPrefix)
 	engine.GET(supportMediaPrefix+"/*path", func(c *gin.Context) {
 		if !strings.HasPrefix(c.Param("path"), "/uploads/") {
 			c.AbortWithStatus(http.StatusNotFound)
 			return
 		}
-		mediaProxy.ServeHTTP(c.Writer, c.Request)
+		target, ok := resolveProxyTarget(c, store)
+		if !ok {
+			return
+		}
+		newLibredeskProxy(target, false, supportMediaPrefix).ServeHTTP(c.Writer, c.Request)
 	})
 
-	wsProxy := newLibredeskProxy(target, true, "")
 	engine.GET(supportWSPath, func(c *gin.Context) {
 		if !sameOrigin(c.Request) {
 			c.AbortWithStatus(http.StatusForbidden)
 			return
 		}
-		wsProxy.ServeHTTP(c.Writer, c.Request)
+		target, ok := resolveProxyTarget(c, store)
+		if !ok {
+			return
+		}
+		newLibredeskProxy(target, true, "").ServeHTTP(c.Writer, c.Request)
 	})
 	return nil
+}
+
+func resolveProxyTarget(c *gin.Context, store *ConfigStore) (*url.URL, bool) {
+	if store == nil {
+		abortSupportUnavailable(c)
+		return nil, false
+	}
+	cfg, err := store.Runtime()
+	if err != nil || validateRuntimeConfig(cfg, true) != nil {
+		abortSupportUnavailable(c)
+		return nil, false
+	}
+	base, err := normalizeBaseURL(cfg.LibredeskURL)
+	if err != nil {
+		abortSupportUnavailable(c)
+		return nil, false
+	}
+	target, err := url.Parse(base)
+	if err != nil {
+		abortSupportUnavailable(c)
+		return nil, false
+	}
+	return target, true
+}
+
+func abortSupportUnavailable(c *gin.Context) {
+	c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"status": "error", "message": "support unavailable"})
 }
 
 func newLibredeskProxy(target *url.URL, websocket bool, stripPrefix string) *httputil.ReverseProxy {

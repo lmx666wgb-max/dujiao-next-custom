@@ -257,6 +257,8 @@ func BuiltinRoleSeeds() []RoleSeed {
 				{Object: "/admin/settings", Action: "*"},
 				{Object: "/admin/settings/smtp", Action: "*"},
 				{Object: "/admin/settings/smtp/test", Action: "POST"},
+				{Object: "/admin/settings/support-connection", Action: "*"},
+				{Object: "/admin/settings/support-connection/test", Action: "POST"},
 				{Object: "/admin/settings/captcha", Action: "*"},
 				{Object: "/admin/settings/telegram-auth", Action: "*"},
 				{Object: "/admin/settings/google-auth", Action: "*"},

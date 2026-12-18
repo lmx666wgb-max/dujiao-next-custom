@@ -1,11 +1,21 @@
 package httpserver
 
 import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
+
+	settingsstorefront "github.com/dujiao-next/internal/modules/settings/schema/storefront"
+	"github.com/dujiao-next/internal/modules/support"
+	"github.com/dujiao-next/internal/shared/jsonmap"
+	"github.com/gin-gonic/gin"
 )
 
 func TestSetupRouterDelegatesRouteDomains(t *testing.T) {
@@ -210,4 +220,127 @@ func readRouterSource(t *testing.T, path string) string {
 		t.Fatalf("read router source %s: %v", path, err)
 	}
 	return string(raw)
+}
+
+type supportProxySettingsStore struct {
+	mu   sync.Mutex
+	data map[string]jsonmap.JSON
+}
+
+func (f *supportProxySettingsStore) GetByKey(key string) (jsonmap.JSON, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	raw, ok := f.data[key]
+	if !ok || raw == nil {
+		return nil, nil
+	}
+	cloned := jsonmap.JSON{}
+	for k, v := range raw {
+		cloned[k] = v
+	}
+	return cloned, nil
+}
+
+func (f *supportProxySettingsStore) Update(key string, value map[string]interface{}) (jsonmap.JSON, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	stored := jsonmap.JSON{}
+	for k, v := range value {
+		stored[k] = v
+	}
+	f.data[key] = stored
+	return stored, nil
+}
+
+func TestSupportProxyResolvesLatestConfigWithoutRestart(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	var pathA, pathB string
+	upstreamA := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		pathA = r.URL.Path
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"upstream":"A"}`))
+	}))
+	defer upstreamA.Close()
+	upstreamB := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		pathB = r.URL.Path
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"upstream":"B"}`))
+	}))
+	defer upstreamB.Close()
+
+	store := &supportProxySettingsStore{data: map[string]jsonmap.JSON{}}
+	configStore := support.NewConfigStore(store, "unit-test-secret-key")
+	enabled := true
+	urlA := upstreamA.URL
+	adminURL := "https://kefu.example.com"
+	inboxID := "inbox-1"
+	secret := "secret-1"
+	if _, err := configStore.Save(settingsstorefront.SupportConnectionPatch{
+		Enabled: &enabled, LibredeskURL: &urlA, AdminURL: &adminURL, InboxID: &inboxID, InboxSecret: &secret,
+	}); err != nil {
+		t.Fatalf("save failed: %v", err)
+	}
+
+	engine := gin.New()
+	if err := support.RegisterProxy(engine, configStore); err != nil {
+		t.Fatalf("register proxy failed: %v", err)
+	}
+	gateway := httptest.NewServer(engine)
+	defer gateway.Close()
+
+	call := func() string {
+		req, err := http.NewRequest(http.MethodGet, gateway.URL+"/support-api/api/v1/widget/chat/conversations", nil)
+		if err != nil {
+			t.Fatalf("build request: %v", err)
+		}
+		req.Header.Set("Authorization", "Bearer session-token")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatalf("proxy request failed: %v", err)
+		}
+		defer resp.Body.Close()
+		body := new(strings.Builder)
+		_, _ = io.Copy(body, resp.Body)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("unexpected proxy status %d: %s", resp.StatusCode, body.String())
+		}
+		var payload map[string]string
+		if err := json.Unmarshal([]byte(body.String()), &payload); err != nil {
+			t.Fatalf("invalid proxy response: %v", err)
+		}
+		return payload["upstream"]
+	}
+
+	if got := call(); got != "A" {
+		t.Fatalf("expected upstream A, got %s", got)
+	}
+	if pathA != "/api/v1/widget/chat/conversations" {
+		t.Fatalf("unexpected rewritten path A: %s", pathA)
+	}
+
+	urlB := upstreamB.URL
+	if _, err := configStore.Save(settingsstorefront.SupportConnectionPatch{LibredeskURL: &urlB}); err != nil {
+		t.Fatalf("update save failed: %v", err)
+	}
+	if got := call(); got != "B" {
+		t.Fatalf("expected upstream B after config save, got %s", got)
+	}
+	if pathB != "/api/v1/widget/chat/conversations" {
+		t.Fatalf("unexpected rewritten path B: %s", pathB)
+	}
+
+	// Without Authorization header the proxy must reject before reaching upstream.
+	req, err := http.NewRequest(http.MethodGet, gateway.URL+"/support-api/api/v1/widget/chat/conversations", nil)
+	if err != nil {
+		t.Fatalf("build request: %v", err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("unauthorized request failed: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 without authorization, got %d", resp.StatusCode)
+	}
 }
