@@ -7,7 +7,7 @@
       {{ requiresOldPassword ? t('personalCenter.security.passwordSubtitle') : t('personalCenter.security.setPasswordSubtitle') }}
     </p>
 
-    <form class="mt-6 space-y-6" @submit.prevent="$emit('submit')">
+    <form class="mt-4 space-y-3 md:mt-5 md:space-y-4" @submit.prevent="$emit('submit')">
       <div v-if="requiresOldPassword">
         <Label class="mb-2 block">{{ t('personalCenter.security.currentPasswordLabel') }}</Label>
         <Input
@@ -19,7 +19,7 @@
         />
       </div>
 
-      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
         <div>
           <Label class="mb-2 block">{{ t('personalCenter.security.newPasswordLabel') }}</Label>
           <Input

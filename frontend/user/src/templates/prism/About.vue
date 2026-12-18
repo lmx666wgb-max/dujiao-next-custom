@@ -1,14 +1,14 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
     <div class="at-container-reading mx-auto w-full px-4 sm:px-6">
-      <div class="mb-7 border-b pb-5">
+      <div class="prism-page-head border-b pb-4">
         <h1 class="at-h1">{{ heroTitle }}</h1>
         <p class="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {{ heroSubtitle }}
         </p>
       </div>
 
-      <div v-if="hasContent" class="prism-card space-y-9 rounded-[16px] bg-card p-6 md:p-10">
+      <div v-if="hasContent" class="prism-card space-y-5 rounded-[16px] bg-card p-5 md:space-y-6 md:p-8">
         <section v-if="hasIntroduction">
           <p class="whitespace-pre-line text-base leading-relaxed text-muted-foreground md:text-[17px]">
             {{ introductionText }}
@@ -37,7 +37,7 @@
           <h2 v-if="contactTitle" class="mb-3 text-base font-bold tracking-[-0.015em]">
             {{ contactTitle }}
           </h2>
-          <p v-if="contactText" class="mb-6 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+          <p v-if="contactText" class="mb-4 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
             {{ contactText }}
           </p>
           <div v-if="hasContactLinks" class="flex flex-wrap gap-2.5">
@@ -83,8 +83,8 @@
         </section>
       </div>
 
-      <div v-else class="prism-card rounded-[16px] bg-card p-6 md:p-10">
-        <div class="flex flex-col gap-5 md:flex-row md:items-start">
+      <div v-else class="prism-card rounded-[16px] bg-card p-5 md:p-8">
+        <div class="flex flex-col gap-4 md:flex-row md:items-start md:gap-5">
           <div class="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-primary/10 text-primary">
             <Sparkles class="h-5 w-5" aria-hidden="true" />
           </div>

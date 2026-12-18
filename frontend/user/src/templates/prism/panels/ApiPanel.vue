@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6 api-panel-enter">
+  <div class="prism-stack api-panel-enter">
     <div class="rounded-2xl border bg-card p-7 shadow-sm">
       <div>
         <div>
@@ -9,7 +9,7 @@
             </template>
           </PanelHeading>
 
-          <Alert v-if="panelAlert" class="mb-5" :variant="pageAlertVariant(panelAlert.level)" :class="pageAlertToneClass(panelAlert.level)">
+          <Alert v-if="panelAlert" class="mb-3 md:mb-4" :variant="pageAlertVariant(panelAlert.level)" :class="pageAlertToneClass(panelAlert.level)">
             <AlertDescription>{{ panelAlert.message }}</AlertDescription>
           </Alert>
 
@@ -61,7 +61,7 @@
 
           <!-- Approved / Active -->
           <template v-else>
-            <div class="space-y-4">
+            <div class="space-y-3 md:space-y-4">
               <!-- First-time notice: secret never viewed -->
               <div
                 v-if="!hasViewedSecret && !newSecret"

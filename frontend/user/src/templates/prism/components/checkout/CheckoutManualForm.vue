@@ -1,11 +1,11 @@
 <template>
   <div
     v-if="manualFormProducts.length"
-    class="rounded-2xl border bg-card text-card-foreground p-6"
+    class="rounded-2xl border bg-card text-card-foreground p-4 md:p-5"
   >
     <h2 class="mb-2 text-lg font-bold text-foreground">{{ t('checkout.manualFormTitle') }}</h2>
     <p class="mb-4 text-xs text-muted-foreground">{{ t('checkout.manualFormTip') }}</p>
-    <div class="space-y-5">
+    <div class="space-y-3 md:space-y-4">
       <div
         v-for="manualItem in manualFormProducts"
         :key="manualItem.itemKey"

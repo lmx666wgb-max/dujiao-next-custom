@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
     <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
-      <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
+      <div class="prism-page-head flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-4">
         <div>
           <h1 class="at-h1">{{ t('nav.blog') }}</h1>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('blog.subtitle') }}</p>

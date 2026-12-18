@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen pb-16 pt-[88px] text-foreground">
     <div class="at-container-wide mx-auto w-full px-4 sm:px-6">
-      <div class="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-5">
+      <div class="prism-page-head flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b pb-4">
         <div>
           <h1 class="at-h1">{{ t('checkout.title') }}</h1>
           <p class="mt-1 text-sm text-muted-foreground">{{ t('checkout.subtitle') }}</p>
@@ -23,10 +23,10 @@
         action-to="/"
       />
 
-      <div v-else class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      <div v-else class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-12">
         <!-- 左侧 7 列：商品清单 / 人工发货表单 / 购买方式 / 优惠码 -->
-        <div class="flex flex-col gap-5 lg:col-span-7">
-          <section class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+        <div class="flex flex-col gap-3 md:gap-4 lg:col-span-7">
+          <section class="prism-card prism-card-pad rounded-[16px] bg-card">
             <h2 class="border-b pb-3 text-base font-bold tracking-[-0.015em]">{{ t('checkout.itemsTitle') }}</h2>
             <div class="mt-3 divide-y">
               <div
@@ -89,7 +89,7 @@
             :manual-field-error="manualFieldError"
           />
 
-          <section v-if="!userAuthStore.isAuthenticated" class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+          <section v-if="!userAuthStore.isAuthenticated" class="prism-card prism-card-pad rounded-[16px] bg-card">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3.5">
               <h2 class="text-base font-bold tracking-[-0.015em]">{{ t('checkout.modeTitle') }}</h2>
               <div class="inline-flex rounded-full bg-secondary p-1 text-xs font-semibold">
@@ -145,14 +145,14 @@
             </template>
           </section>
 
-          <section v-if="!isResellerTenant" class="prism-card rounded-[16px] bg-card p-5 md:p-6">
+          <section v-if="!isResellerTenant" class="prism-card prism-card-pad rounded-[16px] bg-card">
             <h2 class="text-base font-bold tracking-[-0.015em]">{{ t('checkout.couponTitle') }}</h2>
             <Input v-model="couponCode" type="text" class="mt-3.5 h-11 rounded-[12px]" :placeholder="t('checkout.couponPlaceholder')" />
           </section>
         </div>
 
         <!-- 右侧 5 列：吸顶结算账单 + 支付渠道 -->
-        <aside class="prism-card h-fit rounded-[16px] bg-card p-6 lg:sticky lg:top-[84px] lg:col-span-5">
+        <aside class="prism-card prism-card-pad h-fit rounded-[16px] bg-card lg:sticky lg:top-[84px] lg:col-span-5">
           <h2 class="border-b pb-3.5 text-base font-bold tracking-[-0.015em]">{{ t('checkout.submitTitle') }}</h2>
 
           <dl class="mt-4 space-y-2.5 text-sm text-muted-foreground">

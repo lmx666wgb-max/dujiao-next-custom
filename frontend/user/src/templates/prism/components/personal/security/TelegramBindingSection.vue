@@ -1,5 +1,5 @@
 <template>
-  <div class="mb-6 rounded-2xl border p-4">
+  <div class="mb-4 rounded-2xl border p-4">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h3 class="text-base font-semibold text-foreground">{{ t('personalCenter.security.telegramTitle') }}</h3>
@@ -16,7 +16,7 @@
       {{ t('personalCenter.security.telegramLoading') }}
     </div>
 
-    <div v-else-if="telegramBound" class="mt-4 space-y-4 rounded-xl border bg-card p-4">
+    <div v-else-if="telegramBound" class="mt-4 space-y-3 rounded-xl border bg-card p-4 md:space-y-4">
       <div class="flex items-center gap-3">
         <img
           v-if="avatarUrl"

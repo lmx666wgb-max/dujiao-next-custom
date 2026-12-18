@@ -8,7 +8,7 @@
       </div>
 
       <div class="prism-card rounded-[16px] bg-card p-6 sm:p-8">
-        <div class="mb-6 border-b pb-5">
+        <div class="mb-4 border-b pb-4">
           <span class="inline-flex h-5 items-center rounded-[6px] border bg-background px-2 text-[11px] font-semibold tracking-[0.03em] text-muted-foreground">
             {{ brandSiteName }}
           </span>
@@ -25,7 +25,7 @@
           </AlertDescription>
         </Alert>
 
-        <form v-else class="space-y-5" @submit.prevent="handleReset">
+        <form v-else class="space-y-3 md:space-y-4" @submit.prevent="handleReset">
           <div>
             <label class="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-muted-foreground">
               <Mail class="h-3.5 w-3.5 opacity-60" />

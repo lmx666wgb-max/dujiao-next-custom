@@ -556,3 +556,291 @@ html.dark .prism-scope {
 .prism-scope .is-sold-out .prism-stage span {
   color: var(--ui-text-muted) !important;
 }
+
+/* ---------- 订单页面 / 全局卡片间距与发货内容统一规范 ---------- */
+.prism-scope,
+body.prism-tokens {
+  --prism-stack-gap: 12px;
+  --prism-card-pad: 14px;
+  --prism-block-gap: 10px;
+  --prism-heading-gap: 10px;
+  --prism-delivery-panel-bg: var(--at-brand-soft);
+  --prism-delivery-panel-line: color-mix(in oklab, var(--at-brand) 24%, transparent);
+}
+
+@media (min-width: 768px) {
+  .prism-scope,
+  body.prism-tokens {
+    --prism-stack-gap: 16px;
+    --prism-card-pad: 20px;
+    --prism-block-gap: 12px;
+    --prism-heading-gap: 12px;
+  }
+}
+
+.prism-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--prism-stack-gap);
+}
+
+.prism-card-pad {
+  padding: var(--prism-card-pad);
+}
+
+.prism-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--prism-heading-gap);
+}
+
+.prism-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--at-ink);
+}
+
+.prism-page-head {
+  margin-bottom: var(--prism-stack-gap);
+}
+
+/* 所有自动/人工发货内容统一使用同一内容面板与排版 */
+.prism-delivery-panel {
+  border: 1px solid var(--prism-delivery-panel-line);
+  border-radius: 12px;
+  background: var(--prism-delivery-panel-bg);
+  padding: 2px 14px;
+}
+
+.prism-delivery-block {
+  padding: 12px 0;
+}
+
+.prism-delivery-block + .prism-delivery-block {
+  border-top: 1px dashed var(--prism-delivery-panel-line);
+}
+
+.prism-delivery-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 5px;
+}
+
+.prism-delivery-label {
+  color: var(--at-brand);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.prism-delivery-body {
+  color: var(--at-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.8;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.prism-delivery-copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--prism-delivery-panel-line);
+  border-radius: 8px;
+  background: var(--at-bg-surface);
+  color: var(--at-brand);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.prism-delivery-copy:hover {
+  border-color: var(--at-line-hi);
+  background: var(--at-bg-surface);
+}
+
+.prism-delivery-copy:focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .prism-delivery-panel {
+    padding: 2px 12px;
+  }
+
+  .prism-delivery-block {
+    padding: 10px 0;
+  }
+
+  .prism-delivery-block-head {
+    margin-bottom: 4px;
+  }
+
+  .prism-delivery-label {
+    font-size: 10.5px;
+  }
+
+  .prism-delivery-body {
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  .prism-delivery-copy {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+}
+
+/* 订单详情 / 进度 / 信息行 */
+.prism-timeline-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding-bottom: 14px;
+}
+
+.prism-timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.prism-timeline-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 13px;
+  bottom: -1px;
+  width: 1px;
+  background: var(--at-line-strong);
+}
+
+.prism-timeline-dot {
+  position: relative;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  margin-top: 3px;
+  flex: none;
+  border-radius: 9999px;
+  border: 2px solid var(--at-bg-surface);
+  background: var(--at-line-strong);
+  box-shadow: 0 0 0 1px var(--at-line-strong);
+}
+
+.prism-timeline-dot--done {
+  background: var(--at-emerald);
+  box-shadow: 0 0 0 1px var(--at-emerald);
+}
+
+.prism-timeline-dot--now {
+  background: var(--at-brand);
+  box-shadow: 0 0 0 1px var(--at-brand);
+}
+
+.prism-timeline-dot--danger {
+  background: var(--at-vermilion);
+  box-shadow: 0 0 0 1px var(--at-vermilion);
+}
+
+.prism-kv-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.prism-kv-row .k {
+  flex: none;
+  color: var(--at-ink-3);
+}
+
+.prism-kv-row .v {
+  min-width: 0;
+  color: var(--at-ink);
+  font-weight: 600;
+  text-align: right;
+  word-break: break-all;
+}
+
+.prism-fee-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  color: var(--at-ink-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.prism-fee-row.is-total {
+  margin-top: 5px;
+  padding-top: 10px;
+  border-top: 1px solid var(--at-line);
+  color: var(--at-ink);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.prism-fee-row .neg {
+  color: var(--at-vermilion);
+}
+
+.prism-order-item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.prism-order-item-row + .prism-order-item-row {
+  border-top: 1px solid var(--at-line);
+}
+
+.prism-order-thumb {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--at-line);
+  border-radius: 11px;
+  background: var(--at-bg-subtle);
+  color: var(--at-ink-2);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.prism-order-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 767px) {
+  .prism-order-item-row {
+    gap: 10px;
+    padding: 10px 0;
+  }
+
+  .prism-order-thumb {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+}

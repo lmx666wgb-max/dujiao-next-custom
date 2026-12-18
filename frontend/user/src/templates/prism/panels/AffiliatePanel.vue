@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6">
+  <div class="prism-stack">
     <div class="rounded-2xl border bg-card p-7 shadow-sm">
       <PanelHeading :title="t('personalCenter.affiliate.title')" :description="t('personalCenter.affiliate.subtitle')" :icon="Megaphone">
         <template #actions>
@@ -7,7 +7,7 @@
         </template>
       </PanelHeading>
 
-      <Alert v-if="panelAlert" class="mb-5" :variant="pageAlertVariant(panelAlert.level)" :class="pageAlertToneClass(panelAlert.level)">
+      <Alert v-if="panelAlert" class="mb-3 md:mb-4" :variant="pageAlertVariant(panelAlert.level)" :class="pageAlertToneClass(panelAlert.level)">
         <AlertDescription>{{ panelAlert.message }}</AlertDescription>
       </Alert>
 
@@ -22,7 +22,7 @@
       </div>
 
       <template v-else-if="dashboard?.opened">
-        <Alert v-if="dashboard.status === 'disabled'" class="mb-5" :class="pageAlertToneClass('warning')">
+        <Alert v-if="dashboard.status === 'disabled'" class="mb-3 md:mb-4" :class="pageAlertToneClass('warning')">
           <AlertDescription>{{ t('personalCenter.affiliate.disabledNotice') }}</AlertDescription>
         </Alert>
 

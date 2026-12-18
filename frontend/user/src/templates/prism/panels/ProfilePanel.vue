@@ -6,12 +6,12 @@
       </template>
     </PanelHeading>
 
-    <Alert v-if="profileAlert" class="mb-5" :variant="pageAlertVariant(profileAlert.level)" :class="pageAlertToneClass(profileAlert.level)">
+    <Alert v-if="profileAlert" class="mb-3 md:mb-4" :variant="pageAlertVariant(profileAlert.level)" :class="pageAlertToneClass(profileAlert.level)">
       <AlertDescription>{{ profileAlert.message }}</AlertDescription>
     </Alert>
 
-    <form class="space-y-6" @submit.prevent="handleSaveProfile">
-      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+    <form class="space-y-3 md:space-y-4" @submit.prevent="handleSaveProfile">
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
         <div class="md:col-span-2">
           <Label class="mb-2 block">{{ t('personalCenter.profile.emailLabel') }}</Label>
           <div class="relative">

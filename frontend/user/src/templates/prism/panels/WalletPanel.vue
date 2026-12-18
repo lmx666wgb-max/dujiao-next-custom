@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6">
+  <div class="prism-stack">
     <WalletBalanceCard
       :alert="walletAlert"
       :balance-display="balanceDisplay"

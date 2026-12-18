@@ -1,5 +1,5 @@
 <template>
-  <div class="mb-6 rounded-2xl border p-4">
+  <div class="mb-4 rounded-2xl border p-4">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div class="min-w-0">
         <h3 class="text-base font-semibold text-foreground">{{ t('personalCenter.security.googleTitle') }}</h3>
@@ -16,7 +16,7 @@
       {{ t('personalCenter.security.googleLoading') }}
     </div>
 
-    <div v-else-if="googleBound" class="mt-4 space-y-4 rounded-xl border bg-card p-4">
+    <div v-else-if="googleBound" class="mt-4 space-y-3 rounded-xl border bg-card p-4 md:space-y-4">
       <div class="flex min-w-0 items-center gap-3">
         <img
           v-if="avatarUrl"

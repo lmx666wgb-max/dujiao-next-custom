@@ -6,7 +6,7 @@
       </template>
     </PanelHeading>
 
-    <Alert v-if="alert" class="mb-5" :variant="pageAlertVariant(alert.level)" :class="pageAlertToneClass(alert.level)">
+    <Alert v-if="alert" class="mb-3 md:mb-4" :variant="pageAlertVariant(alert.level)" :class="pageAlertToneClass(alert.level)">
       <AlertDescription>{{ alert.message }}</AlertDescription>
     </Alert>
 
