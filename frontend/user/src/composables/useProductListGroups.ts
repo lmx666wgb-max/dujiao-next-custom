@@ -1,5 +1,11 @@
 import { computed, type ComputedRef, type Ref } from 'vue'
-import { normalizeCategoryParentId, type PublicCategory } from '../utils/category'
+import {
+  buildCategoryOrderRank,
+  normalizeCategoryParentId,
+  sortGroupsByCategoryOrder,
+  type CategoryGroup,
+  type PublicCategory,
+} from '../utils/category'
 import { useLocalized } from './useProduct'
 import { useI18n } from 'vue-i18n'
 
@@ -13,6 +19,7 @@ export interface ProductGroup {
 export function useProductListGroups(
   products: Ref<any[]>,
   categoryMap: ComputedRef<Map<number, PublicCategory>>,
+  categoryGroups?: ComputedRef<CategoryGroup[]>,
 ): ComputedRef<ProductGroup[]> {
   const { getLocalizedText } = useLocalized()
   const { t } = useI18n()
@@ -58,6 +65,8 @@ export function useProductListGroups(
       groupMap.get(groupCatId)!.products.push(product)
     }
 
-    return orderedKeys.map((key) => groupMap.get(key)!)
+    const groups = orderedKeys.map((key) => groupMap.get(key)!)
+    if (!categoryGroups?.value?.length) return groups
+    return sortGroupsByCategoryOrder(groups, buildCategoryOrderRank(categoryGroups.value))
   })
 }
