@@ -1,6 +1,7 @@
 package producthttp
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -153,12 +154,17 @@ func (h *PublicHandler) decoratePublicProduct(product *productdomain.Product, pr
 		if err == nil && len(allRules) > 0 {
 			rules := make([]productpresenter.PromotionRule, 0, len(allRules))
 			for _, r := range allRules {
+				var scopeSKUIDs []uint
+				if raw := strings.TrimSpace(r.ScopeSKUIDs); raw != "" {
+					_ = json.Unmarshal([]byte(raw), &scopeSKUIDs)
+				}
 				rules = append(rules, productpresenter.PromotionRule{
-					ID:        r.ID,
-					Name:      strings.TrimSpace(r.Name),
-					Type:      strings.TrimSpace(r.Type),
-					Value:     r.Value,
-					MinAmount: r.MinAmount,
+					ID:          r.ID,
+					Name:        strings.TrimSpace(r.Name),
+					Type:        strings.TrimSpace(r.Type),
+					Value:       r.Value,
+					MinAmount:   r.MinAmount,
+					ScopeSKUIDs: scopeSKUIDs,
 				})
 			}
 			item.PromotionRules = rules

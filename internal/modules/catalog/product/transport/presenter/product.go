@@ -119,11 +119,12 @@ type SKU struct {
 
 // PromotionRule 是公开促销规则响应。
 type PromotionRule struct {
-	ID        uint         `json:"id"`
-	Name      string       `json:"name"`
-	Type      string       `json:"type"`
-	Value     money.Amount `json:"value"`
-	MinAmount money.Amount `json:"min_amount"`
+	ID          uint         `json:"id"`
+	Name        string       `json:"name"`
+	Type        string       `json:"type"`
+	Value       money.Amount `json:"value"`
+	MinAmount   money.Amount `json:"min_amount"`
+	ScopeSKUIDs []uint       `json:"scope_sku_ids,omitempty"`
 }
 
 // MemberLevelPrice 是公开会员等级价格响应。

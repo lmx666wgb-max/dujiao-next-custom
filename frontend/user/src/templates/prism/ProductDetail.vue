@@ -165,15 +165,15 @@
                 </div>
               </div>
 
-              <!-- 真实活动规则 -->
-              <div v-if="hasPromotionRules(product)" class="mt-3 rounded-[12px] border border-warning/30 bg-warning-soft px-3.5 py-2.5">
+              <!-- 真实活动规则：仅展示适用于当前所选规格的活动 -->
+              <div v-if="applicablePromotionRules.length" class="mt-3 rounded-[12px] border border-warning/30 bg-warning-soft px-3.5 py-2.5">
                 <h2 class="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-warning">
                   <Tag class="h-3.5 w-3.5" />
                   {{ t('products.promotionRulesTitle') }}
                 </h2>
                 <ul class="space-y-1">
                   <li
-                    v-for="rule in getPromotionRules(product)"
+                    v-for="rule in applicablePromotionRules"
                     :key="rule.id"
                     class="flex items-center gap-1.5 text-xs text-warning"
                   >
@@ -652,7 +652,7 @@ const {
   getPurchaseTypeLabel, getFulfillmentTypeLabel, getStockStatusLabel,
   hasPromotionPrice, getPromotionPriceAmount, getPromotionSaveAmount,
   hasSkuPromotionPrice, getSkuPromotionSaveAmount,
-  hasPromotionRules, getPromotionRules,
+  getPromotionRules,
   formatPromotionRule, formatWholesaleTier, formatRelatedPostDate, normalizeSkuId,
   loading, product, relatedPosts, currentImage, selectedSkuId, quantity, purchaseWarning,
   activeSkus, selectedSku,
@@ -723,6 +723,17 @@ const hasSkuOverflow = computed(
 const selectedSkuIndex = computed(() =>
   activeSkus.value.findIndex((sku: any) => normalizeSkuId(sku?.id) === selectedSkuId.value)
 )
+
+const applicablePromotionRules = computed(() => {
+  const rules = getPromotionRules(product.value)
+  const skuId = normalizeSkuId(selectedSkuId.value)
+  return rules.filter((rule: any) => {
+    const scoped = Array.isArray(rule?.scope_sku_ids)
+      ? rule.scope_sku_ids.map((id: any) => normalizeSkuId(id)).filter((id: number) => id > 0)
+      : []
+    return scoped.length === 0 || (skuId > 0 && scoped.includes(skuId))
+  })
+})
 
 const visibleSkus = computed(() => {
   if (!hasSkuOverflow.value || skuExpanded.value) return activeSkus.value
