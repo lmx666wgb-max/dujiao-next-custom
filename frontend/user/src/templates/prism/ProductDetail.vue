@@ -170,7 +170,6 @@
                 :visible="hasAnyPromotionRules"
                 :active="applicablePromotionRules.length > 0"
                 :summary="promotionSummary"
-                :rules="applicablePromotionRuleTexts"
               />
             </section>
 
