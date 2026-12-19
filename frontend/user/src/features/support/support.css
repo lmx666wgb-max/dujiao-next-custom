@@ -299,12 +299,79 @@
   box-shadow: 0 2px 6px -5px rgba(15, 23, 42, 0.24);
 }
 
+.dj-support-bubble.is-html {
+  white-space: normal;
+}
+
+.dj-support-bubble.is-html > :first-child {
+  margin-top: 0;
+}
+
+.dj-support-bubble.is-html > :last-child {
+  margin-bottom: 0;
+}
+
+.dj-support-bubble.is-html p {
+  margin: 0 0 4px;
+}
+
+.dj-support-bubble.is-html ul,
+.dj-support-bubble.is-html ol {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.dj-support-bubble.is-html blockquote {
+  margin: 4px 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--dj-line-strong);
+  color: var(--dj-text-2);
+}
+
+.dj-support-bubble.is-html a {
+  color: var(--dj-brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .dj-support-row.is-own .dj-support-bubble {
   border-color: transparent;
   border-radius: 14px 14px 5px 14px;
   background: linear-gradient(135deg, #6366f1, #4f46e5);
   color: #fff;
   box-shadow: 0 8px 18px -14px rgba(79, 70, 229, 0.9);
+}
+
+.dj-support-row.is-own .dj-support-bubble.is-html a {
+  color: #fff;
+}
+
+.dj-support-bubble.is-html code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.07);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+.dj-support-bubble.is-html pre {
+  margin: 4px 0;
+  padding: 6px 8px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.07);
+}
+
+.dj-support-bubble.is-html pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.dark .dj-support-bubble.is-html code,
+.dark .dj-support-bubble.is-html pre,
+.dj-support-dark .dj-support-bubble.is-html code,
+.dj-support-dark .dj-support-bubble.is-html pre {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .dj-support-image {

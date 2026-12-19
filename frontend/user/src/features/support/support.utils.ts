@@ -11,8 +11,56 @@ export function isOwnMessage(message: SupportMessage): boolean {
   return type === 'contact' || type === 'visitor'
 }
 
+export function isHtmlMessage(message: SupportMessage): boolean {
+  return String(message.content_type || '').toLowerCase() === 'html'
+}
+
+/**
+ * 纯文本显示内容。HTML 消息优先用后端生成的 text_content，
+ * 避免把客服编辑器发出的 <p> 等标签直接展示给客户。
+ */
 export function messageText(message: SupportMessage): string {
+  if (isHtmlMessage(message)) {
+    const plain = String(message.text_content || '').trim()
+    if (plain) return plain
+    return htmlToPlainText(String(message.content || ''))
+  }
   return String(message.content || message.text_content || '')
+}
+
+export function htmlToPlainText(html: string): string {
+  const source = String(html || '').trim()
+  if (!source) return ''
+  const withBreaks = source
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|blockquote|pre|h[1-6])>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+  return decodeHtmlEntities(withBreaks)
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&amp;/gi, '&')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => safeCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => safeCodePoint(parseInt(dec, 10)))
+}
+
+function safeCodePoint(code: number): string {
+  if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) return ''
+  try {
+    return String.fromCodePoint(code)
+  } catch {
+    return ''
+  }
 }
 
 export function messageAttachments(message: SupportMessage): SupportAttachment[] {

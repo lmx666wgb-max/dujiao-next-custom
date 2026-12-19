@@ -62,7 +62,12 @@
             </button>
           </template>
 
-          <div v-if="messageText(message)" class="dj-support-bubble">{{ messageText(message) }}</div>
+          <div
+            v-if="messageHtml(message)"
+            class="dj-support-bubble is-html"
+            v-html="messageHtml(message)"
+          ></div>
+          <div v-else-if="messageText(message)" class="dj-support-bubble">{{ messageText(message) }}</div>
 
           <button
             v-for="attachment in nonImageAttachments(message)"
@@ -189,6 +194,7 @@ import {
   SupportApiError,
 } from './support.api'
 import { SupportSocket } from './support.socket'
+import { sanitizeSupportHtml } from './support.html'
 import type {
   SupportAttachment,
   SupportConversation,
@@ -198,6 +204,7 @@ import type {
 import {
   formatMessageTime,
   imageAttachments,
+  isHtmlMessage,
   isNearBottom,
   isOwnMessage,
   mergeMessages,
@@ -397,6 +404,17 @@ function showDivider(index: number): boolean {
   const current = messages.value[index]
   if (!current) return false
   return shouldShowTimeDivider(messages.value[index - 1] || null, current)
+}
+
+const htmlMessageCache = new WeakMap<SupportMessage, string>()
+
+function messageHtml(message: SupportMessage): string {
+  if (!isHtmlMessage(message)) return ''
+  const cached = htmlMessageCache.get(message)
+  if (cached !== undefined) return cached
+  const html = sanitizeSupportHtml(String(message.content || ''))
+  htmlMessageCache.set(message, html)
+  return html
 }
 
 function visibleImages(message: SupportMessage): SupportAttachment[] {
