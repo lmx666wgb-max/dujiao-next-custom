@@ -39,6 +39,8 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const submitting = ref(false)
 const isEditing = ref(false)
+const detailLoading = ref(false)
+let productDetailRequestSeq = 0
 const bindSourceOnCreate = ref(true)
 const sourceLabel = computed(() => {
   if (locale.value === 'en-US') return { title: 'Source', bind: 'Bind this source after saving', linked: 'Prefilled from source' }
@@ -1027,7 +1029,7 @@ const closeModal = () => {
 
 const requestClose = async () => {
   if (submitting.value || closeConfirmOpen.value) return
-  if (!isFormDirty.value) {
+  if (detailLoading.value || !isFormDirty.value) {
     closeModal()
     return
   }
@@ -1078,6 +1080,7 @@ onBeforeRouteLeave(async () => {
 })
 
 const handleSubmit = async () => {
+  if (detailLoading.value || submitting.value) return
   submitting.value = true
   try {
     const normalizedCategoryID = Number(form.category_id)
@@ -1204,62 +1207,56 @@ const removeTag = (index: number) => {
   form.tags.splice(index, 1)
 }
 
-// Watch productId to determine create vs edit mode and fetch product details
-watch(
-  () => props.productId,
-  async (newId) => {
-    if (!props.modelValue) return
-    currentLang.value = 'zh-CN'
-    if (newId != null && newId > 0) {
-      // Edit mode
-      isEditing.value = true
-      try {
-        const res = await adminAPI.getProduct(newId)
-        const product = res.data.data
-        editingIsMapped.value = Boolean(product.is_mapped)
-        populateForm(product)
-      } catch (err: any) {
-        if (isNotifiedError(err)) return
-        notifyError(t('admin.products.errors.operationFailed', { message: err?.message || '' }))
-        closeModal()
-      }
-    } else {
-      // Create mode
-      isEditing.value = false
-      editingIsMapped.value = false
-      await resetForm()
+const loadProductForEdit = async (id: number) => {
+  const seq = ++productDetailRequestSeq
+  detailLoading.value = true
+  try {
+    const res = await adminAPI.getProduct(id)
+    if (seq !== productDetailRequestSeq || !props.modelValue) return
+    const product = res.data.data
+    editingIsMapped.value = Boolean(product.is_mapped)
+    populateForm(product)
+    await nextTick()
+    formScrollRef.value?.scrollTo({ top: 0 })
+    updateActiveSection()
+  } catch (err: any) {
+    if (seq !== productDetailRequestSeq || !props.modelValue) return
+    if (isNotifiedError(err)) return
+    notifyError(t('admin.products.errors.operationFailed', { message: err?.message || '' }))
+    closeModal()
+  } finally {
+    if (seq === productDetailRequestSeq) {
+      detailLoading.value = false
     }
   }
-)
+}
 
-// Also handle when modal opens
+// 统一监听打开状态与商品 ID，避免两个 watcher 重复请求或在加载期间显示空表单。
 watch(
-  () => props.modelValue,
-  async (newVal) => {
-    if (!newVal) return
+  () => [props.modelValue, props.productId] as const,
+  async ([visible, newId]) => {
+    if (!visible) {
+      productDetailRequestSeq++
+      detailLoading.value = false
+      return
+    }
     currentLang.value = 'zh-CN'
+    const editMode = newId != null && newId > 0
+    if (editMode) {
+      isEditing.value = true
+      detailLoading.value = true
+    }
     await nextTick()
     formScrollRef.value?.scrollTo({ top: 0 })
     activeSection.value = formSections.value[0]?.id || 'product-section-basic'
     if (paymentChannels.value.length === 0) {
       loadPaymentChannels()
     }
-    if (props.productId != null && props.productId > 0) {
-      isEditing.value = true
-      adminAPI.getProduct(props.productId).then((res) => {
-        const product = res.data.data
-        editingIsMapped.value = Boolean(product.is_mapped)
-        populateForm(product)
-        nextTick(() => {
-          formScrollRef.value?.scrollTo({ top: 0 })
-          updateActiveSection()
-        })
-      }).catch((err: any) => {
-        if (isNotifiedError(err)) return
-        notifyError(t('admin.products.errors.operationFailed', { message: err?.message || '' }))
-        closeModal()
-      })
+    if (editMode) {
+      await loadProductForEdit(newId as number)
     } else {
+      productDetailRequestSeq++
+      detailLoading.value = false
       isEditing.value = false
       editingIsMapped.value = false
       await resetForm()
@@ -1314,7 +1311,7 @@ watch(
           </label>
         </div>
       </header>
-      <form id="product-edit-form" class="flex min-h-0 flex-1 flex-col" @submit.prevent="handleSubmit">
+      <form id="product-edit-form" class="flex min-h-0 flex-1 flex-col" :aria-busy="detailLoading" @submit.prevent="handleSubmit">
         <div class="flex min-h-0 flex-1">
           <nav class="hidden w-40 shrink-0 overflow-y-auto border-r border-border px-2 py-4 md:block" :aria-label="t('admin.products.modal.sections.label')">
             <button
@@ -1341,7 +1338,11 @@ watch(
                 {{ section.label }}
               </button>
             </div>
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div v-if="detailLoading" class="flex min-h-[240px] flex-col items-center justify-center gap-3 py-12 text-ui-sm text-muted-foreground" role="status" aria-live="polite">
+              <span class="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true"></span>
+              <span>{{ t('admin.common.loading') }}</span>
+            </div>
+            <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div id="product-section-basic" class="col-span-1 md:col-span-2 scroll-mt-4">
             <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.title', { lang: getCurrentLangName() }) }}</label>
             <Input v-model="form.title[currentLang]" required :placeholder="t('admin.products.form.titlePlaceholder')" />
@@ -1931,7 +1932,7 @@ watch(
 
         <footer class="flex shrink-0 flex-row gap-3 border-t border-border bg-background px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:justify-end sm:px-6 sm:py-4">
           <Button type="button" variant="outline" class="h-11 flex-1 text-ui-md sm:h-9 sm:w-auto sm:flex-none" @click="requestClose">{{ t('admin.common.cancel') }}</Button>
-          <Button type="submit" class="h-11 flex-1 text-ui-md sm:h-9 sm:w-auto sm:flex-none" :disabled="submitting">
+          <Button type="submit" class="h-11 flex-1 text-ui-md sm:h-9 sm:w-auto sm:flex-none" :disabled="submitting || detailLoading">
             {{ submitting ? t('admin.products.actions.submitting') : isEditing ? t('admin.products.actions.saveChanges') : t('admin.products.actions.createNow') }}
           </Button>
         </footer>

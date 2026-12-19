@@ -25,14 +25,15 @@ var defaultCallbackPaths = map[string]bool{
 
 // CallbackRouteMiddleware 动态回调路由中间件。
 // 当管理员配置了自定义回调路由时：
-//   - 匹配自定义路径 → 分发到对应 handler
+//   - 匹配自定义路径 → 先执行 rateLimit（与默认回调路由同一套限流规则），再分发到对应 handler
 //   - 匹配默认回调路径 → 返回 404（隐藏默认路径）
-//   - 未配置自定义路由 → 放行，默认路由正常工作
+//   - 未配置自定义路由 → 放行，默认路由正常工作（由路由级限流保护）
 func CallbackRouteMiddleware(
 	settingService *settingsapp.Service,
 	callbackHandler *paymentcallbacktransport.Handler,
 	webhookHandler *paymenttransport.WebhookHandler,
 	upstreamHandler *upstreamtransport.Handler,
+	rateLimit func(*gin.Context) bool,
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		path := strings.TrimRight(c.Request.URL.Path, "/")
@@ -61,30 +62,45 @@ func CallbackRouteMiddleware(
 		switch path {
 		case routes.PaymentCallback:
 			if routes.PaymentCallback != "" && (method == http.MethodPost || method == http.MethodGet) {
+				if rateLimit != nil && !rateLimit(c) {
+					return
+				}
 				callbackHandler.PaymentCallback(c)
 				c.Abort()
 				return
 			}
 		case routes.DujiaoPayWebhook:
 			if routes.DujiaoPayWebhook != "" && method == http.MethodPost && webhookHandler != nil {
+				if rateLimit != nil && !rateLimit(c) {
+					return
+				}
 				webhookHandler.DujiaoPayWebhook(c)
 				c.Abort()
 				return
 			}
 		case routes.PaypalWebhook:
 			if routes.PaypalWebhook != "" && method == http.MethodPost && webhookHandler != nil {
+				if rateLimit != nil && !rateLimit(c) {
+					return
+				}
 				webhookHandler.PaypalWebhook(c)
 				c.Abort()
 				return
 			}
 		case routes.StripeWebhook:
 			if routes.StripeWebhook != "" && method == http.MethodPost && webhookHandler != nil {
+				if rateLimit != nil && !rateLimit(c) {
+					return
+				}
 				webhookHandler.StripeWebhook(c)
 				c.Abort()
 				return
 			}
 		case routes.UpstreamCallback:
 			if routes.UpstreamCallback != "" && method == http.MethodPost {
+				if rateLimit != nil && !rateLimit(c) {
+					return
+				}
 				upstreamHandler.HandleCallback(c)
 				c.Abort()
 				return

@@ -2,15 +2,16 @@
   <!-- 精密规格横表行模式（与 PrismCatalog 表头共用 prismRowColsClass 保证严格对齐） -->
   <article
     v-if="row"
-    class="prism-row group relative cursor-pointer items-center gap-x-4 border-b px-4 py-3 transition-colors last:border-b-0 hover:bg-secondary/65 focus-visible:outline-2 focus-visible:outline-primary max-md:flex max-md:gap-3 md:px-5"
+    class="prism-row group relative cursor-pointer items-center gap-x-4 border-b px-4 py-3 transition-colors last:border-b-0 hover:bg-secondary/65 max-md:flex max-md:gap-3 md:px-5"
     :class="[prismRowColsClass, soldOut && 'is-sold-out']"
     :style="{ '--h': hue }"
     :data-list-anchor="product.slug"
-    role="link"
-    tabindex="0"
-    @click="$emit('click', product.slug)"
-    @keydown.enter="$emit('click', product.slug)"
   >
+    <RouterLink
+      :to="`/products/${product.slug}`"
+      class="absolute inset-0 z-10 rounded-[10px] focus-visible:outline-2 focus-visible:outline-primary"
+      :aria-label="title"
+    />
     <div class="flex min-w-0 items-center gap-3 max-md:flex-1">
       <div
         class="prism-stage relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[10px]"
@@ -117,7 +118,7 @@
     <button
       v-if="!soldOut || arrivalReminderEnabled"
       type="button"
-      class="stock-action inline-flex h-11 w-11 shrink-0 items-center justify-center justify-self-end rounded-full bg-transparent p-0 transition-opacity disabled:opacity-50"
+      class="stock-action relative z-20 inline-flex h-11 w-11 shrink-0 items-center justify-center justify-self-end rounded-full bg-transparent p-0 transition-opacity disabled:opacity-50"
       :aria-label="soldOut ? (isSubscribed(product.id) ? t('arrivalReminder.disableAria') : t('arrivalReminder.enableAria')) : t('products.quickBuyAria')"
       :disabled="isToggling(product.id)"
       @click.stop="soldOut ? toggleArrival(product) : $emit('quickBuy', product)"
@@ -133,15 +134,16 @@
   <!-- 方案 B 精密科技卡片模式：横向头像头区 + 真实简介 + 技术规格芯片 + 底部虚线价格与配置选购 -->
   <article
     v-else
-    class="prism-pcard prism-card group relative flex h-full cursor-pointer flex-col rounded-[16px] bg-card p-4.5 text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    class="prism-pcard prism-card group relative flex h-full cursor-pointer flex-col rounded-[16px] bg-card p-4.5 text-card-foreground"
     :class="soldOut && 'is-sold-out'"
     :style="{ '--h': hue }"
     :data-list-anchor="product.slug"
-    role="link"
-    tabindex="0"
-    @click="$emit('click', product.slug)"
-    @keydown.enter="$emit('click', product.slug)"
   >
+    <RouterLink
+      :to="`/products/${product.slug}`"
+      class="absolute inset-0 z-10 rounded-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      :aria-label="title"
+    />
     <!-- 顶部横向信息头：左侧 48px 精密展位 + 右侧分类/徽标/标题 -->
     <div class="flex items-start gap-3.5">
       <div
@@ -248,7 +250,7 @@
       <button
         v-if="!soldOut || arrivalReminderEnabled"
         type="button"
-        class="stock-action inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-transparent p-0 transition-opacity disabled:opacity-50"
+        class="stock-action relative z-20 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-transparent p-0 transition-opacity disabled:opacity-50"
         :aria-label="soldOut ? (isSubscribed(product.id) ? t('arrivalReminder.disableAria') : t('arrivalReminder.enableAria')) : t('products.quickBuyAria')"
         :disabled="isToggling(product.id)"
         @click.stop="soldOut ? toggleArrival(product) : $emit('quickBuy', product)"
@@ -270,6 +272,7 @@ export const prismRowColsClass = 'md:grid md:grid-cols-[minmax(0,1.9fr)_7.25rem_
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Bell, ShoppingCart } from 'lucide-vue-next'
 import { getFirstImageThumbUrl, getFirstImageUrl, getImageUrl, placeholderHue } from '../../../utils/image'

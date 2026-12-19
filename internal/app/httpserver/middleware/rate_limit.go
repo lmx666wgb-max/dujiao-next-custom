@@ -117,113 +117,143 @@ func (l *localRateLimiter) shouldWarnRedisFallback(now time.Time) bool {
 	return true
 }
 
+type rateLimitChecker struct {
+	client  *redis.Client
+	rule    RateLimitRule
+	keyFunc RateLimitKeyFunc
+	local   *localRateLimiter
+}
+
+// allow 对当前请求执行一次限流计数。返回 false 时已完成 429 响应并中止上下文。
+func (checker *rateLimitChecker) allow(c *gin.Context) bool {
+	if checker == nil || c == nil {
+		return true
+	}
+	rule := checker.rule
+	if rule.WindowSeconds <= 0 || rule.MaxRequests <= 0 {
+		return true
+	}
+
+	key := ""
+	if checker.keyFunc != nil {
+		key = strings.TrimSpace(checker.keyFunc(c))
+	}
+	if key == "" {
+		key = c.ClientIP()
+	}
+	if rule.Prefix != "" {
+		key = fmt.Sprintf("%s:%s", rule.Prefix, key)
+	}
+
+	var count, ttlSeconds int64
+	now := time.Now()
+	incrementLocal := func() {
+		var capacityWarning bool
+		count, ttlSeconds, capacityWarning = checker.local.increment(key, rule, now)
+		if capacityWarning {
+			logger.Warnw(
+				"rate_limit_local_capacity_exhausted",
+				"prefix", rule.Prefix,
+				"max_entries", localRateLimitMaxEntries,
+				"window_seconds", rule.WindowSeconds,
+			)
+		}
+	}
+	if checker.client == nil {
+		incrementLocal()
+	} else {
+		result, err := rateLimitScript.Run(
+			c.Request.Context(),
+			checker.client,
+			[]string{key},
+			rule.WindowSeconds,
+			rule.MaxRequests,
+			rule.BlockSeconds,
+		).Result()
+		if err != nil {
+			if checker.local.shouldWarnRedisFallback(now) {
+				logger.Warnw("rate_limit_redis_fallback", "prefix", rule.Prefix, "error", err)
+			}
+			incrementLocal()
+		} else {
+			values, ok := result.([]interface{})
+			if !ok || len(values) < 2 {
+				if checker.local.shouldWarnRedisFallback(now) {
+					logger.Warnw(
+						"rate_limit_redis_fallback",
+						"prefix", rule.Prefix,
+						"error", fmt.Sprintf("unexpected result shape %T", result),
+					)
+				}
+				incrementLocal()
+			} else {
+				count, ok = toInt64(values[0])
+				if !ok {
+					if checker.local.shouldWarnRedisFallback(now) {
+						logger.Warnw(
+							"rate_limit_redis_fallback",
+							"prefix", rule.Prefix,
+							"error", fmt.Sprintf("invalid count type %T", values[0]),
+						)
+					}
+					incrementLocal()
+				} else {
+					ttlSeconds, _ = toInt64(values[1])
+				}
+			}
+		}
+	}
+	if count > int64(rule.MaxRequests) {
+		waitSeconds := int(ttlSeconds)
+		// 负数表示键没有过期时间，按整个窗口等；0 是 Redis 四舍五入后的"不到半秒"，
+		// 落到下面按 1 秒处理，否则 Retry-After 会让下游白等一整个窗口。
+		if ttlSeconds < 0 {
+			waitSeconds = rule.WindowSeconds
+		}
+		if waitSeconds < 1 {
+			waitSeconds = 1
+		}
+		msgKey := strings.TrimSpace(rule.MessageKey)
+		if msgKey == "" {
+			msgKey = "error.rate_limited"
+		}
+		msg := i18n.Sprintf(i18n.ResolveLocale(c), msgKey, waitSeconds)
+		// 标准重试提示：下游适配器据此等待而不是盲目重试。
+		c.Header("Retry-After", strconv.Itoa(waitSeconds))
+		if isChannelAPIRequest(c) {
+			response.ChannelError(c, http.StatusTooManyRequests, response.CodeTooManyRequests, msg, "rate_limit_exceeded")
+		} else {
+			response.ErrorWithHTTPStatus(c, http.StatusTooManyRequests, response.CodeTooManyRequests, msg)
+		}
+		c.Abort()
+		return false
+	}
+	return true
+}
+
+// NewRateLimitChecker 创建一个可复用的限流检查函数，供需要在路由中间件之前
+// 自行分发请求的全局中间件（例如自定义回调路由）复用同一套限流语义。
+// 返回 false 表示本次请求已超限并已写入 429 响应，调用方必须立即停止分发。
+func NewRateLimitChecker(client *redis.Client, rule RateLimitRule, keyFunc RateLimitKeyFunc) func(*gin.Context) bool {
+	checker := &rateLimitChecker{
+		client:  client,
+		rule:    rule,
+		keyFunc: keyFunc,
+		local:   &localRateLimiter{},
+	}
+	return checker.allow
+}
+
 // RateLimitMiddleware Redis 频率限制中间件。
 // Redis 未配置或运行时暂时不可用时使用进程内兜底；该兜底仅对当前实例生效，
 // 多实例部署必须配置共享 Redis 才能获得全局一致的计数。Redis 故障降级和
 // 本地容量耗尽都会输出节流后的 warning，避免故障期间产生日志洪泛。
 func RateLimitMiddleware(client *redis.Client, rule RateLimitRule, keyFunc RateLimitKeyFunc) gin.HandlerFunc {
-	local := &localRateLimiter{}
+	allow := NewRateLimitChecker(client, rule, keyFunc)
 	return func(c *gin.Context) {
-		if rule.WindowSeconds <= 0 || rule.MaxRequests <= 0 {
-			c.Next()
+		if !allow(c) {
 			return
 		}
-
-		key := ""
-		if keyFunc != nil {
-			key = strings.TrimSpace(keyFunc(c))
-		}
-		if key == "" {
-			key = c.ClientIP()
-		}
-		if rule.Prefix != "" {
-			key = fmt.Sprintf("%s:%s", rule.Prefix, key)
-		}
-
-		var count, ttlSeconds int64
-		now := time.Now()
-		incrementLocal := func() {
-			var capacityWarning bool
-			count, ttlSeconds, capacityWarning = local.increment(key, rule, now)
-			if capacityWarning {
-				logger.Warnw(
-					"rate_limit_local_capacity_exhausted",
-					"prefix", rule.Prefix,
-					"max_entries", localRateLimitMaxEntries,
-					"window_seconds", rule.WindowSeconds,
-				)
-			}
-		}
-		if client == nil {
-			incrementLocal()
-		} else {
-			result, err := rateLimitScript.Run(
-				c.Request.Context(),
-				client,
-				[]string{key},
-				rule.WindowSeconds,
-				rule.MaxRequests,
-				rule.BlockSeconds,
-			).Result()
-			if err != nil {
-				if local.shouldWarnRedisFallback(now) {
-					logger.Warnw("rate_limit_redis_fallback", "prefix", rule.Prefix, "error", err)
-				}
-				incrementLocal()
-			} else {
-				values, ok := result.([]interface{})
-				if !ok || len(values) < 2 {
-					if local.shouldWarnRedisFallback(now) {
-						logger.Warnw(
-							"rate_limit_redis_fallback",
-							"prefix", rule.Prefix,
-							"error", fmt.Sprintf("unexpected result shape %T", result),
-						)
-					}
-					incrementLocal()
-				} else {
-					count, ok = toInt64(values[0])
-					if !ok {
-						if local.shouldWarnRedisFallback(now) {
-							logger.Warnw(
-								"rate_limit_redis_fallback",
-								"prefix", rule.Prefix,
-								"error", fmt.Sprintf("invalid count type %T", values[0]),
-							)
-						}
-						incrementLocal()
-					} else {
-						ttlSeconds, _ = toInt64(values[1])
-					}
-				}
-			}
-		}
-		if count > int64(rule.MaxRequests) {
-			waitSeconds := int(ttlSeconds)
-			// 负数表示键没有过期时间，按整个窗口等；0 是 Redis 四舍五入后的"不到半秒"，
-			// 落到下面按 1 秒处理，否则 Retry-After 会让下游白等一整个窗口。
-			if ttlSeconds < 0 {
-				waitSeconds = rule.WindowSeconds
-			}
-			if waitSeconds < 1 {
-				waitSeconds = 1
-			}
-			msgKey := strings.TrimSpace(rule.MessageKey)
-			if msgKey == "" {
-				msgKey = "error.rate_limited"
-			}
-			msg := i18n.Sprintf(i18n.ResolveLocale(c), msgKey, waitSeconds)
-			// 标准重试提示：下游适配器据此等待而不是盲目重试。
-			c.Header("Retry-After", strconv.Itoa(waitSeconds))
-			if isChannelAPIRequest(c) {
-				response.ChannelError(c, http.StatusTooManyRequests, response.CodeTooManyRequests, msg, "rate_limit_exceeded")
-			} else {
-				response.ErrorWithHTTPStatus(c, http.StatusTooManyRequests, response.CodeTooManyRequests, msg)
-			}
-			c.Abort()
-			return
-		}
-
 		c.Next()
 	}
 }

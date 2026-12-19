@@ -10,6 +10,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dujiao-next/internal/constants"
+	paymenttransport "github.com/dujiao-next/internal/modules/payment/transport/http"
+	paymentcallbacktransport "github.com/dujiao-next/internal/modules/payment/transport/http/callback"
+	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
+	upstreamtransport "github.com/dujiao-next/internal/modules/upstreamapi/transport/http"
+	"github.com/dujiao-next/internal/shared/jsonmap"
+
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
 )
@@ -196,5 +203,202 @@ func TestToInt64(t *testing.T) {
 				t.Fatalf("value want %d got %d", tc.want, got)
 			}
 		})
+	}
+}
+
+type callbackRoutesTestStore struct {
+	value jsonmap.JSON
+}
+
+func (s *callbackRoutesTestStore) GetByKey(key string) (jsonmap.JSON, bool, error) {
+	if key == constants.SettingKeyCallbackRoutesConfig {
+		return s.value, true, nil
+	}
+	return nil, false, nil
+}
+
+func (s *callbackRoutesTestStore) Upsert(_ string, value jsonmap.JSON) (jsonmap.JSON, error) {
+	return value, nil
+}
+
+func newCallbackRouteTestServiceFor(field string, customPath string) *settingsapp.Service {
+	value := jsonmap.JSON{
+		field: customPath,
+	}
+	service := settingsapp.NewService(&callbackRoutesTestStore{value: value})
+	service.InvalidateCallbackRoutesCache()
+	return service
+}
+
+func TestCallbackRouteMiddlewareRejectsBeforeHandlerWhenRateLimited(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	service := newCallbackRouteTestServiceFor(constants.SettingFieldPaymentCallback, "/api/custom/pay")
+	t.Cleanup(service.InvalidateCallbackRoutesCache)
+
+	limiterCalls := 0
+	rateLimit := func(c *gin.Context) bool {
+		limiterCalls++
+		c.Status(http.StatusTooManyRequests)
+		c.Abort()
+		return false
+	}
+
+	downstreamCalled := false
+	r := gin.New()
+	r.Use(CallbackRouteMiddleware(service, nil, nil, nil, rateLimit))
+	r.POST("/api/custom/pay", func(c *gin.Context) {
+		downstreamCalled = true
+		c.Status(http.StatusOK)
+	})
+
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/custom/pay", nil)
+	req.RemoteAddr = "203.0.113.10:1234"
+	r.ServeHTTP(w, req)
+
+	if limiterCalls != 1 {
+		t.Fatalf("rate limiter calls = %d, want 1", limiterCalls)
+	}
+	if downstreamCalled {
+		t.Fatal("downstream handler must not run after limiter rejects custom callback")
+	}
+	if w.Code != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want 429", w.Code)
+	}
+}
+
+func TestCallbackRouteMiddlewareRateLimitsAllCustomCallbackBranches(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	cases := []struct {
+		name  string
+		field string
+		path  string
+	}{
+		{"payment callback", constants.SettingFieldPaymentCallback, "/api/custom/pay"},
+		{"dujiaopay webhook", constants.SettingFieldDujiaoPayWebhook, "/api/custom/dujiaopay"},
+		{"paypal webhook", constants.SettingFieldPaypalWebhook, "/api/custom/paypal"},
+		{"stripe webhook", constants.SettingFieldStripeWebhook, "/api/custom/stripe"},
+		{"upstream callback", constants.SettingFieldUpstreamCallback, "/api/custom/upstream"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			service := newCallbackRouteTestServiceFor(tc.field, tc.path)
+			t.Cleanup(service.InvalidateCallbackRoutesCache)
+
+			limiterCalls := 0
+			rateLimit := func(c *gin.Context) bool {
+				limiterCalls++
+				c.Status(http.StatusTooManyRequests)
+				c.Abort()
+				return false
+			}
+
+			downstreamCalled := false
+			r := gin.New()
+			r.Use(CallbackRouteMiddleware(
+				service,
+				&paymentcallbacktransport.Handler{},
+				&paymenttransport.WebhookHandler{},
+				&upstreamtransport.Handler{},
+				rateLimit,
+			))
+			r.POST(tc.path, func(c *gin.Context) {
+				downstreamCalled = true
+				c.Status(http.StatusOK)
+			})
+
+			w := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodPost, tc.path, nil)
+			req.RemoteAddr = "203.0.113.30:1234"
+			r.ServeHTTP(w, req)
+
+			if limiterCalls != 1 {
+				t.Fatalf("rate limiter calls = %d, want 1", limiterCalls)
+			}
+			if downstreamCalled {
+				t.Fatal("downstream handler must not run when custom callback branch is rate limited")
+			}
+			if w.Code != http.StatusTooManyRequests {
+				t.Fatalf("status = %d, want 429", w.Code)
+			}
+		})
+	}
+}
+
+func TestCallbackRouteMiddlewareSkipsRateLimitWhenNoCustomRouteMatches(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	service := newCallbackRouteTestServiceFor(constants.SettingFieldPaymentCallback, "/api/custom/pay")
+	t.Cleanup(service.InvalidateCallbackRoutesCache)
+
+	limiterCalls := 0
+	rateLimit := func(c *gin.Context) bool {
+		limiterCalls++
+		return false
+	}
+
+	downstreamCalled := false
+	r := gin.New()
+	r.Use(CallbackRouteMiddleware(service, nil, nil, nil, rateLimit))
+	r.GET("/api/custom/other", func(c *gin.Context) {
+		downstreamCalled = true
+		c.Status(http.StatusOK)
+	})
+
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/custom/other", nil)
+	r.ServeHTTP(w, req)
+
+	if limiterCalls != 0 {
+		t.Fatalf("rate limiter calls = %d, want 0 for non-matching path", limiterCalls)
+	}
+	if !downstreamCalled || w.Code != http.StatusOK {
+		t.Fatalf("non-matching route should continue normally, called=%v status=%d", downstreamCalled, w.Code)
+	}
+}
+
+func TestCallbackRouteMiddlewareUsesRealCheckerBeforeDispatching(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	service := newCallbackRouteTestServiceFor(constants.SettingFieldPaymentCallback, "/api/custom/pay")
+	t.Cleanup(service.InvalidateCallbackRoutesCache)
+
+	allow := NewRateLimitChecker(nil, RateLimitRule{
+		Prefix:        "test-callback-rate-limit",
+		WindowSeconds: 60,
+		MaxRequests:   1,
+	}, KeyByIP)
+
+	// 先消耗唯一一次额度，确保随后命中自定义回调路径时被限流拦截，
+	// 不会进入空的回调 handler（nil handler 仅用于确认拦截发生在分发前）。
+	firstW := httptest.NewRecorder()
+	firstC, _ := gin.CreateTestContext(firstW)
+	firstReq := httptest.NewRequest(http.MethodPost, "/api/custom/pay", nil)
+	firstReq.RemoteAddr = "203.0.113.20:1234"
+	firstC.Request = firstReq
+	if !allow(firstC) {
+		t.Fatal("first request should be allowed")
+	}
+
+	downstreamCalled := false
+	r := gin.New()
+	r.Use(CallbackRouteMiddleware(service, nil, nil, nil, allow))
+	r.POST("/api/custom/pay", func(c *gin.Context) {
+		downstreamCalled = true
+		c.Status(http.StatusOK)
+	})
+
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/api/custom/pay", nil)
+	req.RemoteAddr = "203.0.113.20:1234"
+	r.ServeHTTP(w, req)
+
+	if downstreamCalled {
+		t.Fatal("downstream handler must not run when real checker rejects request")
+	}
+	if w.Code != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want 429", w.Code)
+	}
+	if w.Header().Get("Retry-After") == "" {
+		t.Fatal("Retry-After header should be set when rate limited")
 	}
 }

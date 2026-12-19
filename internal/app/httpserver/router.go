@@ -250,7 +250,7 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 	r.Use(middleware.SecurityHeaders(cfg.Web.AdminPath))
 	r.Use(middleware.LoggerMiddleware(log))
 	r.Use(middleware.CORSMiddleware(cfg.CORS))
-	r.Use(middleware.CallbackRouteMiddleware(c.SettingService, paymentCallbackHandler, paymentWebhookHandler, upstreamHandler))
+	r.Use(middleware.CallbackRouteMiddleware(c.SettingService, paymentCallbackHandler, paymentWebhookHandler, upstreamHandler, middleware.NewRateLimitChecker(redisClient, callbackRule, middleware.KeyByIP)))
 
 	if err := support.RegisterProxy(r, c.SupportConfig); err != nil {
 		log.Sugar().Warnf("support.proxy 初始化异常: %v", err)
