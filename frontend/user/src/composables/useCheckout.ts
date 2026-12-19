@@ -343,6 +343,79 @@ export function useCheckout() {
     return map
   })
 
+  const couponStackBlocked = computed(() => Boolean(preview.value?.coupon_stack_blocked))
+
+  const activityLimitRows = computed(() => {
+    if (isOriginalPriceMode.value) return []
+    const list = Array.isArray(preview.value?.activity_limits) ? preview.value.activity_limits : []
+    const seen = new Set<string>()
+    const rows: Array<{ key: string; name: string; text: string; danger: boolean }> = []
+    for (const raw of list) {
+      const promotionId = Number(raw?.promotion_id || 0)
+      const period = String(raw?.period || '')
+      const key = `${promotionId}:${period}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const name = String(raw?.name || '活动')
+      const limit = Number(raw?.limit || 0)
+      const used = Number(raw?.used || 0)
+      const remaining = Math.max(0, Number(raw?.remaining ?? Math.max(0, limit - used)))
+      let text = ''
+      if (period === 'per_order') text = `每单限购 ${limit} 件`
+      else if (period === 'daily') text = `今日已享 ${used}/${limit} 件，还可 ${remaining} 件`
+      else if (period === 'total_per_user') text = `累计已享 ${used}/${limit} 件，还可 ${remaining} 件`
+      else if (period === 'total') text = `活动名额剩余 ${remaining}/${limit} 件`
+      else if (limit > 0) text = `已用 ${used}/${limit}，还可 ${remaining}`
+      if (!text) continue
+      rows.push({ key, name, text, danger: remaining <= 0 && period !== 'per_order' })
+    }
+    return rows
+  })
+
+  const isActivityQuotaError = (err: any) => {
+    const code = String(err?.errorCode || '')
+    return code === 'error.activity_limit_exceeded' || code === 'error.activity_sold_out'
+  }
+
+  const extractActivityQuotaNotice = (err: any) => {
+    const raw = err?.errorData && typeof err.errorData === 'object' ? err.errorData : {}
+    const code = String(err?.errorCode || '')
+    return {
+      kind: (code === 'error.activity_sold_out' ? 'sold_out' : 'limit') as 'limit' | 'sold_out',
+      promotionId: Number((raw as any).promotion_id || 0),
+      name: String((raw as any).name || '活动'),
+      period: String((raw as any).period || ''),
+      limit: Number((raw as any).limit || 0),
+      used: Number((raw as any).used || 0),
+      remaining: Math.max(0, Number((raw as any).remaining || 0)),
+      productId: Number((raw as any).product_id || 0),
+      skuId: Number((raw as any).sku_id || 0),
+    }
+  }
+
+  const activityQuotaTitle = computed(() => {
+    if (!activityQuotaNotice.value) return ''
+    return activityQuotaNotice.value.kind === 'sold_out' ? '活动名额已抢完' : '超出活动限购'
+  })
+
+  const activityQuotaDescription = computed(() => {
+    const notice = activityQuotaNotice.value
+    if (!notice) return ''
+    const limit = notice.limit
+    const used = notice.used
+    const remaining = notice.remaining
+    let rule = ''
+    if (notice.period === 'per_order') rule = `每单限购 ${limit} 件`
+    else if (notice.period === 'daily') rule = `每日限购 ${limit} 件，今日已用 ${used} 件`
+    else if (notice.period === 'total_per_user') rule = `每人累计限购 ${limit} 件，已用 ${used} 件`
+    else if (notice.period === 'total') rule = `活动总名额 ${limit} 件，已使用 ${used} 件`
+    if (notice.kind === 'sold_out') {
+      return `活动「${notice.name}」名额已抢完，当前商品暂不能按活动价购买。`
+    }
+    const tail = remaining > 0 ? `当前最多还可按活动价购买 ${remaining} 件。` : '当前已达活动限购上限。'
+    return `活动「${notice.name}」${rule ? `：${rule}。` : '。'}${tail}`
+  })
+
   const cartProductQuantities = computed(() => {
     const map = new Map<number, number>()
     for (const item of cartItems.value) {
@@ -366,6 +439,19 @@ export function useCheckout() {
   // 有推广归因时不允许游客下单，默认进入会员登录流程；无归因保留游客购买。
   const checkoutMode = ref<'guest' | 'member'>(getAffiliateCode() ? 'member' : 'guest')
   const guestPriceMode = ref<'standard' | 'original'>('standard')
+  const isOriginalPriceMode = computed(() => guestPriceMode.value === 'original')
+  const activityQuotaNotice = ref<{
+    kind: 'limit' | 'sold_out'
+    promotionId: number
+    name: string
+    period: string
+    limit: number
+    used: number
+    remaining: number
+    productId: number
+    skuId: number
+  } | null>(null)
+  const showActivityQuotaModal = ref(false)
   const showDiscountLoginModal = ref(false)
   const guestEmail = ref('')
   const guestPassword = ref('')
@@ -881,6 +967,8 @@ export function useCheckout() {
 
       if (requestId !== previewRequestId.value) return
       preview.value = response.data.data
+      activityQuotaNotice.value = null
+      showActivityQuotaModal.value = false
       if (userAuthStore.isAuthenticated) {
         debouncedLoadOrderPaymentChannels()
       } else {
@@ -893,6 +981,10 @@ export function useCheckout() {
       if (isEmailDomainNotAllowedError(err)) {
         previewError.value = ''
         openEmailNotAllowed({ email: resolveDomainErrorEmail() })
+      } else if (isActivityQuotaError(err)) {
+        previewError.value = err.message || t('checkout.previewFailed')
+        activityQuotaNotice.value = extractActivityQuotaNotice(err)
+        showActivityQuotaModal.value = userAuthStore.isAuthenticated
       } else {
         previewError.value = err.message || t('checkout.previewFailed')
       }
@@ -960,7 +1052,12 @@ export function useCheckout() {
     try {
       await loadPreviewNow()
       if (previewError.value) {
-        error.value = previewError.value
+        if (userAuthStore.isAuthenticated && activityQuotaNotice.value) {
+          showActivityQuotaModal.value = true
+          error.value = ''
+        } else {
+          error.value = previewError.value
+        }
         return
       }
       if (!userAuthStore.isAuthenticated && preview.value?.requires_login_for_discount && guestPriceMode.value !== 'original') {
@@ -1000,6 +1097,8 @@ export function useCheckout() {
 
       clearSourceStore()
       guestPriceMode.value = 'standard'
+      activityQuotaNotice.value = null
+      showActivityQuotaModal.value = false
 
       // 统一先进入站内支付页：历史栈变成「商品页 → 干净的 /pay → 外部收银台」，
       // 用户从支付密码页返回时会落在发起支付页，而不是购物车已清空的结算页。
@@ -1031,6 +1130,58 @@ export function useCheckout() {
     } finally {
       submitting.value = false
     }
+  }
+
+  const closeActivityQuotaModal = () => {
+    showActivityQuotaModal.value = false
+  }
+
+  const openActivityQuotaModal = () => {
+    if (!activityQuotaNotice.value) return
+    showActivityQuotaModal.value = true
+  }
+
+  const applyQuotaAdjustedQuantity = (productId: number, skuId: number, quantity: number) => {
+    const targetQty = Math.max(1, Math.floor(quantity))
+    if (isBuyNowMode.value && buyNowStore.item) {
+      const item = buyNowStore.item
+      const sameProduct = !productId || Number(item.productId) === productId
+      const sameSku = !skuId || Number(normalizeSkuId(item.skuId) || 0) === Number(normalizeSkuId(skuId) || 0)
+      if (sameProduct && sameSku) {
+        buyNowStore.setItem({ ...item, quantity: targetQty })
+      }
+      return
+    }
+    const fallback = cartItems.value[0]
+    const pid = productId || Number(fallback?.productId || 0)
+    const sid = skuId || normalizeSkuId(fallback?.skuId)
+    if (!pid) return
+    cartStore.updateQuantity(pid, targetQty, sid)
+  }
+
+  const reduceQuantityForQuota = async () => {
+    const notice = activityQuotaNotice.value
+    if (!notice || notice.remaining <= 0) return
+    showActivityQuotaModal.value = false
+    error.value = ''
+    previewError.value = ''
+    applyQuotaAdjustedQuantity(notice.productId, notice.skuId, notice.remaining)
+    await loadPreviewNow()
+  }
+
+  const buyOriginalForQuota = async () => {
+    showActivityQuotaModal.value = false
+    error.value = ''
+    previewError.value = ''
+    guestPriceMode.value = 'original'
+    await loadPreviewNow()
+  }
+
+  const resetOriginalPriceMode = async () => {
+    error.value = ''
+    previewError.value = ''
+    guestPriceMode.value = 'standard'
+    await loadPreviewNow()
   }
 
   watch(
@@ -1325,6 +1476,19 @@ export function useCheckout() {
     previewTotal,
     previewTotalParts,
     previewEstimatedTotalParts,
+    couponStackBlocked,
+    activityLimitRows,
+    activityQuotaNotice,
+    showActivityQuotaModal,
+    activityQuotaTitle,
+    activityQuotaDescription,
+    isOriginalPriceMode,
+    totalAmount,
+    closeActivityQuotaModal,
+    openActivityQuotaModal,
+    reduceQuantityForQuota,
+    buyOriginalForQuota,
+    resetOriginalPriceMode,
     hasEstimatedPaymentFee,
     estimatedPaymentFeeLabel,
     estimatedPaymentFeeAmountDisplay,

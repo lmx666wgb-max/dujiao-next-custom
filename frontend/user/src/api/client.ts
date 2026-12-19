@@ -161,10 +161,13 @@ function createClient(injectAuth: boolean) {
                 window.location.href = '/auth/login'
             }
             console.error('HTTP Error:', message)
-            const httpError = new Error(message) as Error & { status?: number; errorCode?: string }
+            const httpError = new Error(message) as Error & { status?: number; errorCode?: string; errorData?: unknown }
             httpError.status = status
             if (data?.error_code) {
                 httpError.errorCode = String(data.error_code)
+            }
+            if (data && typeof data === 'object' && 'data' in data) {
+                httpError.errorData = (data as { data?: unknown }).data
             }
             return Promise.reject(httpError)
         }
@@ -183,10 +186,13 @@ function createClient(injectAuth: boolean) {
             if (!silentBusinessError) {
                 console.error('API Error:', errorMessage)
             }
-            const businessError = new Error(errorMessage) as Error & { silentBusinessError?: boolean; status?: number; errorCode?: string }
+            const businessError = new Error(errorMessage) as Error & { silentBusinessError?: boolean; status?: number; errorCode?: string; errorData?: unknown }
             businessError.silentBusinessError = silentBusinessError
             businessError.status = data.status_code
             businessError.errorCode = String(data.error_code || '')
+            if ('data' in data) {
+                businessError.errorData = (data as { data?: unknown }).data
+            }
             return Promise.reject(businessError)
         }
 

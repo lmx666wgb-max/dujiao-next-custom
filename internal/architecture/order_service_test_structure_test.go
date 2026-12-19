@@ -53,6 +53,9 @@ func TestOrderServiceTestsAreSplitByResponsibility(t *testing.T) {
 			"TestBuildOrderResultRejectsProductMinPurchaseQuantityNotMet",
 			"TestBuildOrderResultOriginalAmountBeforePromotion",
 			"TestBuildOrderResultRejectsZeroTotalAmountAfterCoupon",
+			"TestBuildOrderResultMarksCouponStackBlockedInsteadOfFailing",
+			"TestBuildOrderResultAppliesCouponOnlyToStackableItems",
+			"newCouponStackFixture",
 		},
 	}
 

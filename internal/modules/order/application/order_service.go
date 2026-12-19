@@ -201,15 +201,16 @@ type CreateOrderItem struct {
 
 // childOrderPlan 子订单计划数据
 type childOrderPlan struct {
-	Product           *productdomain.Product
-	SKU               *productdomain.ProductSKU
-	Item              orderdomain.OrderItem
-	TotalAmount       decimal.Decimal
-	MemberDiscount    decimal.Decimal
-	PromotionDiscount decimal.Decimal
-	WholesaleDiscount decimal.Decimal
-	CouponDiscount    decimal.Decimal
-	Currency          string
+	Product            *productdomain.Product
+	SKU                *productdomain.ProductSKU
+	Item               orderdomain.OrderItem
+	TotalAmount        decimal.Decimal
+	MemberDiscount     decimal.Decimal
+	PromotionDiscount  decimal.Decimal
+	WholesaleDiscount  decimal.Decimal
+	CouponDiscount     decimal.Decimal
+	Currency           string
+	CouponStackBlocked bool
 }
 
 var allowedTransitions = map[string]map[string]bool{
@@ -348,6 +349,7 @@ type OrderPreview struct {
 	PromotionDiscountAmount  money.Amount       `json:"promotion_discount_amount"`
 	WholesaleDiscountAmount  money.Amount       `json:"wholesale_discount_amount"`
 	TotalAmount              money.Amount       `json:"total_amount"`
+	CouponStackBlocked       bool               `json:"coupon_stack_blocked,omitempty"`
 	ActivityLimits           []ActivityLimit    `json:"activity_limits,omitempty"`
 	Items                    []OrderPreviewItem `json:"items"`
 }
@@ -388,6 +390,7 @@ type orderBuildResult struct {
 	AppliedCoupon            *coupondomain.Coupon
 	PricingMode              string
 	RequiresLoginForDiscount bool
+	CouponStackBlocked       bool
 	ActivityLimits           []ActivityLimit
 }
 
@@ -496,6 +499,7 @@ func (s *OrderService) previewOrder(input orderCreateParams) (*OrderPreview, err
 		PromotionDiscountAmount:  money.FromDecimal(result.PromotionDiscountAmount),
 		WholesaleDiscountAmount:  money.FromDecimal(result.WholesaleDiscountAmount),
 		TotalAmount:              money.FromDecimal(result.TotalAmount),
+		CouponStackBlocked:       result.CouponStackBlocked,
 		ActivityLimits:           result.ActivityLimits,
 		Items:                    items,
 	}, nil

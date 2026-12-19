@@ -188,6 +188,7 @@ func (s *Service) resolveCouponEligibility(coupon *coupondomain.Coupon, items []
 	eligibleQuantity := 0
 	scopeMatched := 0
 	wholesaleExcluded := 0
+	promotionExcluded := 0
 	for _, item := range items {
 		if _, ok := ids[item.ProductID]; !ok {
 			continue
@@ -198,6 +199,10 @@ func (s *Service) resolveCouponEligibility(coupon *coupondomain.Coupon, items []
 			}
 		}
 		scopeMatched++
+		if item.PromotionStackBlocked {
+			promotionExcluded++
+			continue
+		}
 		if coupon.DisabledWholesalePrice && item.WholesaleDiscount.Decimal.GreaterThan(decimal.Zero) {
 			wholesaleExcluded++
 			continue
@@ -209,6 +214,9 @@ func (s *Service) resolveCouponEligibility(coupon *coupondomain.Coupon, items []
 	}
 
 	if eligible.IsZero() {
+		if scopeMatched > 0 && promotionExcluded > 0 && promotionExcluded+wholesaleExcluded == scopeMatched {
+			return couponEligibility{}, couponcontract.ErrPromotionStackNotAllowed
+		}
 		if scopeMatched > 0 && wholesaleExcluded == scopeMatched {
 			return couponEligibility{}, couponcontract.ErrWholesaleDisabled
 		}

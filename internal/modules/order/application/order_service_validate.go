@@ -18,6 +18,7 @@ import (
 	coupondomain "github.com/dujiao-next/internal/modules/coupon/domain"
 	memberlevelapp "github.com/dujiao-next/internal/modules/memberlevel/application"
 	promotionapp "github.com/dujiao-next/internal/modules/promotion/application"
+	promotioncontract "github.com/dujiao-next/internal/modules/promotion/contract"
 	promotiondomain "github.com/dujiao-next/internal/modules/promotion/domain"
 	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	"github.com/dujiao-next/internal/shared/jsonmap"
@@ -158,6 +159,12 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 			var promoUnitPrice money.Amount
 			promotion, promoUnitPrice, err = promotionService.ResolvePromotion(&priceCarrier, sku.ID, item.Quantity, input.UserID, now)
 			if err != nil {
+				var quotaErr *promotioncontract.QuotaError
+				if errors.As(err, &quotaErr) {
+					quotaErr.ProductID = product.ID
+					quotaErr.SKUID = sku.ID
+					err = &ActivityQuotaError{QuotaError: quotaErr, ProductID: product.ID, SKUID: sku.ID}
+				}
 				return nil, err
 			}
 			promoUnitPriceAmount = promoUnitPrice.Decimal.Round(2)
@@ -380,24 +387,27 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 
 	discountAmount := decimal.Zero
 	var appliedCoupon *coupondomain.Coupon
+	couponStackBlocked := false
+	for i := range plans {
+		if plans[i].Item.PromotionID == nil {
+			continue
+		}
+		if p, _ := s.promotionRepo.GetByID(*plans[i].Item.PromotionID); p != nil && !p.AllowCouponStack {
+			plans[i].CouponStackBlocked = true
+		}
+	}
 	couponCode := strings.TrimSpace(input.CouponCode)
 	if !resellerOrder && !originalOnly && couponCode != "" {
-		for _, plan := range plans {
-			if plan.Item.PromotionID != nil {
-				if p, _ := s.promotionRepo.GetByID(*plan.Item.PromotionID); p != nil && !p.AllowCouponStack {
-					return nil, ErrPromotionStackNotAllowed
-				}
-			}
-		}
 		couponService := couponapp.NewService(s.couponRepo, s.couponUsageRepo)
 		couponItems := make([]couponcontract.EligibilityItem, 0, len(orderItems))
-		for _, item := range orderItems {
+		for i, item := range orderItems {
 			couponItems = append(couponItems, couponcontract.EligibilityItem{
-				ProductID:         item.ProductID,
-				SKUID:             item.SKUID,
-				Quantity:          item.Quantity,
-				TotalPrice:        item.TotalPrice,
-				WholesaleDiscount: item.WholesaleDiscount,
+				ProductID:             item.ProductID,
+				SKUID:                 item.SKUID,
+				Quantity:              item.Quantity,
+				TotalPrice:            item.TotalPrice,
+				WholesaleDiscount:     item.WholesaleDiscount,
+				PromotionStackBlocked: plans[i].CouponStackBlocked,
 			})
 		}
 		discount, coupon, err := couponService.ApplyCoupon(
@@ -409,10 +419,15 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 			userMemberLevelID,
 		)
 		if err != nil {
-			return nil, err
+			if errors.Is(err, couponcontract.ErrPromotionStackNotAllowed) {
+				couponStackBlocked = true
+			} else {
+				return nil, err
+			}
+		} else {
+			discountAmount = discount.Decimal.Round(2)
+			appliedCoupon = coupon
 		}
-		discountAmount = discount.Decimal.Round(2)
-		appliedCoupon = coupon
 	}
 
 	if appliedCoupon != nil && discountAmount.GreaterThan(decimal.Zero) {
@@ -467,6 +482,7 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 		AppliedCoupon:            appliedCoupon,
 		PricingMode:              resultPricingMode,
 		RequiresLoginForDiscount: requiresLogin,
+		CouponStackBlocked:       couponStackBlocked,
 		ActivityLimits:           activityLimits,
 	}, nil
 }
@@ -619,6 +635,9 @@ func applyCouponDiscountToItems(plans []childOrderPlan, coupon *coupondomain.Cou
 			}
 		}
 		scopeMatched++
+		if plans[i].CouponStackBlocked {
+			continue
+		}
 		if coupon.DisabledWholesalePrice && plans[i].WholesaleDiscount.GreaterThan(decimal.Zero) {
 			wholesaleExcluded++
 			continue

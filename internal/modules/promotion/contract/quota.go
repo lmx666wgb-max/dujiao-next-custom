@@ -15,6 +15,8 @@ type QuotaError struct {
 	Limit       int
 	Used        int
 	Remaining   int
+	ProductID   uint
+	SKUID       uint
 }
 
 func (e *QuotaError) Error() string {

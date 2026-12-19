@@ -72,7 +72,18 @@ func (r *Store) GetAllActiveByProduct(productID uint, now time.Time) ([]promotio
 
 // Create 创建活动价
 func (r *Store) Create(promotion *promotiondomain.Promotion) error {
-	return r.db.Create(promotion).Error
+	allowCouponStack := promotion.AllowCouponStack
+	if err := r.db.Create(promotion).Error; err != nil {
+		return err
+	}
+	// gorm 会跳过带 default:true 的零值字段并回填默认值，这里显式落库“不可叠加优惠券”。
+	if !allowCouponStack {
+		if err := r.db.Exec("UPDATE promotions SET allow_coupon_stack = ? WHERE id = ?", false, promotion.ID).Error; err != nil {
+			return err
+		}
+		promotion.AllowCouponStack = allowCouponStack
+	}
+	return nil
 }
 
 // Update 更新活动价

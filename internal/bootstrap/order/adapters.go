@@ -540,6 +540,7 @@ func mapOrderPreview(preview *orderapp.OrderPreview) *ordertransport.OrderPrevie
 		PromotionDiscountAmount:  preview.PromotionDiscountAmount,
 		WholesaleDiscountAmount:  preview.WholesaleDiscountAmount,
 		TotalAmount:              preview.TotalAmount,
+		CouponStackBlocked:       preview.CouponStackBlocked,
 		ActivityLimits:           mapActivityLimits(preview.ActivityLimits),
 		Items:                    items,
 	}
@@ -605,7 +606,7 @@ func mapOrderTransportError(err error) error {
 		{orderriskcontract.ErrOrderRateLimited, ordertransport.ErrRiskOrderRateLimited},
 	} {
 		if errors.Is(err, mapping.source) {
-			return fmt.Errorf("%w: %v", mapping.target, err)
+			return fmt.Errorf("%w: %w", mapping.target, err)
 		}
 	}
 	return err

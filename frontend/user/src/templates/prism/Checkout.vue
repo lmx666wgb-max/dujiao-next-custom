@@ -70,12 +70,52 @@
                     <span v-if="checkoutItemCurrencyParts.prefix" class="mr-1 text-[12px] font-semibold opacity-75">{{ checkoutItemCurrencyParts.prefix }}</span>{{ checkoutItemPriceParts(item).integer }}<span class="text-xs opacity-75">{{ checkoutItemPriceParts(item).decimal }}</span>
                     <span v-if="checkoutItemCurrencyParts.suffix" class="ml-1 text-[12px] font-semibold text-muted-foreground">{{ checkoutItemCurrencyParts.suffix.trim() }}</span>
                   </p>
-                  <p v-if="checkoutItemHasPriceDiscount(item) && preview?.requires_login_for_discount" class="mt-1 text-[11px] font-semibold text-warning">登录后享</p>
-                  <p v-else-if="checkoutItemHasPriceDiscount(item)" class="mt-1 whitespace-nowrap text-[12px] text-muted-foreground">
+                  <p v-if="checkoutItemHasPriceDiscount(item)" class="mt-1 whitespace-nowrap text-[12px] text-muted-foreground">
                     <span class="line-through">{{ checkoutItemOriginalPriceParts(item).integer }}{{ checkoutItemOriginalPriceParts(item).decimal }}</span>
-                    {{ t('checkout.discountedPriceLabel') }}
+                    {{ t('checkout.previewPromotion') }}
                   </p>
                 </div>
+              </div>
+            </div>
+
+            <p
+              v-if="!userAuthStore.isAuthenticated && preview?.requires_login_for_discount"
+              class="mt-3 rounded-[12px] border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-xs font-medium text-primary"
+            >
+              登录后享 · 当前展示活动价，登录后即可按活动价结算
+            </p>
+
+            <div v-if="activityLimitRows.length" class="mt-3 space-y-1.5 rounded-[12px] border bg-background px-3.5 py-2.5">
+              <div class="text-xs font-semibold text-foreground">活动限购</div>
+              <div v-for="row in activityLimitRows" :key="row.key" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs">
+                <span class="font-medium text-foreground/90">{{ row.name }}</span>
+                <span :class="row.danger ? 'font-medium text-danger' : 'text-muted-foreground'">{{ row.text }}</span>
+              </div>
+            </div>
+
+            <div
+              v-if="activityQuotaNotice && userAuthStore.isAuthenticated"
+              class="mt-3 rounded-[12px] border border-warning/30 bg-warning-soft px-3.5 py-3 text-xs"
+            >
+              <div class="font-semibold text-foreground">{{ activityQuotaTitle }}</div>
+              <p class="mt-1 leading-relaxed text-muted-foreground">
+                {{ activityQuotaDescription }} 按原价可购买当前 {{ totalItems }} 件，金额 {{ formatPrice(totalAmount, previewCurrency) }}。
+              </p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <Button
+                  v-if="activityQuotaNotice.kind === 'limit' && activityQuotaNotice.remaining > 0"
+                  size="sm"
+                  class="h-8 rounded-lg"
+                  @click="reduceQuantityForQuota"
+                >
+                  改为购买 {{ activityQuotaNotice.remaining }} 件
+                </Button>
+                <Button size="sm" variant="outline" class="h-8 rounded-lg bg-card" @click="buyOriginalForQuota">
+                  按原价购买 {{ totalItems }} 件
+                </Button>
+                <Button size="sm" variant="ghost" class="h-8 rounded-lg" @click="openActivityQuotaModal">
+                  查看说明
+                </Button>
               </div>
             </div>
           </section>
@@ -148,8 +188,33 @@
           </section>
 
           <section v-if="!isResellerTenant" class="prism-card prism-card-pad rounded-[16px] bg-card">
-            <h2 class="text-base font-bold tracking-[-0.015em]">{{ t('checkout.couponTitle') }}</h2>
-            <Input v-model="couponCode" type="text" class="mt-3.5 h-11 rounded-[12px]" :placeholder="t('checkout.couponPlaceholder')" />
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-base font-bold tracking-[-0.015em]">{{ t('checkout.couponTitle') }}</h2>
+              <button
+                v-if="isOriginalPriceMode"
+                type="button"
+                class="text-xs font-semibold text-primary hover:underline"
+                @click="resetOriginalPriceMode"
+              >
+                恢复活动价
+              </button>
+            </div>
+            <p v-if="isOriginalPriceMode" class="mt-3 rounded-[10px] bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+              当前按原价购买，不参与活动与优惠券。
+            </p>
+            <Input
+              v-model="couponCode"
+              type="text"
+              class="mt-3.5 h-11 rounded-[12px]"
+              :disabled="isOriginalPriceMode"
+              :placeholder="isOriginalPriceMode ? '原价购买不可使用优惠券' : t('checkout.couponPlaceholder')"
+            />
+            <p
+              v-if="!isOriginalPriceMode && couponStackBlocked && couponCode.trim()"
+              class="mt-2 text-xs leading-relaxed text-warning"
+            >
+              该活动商品不支持叠加优惠券，优惠券暂不生效，应付金额已按活动价重算。
+            </p>
           </section>
         </div>
 
@@ -208,7 +273,7 @@
           </div>
 
           <Alert
-            v-if="checkoutAlert"
+            v-if="checkoutAlert && !(activityQuotaNotice && userAuthStore.isAuthenticated)"
             :variant="pageAlertVariant(checkoutAlert.level)"
             :class="['mt-4', pageAlertToneClass(checkoutAlert.level)]"
           >
@@ -244,7 +309,10 @@
               </div>
             </div>
 
-            <div v-if="paymentBlocked" class="mt-2.5 rounded-[14px] border border-warning/30 bg-warning-soft px-4 py-4">
+            <div v-if="activityQuotaNotice && userAuthStore.isAuthenticated" class="mt-2.5 rounded-[14px] border bg-background px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+              请先选择「改为购买 N 件」或「按原价购买」，系统会重新计算应付金额后再选择支付方式。
+            </div>
+            <div v-else-if="paymentBlocked" class="mt-2.5 rounded-[14px] border border-warning/30 bg-warning-soft px-4 py-4">
               <div class="flex items-start gap-3">
                 <Info class="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
                 <div class="min-w-0 flex-1">
@@ -318,7 +386,7 @@
           </div>
 
           <Button
-            v-if="!paymentBlocked"
+            v-if="!paymentBlocked && !activityQuotaNotice"
             class="mt-6 h-11.5 w-full rounded-[11px] bg-primary font-semibold text-primary-foreground shadow-xs hover:bg-primary/90"
             :disabled="!canSubmit"
             @click="handleSubmit"
@@ -334,10 +402,45 @@
     <div v-if="showDiscountLoginModal" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true">
       <div class="w-full max-w-[360px] rounded-[18px] border bg-card p-5 shadow-xl">
         <h3 class="text-base font-bold text-foreground">登录后享受优惠</h3>
-        <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">当前价格已包含活动价或优惠券，登录后即可按优惠价支付。</p>
+        <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">当前价格已包含活动价，登录后即可按活动价结算。</p>
         <div class="mt-5 flex flex-col gap-2.5">
           <Button class="h-10 w-full rounded-[10px]" @click="goLoginForDiscount">登录后享受优惠</Button>
           <Button variant="outline" class="h-10 w-full rounded-[10px]" @click="buyAtOriginalPrice">按原价购买</Button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-if="showActivityQuotaModal && activityQuotaNotice && userAuthStore.isAuthenticated"
+      class="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="w-full max-w-[400px] rounded-[18px] border bg-card p-5 shadow-xl">
+        <h3 class="text-base font-bold text-foreground">{{ activityQuotaTitle }}</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">{{ activityQuotaDescription }}</p>
+        <div class="mt-3 rounded-[12px] border bg-background px-3.5 py-3 text-xs text-muted-foreground">
+          按原价购买当前 {{ totalItems }} 件：<span class="font-semibold text-foreground">{{ formatPrice(totalAmount, previewCurrency) }}</span>
+          <span class="ml-1">（不参与活动与优惠券）</span>
+        </div>
+        <div class="mt-5 flex flex-col gap-2.5">
+          <Button
+            v-if="activityQuotaNotice.kind === 'limit' && activityQuotaNotice.remaining > 0"
+            class="h-10 w-full rounded-[10px]"
+            @click="reduceQuantityForQuota"
+          >
+            改为购买 {{ activityQuotaNotice.remaining }} 件
+          </Button>
+          <Button
+            :variant="activityQuotaNotice.kind === 'limit' && activityQuotaNotice.remaining > 0 ? 'outline' : 'default'"
+            class="h-10 w-full rounded-[10px]"
+            @click="buyOriginalForQuota"
+          >
+            按原价购买 {{ totalItems }} 件
+          </Button>
+          <Button variant="ghost" class="h-9 w-full rounded-[10px] text-muted-foreground" @click="closeActivityQuotaModal">
+            返回修改
+          </Button>
         </div>
       </div>
     </div>
@@ -379,6 +482,9 @@ const {
   previewCurrency, previewOriginal, previewCoupon, previewPromotion, previewWholesale, previewMemberDiscount,
   previewEstimatedTotalParts, hasEstimatedPaymentFee, estimatedPaymentFeeLabel, estimatedPaymentFeeAmountDisplay,
   previewLoading, couponRefreshing, previewStatusText, hasPositiveAmount, formatDiscountPrice, checkoutAlert,
+  couponStackBlocked, activityLimitRows, activityQuotaNotice, showActivityQuotaModal,
+  activityQuotaTitle, activityQuotaDescription, isOriginalPriceMode, totalAmount,
+  closeActivityQuotaModal, openActivityQuotaModal, reduceQuantityForQuota, buyOriginalForQuota, resetOriginalPriceMode,
   showBalanceOption, walletLoading, walletBalance, useBalance, walletOnlyPayment,
   expectedWalletPaidDisplay, expectedOnlinePayWithFeeDisplay, expectedOnlinePayCents,
   requiresOnlineChannel, paymentChannels, selectedChannelId, isChannelDisabledForAmount, channelAmountLimitHint,

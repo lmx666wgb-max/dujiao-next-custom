@@ -5,6 +5,7 @@ import (
 
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+	promotioncontract "github.com/dujiao-next/internal/modules/promotion/contract"
 	resellercontract "github.com/dujiao-next/internal/modules/reseller/contract"
 )
 
@@ -48,3 +49,17 @@ var (
 	ErrActivitySoldOut            = errors.New("activity sold out")
 	ErrPromotionStackNotAllowed   = errors.New("promotion coupon stack not allowed")
 )
+
+// ActivityQuotaError 在活动限购/名额错误上补充触发订单项，便于前端定位并调整数量。
+type ActivityQuotaError struct {
+	*promotioncontract.QuotaError
+	ProductID uint
+	SKUID     uint
+}
+
+func (e *ActivityQuotaError) Unwrap() error {
+	if e == nil {
+		return nil
+	}
+	return e.QuotaError
+}

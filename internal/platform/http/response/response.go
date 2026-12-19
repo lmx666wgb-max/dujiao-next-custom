@@ -105,6 +105,17 @@ func ErrorWithCode(c *gin.Context, statusCode int, msg, errorCode string) {
 	})
 }
 
+// ErrorWithCodeData 返回携带错误码与业务上下文的错误响应。
+func ErrorWithCodeData(c *gin.Context, statusCode int, msg, errorCode string, data interface{}) {
+	c.Set("response_status_code", statusCode)
+	c.JSON(http.StatusOK, Response{
+		StatusCode: statusCode,
+		Msg:        msg,
+		Data:       attachRequestID(c, data),
+		ErrorCode:  errorCode,
+	})
+}
+
 // ErrorWithHTTPStatus 返回真实 HTTP 状态码(非 200),body 仍使用统一 Response 结构。
 // 仅基础设施层(recovery、auth 中间件等异常路径)应使用;业务层继续用 Error。
 func ErrorWithHTTPStatus(c *gin.Context, httpStatus, statusCode int, msg string) {

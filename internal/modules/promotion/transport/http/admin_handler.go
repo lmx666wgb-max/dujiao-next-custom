@@ -229,8 +229,12 @@ func (h *AdminHandler) GetPromotionUsages(c *gin.Context) {
 		return
 	}
 	page, pageSize := ginutil.ParsePagination(c)
+	userID, _ := ginutil.ParseQueryUint(c.Query("user_id"), false)
+	orderID, _ := ginutil.ParseQueryUint(c.Query("order_id"), false)
 	rows, total, err := h.service.ListUsages(promotioncontract.UsageListFilter{
 		PromotionID: id,
+		UserID:      userID,
+		OrderID:     orderID,
 		Status:      c.Query("status"),
 		DateFrom:    c.Query("date_from"),
 		DateTo:      c.Query("date_to"),

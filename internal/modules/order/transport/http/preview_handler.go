@@ -161,6 +161,7 @@ type OrderPreview struct {
 	PromotionDiscountAmount  money.Amount       `json:"promotion_discount_amount"`
 	WholesaleDiscountAmount  money.Amount       `json:"wholesale_discount_amount"`
 	TotalAmount              money.Amount       `json:"total_amount"`
+	CouponStackBlocked       bool               `json:"coupon_stack_blocked,omitempty"`
 	ActivityLimits           []ActivityLimit    `json:"activity_limits,omitempty"`
 	Items                    []OrderPreviewItem `json:"items"`
 }
@@ -302,6 +303,32 @@ func respondWithMappedError(c *gin.Context, err error, rules []mappedError, fall
 			if rule.logErr {
 				cause = err
 			}
+			if rule.key == "error.activity_limit_exceeded" || rule.key == "error.activity_sold_out" {
+				var quotaErr *promotioncontract.QuotaError
+				if errors.As(err, &quotaErr) && quotaErr != nil {
+					locale := i18n.ResolveLocale(c)
+					msg := i18n.T(locale, rule.key)
+					data := map[string]interface{}{
+						"promotion_id": quotaErr.PromotionID,
+						"name":         quotaErr.Name,
+						"period":       quotaErr.Period,
+						"limit":        quotaErr.Limit,
+						"used":         quotaErr.Used,
+						"remaining":    quotaErr.Remaining,
+					}
+					if quotaErr.ProductID > 0 {
+						data["product_id"] = quotaErr.ProductID
+					}
+					if quotaErr.SKUID > 0 {
+						data["sku_id"] = quotaErr.SKUID
+					}
+					if ginutil.RequestLog(c) != nil {
+						ginutil.RequestLog(c).Errorw("handler_error", "code", rule.code, "message", msg, "error", err)
+					}
+					response.ErrorWithCodeData(c, rule.code, msg, rule.key, data)
+					return
+				}
+			}
 			ginutil.RespondError(c, rule.code, rule.key, cause)
 			return
 		}
@@ -322,14 +349,16 @@ func retryAfterSeconds(err error) int64 {
 }
 
 func respondUserOrderPreviewError(c *gin.Context, err error) {
-	rules := append([]mappedError{}, orderRiskControlErrorRules...)
+	rules := append([]mappedError{}, activityPricingErrorRules...)
+	rules = append(rules, orderRiskControlErrorRules...)
 	rules = append(rules, userOrderCommonErrorRules...)
 	rules = append(rules, userOrderPreviewExtraErrorRules...)
 	respondWithMappedError(c, err, rules, response.CodeInternal, "error.order_create_failed")
 }
 
 func respondGuestOrderPreviewError(c *gin.Context, err error) {
-	rules := append([]mappedError{}, orderRiskControlErrorRules...)
+	rules := append([]mappedError{}, activityPricingErrorRules...)
+	rules = append(rules, orderRiskControlErrorRules...)
 	rules = append(rules, guestOrderCommonErrorRules...)
 	rules = append(rules, guestOrderPreviewExtraErrorRules...)
 	respondWithMappedError(c, err, rules, response.CodeInternal, "error.order_create_failed")

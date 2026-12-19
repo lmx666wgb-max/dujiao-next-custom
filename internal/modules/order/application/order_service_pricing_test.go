@@ -711,3 +711,206 @@ func TestBuildOrderResultRejectsZeroTotalAmountAfterCoupon(t *testing.T) {
 		t.Fatalf("expected invalid order amount, got: %v", err)
 	}
 }
+
+type couponStackFixture struct {
+	productID uint
+	skuID     uint
+}
+
+func newCouponStackFixture(t *testing.T, db *gorm.DB, slug string, price, promoPrice int, allowStack bool) couponStackFixture {
+	t.Helper()
+	now := time.Now()
+	category := categorydomain.Category{
+		Slug:      slug + "-cat",
+		NameJSON:  jsonmap.JSON{"zh-CN": "测试分类"},
+		CreatedAt: now,
+	}
+	if err := db.Create(&category).Error; err != nil {
+		t.Fatalf("create category failed: %v", err)
+	}
+	product := productdomain.Product{
+		CategoryID:      category.ID,
+		Slug:            slug,
+		TitleJSON:       jsonmap.JSON{"zh-CN": "测试商品"},
+		PriceAmount:     money.FromDecimal(decimal.NewFromInt(int64(price))),
+		PurchaseType:    constants.ProductPurchaseMember,
+		FulfillmentType: constants.FulfillmentTypeManual,
+		IsActive:        true,
+		CreatedAt:       now,
+		UpdatedAt:       now,
+	}
+	if err := db.Create(&product).Error; err != nil {
+		t.Fatalf("create product failed: %v", err)
+	}
+	sku := productdomain.ProductSKU{
+		ProductID:        product.ID,
+		SKUCode:          productdomain.DefaultSKUCode,
+		PriceAmount:      money.FromDecimal(decimal.NewFromInt(int64(price))),
+		IsActive:         true,
+		ManualStockTotal: constants.ManualStockUnlimited,
+		CreatedAt:        now,
+		UpdatedAt:        now,
+	}
+	if err := db.Create(&sku).Error; err != nil {
+		t.Fatalf("create sku failed: %v", err)
+	}
+	if promoPrice > 0 {
+		promotion := promotiondomain.Promotion{
+			Name:             slug + "-promo",
+			ScopeType:        constants.ScopeTypeProduct,
+			ScopeRefID:       product.ID,
+			Type:             constants.PromotionTypeSpecialPrice,
+			Value:            money.FromDecimal(decimal.NewFromInt(int64(promoPrice))),
+			MinAmount:        money.FromDecimal(decimal.Zero),
+			IsActive:         true,
+			AllowCouponStack: allowStack,
+			CreatedAt:        now,
+			UpdatedAt:        now,
+		}
+		if err := promotiongormstore.New(db).Create(&promotion); err != nil {
+			t.Fatalf("create promotion failed: %v", err)
+		}
+		var stored promotiondomain.Promotion
+		if err := db.First(&stored, promotion.ID).Error; err != nil {
+			t.Fatalf("reload promotion failed: %v", err)
+		}
+		if stored.AllowCouponStack != allowStack {
+			t.Fatalf("promotion allow stack = %v, want %v (id=%d)", stored.AllowCouponStack, allowStack, promotion.ID)
+		}
+	}
+	return couponStackFixture{productID: product.ID, skuID: sku.ID}
+}
+
+func TestBuildOrderResultMarksCouponStackBlockedInsteadOfFailing(t *testing.T) {
+	dsn := fmt.Sprintf("file:order_coupon_stack_blocked_%d?mode=memory&cache=shared", time.Now().UnixNano())
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite failed: %v", err)
+	}
+	if err := db.AutoMigrate(
+		&categorydomain.Category{},
+		&productdomain.Product{},
+		&productdomain.ProductSKU{},
+		&promotiondomain.Promotion{},
+		&coupondomain.Coupon{},
+	); err != nil {
+		t.Fatalf("auto migrate failed: %v", err)
+	}
+	item := newCouponStackFixture(t, db, "no-stack-product", 20, 15, false)
+	now := time.Now()
+	coupon := coupondomain.Coupon{
+		Code:        "NO-STACK",
+		Type:        constants.CouponTypeFixed,
+		Value:       money.FromDecimal(decimal.NewFromInt(5)),
+		MinAmount:   money.FromDecimal(decimal.Zero),
+		ScopeType:   constants.ScopeTypeProduct,
+		ScopeRefIDs: fmt.Sprintf("[%d]", item.productID),
+		IsActive:    true,
+		CreatedAt:   now,
+		UpdatedAt:   now,
+	}
+	if err := db.Create(&coupon).Error; err != nil {
+		t.Fatalf("create coupon failed: %v", err)
+	}
+	couponStore := coupongormstore.New(db)
+	svc := NewOrderService(OrderServiceOptions{
+		ProductStore:    productgormstore.NewProductStore(db),
+		ProductSKUStore: productgormstore.NewSKUStore(db),
+		PromotionRepo:   promotiongormstore.New(db),
+		CouponStore:     couponStore,
+		ExpireMinutes:   15,
+	})
+
+	result, err := svc.buildOrderResult(orderCreateParams{
+		UserID:     1,
+		CouponCode: "NO-STACK",
+		Items: []CreateOrderItem{{
+			ProductID: item.productID,
+			SKUID:     item.skuID,
+			Quantity:  1,
+		}},
+	})
+	if err != nil {
+		t.Fatalf("expected no blocking error, got %v", err)
+	}
+	if !result.CouponStackBlocked {
+		t.Fatalf("expected coupon stack blocked flag")
+	}
+	if result.DiscountAmount.String() != "0" {
+		t.Fatalf("expected zero coupon discount, got %s", result.DiscountAmount.String())
+	}
+	if result.TotalAmount.String() != "15" {
+		t.Fatalf("expected total 15 at activity price, got %s", result.TotalAmount.String())
+	}
+	if result.AppliedCoupon != nil {
+		t.Fatalf("expected coupon not applied")
+	}
+}
+
+func TestBuildOrderResultAppliesCouponOnlyToStackableItems(t *testing.T) {
+	dsn := fmt.Sprintf("file:order_coupon_stack_mixed_%d?mode=memory&cache=shared", time.Now().UnixNano())
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite failed: %v", err)
+	}
+	if err := db.AutoMigrate(
+		&categorydomain.Category{},
+		&productdomain.Product{},
+		&productdomain.ProductSKU{},
+		&promotiondomain.Promotion{},
+		&coupondomain.Coupon{},
+	); err != nil {
+		t.Fatalf("auto migrate failed: %v", err)
+	}
+	promoItem := newCouponStackFixture(t, db, "stack-blocked-item", 20, 15, false)
+	normalItem := newCouponStackFixture(t, db, "normal-item", 10, 0, true)
+	now := time.Now()
+	coupon := coupondomain.Coupon{
+		Code:        "MIXED-5",
+		Type:        constants.CouponTypeFixed,
+		Value:       money.FromDecimal(decimal.NewFromInt(5)),
+		MinAmount:   money.FromDecimal(decimal.Zero),
+		ScopeType:   constants.ScopeTypeProduct,
+		ScopeRefIDs: fmt.Sprintf("[%d,%d]", promoItem.productID, normalItem.productID),
+		IsActive:    true,
+		CreatedAt:   now,
+		UpdatedAt:   now,
+	}
+	if err := db.Create(&coupon).Error; err != nil {
+		t.Fatalf("create coupon failed: %v", err)
+	}
+	svc := NewOrderService(OrderServiceOptions{
+		ProductStore:    productgormstore.NewProductStore(db),
+		ProductSKUStore: productgormstore.NewSKUStore(db),
+		PromotionRepo:   promotiongormstore.New(db),
+		CouponStore:     coupongormstore.New(db),
+		ExpireMinutes:   15,
+	})
+
+	result, err := svc.buildOrderResult(orderCreateParams{
+		UserID:     1,
+		CouponCode: "MIXED-5",
+		Items: []CreateOrderItem{
+			{ProductID: promoItem.productID, SKUID: promoItem.skuID, Quantity: 1},
+			{ProductID: normalItem.productID, SKUID: normalItem.skuID, Quantity: 1},
+		},
+	})
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if result.CouponStackBlocked {
+		t.Fatalf("mixed cart coupon still applies to normal item")
+	}
+	if result.DiscountAmount.String() != "5" {
+		t.Fatalf("expected coupon 5, got %s", result.DiscountAmount.String())
+	}
+	if result.TotalAmount.String() != "20" {
+		t.Fatalf("expected total 15 + 10 - 5 = 20, got %s", result.TotalAmount.String())
+	}
+	if result.Plans[0].CouponDiscount.String() != "0" {
+		t.Fatalf("blocked promotion item must not receive coupon, got %s", result.Plans[0].CouponDiscount.String())
+	}
+	if result.Plans[1].CouponDiscount.String() != "5" {
+		t.Fatalf("normal item should receive coupon 5, got %s", result.Plans[1].CouponDiscount.String())
+	}
+}
