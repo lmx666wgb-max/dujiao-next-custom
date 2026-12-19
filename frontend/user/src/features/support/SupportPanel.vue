@@ -443,6 +443,7 @@ function resizeInput(): void {
   if (!input) return
   input.style.height = 'auto'
   input.style.height = `${Math.min(input.scrollHeight, 96)}px`
+  input.classList.toggle('is-overflowing', input.scrollHeight > 96)
 }
 
 function handleImageLoad(): void {
