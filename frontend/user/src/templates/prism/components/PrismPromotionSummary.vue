@@ -34,7 +34,7 @@
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
-      <div v-if="sheetOpen" class="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
+      <div v-if="sheetOpen" class="fixed inset-0 z-[9800] flex items-end justify-center sm:items-center sm:p-4">
         <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]" aria-hidden="true" @click="closeSheet"></div>
         <div
           ref="sheetRef"
