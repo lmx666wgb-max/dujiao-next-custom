@@ -246,7 +246,8 @@ func TestLoginWithTelegramAllowsExistingIdentityWhenRegistrationDisabled(t *test
 		t.Fatalf("create identity failed: %v", err)
 	}
 	if _, err := settings.Update(constants.SettingKeyRegistrationConfig, map[string]interface{}{
-		constants.SettingFieldRegistrationEnabled: false,
+		constants.SettingFieldRegistrationEnabled:      false,
+		constants.SettingFieldEmailVerificationEnabled: false,
 	}); err != nil {
 		t.Fatalf("disable registration failed: %v", err)
 	}
@@ -260,19 +261,35 @@ func TestLoginWithTelegramAllowsExistingIdentityWhenRegistrationDisabled(t *test
 	if err != nil {
 		t.Fatalf("loginWithVerifiedTelegram returned error: %v", err)
 	}
-	if res.User == nil || res.User.ID != user.ID {
-		t.Fatalf("expected existing user %d, got %+v", user.ID, res.User)
+	if res.User != nil || !res.EmailBindRequired || res.EmailBindTicket == "" {
+		t.Fatalf("placeholder account must require email bind, got %+v", res)
 	}
-	if res.Token == "" {
+	done, err := svc.CompleteTelegramEmailBind(context.Background(), userauthapp.CompleteTelegramEmailBindInput{
+		Ticket:   res.EmailBindTicket,
+		Email:    "tg-existing@qq.com",
+		Password: "Secret123",
+	})
+	if err != nil {
+		t.Fatalf("CompleteTelegramEmailBind returned error: %v", err)
+	}
+	if done.User == nil || done.User.ID != user.ID || done.User.Email != "tg-existing@qq.com" {
+		t.Fatalf("expected placeholder user %d completed with real email, got %+v", user.ID, done.User)
+	}
+	if done.Token == "" {
 		t.Fatalf("expected token")
 	}
-	if res.ExpiresAt.Before(time.Now()) {
+	if done.ExpiresAt.Before(time.Now()) {
 		t.Fatalf("expected future expiresAt")
 	}
 }
 
 func TestLoginWithTelegramMigratesOIDCSubjectIdentityToTelegramID(t *testing.T) {
-	svc, _, db := setupTelegramOAuthTestService(t)
+	svc, settings, db := setupTelegramOAuthTestService(t)
+	if _, err := settings.Update(constants.SettingKeyRegistrationConfig, map[string]interface{}{
+		constants.SettingFieldEmailVerificationEnabled: false,
+	}); err != nil {
+		t.Fatalf("disable email verification failed: %v", err)
+	}
 
 	now := time.Now()
 	user := &userdomain.User{
@@ -309,8 +326,19 @@ func TestLoginWithTelegramMigratesOIDCSubjectIdentityToTelegramID(t *testing.T) 
 	if err != nil {
 		t.Fatalf("loginWithVerifiedTelegram returned error: %v", err)
 	}
-	if res.User == nil || res.User.ID != user.ID {
-		t.Fatalf("expected existing user %d, got %+v", user.ID, res.User)
+	if res.User != nil || !res.EmailBindRequired || res.EmailBindTicket == "" {
+		t.Fatalf("placeholder account must require email bind, got %+v", res)
+	}
+	done, err := svc.CompleteTelegramEmailBind(context.Background(), userauthapp.CompleteTelegramEmailBindInput{
+		Ticket:   res.EmailBindTicket,
+		Email:    "oidc-existing@qq.com",
+		Password: "Secret123",
+	})
+	if err != nil {
+		t.Fatalf("CompleteTelegramEmailBind returned error: %v", err)
+	}
+	if done.User == nil || done.User.ID != user.ID || done.User.Email != "oidc-existing@qq.com" {
+		t.Fatalf("expected existing user %d, got %+v", user.ID, done.User)
 	}
 
 	var migrated externalidentitydomain.Identity
@@ -347,15 +375,30 @@ func TestTelegramMiniAppLoginReturnsRegistrationDisabledWhenCreatingNewUser(t *t
 		InitData: initData,
 		Context:  context.Background(),
 	})
-	if !errors.Is(err, userauthapp.ErrRegistrationDisabled) {
-		t.Fatalf("expected userauthapp.ErrRegistrationDisabled, got res=%+v err=%v", res, err)
+	if err != nil {
+		t.Fatalf("LoginWithTelegramMiniApp returned error: %v", err)
+	}
+	if res == nil || !res.EmailBindRequired || res.EmailBindTicket == "" || res.User != nil || res.Token != "" {
+		t.Fatalf("expected email-bind ticket before registration check, got %+v", res)
+	}
+	if _, err := svc.CompleteTelegramEmailBind(context.Background(), userauthapp.CompleteTelegramEmailBindInput{
+		Ticket:   res.EmailBindTicket,
+		Email:    "mini-blocked@qq.com",
+		Password: "Secret123",
+	}); !errors.Is(err, userauthapp.ErrRegistrationDisabled) {
+		t.Fatalf("expected userauthapp.ErrRegistrationDisabled, got %v", err)
 	}
 }
 
 // TestLoginWithTelegramAssignsDefaultMemberLevel 回归测试：Telegram 一键登录创建的新用户
 // 必须被分配默认会员等级，且不会被后续 Update(Save) 用零值覆盖（issue #197）。
 func TestLoginWithTelegramAssignsDefaultMemberLevel(t *testing.T) {
-	svc, _, db := setupTelegramOAuthTestService(t)
+	svc, settings, db := setupTelegramOAuthTestService(t)
+	if _, err := settings.Update(constants.SettingKeyRegistrationConfig, map[string]interface{}{
+		constants.SettingFieldEmailVerificationEnabled: false,
+	}); err != nil {
+		t.Fatalf("disable email verification failed: %v", err)
+	}
 	if err := db.AutoMigrate(&memberleveldomain.MemberLevel{}); err != nil {
 		t.Fatalf("auto migrate member level failed: %v", err)
 	}
@@ -388,6 +431,17 @@ func TestLoginWithTelegramAssignsDefaultMemberLevel(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatalf("loginWithVerifiedTelegram returned error: %v", err)
+	}
+	if res == nil || !res.EmailBindRequired || res.EmailBindTicket == "" {
+		t.Fatalf("expected email-bind ticket, got %+v", res)
+	}
+	res, err = svc.CompleteTelegramEmailBind(context.Background(), userauthapp.CompleteTelegramEmailBindInput{
+		Ticket:   res.EmailBindTicket,
+		Email:    "tg-level-user@qq.com",
+		Password: "Secret123",
+	})
+	if err != nil {
+		t.Fatalf("CompleteTelegramEmailBind returned error: %v", err)
 	}
 	if res.User == nil {
 		t.Fatalf("expected user, got nil")

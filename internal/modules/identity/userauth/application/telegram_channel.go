@@ -58,7 +58,7 @@ func (s *Service) BindTelegramChannelByEmailCode(input BindTelegramChannelByEmai
 		return nil, nil, 0, telegramauthapp.ErrTelegramAuthConfigInvalid
 	}
 
-	email, err := normalizeEmail(input.Email)
+	email, err := s.checkUserSuppliedEmailAllowed(input.Email)
 	if err != nil {
 		return nil, nil, 0, err
 	}
@@ -219,6 +219,15 @@ func (s *Service) bindTelegramIdentityToUser(targetUser *userdomain.User, verifi
 		}
 		if previousUser == nil || !telegramidentity.IsPlaceholderEmail(previousUser.Email) {
 			return nil, nil, 0, ErrUserOAuthIdentityExists
+		}
+		if s.placeholderAccountGuard != nil {
+			hasAssets, guardErr := s.placeholderAccountGuard.HasOrdersOrAssets(previousUser.ID)
+			if guardErr != nil {
+				return nil, nil, 0, guardErr
+			}
+			if hasAssets {
+				return nil, nil, 0, ErrTelegramPlaceholderHasAssets
+			}
 		}
 
 		previousUserID := occupied.UserID

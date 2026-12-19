@@ -60,6 +60,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
 
     const profileError = ref('')
     const securityError = ref('')
+    const securityErrorCode = ref('')
 
     const displayName = computed(() => {
         if (profile.value?.nickname && profile.value.nickname.trim() !== '') {
@@ -183,6 +184,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
 
     const clearSecurityError = () => {
         securityError.value = ''
+        securityErrorCode.value = ''
     }
 
     const loadProfile = async () => {
@@ -228,6 +230,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             return true
         } catch (error) {
             securityError.value = normalizeErrorMessage(error, '发送验证码失败')
+            securityErrorCode.value = String((error as any)?.errorCode || '')
             return false
         } finally {
             sendingCode.value = false
@@ -245,6 +248,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
             return true
         } catch (error) {
             securityError.value = normalizeErrorMessage(error, '更换邮箱失败')
+            securityErrorCode.value = String((error as any)?.errorCode || '')
             return false
         } finally {
             changingEmail.value = false
@@ -446,6 +450,7 @@ export const useUserProfileStore = defineStore('user-profile', () => {
         changingPassword,
         profileError,
         securityError,
+        securityErrorCode,
         displayName,
         clearProfileError,
         clearSecurityError,

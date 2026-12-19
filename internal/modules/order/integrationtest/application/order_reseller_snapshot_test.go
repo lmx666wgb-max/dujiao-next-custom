@@ -110,8 +110,8 @@ func newOrderResellerSnapshotFixture(t *testing.T) orderResellerSnapshotFixture 
 	if err := db.Create(&category).Error; err != nil {
 		t.Fatalf("create category failed: %v", err)
 	}
-	owner := userdomain.User{Email: "reseller-order-owner@example.com", PasswordHash: "hash"}
-	buyer := userdomain.User{Email: "reseller-order-buyer@example.com", PasswordHash: "hash"}
+	owner := userdomain.User{Email: "reseller-order-owner@qq.com", PasswordHash: "hash"}
+	buyer := userdomain.User{Email: "reseller-order-buyer@qq.com", PasswordHash: "hash"}
 	if err := db.Create(&owner).Error; err != nil {
 		t.Fatalf("create owner failed: %v", err)
 	}
@@ -511,7 +511,7 @@ func TestCreateOrderResellerOwnerSelfDealingWritesZeroEffectiveProfit(t *testing
 func TestCreateGuestOrderResellerSnapshotBuyerUserIDZero(t *testing.T) {
 	f := newOrderResellerSnapshotFixture(t)
 	order, err := f.svc.CreateGuestOrder(CreateGuestOrderInput{
-		Email:         "guest-reseller@example.com",
+		Email:         "guest-reseller@qq.com",
 		OrderPassword: "guest-pass",
 		Tenant:        f.tenant,
 		Items:         []CreateOrderItem{{ProductID: f.product.ID, SKUID: f.sku.ID, Quantity: 1}},
@@ -597,7 +597,7 @@ func TestOrderServiceTenantScopedGuestQueries(t *testing.T) {
 	resellerID := f.profile.ID
 	mainOrder := orderdomain.Order{
 		OrderNo:          "MAIN-SCOPED-GUEST",
-		GuestEmail:       "scoped-guest@example.com",
+		GuestEmail:       "scoped-guest@qq.com",
 		GuestPassword:    "pw",
 		Status:           constants.OrderStatusPendingPayment,
 		Currency:         constants.SiteCurrencyDefault,
@@ -609,7 +609,7 @@ func TestOrderServiceTenantScopedGuestQueries(t *testing.T) {
 	}
 	resellerOrder := orderdomain.Order{
 		OrderNo:          "RESELLER-SCOPED-GUEST",
-		GuestEmail:       "scoped-guest@example.com",
+		GuestEmail:       "scoped-guest@qq.com",
 		GuestPassword:    "pw",
 		Status:           constants.OrderStatusPendingPayment,
 		Currency:         constants.SiteCurrencyDefault,
@@ -628,17 +628,17 @@ func TestOrderServiceTenantScopedGuestQueries(t *testing.T) {
 		t.Fatalf("create reseller guest order failed: %v", err)
 	}
 
-	if _, err := f.svc.GetOrderByGuestOrderNoForTenant(resellercontract.MainTenantContext("main.example.test"), resellerOrder.OrderNo, "scoped-guest@example.com", "pw"); !errors.Is(err, ErrGuestOrderNotFound) {
+	if _, err := f.svc.GetOrderByGuestOrderNoForTenant(resellercontract.MainTenantContext("main.example.test"), resellerOrder.OrderNo, "scoped-guest@qq.com", "pw"); !errors.Is(err, ErrGuestOrderNotFound) {
 		t.Fatalf("main scope should not read reseller guest order, got %v", err)
 	}
-	got, err := f.svc.GetOrderByGuestOrderNoForTenant(f.tenant, resellerOrder.OrderNo, "scoped-guest@example.com", "pw")
+	got, err := f.svc.GetOrderByGuestOrderNoForTenant(f.tenant, resellerOrder.OrderNo, "scoped-guest@qq.com", "pw")
 	if err != nil {
 		t.Fatalf("reseller scope should read reseller guest order: %v", err)
 	}
 	if got.ID != resellerOrder.ID {
 		t.Fatalf("reseller scoped guest order mismatch want %d got %d", resellerOrder.ID, got.ID)
 	}
-	orders, total, err := f.svc.ListOrdersByGuestForTenant(f.tenant, "scoped-guest@example.com", "pw", 1, 20)
+	orders, total, err := f.svc.ListOrdersByGuestForTenant(f.tenant, "scoped-guest@qq.com", "pw", 1, 20)
 	if err != nil {
 		t.Fatalf("ListOrdersByGuestForTenant failed: %v", err)
 	}

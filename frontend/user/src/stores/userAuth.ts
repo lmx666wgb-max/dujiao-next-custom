@@ -3,6 +3,14 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { userAuthAPI } from '../api'
 
+export interface LoginFlowResult {
+    requiresTotp: boolean
+    inviteRequired?: boolean
+    emailBindRequired?: boolean
+}
+
+const TG_EMAIL_BIND_TICKET_KEY = 'tg_email_bind_ticket'
+
 export const useUserAuthStore = defineStore('user-auth', () => {
     const router = useRouter()
 
@@ -25,6 +33,8 @@ export const useUserAuthStore = defineStore('user-auth', () => {
     const challengeExpiresAt = ref<string>('')
     // 邀请制下第三方新用户的待补邀请码票据（不持久化，后端 10 分钟有效）
     const inviteTicket = ref<string>('')
+    // Telegram 已验证身份待绑定安全邮箱的票据（会话内可刷新保留，后端 15 分钟有效）
+    const emailBindTicket = ref<string>(sessionStorage.getItem(TG_EMAIL_BIND_TICKET_KEY) || '')
 
     const isAuthenticated = computed(() => !!token.value)
 
@@ -108,7 +118,26 @@ export const useUserAuthStore = defineStore('user-auth', () => {
         }
     }
 
-    const handleLoginResponse = (data: any): { requiresTotp: boolean; inviteRequired?: boolean } => {
+    const setEmailBindTicket = (ticket: string) => {
+        emailBindTicket.value = ticket || ''
+        if (ticket) {
+            sessionStorage.setItem(TG_EMAIL_BIND_TICKET_KEY, ticket)
+        } else {
+            sessionStorage.removeItem(TG_EMAIL_BIND_TICKET_KEY)
+        }
+    }
+
+    const clearEmailBindTicket = () => {
+        setEmailBindTicket('')
+    }
+
+    const handleLoginResponse = (data: any): LoginFlowResult => {
+        if (data?.telegram_email_bind_required) {
+            clearChallenge()
+            clearInviteTicket()
+            setEmailBindTicket(String(data.telegram_email_bind_ticket || ''))
+            return { requiresTotp: false, emailBindRequired: true }
+        }
         if (data?.invite_required) {
             inviteTicket.value = data.invite_ticket || ''
             return { requiresTotp: false, inviteRequired: true }
@@ -119,6 +148,8 @@ export const useUserAuthStore = defineStore('user-auth', () => {
             return { requiresTotp: true }
         }
         clearChallenge()
+        clearInviteTicket()
+        clearEmailBindTicket()
         const { token: accessToken, user: userData } = data || {}
         setToken(accessToken)
         setUser(userData)
@@ -179,6 +210,19 @@ export const useUserAuthStore = defineStore('user-auth', () => {
         inviteTicket.value = ''
     }
 
+    const completeTelegramEmailBind = async (payload: { email: string; password: string; code?: string; invite_code?: string }) => {
+        loading.value = true
+        try {
+            const response = await userAuthAPI.telegramEmailBind({
+                ticket: emailBindTicket.value,
+                ...payload,
+            })
+            return handleLoginResponse(response.data.data)
+        } finally {
+            loading.value = false
+        }
+    }
+
     const completeInviteRegistration = async (inviteCode: string) => {
         loading.value = true
         try {
@@ -228,6 +272,7 @@ export const useUserAuthStore = defineStore('user-auth', () => {
         challengeToken,
         challengeExpiresAt,
         inviteTicket,
+        emailBindTicket,
         isAuthenticated,
         sendVerifyCode,
         register,
@@ -240,6 +285,8 @@ export const useUserAuthStore = defineStore('user-auth', () => {
         googleLogin,
         googleRedirectLogin,
         clearInviteTicket,
+        clearEmailBindTicket,
+        completeTelegramEmailBind,
         completeInviteRegistration,
         forgotPassword,
         syncUserProfile,

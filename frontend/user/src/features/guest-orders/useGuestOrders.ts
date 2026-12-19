@@ -9,6 +9,12 @@ import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '@/u
 import { detectEmailTypo, normalizeEmail } from '@/utils/emailTypo'
 import { useAppStore } from '@/stores/app'
 import { useFeatureFlags } from '@/features/feature-flags/useFeatureFlags'
+import { useEmailNotAllowedDialog } from '@/composables/useEmailNotAllowedDialog'
+import {
+  getAllowedEmailDomainsFromConfig,
+  isEmailDomainNotAllowedError,
+  isUnsupportedEmailDomain,
+} from '@/utils/emailPolicy'
 
 export interface GuestLookupItem {
   title?: Record<string, string>
@@ -36,6 +42,7 @@ export function useGuestOrders() {
   const { t } = useI18n()
   const appStore = useAppStore()
   const featureFlags = useFeatureFlags()
+  const { openEmailNotAllowed } = useEmailNotAllowedDialog()
   const summaryEnabled = computed(() => featureFlags.enabled('guest_order_summary'))
 
   const savedAuth = ref<{ email: string; order_password: string }>({ email: '', order_password: '' })
@@ -98,6 +105,11 @@ export function useGuestOrders() {
       error.value = guestPasswordRequired.value ? t('guestOrders.errors.missing') : t('guestOrders.errors.missingEmail')
       return
     }
+    const currentEmail = email.value.trim()
+    if (isUnsupportedEmailDomain(currentEmail, getAllowedEmailDomainsFromConfig(appStore.config))) {
+      openEmailNotAllowed({ email: currentEmail })
+      return
+    }
     persistAuth()
     await debouncedLoadOrders()
   }
@@ -119,7 +131,12 @@ export function useGuestOrders() {
       }
     } catch (err: any) {
       orders.value = []
-      error.value = err.message || t('guestOrders.errors.searchFailed')
+      if (isEmailDomainNotAllowedError(err)) {
+        error.value = ''
+        openEmailNotAllowed({ email: email.value.trim() })
+      } else {
+        error.value = err.message || t('guestOrders.errors.searchFailed')
+      }
     } finally {
       loading.value = false
     }

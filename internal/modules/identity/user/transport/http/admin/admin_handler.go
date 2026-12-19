@@ -35,6 +35,7 @@ var (
 	ErrTelegramUnbindRequiresEmail = errors.New("telegram unbind requires real email")
 	ErrGoogleUnbindLocked          = errors.New("google unbind would lock account")
 	ErrInvalidEmail                = errors.New("invalid email")
+	ErrEmailDomainNotAllowed       = errors.New("email domain not allowed")
 )
 
 // UserListFilter 管理端用户列表过滤条件。
@@ -366,6 +367,10 @@ func (h *AdminHandler) UpdateAdminUser(c *gin.Context) {
 	if req.Email != nil {
 		normalized, err := h.emails.NormalizeEmail(*req.Email)
 		if err != nil {
+			if errors.Is(err, ErrEmailDomainNotAllowed) {
+				ginutil.RespondError(c, response.CodeBadRequest, "error.email_domain_not_allowed", nil)
+				return
+			}
 			ginutil.RespondError(c, response.CodeBadRequest, "error.email_invalid", nil)
 			return
 		}

@@ -256,7 +256,7 @@ func (s *OrderService) CreateOrder(input CreateOrderInput) (*orderdomain.Order, 
 
 // CreateGuestOrder 游客创建订单
 func (s *OrderService) CreateGuestOrder(input CreateGuestOrderInput) (*orderdomain.Order, error) {
-	email, err := normalizeGuestEmail(input.Email)
+	email, err := s.normalizeGuestEmail(input.Email)
 	if err != nil {
 		return nil, err
 	}
@@ -379,7 +379,7 @@ func (s *OrderService) PreviewOrder(input CreateOrderInput) (*OrderPreview, erro
 
 // PreviewGuestOrder 游客订单金额预览
 func (s *OrderService) PreviewGuestOrder(input CreateGuestOrderInput) (*OrderPreview, error) {
-	email, err := normalizeGuestEmail(input.Email)
+	email, err := s.normalizeGuestEmail(input.Email)
 	if err != nil {
 		return nil, err
 	}

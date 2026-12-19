@@ -92,6 +92,45 @@ func newRegistrationDomainPolicyAuthServiceWithSender(t *testing.T, sender usera
 	return svc, settingSvc, db
 }
 
+func TestRegisterUsesDefaultWhitelistAndRejectsPlaceholderEmail(t *testing.T) {
+	svc, _, _ := newRegistrationDomainPolicyAuthService(t)
+
+	disallowed := []string{
+		"buyer@outlook.com",
+		"buyer@hotmail.com",
+		"buyer@live.com",
+		"buyer@proton.me",
+		"buyer@mail.ru",
+		"buyer@temp-mail.org",
+	}
+	for _, email := range disallowed {
+		_, _, _, err := svc.Register(email, "secret123", "", "", true, false)
+		if !errors.Is(err, settingsapp.ErrEmailDomainNotAllowed) {
+			t.Fatalf("email %q: expected ErrEmailDomainNotAllowed, got %v", email, err)
+		}
+	}
+	if _, _, _, err := svc.Register("telegram_123@login.local", "secret123", "", "", true, false); !errors.Is(err, userauthapp.ErrInvalidEmail) {
+		t.Fatalf("placeholder email should be rejected as invalid, got %v", err)
+	}
+	if _, _, _, err := svc.Register("vip@vip.qq.com", "secret123", "", "", true, false); err != nil {
+		t.Fatalf("vip.qq.com should be allowed by default: %v", err)
+	}
+	if _, _, _, err := svc.Register("buyer@gmail.com", "secret123", "", "", true, false); err != nil {
+		t.Fatalf("gmail.com should be allowed by default: %v", err)
+	}
+}
+
+func TestRegistrationRejectsEmptyWhitelistUpdate(t *testing.T) {
+	_, settings, _ := newRegistrationDomainPolicyAuthService(t)
+	_, err := settings.Update(constants.SettingKeyRegistrationConfig, map[string]interface{}{
+		constants.SettingFieldEmailDomainAllowlistEnabled: false,
+		constants.SettingFieldAllowedEmailDomains:         []interface{}{},
+	})
+	if err == nil {
+		t.Fatal("empty whitelist update should fail")
+	}
+}
+
 func TestRegisterRejectsEmailDomainNotAllowed(t *testing.T) {
 	svc, settings, _ := newRegistrationDomainPolicyAuthService(t)
 	if _, err := settings.Update(constants.SettingKeyRegistrationConfig, map[string]interface{}{
@@ -152,7 +191,7 @@ func TestSendVerifyCodePropagatesRequestTenantBrandToSender(t *testing.T) {
 	tenant := resellercontract.ResellerTenantContext("shop.example.test", 31, 310, "shop.example.test")
 	ctx := resellercontract.WithTenantContext(context.Background(), tenant)
 
-	if err := svc.SendVerifyCode(ctx, "brand-buyer@example.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, ""); err != nil {
+	if err := svc.SendVerifyCode(ctx, "brand-buyer@qq.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, ""); err != nil {
 		t.Fatalf("send verify code failed: %v", err)
 	}
 	if !resolver.resolverRun || resolver.resellerID != 31 {
@@ -204,11 +243,11 @@ func TestSendVerifyCodeFailedSendDoesNotBlockResend(t *testing.T) {
 	sender := &toggleVerificationEmailSender{fail: true}
 	svc, _, _ := newRegistrationDomainPolicyAuthServiceWithSender(t, sender)
 
-	if err := svc.SendVerifyCode(context.Background(), "resend@example.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, ""); err == nil {
+	if err := svc.SendVerifyCode(context.Background(), "resend@qq.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, ""); err == nil {
 		t.Fatal("expected send failure")
 	}
 	sender.fail = false
-	if err := svc.SendVerifyCode(context.Background(), "resend@example.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, ""); err != nil {
+	if err := svc.SendVerifyCode(context.Background(), "resend@qq.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, ""); err != nil {
 		t.Fatalf("resend after failed send should succeed, got %v", err)
 	}
 }

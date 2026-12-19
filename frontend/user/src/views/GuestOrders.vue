@@ -26,7 +26,8 @@
           </Button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <EmailTypoInput v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" @ignore="ignoreSavedEmailTypo" />
+          <EmailTypoInput
+              enforce-allowed-domain v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" @ignore="ignoreSavedEmailTypo" />
           <Input v-model="orderPassword" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
           <Input v-model="orderNo" type="text" class="h-11" :placeholder="t('guestOrders.orderNoPlaceholder')" />
           <Button @click="handleSearch" :disabled="loading" class="h-11 px-6 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85">

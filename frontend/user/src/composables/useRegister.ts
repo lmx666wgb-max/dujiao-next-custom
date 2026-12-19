@@ -9,6 +9,8 @@ import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useFormValidation, getPasswordStrength } from './useFormValidation'
 import { captureAffiliateFromRoute, getAffiliateCode } from '../utils/affiliate'
+import { useEmailNotAllowedDialog } from './useEmailNotAllowedDialog'
+import { isEmailDomainNotAllowedError, normalizeAllowedEmailDomains } from '../utils/emailPolicy'
 
 /**
  * 用户注册页共享逻辑（classic + vault 双模板共用）。
@@ -20,6 +22,7 @@ export function useRegister() {
   const userAuthStore = useUserAuthStore()
   const appStore = useAppStore()
   const { t } = useI18n()
+  const { openEmailNotAllowed } = useEmailNotAllowedDialog()
 
   const brandSiteName = computed(() => {
     const siteName = String(appStore.config?.brand?.site_name || '').trim()
@@ -66,25 +69,11 @@ export function useRegister() {
     const qs = query.toString()
     return qs ? `/auth/login?${qs}` : '/auth/login'
   })
-  const emailDomainAllowlistEnabled = computed(() => appStore.config?.email_domain_allowlist_enabled === true)
-  const allowedEmailDomains = computed(() => {
-    const raw = appStore.config?.allowed_email_domains
-    if (!Array.isArray(raw)) return []
-
-    const seen = new Set<string>()
-    const domains: string[] = []
-    raw
-      .map((item) => String(item || '').trim().replace(/^@+/, '').toLowerCase())
-      .filter(Boolean)
-      .forEach((domain) => {
-        if (seen.has(domain)) return
-        seen.add(domain)
-        domains.push(domain)
-      })
-    return domains
-  })
+  // 安全邮箱白名单始终强制启用，任何情况下都不提供自由输入完整邮箱的入口
+  const emailDomainAllowlistEnabled = computed(() => true)
+  const allowedEmailDomains = computed(() => normalizeAllowedEmailDomains(appStore.config?.allowed_email_domains))
   const allowedEmailDomainsText = computed(() => allowedEmailDomains.value.join(', '))
-  const emailDomainSelectionRequired = computed(() => emailDomainAllowlistEnabled.value && allowedEmailDomains.value.length > 0)
+  const emailDomainSelectionRequired = computed(() => true)
 
   watch(allowedEmailDomains, (domains) => {
     if (domains.length === 0) {
@@ -207,7 +196,11 @@ export function useRegister() {
       })
       startCountdown()
     } catch (err: any) {
-      error.value = err.message || t('auth.register.errors.sendCodeFailed')
+      if (isEmailDomainNotAllowedError(err)) {
+        openEmailNotAllowed({ email: currentEmail })
+      } else {
+        error.value = err.message || t('auth.register.errors.sendCodeFailed')
+      }
       if (captchaProvider.value === 'image') {
         imageCaptchaRef.value?.refresh()
       }
@@ -241,7 +234,11 @@ export function useRegister() {
       })
       router.push(redirectTarget.value || '/me/orders')
     } catch (err: any) {
-      error.value = err.message || t('auth.register.errors.registerFailed')
+      if (isEmailDomainNotAllowedError(err)) {
+        openEmailNotAllowed({ email: currentEmail })
+      } else {
+        error.value = err.message || t('auth.register.errors.registerFailed')
+      }
     }
   }
 

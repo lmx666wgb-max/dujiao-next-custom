@@ -59,6 +59,7 @@
     <Toast v-else />
     <PrismConfirmDialog v-if="activeTemplate === 'prism'" />
     <ConfirmDialog v-else />
+    <EmailNotAllowedDialog />
     <SupportWidget />
   </div>
 </template>
@@ -73,6 +74,7 @@ import Footer from './components/Footer.vue'
 import Loading from './components/Loading.vue'
 import Toast from './components/Toast.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
+import EmailNotAllowedDialog from './components/EmailNotAllowedDialog.vue'
 import PrismLoading from './templates/prism/components/Loading.vue'
 import PrismToast from './templates/prism/components/Toast.vue'
 import PrismConfirmDialog from './templates/prism/components/ConfirmDialog.vue'

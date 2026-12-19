@@ -433,6 +433,12 @@ const router = createRouter({
             component: templateView('auth/TelegramCallback', () => import('../views/auth/TelegramCallback.vue')),
         },
         {
+            path: '/auth/telegram/bind',
+            name: 'user-telegram-bind',
+            component: templateView('auth/TelegramBind', () => import('../views/auth/TelegramBind.vue')),
+            meta: { userGuest: true }
+        },
+        {
             path: GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH,
             name: 'user-google-callback',
             component: templateView('auth/GoogleCallback', () => import('../views/auth/GoogleCallback.vue')),

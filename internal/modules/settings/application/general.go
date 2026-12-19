@@ -51,6 +51,17 @@ type RegistrationEmailDomainPolicy struct {
 	AllowedDomains []string
 }
 
+// DefaultRegistrationEmailDomains 默认允许的安全邮箱域名。
+// 白名单始终强制生效，运营邮箱（139/189/wo）、微软系与匿名/临时邮箱默认不包含。
+var defaultRegistrationEmailDomains = []string{
+	"qq.com", "vip.qq.com", "foxmail.com", "163.com", "126.com", "vip.163.com", "vip.126.com", "gmail.com",
+}
+
+// DefaultRegistrationEmailDomains 返回默认白名单副本。
+func DefaultRegistrationEmailDomains() []string {
+	return append([]string(nil), defaultRegistrationEmailDomains...)
+}
+
 // GetStorefrontTemplate 获取当前店面模板，读取失败回退 classic。
 func (s *Service) GetStorefrontTemplate() string {
 	if s == nil {
@@ -275,8 +286,9 @@ func (s *Service) GetEmailVerificationEnabled(defaultValue bool) (bool, error) {
 }
 
 // GetRegistrationEmailDomainPolicy 获取注册邮箱域名白名单策略。
+// 白名单始终启用；历史配置为空或缺失时自动回退默认安全邮箱域名。
 func (s *Service) GetRegistrationEmailDomainPolicy() (RegistrationEmailDomainPolicy, error) {
-	policy := RegistrationEmailDomainPolicy{Enabled: false, AllowedDomains: []string{}}
+	policy := RegistrationEmailDomainPolicy{Enabled: true, AllowedDomains: DefaultRegistrationEmailDomains()}
 	if s == nil {
 		return policy, nil
 	}
@@ -287,14 +299,15 @@ func (s *Service) GetRegistrationEmailDomainPolicy() (RegistrationEmailDomainPol
 	if value == nil {
 		return policy, nil
 	}
-	if raw, ok := value[constants.SettingFieldEmailDomainAllowlistEnabled]; ok {
-		policy.Enabled = settingsvalue.ParseBool(raw)
+	domains := normalizeRegistrationEmailDomains(value[constants.SettingFieldAllowedEmailDomains])
+	if len(domains) > 0 {
+		policy.AllowedDomains = domains
 	}
-	policy.AllowedDomains = normalizeRegistrationEmailDomains(value[constants.SettingFieldAllowedEmailDomains])
 	return policy, nil
 }
 
-// CheckRegistrationEmailDomainAllowed 校验邮箱格式与注册域名白名单策略。
+// CheckRegistrationEmailDomainAllowed 校验邮箱格式与安全邮箱域名白名单。
+// 白名单策略始终强制生效，调用方传入的 Enabled 字段仅为兼容保留。
 func CheckRegistrationEmailDomainAllowed(email string, policy RegistrationEmailDomainPolicy) error {
 	normalized := strings.ToLower(strings.TrimSpace(email))
 	if normalized == "" {
@@ -304,20 +317,38 @@ func CheckRegistrationEmailDomainAllowed(email string, policy RegistrationEmailD
 	if err != nil || parsed.Address != normalized {
 		return ErrInvalidEmail
 	}
-	if !policy.Enabled {
-		return nil
-	}
 	at := strings.LastIndex(parsed.Address, "@")
 	if at < 0 || at == len(parsed.Address)-1 {
 		return ErrInvalidEmail
 	}
 	domain := strings.ToLower(strings.TrimSpace(parsed.Address[at+1:]))
-	for _, allowed := range normalizeRegistrationEmailDomains(policy.AllowedDomains) {
+	// .local 不是公网邮箱域名，且用于历史 Telegram 占位账号，任何配置下都不得作为用户邮箱。
+	if domain == "local" || strings.HasSuffix(domain, ".local") {
+		return ErrInvalidEmail
+	}
+	allowedDomains := normalizeRegistrationEmailDomains(policy.AllowedDomains)
+	if len(allowedDomains) == 0 {
+		allowedDomains = defaultRegistrationEmailDomains
+	}
+	for _, allowed := range allowedDomains {
 		if domain == allowed {
 			return nil
 		}
 	}
 	return ErrEmailDomainNotAllowed
+}
+
+// CheckEmailAllowedBySettings 使用当前站点设置校验邮箱格式与白名单。
+func CheckEmailAllowedBySettings(email string, svc *Service) error {
+	policy := RegistrationEmailDomainPolicy{Enabled: true, AllowedDomains: DefaultRegistrationEmailDomains()}
+	if svc != nil {
+		var err error
+		policy, err = svc.GetRegistrationEmailDomainPolicy()
+		if err != nil {
+			return err
+		}
+	}
+	return CheckRegistrationEmailDomainAllowed(email, policy)
 }
 
 // GetSiteCurrency 获取站点币种配置

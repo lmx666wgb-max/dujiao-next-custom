@@ -988,6 +988,18 @@
       "cancel": "取消"
     }
   },
+  "emailPolicy": {
+    "dialog": {
+      "title": "暂不支持该邮箱",
+      "description": "请更换为支持的安全邮箱。",
+      "googleDescription": "请更换 Google 账号，或返回登录。",
+      "unsupportedTag": "不支持",
+      "supportedTitle": "支持的邮箱",
+      "retry": "重新输入",
+      "switchAccount": "更换账号",
+      "backToLogin": "返回登录"
+    }
+  },
   "auth": {
     "common": {
       "sendCode": "发送验证码",
@@ -1054,6 +1066,28 @@
         "verifyFailed": "验证失败，请确认输入是否正确"
       },
       "inviteOnlyHint": "本站仅限邀请注册，新用户（含第三方登录）需填写邀请码。"
+    },
+    "telegramBind": {
+      "title": "绑定邮箱",
+      "subtitle": "验证后自动登录",
+      "emailLabel": "邮箱",
+      "emailPlaceholder": "请输入邮箱",
+      "emailHelper": "仅支持 QQ、网易与 Gmail 邮箱",
+      "supportedDomainsHint": "仅支持以下安全邮箱：{domains}",
+      "passwordPlaceholder": "老账号请填原密码",
+      "inviteHint": "绑定新邮箱时必填",
+      "submit": "验证并绑定",
+      "submitting": "绑定中...",
+      "cancel": "取消，返回登录",
+      "errors": {
+        "ticketMissing": "绑定信息已失效，请重新使用 Telegram 登录",
+        "emailRequired": "请输入邮箱",
+        "passwordRequired": "请输入密码",
+        "codeRequired": "请输入验证码",
+        "inviteCodeRequired": "请输入邀请码",
+        "sendCodeFailed": "验证码发送失败",
+        "bindFailed": "绑定失败，请检查输入"
+      }
     },
     "telegramCallback": {
       "processing": "正在处理 Telegram 登录…",

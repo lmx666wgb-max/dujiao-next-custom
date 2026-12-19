@@ -39,21 +39,32 @@ import (
 
 // Service 用户认证服务
 type Service struct {
-	cfg                   *config.Config
-	userRepo              usercontract.Store
-	userOAuthIdentityRepo externalidentitycontract.Store
-	codeRepo              emailverificationcontract.Store
-	settingService        *settingsapp.Service
-	emailService          VerificationEmailSender
-	emailBrandResolver    mailbrand.Resolver
-	telegramAuthService   *telegramauthapp.Service
-	googleAuthService     *googleauthapp.Service
-	googleRedirectStore   GoogleRedirectStore
-	memberLevelSvc        MemberLevelAssigner
-	affiliateAutoOpener   AffiliateProfileAutoOpener
-	affiliateReferral     AffiliateReferralResolver
-	authUnitOfWork        AuthUnitOfWork
-	inviteCodes           InviteCodeChecker
+	cfg                     *config.Config
+	userRepo                usercontract.Store
+	userOAuthIdentityRepo   externalidentitycontract.Store
+	codeRepo                emailverificationcontract.Store
+	settingService          *settingsapp.Service
+	emailService            VerificationEmailSender
+	emailBrandResolver      mailbrand.Resolver
+	telegramAuthService     *telegramauthapp.Service
+	googleAuthService       *googleauthapp.Service
+	googleRedirectStore     GoogleRedirectStore
+	memberLevelSvc          MemberLevelAssigner
+	affiliateAutoOpener     AffiliateProfileAutoOpener
+	affiliateReferral       AffiliateReferralResolver
+	authUnitOfWork          AuthUnitOfWork
+	inviteCodes             InviteCodeChecker
+	placeholderAccountGuard TelegramPlaceholderAccountGuard
+}
+
+// TelegramPlaceholderAccountGuard 判断历史 Telegram 占位账号是否存在订单或资产。
+type TelegramPlaceholderAccountGuard interface {
+	HasOrdersOrAssets(userID uint) (bool, error)
+}
+
+// SetTelegramPlaceholderAccountGuard 注入占位账号资产检查端口。
+func (s *Service) SetTelegramPlaceholderAccountGuard(guard TelegramPlaceholderAccountGuard) {
+	s.placeholderAccountGuard = guard
 }
 
 type MemberLevelAssigner interface {
@@ -221,6 +232,9 @@ type UserLoginResult struct {
 	// InviteRequired 表示第三方身份已验证但需补填邀请码才能建号，InviteTicket 用于提交补全。
 	InviteRequired bool
 	InviteTicket   string
+	// EmailBindRequired 表示 Telegram 身份已验证但尚未绑定真实安全邮箱，EmailBindTicket 用于提交绑定。
+	EmailBindRequired bool
+	EmailBindTicket   string
 }
 
 const (
@@ -300,7 +314,8 @@ func (s *Service) SendVerifyCode(ctx context.Context, email, purpose, locale, in
 		if err := s.precheckInviteCode(policy); err != nil {
 			return err
 		}
-		if err := settingsapp.CheckRegistrationEmailDomainAllowed(normalized, policy.EmailDomain); err != nil {
+		normalized, err = s.checkUserSuppliedEmailAllowed(email)
+		if err != nil {
 			return err
 		}
 		exist, err := s.userRepo.GetByEmail(normalized)
@@ -334,14 +349,23 @@ func (s *Service) SendVerifyCode(ctx context.Context, email, purpose, locale, in
 		if !setting.Enabled {
 			return telegramauthapp.ErrTelegramAuthDisabled
 		}
+		normalized, err = s.checkUserSuppliedEmailAllowed(email)
+		if err != nil {
+			return err
+		}
 		user, err := s.userRepo.GetByEmail(normalized)
 		if err != nil {
 			return err
 		}
 		if user == nil {
-			return ErrNotFound
-		}
-		if strings.TrimSpace(user.Locale) != "" {
+			registrationEnabled, err := s.settingService.GetRegistrationEnabled(true)
+			if err != nil {
+				return err
+			}
+			if !registrationEnabled {
+				return ErrRegistrationDisabled
+			}
+		} else if strings.TrimSpace(user.Locale) != "" {
 			locale = user.Locale
 		}
 	}
@@ -711,6 +735,22 @@ func normalizeUserSuppliedEmail(email string) (string, error) {
 // NormalizeEmail 统一邮箱格式
 func NormalizeEmail(email string) (string, error) {
 	return normalizeEmail(email)
+}
+
+// CheckUserSuppliedEmailAllowed 校验用户自填邮箱格式、占位邮箱与安全邮箱白名单。
+func (s *Service) CheckUserSuppliedEmailAllowed(email string) (string, error) {
+	normalized, err := normalizeUserSuppliedEmail(email)
+	if err != nil {
+		return "", err
+	}
+	if err := settingsapp.CheckEmailAllowedBySettings(normalized, s.settingService); err != nil {
+		return "", err
+	}
+	return normalized, nil
+}
+
+func (s *Service) checkUserSuppliedEmailAllowed(email string) (string, error) {
+	return s.CheckUserSuppliedEmailAllowed(email)
 }
 
 // isVerifyPurposeSupported 判断公开发信入口（SendVerifyCode）是否接受该用途。

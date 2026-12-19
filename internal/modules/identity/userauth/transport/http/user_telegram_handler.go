@@ -10,14 +10,20 @@ import (
 	userpresenter "github.com/dujiao-next/internal/modules/identity/userauth/transport/presenter"
 	"github.com/dujiao-next/internal/platform/http/ginutil"
 	"github.com/dujiao-next/internal/platform/http/response"
+	"github.com/dujiao-next/internal/shared/passwordpolicy"
 
 	"github.com/gin-gonic/gin"
 )
 
 var (
-	ErrTelegramAuthSignatureInvalid = errors.New("telegram auth signature invalid")
-	ErrUserOAuthNotBound            = errors.New("user oauth not bound")
-	ErrTelegramUnbindRequiresEmail  = errors.New("telegram unbind requires real email")
+	ErrTelegramAuthSignatureInvalid    = errors.New("telegram auth signature invalid")
+	ErrUserOAuthNotBound               = errors.New("user oauth not bound")
+	ErrTelegramUnbindRequiresEmail     = errors.New("telegram unbind requires real email")
+	ErrEmailBindTicketInvalid          = errors.New("email bind ticket invalid")
+	ErrTelegramBindPasswordInvalid     = errors.New("telegram bind password invalid")
+	ErrTelegramBindPasswordUnavailable = errors.New("telegram bind password unavailable")
+	ErrTelegramPlaceholderHasAssets    = errors.New("telegram placeholder account has assets")
+	ErrTelegramEmailBoundOther         = errors.New("telegram email already bound to other telegram")
 )
 
 // TelegramAuthPayload 是 Telegram Login Widget 鉴权载荷。
@@ -51,6 +57,11 @@ type UserTelegramService interface {
 type UserTelegramAffiliateLogin interface {
 	LoginWithTelegramWithAffiliate(ctx context.Context, payload TelegramAuthPayload, affiliateCode string) (*AuthLoginResult, error)
 	LoginWithTelegramMiniAppWithAffiliate(ctx context.Context, initData, affiliateCode string) (*AuthLoginResult, error)
+}
+
+// UserTelegramEmailBindService 是 Telegram 绑定邮箱并完成登录的端口。
+type UserTelegramEmailBindService interface {
+	CompleteTelegramEmailBind(ctx context.Context, ticket, email, password, code, inviteCode string) (*AuthLoginResult, error)
 }
 
 // UserTelegramHandler 处理 Telegram widget/MiniApp 登录与绑定 HTTP 请求。
@@ -174,6 +185,14 @@ func respondTelegramBindError(c *gin.Context, err error) {
 }
 
 func respondTelegramLoginSuccess(c *gin.Context, h *UserTelegramHandler, res *AuthLoginResult) {
+	if res.EmailBindRequired {
+		response.Success(c, gin.H{
+			"requires_totp":                false,
+			"telegram_email_bind_required": true,
+			"telegram_email_bind_ticket":   res.EmailBindTicket,
+		})
+		return
+	}
 	if respondInviteRequired(c, res) {
 		return
 	}
@@ -193,6 +212,79 @@ func respondTelegramLoginSuccess(c *gin.Context, h *UserTelegramHandler, res *Au
 		"token":         res.Token,
 		"expires_at":    res.ExpiresAt.Format("2006-01-02T15:04:05Z07:00"),
 	})
+}
+
+// UserTelegramEmailBindRequest Telegram 绑定邮箱并完成登录请求。
+type UserTelegramEmailBindRequest struct {
+	Ticket     string `json:"ticket" binding:"required"`
+	Email      string `json:"email" binding:"required"`
+	Password   string `json:"password" binding:"required"`
+	Code       string `json:"code"`
+	InviteCode string `json:"invite_code"`
+}
+
+// CompleteTelegramEmailBind 提交 Telegram 绑定邮箱（新邮箱建号，老邮箱校验原密码后绑定）。
+func (h *UserTelegramHandler) CompleteTelegramEmailBind(c *gin.Context) {
+	service, ok := h.service.(UserTelegramEmailBindService)
+	if !ok {
+		ginutil.RespondError(c, response.CodeInternal, "error.login_failed", errors.New("telegram email bind service unavailable"))
+		return
+	}
+	var req UserTelegramEmailBindRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		ginutil.RespondBindError(c, err)
+		return
+	}
+	res, err := service.CompleteTelegramEmailBind(c.Request.Context(), req.Ticket, req.Email, req.Password, req.Code, req.InviteCode)
+	if err != nil {
+		respondTelegramEmailBindError(c, err)
+		return
+	}
+	respondTelegramLoginSuccess(c, h, res)
+}
+
+func respondTelegramEmailBindError(c *gin.Context, err error) {
+	if respondInviteCodeError(c, err) {
+		return
+	}
+	switch {
+	case errors.Is(err, ErrEmailBindTicketInvalid):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.telegram_email_bind_ticket_invalid", nil)
+	case errors.Is(err, ErrInvalidEmail):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.email_invalid", nil)
+	case errors.Is(err, ErrEmailDomainNotAllowed):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.email_domain_not_allowed", nil)
+	case errors.Is(err, ErrTelegramBindPasswordInvalid):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.telegram_bind_password_invalid", nil)
+	case errors.Is(err, ErrTelegramBindPasswordUnavailable):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.telegram_bind_password_unavailable", nil)
+	case errors.Is(err, ErrTelegramPlaceholderHasAssets):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.telegram_placeholder_has_assets", nil)
+	case errors.Is(err, ErrTelegramEmailBoundOther), errors.Is(err, ErrUserOAuthAlreadyBound), errors.Is(err, ErrUserOAuthIdentityExists):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.telegram_email_bound_other", nil)
+	case errors.Is(err, ErrEmailExists):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.email_exists", nil)
+	case errors.Is(err, ErrTelegramAuthDisabled):
+		ginutil.RespondError(c, response.CodeForbidden, "error.telegram_auth_disabled", nil)
+	case errors.Is(err, ErrRegistrationDisabled):
+		ginutil.RespondError(c, response.CodeForbidden, "error.registration_disabled", nil)
+	case errors.Is(err, ErrUserDisabled):
+		ginutil.RespondError(c, response.CodeUnauthorized, "error.user_disabled", nil)
+	case errors.Is(err, ErrVerifyCodeInvalid):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.verify_code_invalid", nil)
+	case errors.Is(err, ErrVerifyCodeExpired):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.verify_code_expired", nil)
+	case errors.Is(err, ErrVerifyCodeAttemptsExceeded):
+		ginutil.RespondError(c, response.CodeBadRequest, "error.verify_code_attempts_exceeded", nil)
+	case errors.Is(err, ErrVerifyCodeTooFrequent):
+		ginutil.RespondError(c, response.CodeTooManyRequests, "error.verify_code_too_frequent", nil)
+	default:
+		if errors.Is(err, passwordpolicy.ErrWeak) {
+			respondWeakPassword(c, err)
+			return
+		}
+		ginutil.RespondError(c, response.CodeInternal, "error.login_failed", err)
+	}
 }
 
 // UserTelegramLogin Telegram 登录。

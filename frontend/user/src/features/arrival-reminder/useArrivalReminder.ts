@@ -1,14 +1,21 @@
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { arrivalReminderAPI } from './api'
 import { useUserAuthStore } from '@/stores/userAuth'
 import { toast } from '@/composables/useToast'
+import { useAppStore } from '@/stores/app'
+import {
+    getAllowedEmailDomainsFromConfig,
+    isEmailDomainNotAllowedError,
+    isUnsupportedEmailDomain,
+} from '@/utils/emailPolicy'
 
 /** 全局共享的订阅状态：列表里同一商品可能同时出现在多个分组/卡片中 */
 const subscribedProductIds = reactive(new Set<number>())
 const pendingStatusIds = new Set<number>()
 const pendingToggleIds = reactive(new Set<number>())
+const emailBlocked = ref(false)
 let statusFlushTimer: number | null = null
 
 const normalizeId = (value: unknown) => {
@@ -44,6 +51,7 @@ export function useArrivalReminder() {
     const router = useRouter()
     const route = useRoute()
     const userAuthStore = useUserAuthStore()
+    const appStore = useAppStore()
 
     const isSubscribed = (productId: unknown) => {
         const id = normalizeId(productId)
@@ -81,6 +89,13 @@ export function useArrivalReminder() {
             return
         }
 
+        const currentEmail = String(userAuthStore.user?.email || '').trim()
+        if (isUnsupportedEmailDomain(currentEmail, getAllowedEmailDomainsFromConfig(appStore.config))) {
+            emailBlocked.value = true
+            toast.error(t('arrivalReminder.emailDomainRequired'))
+            return
+        }
+
         if (pendingToggleIds.has(id)) return
         const nextSubscribed = !subscribedProductIds.has(id)
         pendingToggleIds.add(id)
@@ -93,11 +108,17 @@ export function useArrivalReminder() {
             if (nextSubscribed) await arrivalReminderAPI.enable(id)
             else await arrivalReminderAPI.disable(id)
 
+            emailBlocked.value = false
             toast.arrival(t(nextSubscribed ? 'arrivalReminder.enabled' : 'arrivalReminder.disabled'))
-        } catch {
+        } catch (err: any) {
             if (nextSubscribed) subscribedProductIds.delete(id)
             else subscribedProductIds.add(id)
-            toast.error(t('arrivalReminder.failed'))
+            if (isEmailDomainNotAllowedError(err)) {
+                emailBlocked.value = true
+                toast.error(t('arrivalReminder.emailDomainRequired'))
+            } else {
+                toast.error(t('arrivalReminder.failed'))
+            }
         } finally {
             pendingToggleIds.delete(id)
         }
@@ -107,6 +128,7 @@ export function useArrivalReminder() {
         isSubscribed,
         isToggling,
         ensureStatus,
+        emailBlocked,
         toggle,
     }
 }

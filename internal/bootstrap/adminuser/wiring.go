@@ -8,7 +8,7 @@ import (
 func NewHandler(c *container.Container) *adminusertransport.AdminHandler {
 	return adminusertransport.NewAdminHandler(
 		adminUserDirectoryAdapter{users: c.UserStore},
-		adminUserEmailAdapter{},
+		adminUserEmailAdapter{auth: c.UserAuthService},
 		adminUserWalletAdapter{wallets: c.WalletService},
 		adminUserOAuthAdapter{identities: c.ExternalIdentityStore},
 		adminUserOAuthUnbindAdapter{auth: c.UserAuthService},

@@ -38,7 +38,9 @@
     "loginRequired": "登入後可開啟到貨提醒",
     "failed": "到貨提醒設定失敗，請稍後再試",
     "enableAria": "開啟到貨提醒",
-    "disableAria": "關閉到貨提醒"
+    "disableAria": "關閉到貨提醒",
+    "emailDomainRequired": "請先換綁為支援的郵箱",
+    "goChangeEmail": "去換綁"
   },
   "about": {
     "fallbackHeading": "認識 {site}",

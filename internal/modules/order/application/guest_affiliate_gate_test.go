@@ -95,7 +95,7 @@ func TestCreateGuestOrderRejectsAffiliateAttributionBeforePersistingOrder(t *tes
 	})
 
 	_, err = svc.CreateGuestOrder(CreateGuestOrderInput{
-		Email:         "guest@example.com",
+		Email:         "guest@qq.com",
 		AffiliateCode: "PROMO2026",
 		Items: []CreateOrderItem{{
 			ProductID: product.ID,

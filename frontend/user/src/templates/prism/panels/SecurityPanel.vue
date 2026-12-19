@@ -141,6 +141,12 @@ import {
 import TelegramBindingSection from '../components/personal/security/TelegramBindingSection.vue'
 import GoogleBindingSection from '../components/personal/security/GoogleBindingSection.vue'
 import EmailChangeForm from '../components/personal/security/EmailChangeForm.vue'
+import { useEmailNotAllowedDialog } from '@/composables/useEmailNotAllowedDialog'
+import {
+  EMAIL_DOMAIN_NOT_ALLOWED_CODE,
+  getAllowedEmailDomainsFromConfig,
+  isUnsupportedEmailDomain,
+} from '@/utils/emailPolicy'
 import LoginHistorySection from '../components/personal/security/LoginHistorySection.vue'
 import PasswordChangeForm from '../components/personal/security/PasswordChangeForm.vue'
 import TwoFactorSection from '../components/personal/security/TwoFactorSection.vue'
@@ -152,6 +158,7 @@ const appStore = useAppStore()
 const telegramMiniAppStore = useTelegramMiniAppStore()
 const userProfileStore = useUserProfileStore()
 const userAuthStore = useUserAuthStore()
+const { openEmailNotAllowed } = useEmailNotAllowedDialog()
 
 const securityForm = reactive({
   newEmail: '',
@@ -294,8 +301,16 @@ const handleSendNewCode = async () => {
     }
     return
   }
+  if (isUnsupportedEmailDomain(newEmail, getAllowedEmailDomainsFromConfig(appStore.config))) {
+    openEmailNotAllowed({ email: newEmail })
+    return
+  }
   const ok = await userProfileStore.sendChangeEmailCode({ kind: 'new', new_email: newEmail })
   if (!ok) {
+    if (userProfileStore.securityErrorCode === EMAIL_DOMAIN_NOT_ALLOWED_CODE) {
+      openEmailNotAllowed({ email: newEmail })
+      return
+    }
     securityAlert.value = {
       level: 'error',
       message: userProfileStore.securityError || t('personalCenter.security.sendCodeFailed'),
@@ -328,8 +343,17 @@ const handleChangeEmail = async () => {
     return
   }
 
+  if (isUnsupportedEmailDomain(payload.new_email, getAllowedEmailDomainsFromConfig(appStore.config))) {
+    openEmailNotAllowed({ email: payload.new_email })
+    return
+  }
+
   const ok = await userProfileStore.changeEmail(payload)
   if (!ok) {
+    if (userProfileStore.securityErrorCode === EMAIL_DOMAIN_NOT_ALLOWED_CODE) {
+      openEmailNotAllowed({ email: payload.new_email })
+      return
+    }
     securityAlert.value = {
       level: 'error',
       message: userProfileStore.securityError || t('personalCenter.security.changeEmailFailed'),

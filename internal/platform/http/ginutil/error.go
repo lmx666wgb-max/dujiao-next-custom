@@ -39,7 +39,7 @@ func RespondError(c *gin.Context, code int, key string, err error) {
 			"error", err,
 		)
 	}
-	response.Error(c, appErr.Code, appErr.Message)
+	response.ErrorWithCode(c, appErr.Code, appErr.Message, key)
 }
 
 // RespondBindError 处理 ShouldBindJSON 等绑定错误，返回具体的字段校验提示。

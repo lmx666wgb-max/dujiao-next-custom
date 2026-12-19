@@ -11,6 +11,7 @@
     <div>
       <Label class="mb-2 block">{{ t('personalCenter.security.newEmailLabel') }}</Label>
       <EmailTypoInput
+              enforce-allowed-domain
         :model-value="newEmail"
         @update:model-value="(v: string | number) => $emit('update:newEmail', String(v))"
         type="email"

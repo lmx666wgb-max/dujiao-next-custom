@@ -7,6 +7,7 @@ export const t = (key: string, params?: Record<string, any>) =>
 export interface ApiResponse<T = any> {
     status_code: number
     msg: string
+    error_code?: string
     data: T
     pagination?: {
         page: number
@@ -160,8 +161,11 @@ function createClient(injectAuth: boolean) {
                 window.location.href = '/auth/login'
             }
             console.error('HTTP Error:', message)
-            const httpError = new Error(message) as Error & { status?: number }
+            const httpError = new Error(message) as Error & { status?: number; errorCode?: string }
             httpError.status = status
+            if (data?.error_code) {
+                httpError.errorCode = String(data.error_code)
+            }
             return Promise.reject(httpError)
         }
 
@@ -179,9 +183,10 @@ function createClient(injectAuth: boolean) {
             if (!silentBusinessError) {
                 console.error('API Error:', errorMessage)
             }
-            const businessError = new Error(errorMessage) as Error & { silentBusinessError?: boolean; status?: number }
+            const businessError = new Error(errorMessage) as Error & { silentBusinessError?: boolean; status?: number; errorCode?: string }
             businessError.silentBusinessError = silentBusinessError
             businessError.status = data.status_code
+            businessError.errorCode = String(data.error_code || '')
             return Promise.reject(businessError)
         }
 

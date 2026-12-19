@@ -11,13 +11,16 @@ import (
 	"github.com/dujiao-next/internal/logger"
 	"github.com/dujiao-next/internal/modules/arrivalreminder/contract"
 	"github.com/dujiao-next/internal/modules/arrivalreminder/domain"
+	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 )
 
 var (
-	ErrProductNotFound = errors.New("arrival reminder product not found")
-	ErrProductInStock  = errors.New("arrival reminder product already in stock")
-	ErrEmailMissing    = errors.New("arrival reminder user email missing")
-	ErrInvalidInput    = errors.New("arrival reminder invalid input")
+	ErrProductNotFound       = errors.New("arrival reminder product not found")
+	ErrProductInStock        = errors.New("arrival reminder product already in stock")
+	ErrEmailMissing          = errors.New("arrival reminder user email missing")
+	ErrInvalidInput          = errors.New("arrival reminder invalid input")
+	ErrInvalidEmail          = errors.New("arrival reminder invalid email")
+	ErrEmailDomainNotAllowed = errors.New("arrival reminder email domain not allowed")
 )
 
 const (
@@ -32,14 +35,17 @@ type Options struct {
 	Emails     contract.EmailSender
 	Brand      contract.BrandReader
 	Now        func() time.Time
+	// ValidateEmail 可选的安全邮箱策略校验（由设置模块注入）。
+	ValidateEmail func(email string) error
 }
 
 type Service struct {
-	repository contract.Repository
-	products   contract.ProductReader
-	emails     contract.EmailSender
-	brand      contract.BrandReader
-	now        func() time.Time
+	repository    contract.Repository
+	products      contract.ProductReader
+	emails        contract.EmailSender
+	brand         contract.BrandReader
+	now           func() time.Time
+	validateEmail func(email string) error
 }
 
 func New(options Options) *Service {
@@ -48,11 +54,12 @@ func New(options Options) *Service {
 		now = time.Now
 	}
 	return &Service{
-		repository: options.Repository,
-		products:   options.Products,
-		emails:     options.Emails,
-		brand:      options.Brand,
-		now:        now,
+		repository:    options.Repository,
+		products:      options.Products,
+		emails:        options.Emails,
+		brand:         options.Brand,
+		now:           now,
+		validateEmail: options.ValidateEmail,
 	}
 }
 
@@ -61,9 +68,21 @@ func (s *Service) Enable(ctx context.Context, userID, productID uint, email, loc
 	if s == nil || s.repository == nil || userID == 0 || productID == 0 {
 		return ErrInvalidInput
 	}
-	email = strings.TrimSpace(email)
+	email = strings.ToLower(strings.TrimSpace(email))
 	if _, err := mail.ParseAddress(email); err != nil {
 		return ErrEmailMissing
+	}
+	if s.validateEmail != nil {
+		if err := s.validateEmail(email); err != nil {
+			switch {
+			case errors.Is(err, settingsapp.ErrInvalidEmail):
+				return ErrInvalidEmail
+			case errors.Is(err, settingsapp.ErrEmailDomainNotAllowed):
+				return ErrEmailDomainNotAllowed
+			default:
+				return err
+			}
+		}
 	}
 	if s.products == nil {
 		return errors.New("arrival reminder product reader is nil")

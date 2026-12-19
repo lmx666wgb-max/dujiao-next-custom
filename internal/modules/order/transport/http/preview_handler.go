@@ -32,6 +32,7 @@ var (
 	ErrGuestPasswordTooShort     = errors.New("guest password too short")
 	ErrAffiliateLoginRequired    = errors.New("affiliate attribution requires login")
 	ErrInvalidEmail              = errors.New("invalid email")
+	ErrEmailDomainNotAllowed     = errors.New("email domain not allowed")
 	ErrProductPurchaseNotAllowed = errors.New("product purchase not allowed")
 	ErrGuestCouponNotAllowed     = errors.New("guest coupon not allowed")
 	ErrManualStockInsufficient   = errors.New("manual stock insufficient")
@@ -370,6 +371,7 @@ var userOrderCommonErrorRules = []mappedError{
 	{target: manualform.ErrSchemaInvalid, code: response.CodeBadRequest, key: "error.manual_form_schema_invalid"},
 	{target: manualform.ErrRequiredMissing, code: response.CodeBadRequest, key: "error.manual_form_required_missing"},
 	{target: manualform.ErrFieldInvalid, code: response.CodeBadRequest, key: "error.manual_form_field_invalid"},
+	{target: manualform.ErrEmailDomainNotAllowed, code: response.CodeBadRequest, key: "error.email_domain_not_allowed"},
 	{target: manualform.ErrTypeInvalid, code: response.CodeBadRequest, key: "error.manual_form_type_invalid"},
 	{target: manualform.ErrOptionInvalid, code: response.CodeBadRequest, key: "error.manual_form_option_invalid"},
 }
@@ -386,6 +388,7 @@ var guestOrderCommonErrorRules = []mappedError{
 	{target: ErrGuestPasswordTooShort, code: response.CodeBadRequest, key: "error.guest_password_too_short"},
 	{target: ErrAffiliateLoginRequired, code: response.CodeForbidden, key: "error.affiliate_login_required"},
 	{target: ErrInvalidEmail, code: response.CodeBadRequest, key: "error.email_invalid"},
+	{target: ErrEmailDomainNotAllowed, code: response.CodeBadRequest, key: "error.email_domain_not_allowed"},
 	{target: ErrProductPurchaseNotAllowed, code: response.CodeBadRequest, key: "error.product_purchase_not_allowed"},
 	{target: productdomain.ErrMaxPurchaseExceeded, code: response.CodeBadRequest, key: "error.product_max_purchase_exceeded"},
 	{target: productdomain.ErrMinPurchaseNotMet, code: response.CodeBadRequest, key: "error.product_min_purchase_not_met"},
@@ -407,6 +410,7 @@ var guestOrderCommonErrorRules = []mappedError{
 	{target: manualform.ErrSchemaInvalid, code: response.CodeBadRequest, key: "error.manual_form_schema_invalid"},
 	{target: manualform.ErrRequiredMissing, code: response.CodeBadRequest, key: "error.manual_form_required_missing"},
 	{target: manualform.ErrFieldInvalid, code: response.CodeBadRequest, key: "error.manual_form_field_invalid"},
+	{target: manualform.ErrEmailDomainNotAllowed, code: response.CodeBadRequest, key: "error.email_domain_not_allowed"},
 	{target: manualform.ErrTypeInvalid, code: response.CodeBadRequest, key: "error.manual_form_type_invalid"},
 	{target: manualform.ErrOptionInvalid, code: response.CodeBadRequest, key: "error.manual_form_option_invalid"},
 }

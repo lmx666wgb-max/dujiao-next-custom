@@ -68,24 +68,48 @@ func TestLoginWithTelegramMiniAppCreatesUserIdentityAndToken(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoginWithTelegramMiniApp returned error: %v", err)
 	}
-	user := res.User
+	if res == nil || !res.EmailBindRequired || res.EmailBindTicket == "" || res.Token != "" || res.User != nil {
+		t.Fatalf("expected email-bind ticket without user/token, got %+v", res)
+	}
+
+	now := time.Now()
+	if err := db.Create(&emailverificationdomain.Code{
+		Email:     "mini@qq.com",
+		Purpose:   constants.VerifyPurposeTelegramBind,
+		Code:      "123456",
+		ExpiresAt: now.Add(10 * time.Minute),
+		SentAt:    now,
+		CreatedAt: now,
+	}).Error; err != nil {
+		t.Fatalf("create verify code failed: %v", err)
+	}
+	done, err := svc.CompleteTelegramEmailBind(context.Background(), userauthapp.CompleteTelegramEmailBindInput{
+		Ticket:   res.EmailBindTicket,
+		Email:    "mini@qq.com",
+		Password: "Secret123",
+		Code:     "123456",
+	})
+	if err != nil {
+		t.Fatalf("CompleteTelegramEmailBind returned error: %v", err)
+	}
+	user := done.User
 	if user == nil {
 		t.Fatalf("expected user")
 	}
-	if user.Email != "telegram_987654@login.local" {
+	if user.Email != "mini@qq.com" {
 		t.Fatalf("user email mismatch: %s", user.Email)
 	}
 	if user.Status != constants.UserStatusActive {
 		t.Fatalf("user status want active got %s", user.Status)
 	}
-	if res.Token == "" {
+	if done.Token == "" {
 		t.Fatalf("expected token")
 	}
-	if res.ExpiresAt.Before(time.Now()) {
+	if done.ExpiresAt.Before(time.Now()) {
 		t.Fatalf("expected expiresAt in future")
 	}
 
-	claims, err := svc.ParseUserJWT(res.Token)
+	claims, err := svc.ParseUserJWT(done.Token)
 	if err != nil {
 		t.Fatalf("ParseUserJWT returned error: %v", err)
 	}
@@ -102,5 +126,14 @@ func TestLoginWithTelegramMiniAppCreatesUserIdentityAndToken(t *testing.T) {
 	}
 	if identity.Username != "mini_buyer" {
 		t.Fatalf("identity username mismatch: %s", identity.Username)
+	}
+
+	// 已绑定真实邮箱后再次登录直接成功，不再要求绑定邮箱。
+	again, err := svc.LoginWithTelegramMiniApp(userauthapp.LoginWithTelegramMiniAppInput{
+		InitData: buildUserAuthTestTelegramMiniAppInitData(t, "test-bot-token", time.Now().Unix(), `{"id":987654,"first_name":"Mini","last_name":"Buyer","username":"mini_buyer"}`),
+		Context:  context.Background(),
+	})
+	if err != nil || again == nil || again.EmailBindRequired || again.Token == "" || again.User == nil || again.User.ID != user.ID {
+		t.Fatalf("second login should succeed directly, got %+v err=%v", again, err)
 	}
 }

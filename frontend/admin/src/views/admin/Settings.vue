@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import { Lock, Plus, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
 import RichEditor from '@/components/RichEditor.vue'
@@ -53,13 +54,26 @@ type SiteScriptItem = {
 const siteScriptsMaxCount = 20
 const footerLinksMaxCount = 20
 
+const DEFAULT_ALLOWED_EMAIL_DOMAINS = [
+  'qq.com',
+  'vip.qq.com',
+  'foxmail.com',
+  '163.com',
+  '126.com',
+  'vip.163.com',
+  'vip.126.com',
+  'gmail.com',
+]
+
 const registrationForm = reactive({
   registration_enabled: true,
   invite_only_enabled: false,
   email_verification_enabled: null as boolean | null,
-  email_domain_allowlist_enabled: false,
-  allowed_email_domains_text: '',
+  allowed_email_domains: [...DEFAULT_ALLOWED_EMAIL_DOMAINS] as string[],
 })
+const newAllowedEmailDomain = ref('')
+const addEmailDomainError = ref('')
+const allowedEmailDomainsEmpty = computed(() => registrationForm.allowed_email_domains.length === 0)
 const emailVerificationEnabled = computed({
   get: () => registrationForm.email_verification_enabled === true,
   set: (value: boolean) => {
@@ -359,24 +373,52 @@ const normalizeNumber = (value: unknown, fallback: number) => {
   return parsed
 }
 
-const splitAllowedEmailDomains = (raw: string): string[] => {
+const normalizeEmailDomainList = (raw: unknown): string[] => {
+  const source = Array.isArray(raw) ? raw : []
   const seen = new Set<string>()
   const result: string[] = []
-  raw
-    .split(/[\s,，;；]+/)
-    .map((item) => item.trim().replace(/^@+/, '').toLowerCase())
-    .filter(Boolean)
-    .forEach((domain) => {
-      if (seen.has(domain)) return
-      seen.add(domain)
-      result.push(domain)
-    })
+  source.forEach((item) => {
+    const domain = String(item || '').trim().replace(/^@+/, '').toLowerCase()
+    if (!domain || seen.has(domain)) return
+    seen.add(domain)
+    result.push(domain)
+  })
   return result
 }
 
-const joinAllowedEmailDomains = (raw: unknown): string => {
-  if (!Array.isArray(raw)) return ''
-  return raw.map((item) => String(item || '').trim()).filter(Boolean).join('\n')
+const isValidEmailDomain = (domain: string): boolean =>
+  /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(domain)
+
+const addAllowedEmailDomain = () => {
+  const parts = newAllowedEmailDomain.value
+    .split(/[\s,，;；]+/)
+    .map((item) => item.trim().replace(/^@+/, '').toLowerCase())
+    .filter(Boolean)
+  if (!parts.length) {
+    addEmailDomainError.value = t('admin.settings.registration.allowedEmailDomainsInputRequired')
+    return
+  }
+  for (const domain of parts) {
+    if (!isValidEmailDomain(domain)) {
+      addEmailDomainError.value = t('admin.settings.registration.allowedEmailDomainsInvalid')
+      return
+    }
+  }
+  const existing = new Set(registrationForm.allowed_email_domains)
+  const candidates = parts.filter((domain) => !existing.has(domain))
+  if (!candidates.length) {
+    addEmailDomainError.value = t('admin.settings.registration.allowedEmailDomainsDuplicate')
+    return
+  }
+  registrationForm.allowed_email_domains.push(...candidates)
+  newAllowedEmailDomain.value = ''
+  addEmailDomainError.value = ''
+}
+
+const removeAllowedEmailDomain = (domain: string) => {
+  const index = registrationForm.allowed_email_domains.indexOf(domain)
+  if (index >= 0) registrationForm.allowed_email_domains.splice(index, 1)
+  addEmailDomainError.value = ''
 }
 
 const clampNumber = (value: unknown, min: number, max: number, fallback: number) => {
@@ -595,8 +637,10 @@ const fetchSettings = async () => {
       registrationForm.registration_enabled = regData.registration_enabled !== false
       registrationForm.invite_only_enabled = regData.invite_only_enabled === true
       registrationForm.email_verification_enabled = regData.email_verification_enabled !== false
-      registrationForm.email_domain_allowlist_enabled = regData.email_domain_allowlist_enabled === true
-      registrationForm.allowed_email_domains_text = joinAllowedEmailDomains(regData.allowed_email_domains)
+      const loadedDomains = normalizeEmailDomainList(regData.allowed_email_domains)
+      registrationForm.allowed_email_domains = loadedDomains.length ? loadedDomains : [...DEFAULT_ALLOWED_EMAIL_DOMAINS]
+      newAllowedEmailDomain.value = ''
+      addEmailDomainError.value = ''
     }
 
     if (orderEmailTmplRes.data && orderEmailTmplRes.data.data) {
@@ -639,8 +683,8 @@ const saveRegistrationSettings = async () => {
       registration_enabled: registrationForm.registration_enabled,
       invite_only_enabled: registrationForm.invite_only_enabled,
       email_verification_enabled: registrationForm.email_verification_enabled ?? true,
-      email_domain_allowlist_enabled: registrationForm.email_domain_allowlist_enabled,
-      allowed_email_domains: splitAllowedEmailDomains(registrationForm.allowed_email_domains_text),
+      email_domain_allowlist_enabled: true,
+      allowed_email_domains: [...registrationForm.allowed_email_domains],
     },
   })
 }
@@ -852,6 +896,11 @@ const saveSettings = async () => {
     } else if (currentTab.value === 'dashboard') {
       await saveDashboardSettings()
     } else {
+      if (allowedEmailDomainsEmpty.value) {
+        currentTab.value = 'basic'
+        notifyError(t('admin.settings.registration.allowedEmailDomainsEmpty'))
+        return
+      }
       await saveRegistrationSettings()
       await saveOrderSettings()
       await saveGuestOrderPasswordSettings()
@@ -889,7 +938,7 @@ onMounted(() => {
             {{ lang.name }}
           </button>
         </div>
-        <Button size="sm" class="w-full sm:w-auto" :disabled="initialLoading || saving || !ready || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || storefrontFeaturesTabRef?.submitting || storefrontFeaturesTabRef?.loading || onlineSupportTabRef?.submitting || onlineSupportTabRef?.loading || (currentTab === 'online_support' && onlineSupportTabRef?.blockingSave) || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
+        <Button size="sm" class="w-full sm:w-auto" :disabled="initialLoading || saving || !ready || allowedEmailDomainsEmpty || smtpTabRef?.submitting || smtpTabRef?.smtpTesting || captchaTabRef?.submitting || orderEmailTemplateTabRef?.submitting || navigationTabRef?.submitting || storefrontFeaturesTabRef?.submitting || storefrontFeaturesTabRef?.loading || onlineSupportTabRef?.submitting || onlineSupportTabRef?.loading || (currentTab === 'online_support' && onlineSupportTabRef?.blockingSave) || homeAnnouncementTabRef?.submitting || upstreamSyncTabRef?.submitting" @click="saveSettings">
           <span v-if="initialLoading || saving" class="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary"></span>
           {{ initialLoading ? t('admin.settings.actions.loading') : saving ? t('admin.settings.actions.saving') : t('admin.settings.actions.save') }}
         </Button>
@@ -908,9 +957,15 @@ onMounted(() => {
 
       <TabsContent value="basic" :forceMount="true" v-show="currentTab === 'basic'" class="space-y-6 mt-0">
       <div class="rounded-xl border border-border bg-card">
-        <div class="border-b border-border bg-muted/40 px-6 py-4">
-          <h2 class="text-lg font-semibold">{{ t('admin.settings.registration.title') }}</h2>
-          <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.registration.subtitle') }}</p>
+        <div class="flex flex-col gap-2 border-b border-border bg-muted/40 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-lg font-semibold">{{ t('admin.settings.registration.title') }}</h2>
+            <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.registration.subtitle') }}</p>
+          </div>
+          <span class="inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+            {{ t('admin.settings.registration.liveEffective') }}
+          </span>
         </div>
         <div class="space-y-4 p-6">
           <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
@@ -937,22 +992,63 @@ onMounted(() => {
               <p class="text-xs text-muted-foreground">{{ t('admin.settings.registration.emailVerificationEnabledDesc') }}</p>
             </div>
           </div>
-          <div class="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3 sm:flex-row sm:items-center">
-            <Switch id="email-domain-allowlist-enabled" v-model="registrationForm.email_domain_allowlist_enabled" />
-            <div>
-              <Label for="email-domain-allowlist-enabled" class="text-sm font-medium">{{ t('admin.settings.registration.emailDomainAllowlistEnabled') }}</Label>
-              <p class="text-xs text-muted-foreground">{{ t('admin.settings.registration.emailDomainAllowlistEnabledDesc') }}</p>
+          <div class="rounded-[14px] border border-emerald-200/70 bg-gradient-to-b from-card to-muted/20 p-4 dark:border-emerald-900/40">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[15px] font-semibold text-foreground">{{ t('admin.settings.registration.allowedEmailDomains') }}</span>
+              <span class="inline-flex h-6 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
+                <Lock class="h-3 w-3" aria-hidden="true" />
+                {{ t('admin.settings.registration.emailDomainAllowlistAlwaysOn') }}
+              </span>
             </div>
-          </div>
-          <div v-if="registrationForm.email_domain_allowlist_enabled" class="space-y-2 rounded-lg border border-border bg-muted/20 px-4 py-3">
-            <Label for="allowed-email-domains" class="text-sm font-medium">{{ t('admin.settings.registration.allowedEmailDomains') }}</Label>
-            <Textarea
-              id="allowed-email-domains"
-              v-model="registrationForm.allowed_email_domains_text"
-              rows="4"
-              :placeholder="t('admin.settings.registration.allowedEmailDomainsPlaceholder')"
-            />
-            <p class="text-xs text-muted-foreground">{{ t('admin.settings.registration.allowedEmailDomainsDesc') }}</p>
+            <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">{{ t('admin.settings.registration.allowedEmailDomainsDesc') }}</p>
+
+            <Label for="allowed-email-domain-input" class="mt-4 block text-xs font-semibold text-foreground">
+              {{ t('admin.settings.registration.allowedEmailDomainsLabel') }}
+              <span class="text-red-600">*</span>
+            </Label>
+            <div
+              class="mt-2 flex flex-wrap items-center gap-1.5 rounded-[11px] border bg-background p-2.5 transition-colors"
+              :class="allowedEmailDomainsEmpty ? 'border-red-300 bg-red-50/50 dark:border-red-900/60 dark:bg-red-950/20' : 'border-border'"
+            >
+              <span
+                v-for="domain in registrationForm.allowed_email_domains"
+                :key="domain"
+                class="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 pl-2.5 pr-1 font-mono text-[11px] font-semibold text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+              >
+                {{ domain }}
+                <button
+                  type="button"
+                  class="rounded p-0.5 text-emerald-700/60 transition-colors hover:bg-emerald-100 hover:text-emerald-900 dark:text-emerald-300/70 dark:hover:bg-emerald-900/50"
+                  :aria-label="t('admin.settings.registration.allowedEmailDomainsRemove', { domain })"
+                  @click="removeAllowedEmailDomain(domain)"
+                >
+                  <X class="h-3 w-3" aria-hidden="true" />
+                </button>
+              </span>
+              <div class="flex min-w-[210px] flex-1 items-center gap-1.5">
+                <Input
+                  id="allowed-email-domain-input"
+                  v-model="newAllowedEmailDomain"
+                  class="h-8 min-w-[130px] flex-1 border-dashed bg-background/70 px-2.5 font-mono text-xs"
+                  :class="allowedEmailDomainsEmpty ? 'border-red-300 dark:border-red-900/60' : ''"
+                  :placeholder="allowedEmailDomainsEmpty ? t('admin.settings.registration.allowedEmailDomainsEmptyPlaceholder') : t('admin.settings.registration.allowedEmailDomainsAddPlaceholder')"
+                  @input="addEmailDomainError = ''"
+                  @keydown.enter.prevent="addAllowedEmailDomain"
+                />
+                <Button type="button" variant="outline" size="sm" class="h-8 shrink-0 px-2.5 text-xs" @click="addAllowedEmailDomain">
+                  <Plus class="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                  {{ t('admin.settings.registration.allowedEmailDomainsAdd') }}
+                </Button>
+              </div>
+            </div>
+            <div class="mt-2 flex flex-col gap-1 text-[11px] sm:flex-row sm:items-center sm:justify-between">
+              <p :class="allowedEmailDomainsEmpty || addEmailDomainError ? 'font-medium text-red-600' : 'text-muted-foreground'">
+                {{ allowedEmailDomainsEmpty
+                  ? t('admin.settings.registration.allowedEmailDomainsEmpty')
+                  : (addEmailDomainError || t('admin.settings.registration.allowedEmailDomainsHelp')) }}
+              </p>
+              <span class="font-medium text-muted-foreground">{{ t('admin.settings.registration.allowedEmailDomainsKeepOne') }}</span>
+            </div>
           </div>
         </div>
       </div>

@@ -20,6 +20,7 @@ import (
 	externalidentitydomain "github.com/dujiao-next/internal/modules/identity/externalidentity/domain"
 	adminusertransport "github.com/dujiao-next/internal/modules/identity/user/transport/http/admin"
 	userauthapp "github.com/dujiao-next/internal/modules/identity/userauth/application"
+	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	walletapp "github.com/dujiao-next/internal/modules/wallet/application"
 	walletdomain "github.com/dujiao-next/internal/modules/wallet/domain"
 	"github.com/dujiao-next/internal/shared/money"
@@ -61,9 +62,18 @@ func (a adminUserDirectoryAdapter) BatchUpdateStatus(ids []uint, status string) 
 	return a.users.BatchUpdateStatus(ids, status)
 }
 
-type adminUserEmailAdapter struct{}
+type adminUserEmailAdapter struct {
+	auth *userauthapp.Service
+}
 
-func (adminUserEmailAdapter) NormalizeEmail(email string) (string, error) {
+func (a adminUserEmailAdapter) NormalizeEmail(email string) (string, error) {
+	if a.auth != nil {
+		normalized, err := a.auth.CheckUserSuppliedEmailAllowed(email)
+		if err != nil {
+			return "", mapAdminUserTransportError(err)
+		}
+		return normalized, nil
+	}
 	normalized, err := userauthapp.NormalizeEmail(email)
 	if err != nil {
 		return "", mapAdminUserTransportError(err)
@@ -151,6 +161,7 @@ func mapAdminUserTransportError(err error) error {
 		{userauthapp.ErrTelegramUnbindRequiresEmail, adminusertransport.ErrTelegramUnbindRequiresEmail},
 		{userauthapp.ErrGoogleUnbindLocked, adminusertransport.ErrGoogleUnbindLocked},
 		{userauthapp.ErrInvalidEmail, adminusertransport.ErrInvalidEmail},
+		{settingsapp.ErrEmailDomainNotAllowed, adminusertransport.ErrEmailDomainNotAllowed},
 	} {
 		if errors.Is(err, mapping.source) {
 			return fmt.Errorf("%w: %v", mapping.target, err)

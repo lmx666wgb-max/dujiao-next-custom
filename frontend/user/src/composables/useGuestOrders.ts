@@ -6,12 +6,21 @@ import { debounceAsync } from '../utils/debounce'
 import { amountToCents } from '../utils/money'
 import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
 import { detectEmailTypo } from '../utils/emailTypo'
+import { useAppStore } from '../stores/app'
+import { useEmailNotAllowedDialog } from './useEmailNotAllowedDialog'
+import {
+  getAllowedEmailDomainsFromConfig,
+  isEmailDomainNotAllowedError,
+  isUnsupportedEmailDomain,
+} from '../utils/emailPolicy'
 
 /**
  * 游客订单查询/列表逻辑（classic + vault 共用）。
  */
 export function useGuestOrders() {
   const { t } = useI18n()
+  const appStore = useAppStore()
+  const { openEmailNotAllowed } = useEmailNotAllowedDialog()
 
   const savedAuth = ref<{ email: string; order_password: string }>({ email: '', order_password: '' })
   const email = ref('')
@@ -81,6 +90,11 @@ export function useGuestOrders() {
       error.value = t('guestOrders.errors.missing')
       return
     }
+    const currentEmail = email.value.trim()
+    if (isUnsupportedEmailDomain(currentEmail, getAllowedEmailDomainsFromConfig(appStore.config))) {
+      openEmailNotAllowed({ email: currentEmail })
+      return
+    }
     persistAuth()
     await debouncedLoadOrders(1)
   }
@@ -104,7 +118,12 @@ export function useGuestOrders() {
       }
     } catch (err: any) {
       orders.value = []
-      error.value = err.message || t('guestOrders.errors.searchFailed')
+      if (isEmailDomainNotAllowedError(err)) {
+        error.value = ''
+        openEmailNotAllowed({ email: email.value.trim() })
+      } else {
+        error.value = err.message || t('guestOrders.errors.searchFailed')
+      }
     } finally {
       loading.value = false
     }

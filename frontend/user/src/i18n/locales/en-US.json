@@ -1040,6 +1040,18 @@
       "cancel": "Cancel"
     }
   },
+  "emailPolicy": {
+    "dialog": {
+      "title": "This email isn't supported",
+      "description": "Please use a supported secure email provider.",
+      "googleDescription": "Use a different Google account or return to sign in.",
+      "unsupportedTag": "Not supported",
+      "supportedTitle": "Supported email providers",
+      "retry": "Enter again",
+      "switchAccount": "Use another account",
+      "backToLogin": "Back to sign in"
+    }
+  },
   "auth": {
     "common": {
       "sendCode": "Send code",
@@ -1106,6 +1118,28 @@
         "verifyFailed": "Verification failed, please check your input"
       },
       "inviteOnlyHint": "Registration is invite-only. New users (including third-party sign-in) need an invite code."
+    },
+    "telegramBind": {
+      "title": "Bind email",
+      "subtitle": "Sign in automatically after verification",
+      "emailLabel": "Email",
+      "emailPlaceholder": "Enter your email",
+      "emailHelper": "Only QQ, NetEase and Gmail emails are supported",
+      "supportedDomainsHint": "Only these secure email providers are supported: {domains}",
+      "passwordPlaceholder": "Enter your current password for an existing account",
+      "inviteHint": "Required when binding a new email",
+      "submit": "Verify and bind",
+      "submitting": "Binding...",
+      "cancel": "Cancel and return to sign in",
+      "errors": {
+        "ticketMissing": "The binding session has expired. Please sign in with Telegram again",
+        "emailRequired": "Enter your email",
+        "passwordRequired": "Enter your password",
+        "codeRequired": "Enter the verification code",
+        "inviteCodeRequired": "Enter your invite code",
+        "sendCodeFailed": "Failed to send verification code",
+        "bindFailed": "Binding failed. Please check your input"
+      }
     },
     "telegramCallback": {
       "processing": "Processing Telegram login…",

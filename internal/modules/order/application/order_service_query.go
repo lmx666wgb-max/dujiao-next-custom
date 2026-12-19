@@ -1,6 +1,8 @@
 package application
 
 import (
+	"errors"
+	"net/mail"
 	"sort"
 	"strings"
 	"time"
@@ -10,6 +12,7 @@ import (
 	"github.com/dujiao-next/internal/constants"
 	ordercontract "github.com/dujiao-next/internal/modules/order/contract"
 	resellercontract "github.com/dujiao-next/internal/modules/reseller/contract"
+	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 
 	"github.com/shopspring/decimal"
@@ -402,8 +405,22 @@ func (s *OrderService) guestCredential(email, password string) ordercontract.Gue
 }
 
 func (s *OrderService) validateGuestQueryCredential(email, password string) error {
-	if strings.TrimSpace(email) == "" {
+	normalized := strings.ToLower(strings.TrimSpace(email))
+	if normalized == "" {
 		return ErrGuestEmailRequired
+	}
+	if _, err := mail.ParseAddress(normalized); err != nil {
+		return ErrInvalidEmail
+	}
+	if err := settingsapp.CheckEmailAllowedBySettings(normalized, s.settingService); err != nil {
+		switch {
+		case errors.Is(err, settingsapp.ErrInvalidEmail):
+			return ErrInvalidEmail
+		case errors.Is(err, settingsapp.ErrEmailDomainNotAllowed):
+			return ErrEmailDomainNotAllowed
+		default:
+			return err
+		}
 	}
 	if s.guestPasswordRequired() && strings.TrimSpace(password) == "" {
 		return ErrGuestPasswordRequired

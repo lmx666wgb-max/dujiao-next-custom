@@ -563,6 +563,7 @@ func mapOrderTransportError(err error) error {
 		{orderapp.ErrGuestPasswordTooShort, ordertransport.ErrGuestPasswordTooShort},
 		{orderapp.ErrAffiliateLoginRequired, ordertransport.ErrAffiliateLoginRequired},
 		{orderapp.ErrInvalidEmail, ordertransport.ErrInvalidEmail},
+		{orderapp.ErrEmailDomainNotAllowed, ordertransport.ErrEmailDomainNotAllowed},
 		{orderapp.ErrProductPurchaseNotAllowed, ordertransport.ErrProductPurchaseNotAllowed},
 		{orderapp.ErrManualStockInsufficient, ordertransport.ErrManualStockInsufficient},
 		{orderapp.ErrCardSecretInsufficient, ordertransport.ErrCardSecretInsufficient},

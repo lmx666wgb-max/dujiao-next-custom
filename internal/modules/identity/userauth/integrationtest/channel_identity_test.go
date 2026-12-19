@@ -173,7 +173,7 @@ func TestBindTelegramChannelByEmailCodeRebindsPlaceholderIdentity(t *testing.T) 
 	}
 
 	targetUser := &userdomain.User{
-		Email:        "existing@example.com",
+		Email:        "existing@qq.com",
 		PasswordHash: "hash",
 		DisplayName:  "Existing User",
 		Status:       constants.UserStatusActive,

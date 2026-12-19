@@ -113,6 +113,7 @@ func RegisterUserTelegramAuthRoutes(auth gin.IRoutes, handler *UserTelegramHandl
 	}
 	auth.POST("/telegram/login", rateLimit, handler.UserTelegramLogin)
 	auth.POST("/telegram/miniapp/login", rateLimit, handler.UserTelegramMiniAppLogin)
+	auth.POST("/telegram/email-bind", rateLimit, handler.CompleteTelegramEmailBind)
 }
 
 // RegisterUserTelegramRoutes 注册登录态 Telegram 绑定端点。

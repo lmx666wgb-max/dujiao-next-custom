@@ -21,7 +21,8 @@
         <button type="button" class="text-[12.5px] text-muted-foreground transition-colors hover:text-primary" @click="clearSaved">{{ t('guestOrders.clearSaved') }}</button>
       </div>
       <div class="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
-        <EmailTypoInput v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" @ignore="ignoreSavedEmailTypo" />
+        <EmailTypoInput
+              enforce-allowed-domain v-model="email" type="email" class="h-11" :placeholder="t('guestOrders.emailPlaceholder')" @ignore="ignoreSavedEmailTypo" />
         <Input v-model="orderPassword" type="password" class="h-11" :placeholder="t('guestOrders.passwordPlaceholder')" />
         <Input v-model="orderNo" type="text" class="h-11" :placeholder="t('guestOrders.orderNoPlaceholder')" />
         <Button type="button" class="h-11 rounded-full" :disabled="loading" @click="handleSearch">

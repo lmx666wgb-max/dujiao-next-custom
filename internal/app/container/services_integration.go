@@ -37,6 +37,7 @@ import (
 	reconciliationprocurement "github.com/dujiao-next/internal/modules/reconciliation/infrastructure/procurementreader"
 	reconciliationqueue "github.com/dujiao-next/internal/modules/reconciliation/infrastructure/queueadapter"
 	reconciliationupstream "github.com/dujiao-next/internal/modules/reconciliation/infrastructure/upstreamreader"
+	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	siteconnectionapp "github.com/dujiao-next/internal/modules/siteconnection/application"
 	broadcastapp "github.com/dujiao-next/internal/modules/telegram/broadcast/application"
 	notifyapp "github.com/dujiao-next/internal/modules/telegram/notify/application"
@@ -69,6 +70,9 @@ func (c *Container) initIntegrationServices() {
 		Products:   arrivalreminderbootstrap.NewProductReader(c.ProductReadService, c.ProductMappingRepo, c.SKUMappingRepo),
 		Emails:     c.EmailSender,
 		Brand:      arrivalreminderbootstrap.NewBrandReader(c.SettingService),
+		ValidateEmail: func(email string) error {
+			return settingsapp.CheckEmailAllowedBySettings(email, c.SettingService)
+		},
 	})
 	c.ApiCredentialService = apicredentialapp.NewService(c.ApiCredentialRepo)
 	c.SiteConnectionService = siteconnectionapp.NewService(c.SiteConnectionRepo, c.Config.App.SecretKey, uploadDirOrDefault(c.Config.Upload.Dir))

@@ -13,11 +13,12 @@ import (
 )
 
 var (
-	ErrSchemaInvalid   = errors.New("manual form schema invalid")
-	ErrRequiredMissing = errors.New("manual form required missing")
-	ErrFieldInvalid    = errors.New("manual form field invalid")
-	ErrTypeInvalid     = errors.New("manual form type invalid")
-	ErrOptionInvalid   = errors.New("manual form option invalid")
+	ErrSchemaInvalid         = errors.New("manual form schema invalid")
+	ErrRequiredMissing       = errors.New("manual form required missing")
+	ErrFieldInvalid          = errors.New("manual form field invalid")
+	ErrEmailDomainNotAllowed = errors.New("manual form email domain not allowed")
+	ErrTypeInvalid           = errors.New("manual form type invalid")
+	ErrOptionInvalid         = errors.New("manual form option invalid")
 )
 
 const (
@@ -52,12 +53,17 @@ type manualFormSchema struct {
 }
 
 // ValidateAndNormalize 校验表单结构和提交值，并返回可持久化的规范化快照。
-func ValidateAndNormalize(schemaJSON jsonmap.JSON, submissionJSON jsonmap.JSON) (jsonmap.JSON, jsonmap.JSON, error) {
+// 可选的 emailValidator 用于叠加安全邮箱白名单策略（为空时仅做格式校验）。
+func ValidateAndNormalize(schemaJSON jsonmap.JSON, submissionJSON jsonmap.JSON, emailValidators ...func(string) error) (jsonmap.JSON, jsonmap.JSON, error) {
 	schema, normalizedSchema, err := parseManualFormSchema(schemaJSON)
 	if err != nil {
 		return nil, nil, err
 	}
-	normalizedSubmission, err := normalizeManualFormSubmission(schema, submissionJSON)
+	var emailValidator func(string) error
+	if len(emailValidators) > 0 {
+		emailValidator = emailValidators[0]
+	}
+	normalizedSubmission, err := normalizeManualFormSubmission(schema, submissionJSON, emailValidator)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -210,7 +216,7 @@ func parseManualFormSchema(schemaJSON jsonmap.JSON) (*manualFormSchema, jsonmap.
 	return result, normalizedSchema, nil
 }
 
-func normalizeManualFormSubmission(schema *manualFormSchema, submissionJSON jsonmap.JSON) (jsonmap.JSON, error) {
+func normalizeManualFormSubmission(schema *manualFormSchema, submissionJSON jsonmap.JSON, emailValidator func(string) error) (jsonmap.JSON, error) {
 	if schema == nil {
 		return nil, ErrSchemaInvalid
 	}
@@ -250,7 +256,7 @@ func normalizeManualFormSubmission(schema *manualFormSchema, submissionJSON json
 			continue
 		}
 
-		normalizedValue, hasValue, err := normalizeManualFormFieldValue(field, rawValue)
+		normalizedValue, hasValue, err := normalizeManualFormFieldValue(field, rawValue, emailValidator)
 		if err != nil {
 			return nil, err
 		}
@@ -266,7 +272,7 @@ func normalizeManualFormSubmission(schema *manualFormSchema, submissionJSON json
 	return normalized, nil
 }
 
-func normalizeManualFormFieldValue(field manualFormField, rawValue interface{}) (interface{}, bool, error) {
+func normalizeManualFormFieldValue(field manualFormField, rawValue interface{}, emailValidator func(string) error) (interface{}, bool, error) {
 	switch field.Type {
 	case manualFormTypeText, manualFormTypeTextarea:
 		text, ok := rawValue.(string)
@@ -329,6 +335,11 @@ func normalizeManualFormFieldValue(field manualFormField, rawValue interface{}) 
 		}
 		if _, err := mail.ParseAddress(text); err != nil {
 			return nil, false, ErrFieldInvalid
+		}
+		if emailValidator != nil {
+			if err := emailValidator(text); err != nil {
+				return nil, false, err
+			}
 		}
 		if field.Regex != "" {
 			compiled, err := compileManualFormRegex(field.Regex)

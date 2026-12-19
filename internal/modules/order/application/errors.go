@@ -10,6 +10,7 @@ import (
 
 var (
 	ErrInvalidEmail               = errors.New("invalid email")
+	ErrEmailDomainNotAllowed      = errors.New("email domain not allowed")
 	ErrInvalidOrderItem           = productdomain.ErrPurchaseQuantityInvalid
 	ErrInvalidOrderAmount         = errors.New("invalid order amount")
 	ErrOrderCurrencyMismatch      = errors.New("order currency mismatch")

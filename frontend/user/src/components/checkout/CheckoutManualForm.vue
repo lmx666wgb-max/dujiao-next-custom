@@ -66,6 +66,7 @@
             </div>
 
             <EmailTypoInput
+              enforce-allowed-domain
               v-else-if="field.type === 'email'"
               :model-value="getFieldValue(manualItem.itemKey, field.key)"
               @update:model-value="updateFieldValue(manualItem.itemKey, field.key, $event)"

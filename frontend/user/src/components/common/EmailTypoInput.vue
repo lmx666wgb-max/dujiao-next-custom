@@ -22,6 +22,12 @@ import { computed, ref, watch } from 'vue'
 import { Input } from '@/components/ui/input'
 import EmailTypoHint from './EmailTypoHint.vue'
 import { detectEmailTypo } from '@/utils/emailTypo'
+import { useAppStore } from '@/stores/app'
+import { useEmailNotAllowedDialog } from '@/composables/useEmailNotAllowedDialog'
+import {
+  getAllowedEmailDomainsFromConfig,
+  isUnsupportedEmailDomain,
+} from '@/utils/emailPolicy'
 
 defineOptions({ inheritAttrs: false })
 
@@ -29,9 +35,12 @@ const props = withDefaults(defineProps<{
   modelValue?: string | number
   /** 输入时实时校验（例如游客查单需在点击查询前给出提示，避免失焦插入提示导致按钮位移）。 */
   eager?: boolean
+  /** 失焦时校验安全邮箱白名单，不支持时弹出统一提示。仅用于要求拦截的入口。 */
+  enforceAllowedDomain?: boolean
 }>(), {
   modelValue: '',
   eager: false,
+  enforceAllowedDomain: false,
 })
 
 const emit = defineEmits<{
@@ -40,6 +49,8 @@ const emit = defineEmits<{
   (e: 'ignore', normalizedEmail: string): void
 }>()
 
+const appStore = useAppStore()
+const { openEmailNotAllowed } = useEmailNotAllowedDialog()
 const normalizedEmail = computed(() => String(props.modelValue ?? ''))
 const typo = computed(() => detectEmailTypo(normalizedEmail.value))
 const touched = ref(props.eager || Boolean(normalizedEmail.value.trim()))
@@ -63,6 +74,12 @@ const handleInput = (value: string | number) => {
 
 const handleBlur = () => {
   touched.value = true
+  if (!props.enforceAllowedDomain) return
+  const value = normalizedEmail.value.trim()
+  if (!value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return
+  if (isUnsupportedEmailDomain(value, getAllowedEmailDomainsFromConfig(appStore.config))) {
+    openEmailNotAllowed({ email: value })
+  }
 }
 
 const applySuggestion = (suggestion: string) => {

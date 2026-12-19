@@ -27,6 +27,12 @@ import {
 import ImageCaptcha from '../components/captcha/ImageCaptcha.vue'
 import TurnstileCaptcha from '../components/captcha/TurnstileCaptcha.vue'
 import { useLocalized, useProductLabels } from './useProduct'
+import { useEmailNotAllowedDialog } from './useEmailNotAllowedDialog'
+import {
+  getAllowedEmailDomainsFromConfig,
+  isEmailDomainNotAllowedError,
+  isUnsupportedEmailDomain,
+} from '../utils/emailPolicy'
 
 interface ManualFormField {
   key: string
@@ -61,6 +67,7 @@ export function useCheckout() {
   const appStore = useAppStore()
   const userAuthStore = useUserAuthStore()
   const { t } = useI18n()
+  const { openEmailNotAllowed } = useEmailNotAllowedDialog()
 
   const { getLocalizedText, siteCurrency, formatPrice } = useLocalized()
   const { resolveWholesalePriceAmount } = useProductLabels()
@@ -828,6 +835,13 @@ export function useCheckout() {
       couponRefreshing.value = false
       return
     }
+    if (isGuestCheckout.value && isUnsupportedEmailDomain(guestEmail.value.trim(), getAllowedEmailDomainsFromConfig(appStore.config))) {
+      preview.value = null
+      orderPaymentChannels.value = []
+      previewError.value = ''
+      couponRefreshing.value = false
+      return
+    }
 
     if (cartItems.value.some((item) => itemStockExceeded(item))) {
       preview.value = null
@@ -873,7 +887,12 @@ export function useCheckout() {
       if (requestId !== previewRequestId.value) return
       preview.value = null
       orderPaymentChannels.value = []
-      previewError.value = err.message || t('checkout.previewFailed')
+      if (isEmailDomainNotAllowedError(err)) {
+        previewError.value = ''
+        openEmailNotAllowed({ email: resolveDomainErrorEmail() })
+      } else {
+        previewError.value = err.message || t('checkout.previewFailed')
+      }
     } finally {
       if (requestId === previewRequestId.value) {
         previewLoading.value = false
@@ -898,12 +917,39 @@ export function useCheckout() {
     }
   }
 
+  const findUnsupportedManualFormEmail = (): string => {
+    const allowedDomains = getAllowedEmailDomainsFromConfig(appStore.config)
+    for (const product of manualFormProducts.value) {
+      for (const field of product.fields) {
+        if (field.type !== 'email') continue
+        const raw = manualFormData.value?.[product.itemKey]?.[field.key]
+        const value = String(raw ?? '').trim()
+        if (!value || !emailPattern.test(value)) continue
+        if (isUnsupportedEmailDomain(value, allowedDomains)) return value
+      }
+    }
+    return ''
+  }
+
+  const resolveDomainErrorEmail = (): string => {
+    return findUnsupportedManualFormEmail() || guestEmail.value.trim()
+  }
+
   const handleSubmit = async () => {
     submitAttempted.value = true
     error.value = ''
     previewError.value = ''
     if (!canSubmit.value) {
       error.value = submitBlockedReason.value || t('checkout.errors.submitFailed')
+      return
+    }
+    if (isGuestCheckout.value && isUnsupportedEmailDomain(guestEmail.value.trim(), getAllowedEmailDomainsFromConfig(appStore.config))) {
+      openEmailNotAllowed({ email: guestEmail.value.trim() })
+      return
+    }
+    const unsupportedManualEmail = findUnsupportedManualFormEmail()
+    if (unsupportedManualEmail) {
+      openEmailNotAllowed({ email: unsupportedManualEmail })
       return
     }
 
@@ -960,7 +1006,12 @@ export function useCheckout() {
       }
       router.replace(`/pay?${query.toString()}`)
     } catch (err: any) {
-      error.value = err.message || t('checkout.errors.submitFailed')
+      if (isEmailDomainNotAllowedError(err)) {
+        error.value = ''
+        openEmailNotAllowed({ email: resolveDomainErrorEmail() })
+      } else {
+        error.value = err.message || t('checkout.errors.submitFailed')
+      }
       if (guestCaptchaEnabled.value && captchaProvider.value === 'image') {
         guestImageCaptchaRef.value?.refresh()
       }

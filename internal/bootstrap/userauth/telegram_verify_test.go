@@ -84,7 +84,7 @@ func TestPublicVerifyCodeRespectsTelegramSetting(t *testing.T) {
 			if err := db.AutoMigrate(&userdomain.User{}, &emailverificationdomain.Code{}, &settingsstore.SettingRecord{}); err != nil {
 				t.Fatal(err)
 			}
-			const email = "owner@example.com"
+			const email = "owner@qq.com"
 			if tt.registered {
 				if err := db.Create(&userdomain.User{
 					Email: email, PasswordHash: "unused", Status: constants.UserStatusActive,

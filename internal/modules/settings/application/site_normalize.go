@@ -515,13 +515,47 @@ func normalizeRegistrationSetting(value map[string]interface{}) jsonmap.JSON {
 	}
 	normalized[constants.SettingFieldEmailVerificationEnabled] = emailVerificationEnabled
 
-	emailDomainAllowlistEnabled := false
-	if raw, ok := value[constants.SettingFieldEmailDomainAllowlistEnabled]; ok {
-		emailDomainAllowlistEnabled = settingsvalue.ParseBool(raw)
+	// 白名单强制始终开启，不再保存关闭状态。
+	normalized[constants.SettingFieldEmailDomainAllowlistEnabled] = true
+	// 未携带域名字段（新站/旧版缺省）时回退默认安全域名；显式提交空列表由 Validate 拒绝。
+	if rawDomains, exists := value[constants.SettingFieldAllowedEmailDomains]; exists && rawDomains != nil {
+		normalized[constants.SettingFieldAllowedEmailDomains] = normalizeRegistrationEmailDomains(rawDomains)
+	} else {
+		normalized[constants.SettingFieldAllowedEmailDomains] = DefaultRegistrationEmailDomains()
 	}
-	normalized[constants.SettingFieldEmailDomainAllowlistEnabled] = emailDomainAllowlistEnabled
-	normalized[constants.SettingFieldAllowedEmailDomains] = normalizeRegistrationEmailDomains(value[constants.SettingFieldAllowedEmailDomains])
 	normalized[constants.SettingFieldRegistrationInviteOnly] = settingsvalue.ParseBool(value[constants.SettingFieldRegistrationInviteOnly])
 
+	return normalized
+}
+
+func validateRegistrationSetting(value jsonmap.JSON) error {
+	domains, _ := value[constants.SettingFieldAllowedEmailDomains].([]string)
+	if len(domains) == 0 {
+		return &SettingFieldError{Field: "allowed_email_domains"}
+	}
+	return nil
+}
+
+// RegistrationConfigForResponse 返回后台展示用的注册配置：白名单始终开启，历史空列表回退默认值。
+func RegistrationConfigForResponse(value jsonmap.JSON) jsonmap.JSON {
+	normalized := make(jsonmap.JSON, len(value)+4)
+	for key, raw := range value {
+		normalized[key] = raw
+	}
+	normalized[constants.SettingFieldEmailDomainAllowlistEnabled] = true
+	domains := normalizeRegistrationEmailDomains(value[constants.SettingFieldAllowedEmailDomains])
+	if len(domains) == 0 {
+		domains = DefaultRegistrationEmailDomains()
+	}
+	normalized[constants.SettingFieldAllowedEmailDomains] = domains
+	if _, ok := normalized[constants.SettingFieldRegistrationEnabled]; !ok {
+		normalized[constants.SettingFieldRegistrationEnabled] = true
+	}
+	if _, ok := normalized[constants.SettingFieldEmailVerificationEnabled]; !ok {
+		normalized[constants.SettingFieldEmailVerificationEnabled] = true
+	}
+	if _, ok := normalized[constants.SettingFieldRegistrationInviteOnly]; !ok {
+		normalized[constants.SettingFieldRegistrationInviteOnly] = false
+	}
 	return normalized
 }

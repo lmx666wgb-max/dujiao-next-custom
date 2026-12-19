@@ -1,7 +1,13 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useUserAuthStore } from '../stores/userAuth'
+import { useUserAuthStore, type LoginFlowResult } from '../stores/userAuth'
+import { useEmailNotAllowedDialog } from './useEmailNotAllowedDialog'
+import {
+  TG_EMAIL_BIND_REDIRECT_KEY,
+  disableGoogleAutoSelect,
+  isEmailDomainNotAllowedError,
+} from '../utils/emailPolicy'
 import { useUserProfileStore } from '../stores/userProfile'
 import {
   consumeGoogleRedirectIntent,
@@ -23,13 +29,19 @@ export function useGoogleRedirectCallback() {
   const router = useRouter()
   const userAuthStore = useUserAuthStore()
   const userProfileStore = useUserProfileStore()
+  const { openGoogleEmailNotAllowed } = useEmailNotAllowedDialog()
   const loading = ref(true)
   const errMsg = ref('')
   const retryPath = ref('/auth/login')
   let returnPath = '/me/orders'
 
   // 登录成功（含邀请码补填后）的后续跳转；需要邀请码时停在本页由 InviteCodeDialog 接管
-  const continueAfterLogin = async (result: { requiresTotp: boolean; inviteRequired?: boolean }) => {
+  const continueAfterLogin = async (result: LoginFlowResult) => {
+    if (result.emailBindRequired) {
+      sessionStorage.setItem(TG_EMAIL_BIND_REDIRECT_KEY, returnPath || '/me/orders')
+      await router.replace('/auth/telegram/bind')
+      return
+    }
     if (result.inviteRequired) return
     if (result.requiresTotp) {
       await router.replace({
@@ -97,6 +109,21 @@ export function useGoogleRedirectCallback() {
       const result = await userAuthStore.googleRedirectLogin()
       await continueAfterLogin(result)
     } catch (error: any) {
+      if (isEmailDomainNotAllowedError(error)) {
+        errMsg.value = error?.message || t('auth.googleCallback.failed')
+        loading.value = false
+        openGoogleEmailNotAllowed({
+          email: '',
+          onSwitchAccount: () => {
+            disableGoogleAutoSelect()
+            void router.replace('/auth/login')
+          },
+          onBackLogin: () => {
+            void router.replace('/auth/login')
+          },
+        })
+        return
+      }
       fail(error?.message || t('auth.googleCallback.failed'))
     }
   })

@@ -27,7 +27,7 @@ func TestRegisterWithAffiliateBindsOnlyAtRegistration(t *testing.T) {
 		enabled:   true,
 	})
 
-	user, _, _, err := svc.RegisterWithAffiliate("affiliate-bound@example.com", "Secret123", "", "", "promo2026", true, false)
+	user, _, _, err := svc.RegisterWithAffiliate("affiliate-bound@qq.com", "Secret123", "", "", "promo2026", true, false)
 	if err != nil {
 		t.Fatalf("register with affiliate: %v", err)
 	}
@@ -42,7 +42,7 @@ func TestRegisterWithAffiliateBindsOnlyAtRegistration(t *testing.T) {
 	}
 
 	var stored userdomain.User
-	if err := db.Where("email = ?", "affiliate-bound@example.com").First(&stored).Error; err != nil {
+	if err := db.Where("email = ?", "affiliate-bound@qq.com").First(&stored).Error; err != nil {
 		t.Fatalf("load stored user: %v", err)
 	}
 	if stored.ReferrerAffiliateProfileID == nil || *stored.ReferrerAffiliateProfileID != 42 {
@@ -57,12 +57,12 @@ func TestRegisterWithAffiliateRejectsInvalidCodeBeforeCreatingUser(t *testing.T)
 		enabled: true,
 	})
 
-	_, _, _, err := svc.RegisterWithAffiliate("invalid-affiliate@example.com", "Secret123", "", "", "BADCODE", true, false)
+	_, _, _, err := svc.RegisterWithAffiliate("invalid-affiliate@qq.com", "Secret123", "", "", "BADCODE", true, false)
 	if !errors.Is(err, userauthapp.ErrAffiliateCodeInvalid) {
 		t.Fatalf("err = %v, want ErrAffiliateCodeInvalid", err)
 	}
 	var count int64
-	if err := db.Model(&userdomain.User{}).Where("email = ?", "invalid-affiliate@example.com").Count(&count).Error; err != nil {
+	if err := db.Model(&userdomain.User{}).Where("email = ?", "invalid-affiliate@qq.com").Count(&count).Error; err != nil {
 		t.Fatalf("count users: %v", err)
 	}
 	if count != 0 {
@@ -78,7 +78,7 @@ func TestRegisterWithAffiliateIgnoresCodeWhenProgramDisabled(t *testing.T) {
 		enabled:   false,
 	})
 
-	user, _, _, err := svc.RegisterWithAffiliate("affiliate-disabled@example.com", "Secret123", "", "", "PROMO2026", true, false)
+	user, _, _, err := svc.RegisterWithAffiliate("affiliate-disabled@qq.com", "Secret123", "", "", "PROMO2026", true, false)
 	if err != nil {
 		t.Fatalf("register with disabled affiliate program: %v", err)
 	}

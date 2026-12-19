@@ -409,6 +409,15 @@
                     <Bell class="h-4 w-4" aria-hidden="true" />
                     {{ isSubscribed(product.id) ? t('arrivalReminder.disableAria') : t('arrivalReminder.enableAria') }}
                   </Button>
+                  <div
+                    v-if="arrivalReminderEnabled && arrivalEmailBlocked"
+                    class="mt-3 flex items-center justify-between gap-3 rounded-[10px] border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-800"
+                  >
+                    <span>{{ t('arrivalReminder.emailDomainRequired') }}</span>
+                    <RouterLink to="/me/security" class="shrink-0 underline underline-offset-2">
+                      {{ t('arrivalReminder.goChangeEmail') }}
+                    </RouterLink>
+                  </div>
                 </div>
 
                 <div v-else class="grid gap-2.5 sm:grid-cols-2">
@@ -665,7 +674,7 @@ const {
   mobileBarShowProductPromotionPrice, mobileBarProductPromotionPriceDisplay, mobileBarProductPriceDisplay,
 } = useProductDetail({ onLoaded: () => setupMobileBarObserver(), flyToCart: detailFlyToCart })
 
-const { isSubscribed, isToggling, ensureStatus, toggle: toggleArrival } = useArrivalReminder()
+const { isSubscribed, isToggling, ensureStatus, emailBlocked: arrivalEmailBlocked, toggle: toggleArrival } = useArrivalReminder()
 const isOutOfStock = computed(() => product.value?.stock_status === 'out_of_stock' || Boolean(product.value?.is_sold_out))
 const scrolledPastHero = ref(false)
 const footerInView = ref(false)

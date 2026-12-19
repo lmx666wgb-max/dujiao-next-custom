@@ -38,7 +38,9 @@
     "loginRequired": "Log in to turn on restock alerts",
     "failed": "Couldn't update restock alert. Please try again.",
     "enableAria": "Turn on restock alert",
-    "disableAria": "Turn off restock alert"
+    "disableAria": "Turn off restock alert",
+    "emailDomainRequired": "Please switch to a supported email first",
+    "goChangeEmail": "Change email"
   },
   "about": {
     "fallbackHeading": "Meet {site}",

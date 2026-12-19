@@ -41,7 +41,8 @@
         <h2 class="mb-2 text-[17px] font-bold">{{ t('payment.guestAuthTitle') }}</h2>
         <p class="text-xs text-muted-foreground mb-4">{{ t('payment.guestAuthHint') }}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <EmailTypoInput v-model="guestAuth.email" type="email"
+          <EmailTypoInput
+              enforce-allowed-domain v-model="guestAuth.email" type="email"
             class="h-11"
             :placeholder="t('guestOrders.emailPlaceholder')" />
           <Input v-model="guestAuth.order_password" type="password"

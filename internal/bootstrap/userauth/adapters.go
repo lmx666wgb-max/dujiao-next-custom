@@ -273,6 +273,8 @@ func toUserAuthTransportLoginResult(ctx context.Context, auth *userauthapp.Servi
 		ChallengeExpiresAt: result.ChallengeExpiresAt,
 		InviteRequired:     result.InviteRequired,
 		InviteTicket:       result.InviteTicket,
+		EmailBindRequired:  result.EmailBindRequired,
+		EmailBindTicket:    result.EmailBindTicket,
 	}, nil
 }
 
@@ -316,6 +318,20 @@ func (a userTelegramTransportAdapter) LoginWithTelegramMiniApp(ctx context.Conte
 	res, err := a.auth.LoginWithTelegramMiniApp(userauthapp.LoginWithTelegramMiniAppInput{
 		InitData: initData,
 		Context:  ctx,
+	})
+	if err != nil {
+		return nil, mapUserAuthTransportError(err)
+	}
+	return toUserAuthTransportLoginResult(ctx, a.auth, res)
+}
+
+func (a userTelegramTransportAdapter) CompleteTelegramEmailBind(ctx context.Context, ticket, email, password, code, inviteCode string) (*userauthtransport.AuthLoginResult, error) {
+	res, err := a.auth.CompleteTelegramEmailBind(ctx, userauthapp.CompleteTelegramEmailBindInput{
+		Ticket:     ticket,
+		Email:      email,
+		Password:   password,
+		Code:       code,
+		InviteCode: inviteCode,
 	})
 	if err != nil {
 		return nil, mapUserAuthTransportError(err)
@@ -671,6 +687,11 @@ func mapUserAuthTransportError(err error) error {
 		{userauthapp.ErrInviteCodeRequired, userauthtransport.ErrInviteCodeRequired},
 		{userauthapp.ErrInviteCodeInvalid, userauthtransport.ErrInviteCodeInvalid},
 		{userauthapp.ErrInviteTicketInvalid, userauthtransport.ErrInviteTicketInvalid},
+		{userauthapp.ErrEmailBindTicketInvalid, userauthtransport.ErrEmailBindTicketInvalid},
+		{userauthapp.ErrTelegramBindPasswordInvalid, userauthtransport.ErrTelegramBindPasswordInvalid},
+		{userauthapp.ErrTelegramBindPasswordUnavailable, userauthtransport.ErrTelegramBindPasswordUnavailable},
+		{userauthapp.ErrTelegramPlaceholderHasAssets, userauthtransport.ErrTelegramPlaceholderHasAssets},
+		{userauthapp.ErrTelegramEmailBoundOther, userauthtransport.ErrTelegramEmailBoundOther},
 		{userauthapp.ErrAffiliateCodeInvalid, userauthtransport.ErrAffiliateCodeInvalid},
 		{userauthapp.ErrAgreementRequired, userauthtransport.ErrAgreementRequired},
 		{userauthapp.ErrInvalidCredentials, userauthtransport.ErrInvalidCredentials},

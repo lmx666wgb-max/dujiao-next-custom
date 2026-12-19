@@ -58,7 +58,7 @@ func TestRegisterAndLoginInvokeDefaultAffiliateOpen(t *testing.T) {
 	opener := &recordingAffiliateOpener{}
 	auth.SetAffiliateAutoOpener(opener)
 
-	registered, _, _, err := auth.Register("affiliate-auto@example.com", "Secret123", "", "", true, false)
+	registered, _, _, err := auth.Register("affiliate-auto@qq.com", "Secret123", "", "", true, false)
 	if err != nil {
 		t.Fatalf("register failed: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestRegisterAndLoginInvokeDefaultAffiliateOpen(t *testing.T) {
 		t.Fatalf("register opener calls = %v, want [%d]", opener.userIDs, registered.ID)
 	}
 
-	result, err := auth.LoginStep1("affiliate-auto@example.com", "Secret123", false)
+	result, err := auth.LoginStep1("affiliate-auto@qq.com", "Secret123", false)
 	if err != nil || result == nil {
 		t.Fatalf("login failed: %v", err)
 	}
@@ -101,13 +101,13 @@ func TestLoginAdapterBindsTokenToRequestReseller(t *testing.T) {
 			t.Fatalf("%s token must carry rid=7, got claims=%+v err=%v", name, claims, err)
 		}
 	}
-	_, token, _, err := adapter.Register(ctx, "wiring@example.com", "Secret123", "", "", true, false)
+	_, token, _, err := adapter.Register(ctx, "wiring@qq.com", "Secret123", "", "", true, false)
 	if err != nil {
 		t.Fatalf("register failed: %v", err)
 	}
 	assertRID("register", token)
 
-	result, err := adapter.LoginStep1(ctx, "wiring@example.com", "Secret123", false)
+	result, err := adapter.LoginStep1(ctx, "wiring@qq.com", "Secret123", false)
 	if err != nil || result == nil {
 		t.Fatalf("login failed: %v", err)
 	}

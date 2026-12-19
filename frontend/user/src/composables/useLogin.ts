@@ -1,6 +1,13 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useUserAuthStore } from '../stores/userAuth'
+import { useUserAuthStore, type LoginFlowResult } from '../stores/userAuth'
+import { useEmailNotAllowedDialog } from './useEmailNotAllowedDialog'
+import {
+  TG_EMAIL_BIND_REDIRECT_KEY,
+  disableGoogleAutoSelect,
+  extractGoogleCredentialEmail,
+  isEmailDomainNotAllowedError,
+} from '../utils/emailPolicy'
 import { useI18n } from 'vue-i18n'
 import { debounceAsync } from '../utils/debounce'
 import { useAppStore } from '../stores/app'
@@ -36,6 +43,7 @@ export function useLogin() {
   const appStore = useAppStore()
   const telegramMiniAppStore = useTelegramMiniAppStore()
   const { t } = useI18n()
+  const { openGoogleEmailNotAllowed } = useEmailNotAllowedDialog()
 
   const brandSiteName = computed(() => {
     const siteName = String(appStore.config?.brand?.site_name || '').trim()
@@ -309,8 +317,19 @@ export function useLogin() {
     startChallengeCountdown()
   }
 
+  const navigateToTelegramEmailBind = async () => {
+    const value = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+    const target = value.startsWith('/') && !value.startsWith('//') ? value : '/me/orders'
+    sessionStorage.setItem(TG_EMAIL_BIND_REDIRECT_KEY, target)
+    await router.push('/auth/telegram/bind')
+  }
+
   // 第三方登录 / 邀请码补填后的统一后续：需邀请码时由 InviteCodeDialog 接管（store.inviteTicket 已置位）
-  const continueAfterLogin = async (result: { requiresTotp: boolean; inviteRequired?: boolean }) => {
+  const continueAfterLogin = async (result: LoginFlowResult) => {
+    if (result.emailBindRequired) {
+      await navigateToTelegramEmailBind()
+      return
+    }
     if (result.inviteRequired) return
     if (result.requiresTotp) {
       enter2FAStep()
@@ -347,6 +366,19 @@ export function useLogin() {
       const result = await userAuthStore.googleLogin(normalizedCredential)
       await continueAfterLogin(result)
     } catch (err: any) {
+      if (isEmailDomainNotAllowedError(err)) {
+        openGoogleEmailNotAllowed({
+          email: extractGoogleCredentialEmail(normalizedCredential),
+          onSwitchAccount: () => {
+            disableGoogleAutoSelect()
+            error.value = ''
+          },
+          onBackLogin: () => {
+            error.value = ''
+          },
+        })
+        return
+      }
       error.value = err?.message || t('auth.login.googleLoginFailed')
     }
   }

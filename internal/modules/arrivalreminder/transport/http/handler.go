@@ -96,6 +96,10 @@ func (h *Handler) fail(c *gin.Context, err error) {
 		response.Error(c, 409, i18n.T(locale, "error.arrival_reminder_product_in_stock"))
 	case errors.Is(err, application.ErrEmailMissing):
 		response.Error(c, 400, i18n.T(locale, "error.arrival_reminder_email_missing"))
+	case errors.Is(err, application.ErrInvalidEmail):
+		response.ErrorWithCode(c, 400, i18n.T(locale, "error.email_invalid"), "error.email_invalid")
+	case errors.Is(err, application.ErrEmailDomainNotAllowed):
+		response.ErrorWithCode(c, 400, i18n.T(locale, "error.email_domain_not_allowed"), "error.email_domain_not_allowed")
 	case errors.Is(err, application.ErrInvalidInput):
 		response.Error(c, 400, i18n.T(locale, "error.bad_request"))
 	default:

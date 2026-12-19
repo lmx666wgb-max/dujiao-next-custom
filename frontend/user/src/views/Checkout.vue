@@ -94,7 +94,8 @@
 
             <template v-if="checkoutMode === 'guest'">
               <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                <EmailTypoInput v-model="guestEmail" type="email" class="h-11 rounded-xl" :placeholder="t('checkout.guestEmailPlaceholder')" />
+                <EmailTypoInput
+              enforce-allowed-domain v-model="guestEmail" type="email" class="h-11 rounded-xl" :placeholder="t('checkout.guestEmailPlaceholder')" />
                 <Input v-model="guestPassword" type="password" class="h-11 rounded-xl" :placeholder="t('checkout.guestPasswordPlaceholder')" />
               </div>
               <p v-if="guestEmail && !guestEmailValid" class="mt-2 text-xs text-destructive">{{ t('error.email_invalid') }}</p>

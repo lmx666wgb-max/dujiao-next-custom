@@ -74,14 +74,6 @@
             <p v-if="formValidation.hasError('email')" class="mt-1.5 text-xs text-destructive">
               {{ formValidation.getError('email') }}
             </p>
-            <p v-else-if="emailDomainSelectionRequired" class="mt-1.5 text-xs text-muted-foreground">
-              {{ t('auth.register.emailDomainSelectHint') }}
-            </p>
-            <p v-else-if="emailDomainAllowlistEnabled" class="mt-1.5 text-xs text-muted-foreground">
-              {{ allowedEmailDomains.length > 0
-                ? t('auth.register.allowedEmailDomainsHint', { domains: allowedEmailDomainsText })
-                : t('auth.register.noAllowedEmailDomainsHint') }}
-            </p>
           </div>
 
           <div>
@@ -233,7 +225,7 @@ const {
   captchaPayload, turnstileToken, imageCaptchaRef, turnstileRef,
   captchaProvider, sendCodeCaptchaEnabled, turnstileSiteKey,
   registrationEnabled, emailVerificationEnabled,
-  emailDomainAllowlistEnabled, allowedEmailDomains, allowedEmailDomainsText, emailDomainSelectionRequired,
+  allowedEmailDomains, emailDomainSelectionRequired,
   touchRegistrationEmail, formValidation, handleCaptchaConfigStale, handleSendCode, handleRegister,
 } = useRegister()
 

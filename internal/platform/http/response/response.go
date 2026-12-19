@@ -15,6 +15,7 @@ type Response struct {
 	StatusCode int         `json:"status_code"` // 业务状态码
 	Msg        string      `json:"msg"`         // 提示消息
 	Data       interface{} `json:"data"`        // 数据内容
+	ErrorCode  string      `json:"error_code,omitempty"`
 }
 
 // PageResponse 分页响应结构
@@ -90,6 +91,17 @@ func Error(c *gin.Context, statusCode int, msg string) {
 		StatusCode: statusCode,
 		Msg:        msg,
 		Data:       attachRequestID(c, nil),
+	})
+}
+
+// ErrorWithCode 返回携带机器可读错误码的错误响应。
+func ErrorWithCode(c *gin.Context, statusCode int, msg, errorCode string) {
+	c.Set("response_status_code", statusCode)
+	c.JSON(http.StatusOK, Response{
+		StatusCode: statusCode,
+		Msg:        msg,
+		Data:       attachRequestID(c, nil),
+		ErrorCode:  errorCode,
 	})
 }
 

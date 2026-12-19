@@ -9,6 +9,7 @@ import (
 	"github.com/dujiao-next/internal/constants"
 
 	settingscontract "github.com/dujiao-next/internal/modules/settings/contract"
+	"github.com/dujiao-next/internal/shared/jsonmap"
 )
 
 func TestUpdateOrderSettingNormalized(t *testing.T) {
@@ -600,6 +601,33 @@ func TestRegistrationSettingNormalizesEmailDomainAllowlist(t *testing.T) {
 	}
 }
 
+func TestRegistrationSettingRejectsEmptyEmailDomainAllowlistAndResponseFallsBack(t *testing.T) {
+	repo := newMockSettingRepo()
+	svc := NewService(repo)
+	if _, err := svc.Update(constants.SettingKeyRegistrationConfig, map[string]interface{}{
+		constants.SettingFieldAllowedEmailDomains: []interface{}{"", "bad-domain"},
+	}); err == nil {
+		t.Fatalf("explicit empty allowlist should be rejected")
+	} else if fieldErr, ok := err.(*SettingFieldError); !ok || fieldErr.Field != "allowed_email_domains" {
+		t.Fatalf("unexpected error: %#v", err)
+	}
+
+	fallback := RegistrationConfigForResponse(jsonmap.JSON{
+		constants.SettingFieldEmailDomainAllowlistEnabled: false,
+		constants.SettingFieldAllowedEmailDomains:         []string{},
+	})
+	if fallback[constants.SettingFieldEmailDomainAllowlistEnabled] != true {
+		t.Fatalf("response should force allowlist enabled")
+	}
+	domains, ok := fallback[constants.SettingFieldAllowedEmailDomains].([]string)
+	if !ok || !reflect.DeepEqual(domains, DefaultRegistrationEmailDomains()) {
+		t.Fatalf("response should fall back to defaults, got %#v", fallback[constants.SettingFieldAllowedEmailDomains])
+	}
+	if fallback[constants.SettingFieldRegistrationEnabled] != true || fallback[constants.SettingFieldEmailVerificationEnabled] != true {
+		t.Fatalf("response should include registration defaults, got %#v", fallback)
+	}
+}
+
 func TestRegistrationEmailDomainPolicyAndChecker(t *testing.T) {
 	repo := newMockSettingRepo()
 	svc := NewService(repo)
@@ -636,19 +664,33 @@ func TestRegistrationEmailDomainPolicyAndChecker(t *testing.T) {
 		t.Fatalf("display-name email should be rejected as invalid, got %v", err)
 	}
 	if err := CheckRegistrationEmailDomainAllowed("buyer@qq.com", RegistrationEmailDomainPolicy{Enabled: false}); err != nil {
-		t.Fatalf("disabled policy should allow valid email: %v", err)
+		t.Fatalf("disabled flag should be ignored and still allow whitelisted email: %v", err)
+	}
+	if err := CheckRegistrationEmailDomainAllowed("buyer@outlook.com", RegistrationEmailDomainPolicy{Enabled: false}); !errors.Is(err, ErrEmailDomainNotAllowed) {
+		t.Fatalf("disabled flag should still reject non-whitelisted email, got %v", err)
 	}
 	if err := CheckRegistrationEmailDomainAllowed("not-an-email", RegistrationEmailDomainPolicy{Enabled: false}); !errors.Is(err, ErrInvalidEmail) {
 		t.Fatalf("disabled policy should reject invalid email, got %v", err)
 	}
-	if err := CheckRegistrationEmailDomainAllowed("buyer@qq.com", RegistrationEmailDomainPolicy{Enabled: true}); !errors.Is(err, ErrEmailDomainNotAllowed) {
-		t.Fatalf("enabled policy with empty allowlist should reject valid email, got %v", err)
+	if err := CheckRegistrationEmailDomainAllowed("buyer@qq.com", RegistrationEmailDomainPolicy{Enabled: true}); err != nil {
+		t.Fatalf("empty allowlist should fall back to default whitelist, got %v", err)
+	}
+	if err := CheckRegistrationEmailDomainAllowed("buyer@outlook.com", RegistrationEmailDomainPolicy{Enabled: true}); !errors.Is(err, ErrEmailDomainNotAllowed) {
+		t.Fatalf("empty allowlist fallback should reject outlook.com, got %v", err)
 	}
 	if err := CheckRegistrationEmailDomainAllowed("buyer@qq.com", RegistrationEmailDomainPolicy{
 		Enabled:        true,
 		AllowedDomains: []string{"QQ.COM"},
 	}); err != nil {
 		t.Fatalf("checker should normalize policy allowed domains defensively: %v", err)
+	}
+	if err := CheckRegistrationEmailDomainAllowed("telegram_123@login.local", RegistrationEmailDomainPolicy{AllowedDomains: []string{"login.local"}}); !errors.Is(err, ErrInvalidEmail) {
+		t.Fatalf("placeholder .local domain must always be rejected as invalid, got %v", err)
+	}
+	if err := CheckRegistrationEmailDomainAllowed("buyer@gmail.com", RegistrationEmailDomainPolicy{
+		AllowedDomains: []string{"qq.com"},
+	}); !errors.Is(err, ErrEmailDomainNotAllowed) {
+		t.Fatalf("gmail.com should be rejected when only qq.com is configured, got %v", err)
 	}
 }
 

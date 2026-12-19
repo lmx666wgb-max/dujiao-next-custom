@@ -1040,6 +1040,18 @@
       "cancel": "取消"
     }
   },
+  "emailPolicy": {
+    "dialog": {
+      "title": "暫不支援此郵箱",
+      "description": "請更換為支援的安全郵箱。",
+      "googleDescription": "請更換 Google 帳號，或返回登入。",
+      "unsupportedTag": "不支援",
+      "supportedTitle": "支援的郵箱",
+      "retry": "重新輸入",
+      "switchAccount": "更換帳號",
+      "backToLogin": "返回登入"
+    }
+  },
   "auth": {
     "common": {
       "sendCode": "發送驗證碼",
@@ -1106,6 +1118,28 @@
         "verifyFailed": "驗證失敗，請確認輸入是否正確"
       },
       "inviteOnlyHint": "本站僅限邀請註冊，新用戶（含第三方登入）需填寫邀請碼。"
+    },
+    "telegramBind": {
+      "title": "綁定郵箱",
+      "subtitle": "驗證後自動登入",
+      "emailLabel": "郵箱",
+      "emailPlaceholder": "請輸入郵箱",
+      "emailHelper": "僅支援 QQ、網易與 Gmail 郵箱",
+      "supportedDomainsHint": "僅支援以下安全郵箱：{domains}",
+      "passwordPlaceholder": "舊帳號請填原密碼",
+      "inviteHint": "綁定新郵箱時必填",
+      "submit": "驗證並綁定",
+      "submitting": "綁定中...",
+      "cancel": "取消，返回登入",
+      "errors": {
+        "ticketMissing": "綁定資訊已失效，請重新使用 Telegram 登入",
+        "emailRequired": "請輸入郵箱",
+        "passwordRequired": "請輸入密碼",
+        "codeRequired": "請輸入驗證碼",
+        "inviteCodeRequired": "請輸入邀請碼",
+        "sendCodeFailed": "驗證碼發送失敗",
+        "bindFailed": "綁定失敗，請檢查輸入"
+      }
     },
     "telegramCallback": {
       "processing": "正在處理 Telegram 登入…",

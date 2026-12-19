@@ -36,6 +36,12 @@ import {
 } from '../utils/paymentResumePolicy'
 import QRCode from 'qrcode'
 import { type PageAlert } from '../utils/alerts'
+import { useEmailNotAllowedDialog } from './useEmailNotAllowedDialog'
+import {
+  getAllowedEmailDomainsFromConfig,
+  isEmailDomainNotAllowedError,
+  isUnsupportedEmailDomain,
+} from '../utils/emailPolicy'
 import {
   captureGuestPayResumeFromLocation,
   getGuestPayResumeToken,
@@ -63,6 +69,8 @@ export function usePayment(options: UsePaymentOptions = {}) {
   const telegramMiniAppStore = useTelegramMiniAppStore()
   const userAuthStore = useUserAuthStore()
   const { t } = useI18n()
+  const { openEmailNotAllowed } = useEmailNotAllowedDialog()
+  const guestDomainBlocked = ref(false)
 
   const loading = ref(true)
   const submitting = ref(false)
@@ -197,7 +205,7 @@ export function usePayment(options: UsePaymentOptions = {}) {
   const guestPasswordRequired = computed(() => Boolean(appStore.config?.guest_order_password_required))
   const hasGuestAuth = computed(() => Boolean(guestAuth.value.email && (!guestPasswordRequired.value || guestAuth.value.order_password)))
   const hasGuestIdentity = computed(() => hasGuestAuth.value || guestResumeAvailable.value)
-  const showGuestAuthForm = computed(() => isGuest.value && (!hasGuestIdentity.value || guestAuthError.value))
+  const showGuestAuthForm = computed(() => isGuest.value && (!hasGuestIdentity.value || guestAuthError.value !== '' || guestDomainBlocked.value))
   const walletOnlyPayment = computed(() => !!appStore.config?.wallet_only_payment)
   const isGuestOwnedOrder = computed(() => (order.value as Record<string, unknown> | null)?.is_guest_order === true)
   const guestBalancePayEnabled = computed(() => options.guestOrderBalancePayEnabled?.() !== false)
@@ -685,12 +693,20 @@ export function usePayment(options: UsePaymentOptions = {}) {
           orderPaymentChannelsLoaded.value = false
           return
         }
+        if (isUnsupportedEmailDomain(guestAuth.value.email, getAllowedEmailDomainsFromConfig(appStore.config))) {
+          order.value = null
+          guestAuthError.value = ''
+          guestDomainBlocked.value = true
+          openEmailNotAllowed({ email: guestAuth.value.email.trim() })
+          return
+        }
         const response = await guestOrderAPI.detail(orderNoQuery.value, {
           email: guestAuth.value.email,
           order_password: guestAuth.value.order_password,
         }, { silentBusinessError: true })
         order.value = response.data.data
         guestAuthError.value = ''
+        guestDomainBlocked.value = false
       } else {
         if (!orderNoQuery.value) {
           order.value = null
@@ -701,7 +717,7 @@ export function usePayment(options: UsePaymentOptions = {}) {
         const response = await userOrderAPI.detail(orderNoQuery.value, { silentBusinessError: true })
         order.value = response.data.data
       }
-    } catch (err) {
+    } catch (err: any) {
       if (!silent) {
         order.value = null
         orderPaymentChannels.value = []
@@ -710,7 +726,13 @@ export function usePayment(options: UsePaymentOptions = {}) {
           endPaymentLaunch()
         }
         if (isGuest.value) {
-          guestAuthError.value = t('payment.guestAuthInvalid')
+          if (isEmailDomainNotAllowedError(err)) {
+            guestAuthError.value = ''
+            guestDomainBlocked.value = true
+            openEmailNotAllowed({ email: guestAuth.value.email.trim() })
+          } else {
+            guestAuthError.value = t('payment.guestAuthInvalid')
+          }
         }
       }
     } finally {
@@ -1833,6 +1855,12 @@ export function usePayment(options: UsePaymentOptions = {}) {
       guestAuthError.value = t('payment.guestAuthRequired')
       return
     }
+    if (isUnsupportedEmailDomain(guestAuth.value.email, getAllowedEmailDomainsFromConfig(appStore.config))) {
+      guestDomainBlocked.value = true
+      openEmailNotAllowed({ email: guestAuth.value.email.trim() })
+      return
+    }
+    guestDomainBlocked.value = false
     saveGuestOrderAuth({
       email: guestAuth.value.email,
       order_password: guestAuth.value.order_password,

@@ -1,7 +1,8 @@
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useUserAuthStore } from '../stores/userAuth'
+import { useUserAuthStore, type LoginFlowResult } from '../stores/userAuth'
+import { TG_EMAIL_BIND_REDIRECT_KEY } from '../utils/emailPolicy'
 import { userProfileAPI } from '../api'
 
 /**
@@ -18,7 +19,12 @@ export function useTelegramCallback() {
   let savedRedirect = ''
 
   // 登录成功（含邀请码补填后）的后续跳转；需要邀请码时停在本页由 InviteCodeDialog 接管
-  const continueAfterLogin = async (result: { requiresTotp: boolean; inviteRequired?: boolean }) => {
+  const continueAfterLogin = async (result: LoginFlowResult) => {
+    if (result.emailBindRequired) {
+      sessionStorage.setItem(TG_EMAIL_BIND_REDIRECT_KEY, savedRedirect || '/me/orders')
+      await router.replace('/auth/telegram/bind')
+      return
+    }
     if (result.inviteRequired) return
     if (result.requiresTotp) {
       const query: Record<string, string> = { tg2fa: '1' }

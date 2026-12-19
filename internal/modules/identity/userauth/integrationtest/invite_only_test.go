@@ -58,10 +58,10 @@ func tgIdentity(id string) *telegramauthapp.IdentityVerified {
 func TestInviteOnlyEveryEntryRejectsNewUserWithoutCode(t *testing.T) {
 	svc, db := setupInviteOnlyService(t)
 
-	if _, _, _, err := svc.Register("new@example.com", "Secret123", "", "", true, false); !errors.Is(err, userauthapp.ErrInviteCodeRequired) {
+	if _, _, _, err := svc.Register("new@qq.com", "Secret123", "", "", true, false); !errors.Is(err, userauthapp.ErrInviteCodeRequired) {
 		t.Fatalf("email register: want ErrInviteCodeRequired, got %v", err)
 	}
-	if _, _, _, err := svc.Register("new@example.com", "Secret123", "", "NOPE", true, false); !errors.Is(err, userauthapp.ErrInviteCodeInvalid) {
+	if _, _, _, err := svc.Register("new@qq.com", "Secret123", "", "NOPE", true, false); !errors.Is(err, userauthapp.ErrInviteCodeInvalid) {
 		t.Fatalf("email register with bad code: want ErrInviteCodeInvalid, got %v", err)
 	}
 	// Google 一键登录与跳转登录、Telegram Widget/MiniApp/OIDC 最终都汇入这两个入口。
@@ -70,8 +70,8 @@ func TestInviteOnlyEveryEntryRejectsNewUserWithoutCode(t *testing.T) {
 		t.Fatalf("google login: want invite ticket without token, got %+v err=%v", googleRes, err)
 	}
 	tgRes, err := svc.LoginVerifiedTelegram(tgIdentity("70001"))
-	if err != nil || tgRes == nil || !tgRes.InviteRequired || tgRes.Token != "" {
-		t.Fatalf("telegram login: want invite ticket without token, got %+v err=%v", tgRes, err)
+	if err != nil || tgRes == nil || !tgRes.EmailBindRequired || tgRes.EmailBindTicket == "" || tgRes.Token != "" {
+		t.Fatalf("telegram login: want email-bind ticket without token, got %+v err=%v", tgRes, err)
 	}
 	// Bot 渠道（含下单、钱包、礼品卡、推广等隐式开通）统一走 ProvisionTelegramChannelIdentity。
 	if _, _, _, err := svc.ProvisionTelegramChannelIdentity(userauthapp.TelegramChannelIdentityInput{ChannelUserID: "70002"}); !errors.Is(err, userauthapp.ErrInviteCodeRequired) {
@@ -129,8 +129,16 @@ func TestInviteOnlyTicketCompletesRegistrationOnce(t *testing.T) {
 	}
 
 	// 名额用完后其他新用户同码失败，且不落库。
-	tgRes, _ := svc.LoginVerifiedTelegram(tgIdentity("70003"))
-	if _, err := svc.CompleteInviteRegistration(context.Background(), tgRes.InviteTicket, "ONCE2026"); !errors.Is(err, userauthapp.ErrInviteCodeInvalid) {
+	tgRes, err := svc.LoginVerifiedTelegram(tgIdentity("70003"))
+	if err != nil || tgRes == nil || !tgRes.EmailBindRequired || tgRes.EmailBindTicket == "" {
+		t.Fatalf("telegram login: want email-bind ticket, got %+v err=%v", tgRes, err)
+	}
+	if _, err := svc.CompleteTelegramEmailBind(context.Background(), userauthapp.CompleteTelegramEmailBindInput{
+		Ticket:     tgRes.EmailBindTicket,
+		Email:      "tg-exhausted@qq.com",
+		Password:   "Secret123",
+		InviteCode: "ONCE2026",
+	}); !errors.Is(err, userauthapp.ErrInviteCodeInvalid) {
 		t.Fatalf("exhausted code: want ErrInviteCodeInvalid, got %v", err)
 	}
 	if n := countUsers(t, db); n != 1 {
@@ -138,18 +146,33 @@ func TestInviteOnlyTicketCompletesRegistrationOnce(t *testing.T) {
 	}
 }
 
-// Telegram（Widget/MiniApp/OIDC）新用户凭票据补填邀请码后建号并绑定身份，之后登录无需再填码。
+// Telegram（Widget/MiniApp/OIDC）新用户先获得绑定邮箱票据，补填邮箱与邀请码后建号并绑定身份，之后登录无需再填码。
 func TestInviteOnlyTelegramTicketCompletesRegistration(t *testing.T) {
 	svc, db := setupInviteOnlyService(t)
 	createInviteCode(t, db, "TGCODE", 1)
 
 	res, err := svc.LoginVerifiedTelegram(tgIdentity("70006"))
-	if err != nil || !res.InviteRequired || res.InviteTicket == "" {
-		t.Fatalf("expected invite ticket, got %+v err=%v", res, err)
+	if err != nil || !res.EmailBindRequired || res.EmailBindTicket == "" || res.Token != "" {
+		t.Fatalf("expected email-bind ticket, got %+v err=%v", res, err)
 	}
-	done, err := svc.CompleteInviteRegistration(context.Background(), res.InviteTicket, "TGCODE")
+	if _, err := svc.CompleteTelegramEmailBind(context.Background(), userauthapp.CompleteTelegramEmailBindInput{
+		Ticket:   res.EmailBindTicket,
+		Email:    "tg-new@qq.com",
+		Password: "Secret123",
+	}); !errors.Is(err, userauthapp.ErrInviteCodeRequired) {
+		t.Fatalf("missing invite code: want ErrInviteCodeRequired, got %v", err)
+	}
+	done, err := svc.CompleteTelegramEmailBind(context.Background(), userauthapp.CompleteTelegramEmailBindInput{
+		Ticket:     res.EmailBindTicket,
+		Email:      "tg-new@qq.com",
+		Password:   "Secret123",
+		InviteCode: "TGCODE",
+	})
 	if err != nil || done == nil || done.User == nil || done.Token == "" || done.User.InviteCodeID == nil {
 		t.Fatalf("complete telegram registration: %+v err=%v", done, err)
+	}
+	if done.User.Email != "tg-new@qq.com" {
+		t.Fatalf("unexpected bound email: %+v", done.User)
 	}
 	var identities int64
 	db.Table("user_oauth_identities").Where("provider = ? AND provider_user_id = ? AND user_id = ?", constants.UserOAuthProviderTelegram, "70006", done.User.ID).Count(&identities)
@@ -157,8 +180,8 @@ func TestInviteOnlyTelegramTicketCompletesRegistration(t *testing.T) {
 		t.Fatalf("telegram identity must be bound to the new user, got %d", identities)
 	}
 	again, err := svc.LoginVerifiedTelegram(tgIdentity("70006"))
-	if err != nil || again.InviteRequired || again.Token == "" || again.User.ID != done.User.ID {
-		t.Fatalf("existing telegram user login must not need a code: %+v err=%v", again, err)
+	if err != nil || again.EmailBindRequired || again.Token == "" || again.User == nil || again.User.ID != done.User.ID {
+		t.Fatalf("existing telegram user login must not need email bind: %+v err=%v", again, err)
 	}
 }
 
@@ -168,10 +191,10 @@ func TestInviteOnlyCodeLimitsAndOtherEntries(t *testing.T) {
 	createInviteCode(t, db, "OFF", 0)
 	db.Model(&invitecodedomain.InviteCode{}).Where("code = ?", "OFF").Update("status", invitecodedomain.StatusDisabled)
 
-	if _, _, _, err := svc.Register("off@example.com", "Secret123", "", "OFF", true, false); !errors.Is(err, userauthapp.ErrInviteCodeInvalid) {
+	if _, _, _, err := svc.Register("off@qq.com", "Secret123", "", "OFF", true, false); !errors.Is(err, userauthapp.ErrInviteCodeInvalid) {
 		t.Fatalf("disabled code: want ErrInviteCodeInvalid, got %v", err)
 	}
-	if _, _, _, err := svc.Register("a@example.com", "Secret123", "", "TEAM", true, false); err != nil {
+	if _, _, _, err := svc.Register("a@qq.com", "Secret123", "", "TEAM", true, false); err != nil {
 		t.Fatalf("email register with code: %v", err)
 	}
 	if _, _, created, err := svc.ProvisionTelegramChannelIdentity(userauthapp.TelegramChannelIdentityInput{ChannelUserID: "70004", InviteCode: "TEAM"}); err != nil || !created {
@@ -204,13 +227,13 @@ func TestInviteOnlySendVerifyCodeRequiresUsableCode(t *testing.T) {
 	}
 	createInviteCode(t, db, "MAIL", 1)
 	ctx := context.Background()
-	if err := svc.SendVerifyCode(ctx, "a@example.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, ""); !errors.Is(err, userauthapp.ErrInviteCodeRequired) {
+	if err := svc.SendVerifyCode(ctx, "a@qq.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, ""); !errors.Is(err, userauthapp.ErrInviteCodeRequired) {
 		t.Fatalf("no code: want ErrInviteCodeRequired, got %v", err)
 	}
-	if err := svc.SendVerifyCode(ctx, "a@example.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, "BAD"); !errors.Is(err, userauthapp.ErrInviteCodeInvalid) {
+	if err := svc.SendVerifyCode(ctx, "a@qq.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, "BAD"); !errors.Is(err, userauthapp.ErrInviteCodeInvalid) {
 		t.Fatalf("bad code: want ErrInviteCodeInvalid, got %v", err)
 	}
-	if err := svc.SendVerifyCode(ctx, "a@example.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, "mail"); err != nil {
+	if err := svc.SendVerifyCode(ctx, "a@qq.com", constants.VerifyPurposeRegister, constants.LocaleZhCN, "mail"); err != nil {
 		t.Fatalf("valid code: %v", err)
 	}
 	var code invitecodedomain.InviteCode

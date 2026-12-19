@@ -124,6 +124,8 @@ func (h *UserVerifyHandler) SendUserVerifyCode(c *gin.Context) {
 			ginutil.RespondError(c, response.CodeBadRequest, "error.email_exists", nil)
 		case errors.Is(err, ErrEmailDomainNotAllowed):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.email_domain_not_allowed", nil)
+		case errors.Is(err, ErrRegistrationDisabled):
+			ginutil.RespondError(c, response.CodeForbidden, "error.registration_disabled", nil)
 		case errors.Is(err, ErrUserNotFound):
 			ginutil.RespondError(c, response.CodeNotFound, "error.user_not_found", nil)
 		case errors.Is(err, ErrVerifyCodeTooFrequent):

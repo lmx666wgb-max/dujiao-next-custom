@@ -1,6 +1,7 @@
 package application
 
 import (
+	"errors"
 	"fmt"
 	"net/mail"
 	"strconv"
@@ -18,6 +19,7 @@ import (
 	memberlevelapp "github.com/dujiao-next/internal/modules/memberlevel/application"
 	promotionapp "github.com/dujiao-next/internal/modules/promotion/application"
 	promotiondomain "github.com/dujiao-next/internal/modules/promotion/domain"
+	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/jsonslice"
 	"github.com/dujiao-next/internal/shared/money"
@@ -263,7 +265,19 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 		if !input.SkipManualFormCheck && (fulfillmentType == constants.FulfillmentTypeManual ||
 			(fulfillmentType == constants.FulfillmentTypeUpstream && len(product.ManualFormSchemaJSON) > 0)) {
 			submission := resolveManualFormSubmission(manualFormData, product.ID, sku.ID)
-			normalizedSchema, normalizedSubmission, err := manualform.ValidateAndNormalize(product.ManualFormSchemaJSON, submission)
+			normalizedSchema, normalizedSubmission, err := manualform.ValidateAndNormalize(product.ManualFormSchemaJSON, submission, func(email string) error {
+				policyErr := settingsapp.CheckEmailAllowedBySettings(email, s.settingService)
+				switch {
+				case policyErr == nil:
+					return nil
+				case errors.Is(policyErr, settingsapp.ErrEmailDomainNotAllowed):
+					return manualform.ErrEmailDomainNotAllowed
+				case errors.Is(policyErr, settingsapp.ErrInvalidEmail):
+					return manualform.ErrFieldInvalid
+				default:
+					return policyErr
+				}
+			})
 			if err != nil {
 				return nil, err
 			}
@@ -409,13 +423,23 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 	}, nil
 }
 
-func normalizeGuestEmail(raw string) (string, error) {
+func (s *OrderService) normalizeGuestEmail(raw string) (string, error) {
 	normalized := strings.ToLower(strings.TrimSpace(raw))
 	if normalized == "" {
 		return "", ErrGuestEmailRequired
 	}
 	if _, err := mail.ParseAddress(normalized); err != nil {
 		return "", ErrInvalidEmail
+	}
+	if err := settingsapp.CheckEmailAllowedBySettings(normalized, s.settingService); err != nil {
+		switch {
+		case errors.Is(err, settingsapp.ErrInvalidEmail):
+			return "", ErrInvalidEmail
+		case errors.Is(err, settingsapp.ErrEmailDomainNotAllowed):
+			return "", ErrEmailDomainNotAllowed
+		default:
+			return "", err
+		}
 	}
 	return normalized, nil
 }

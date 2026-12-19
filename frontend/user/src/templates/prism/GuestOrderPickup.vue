@@ -6,7 +6,8 @@
         <h1 class="text-lg font-bold">{{ t('orderPickup.title') }}</h1>
         <p class="mt-1 text-xs text-muted-foreground">{{ guestPasswordRequired ? t('guestOrderDetail.authHint') : t('guestOrderDetail.authHintEmailOnly') }}</p>
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <EmailTypoInput v-model="auth.email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleAuthSubmit" />
+          <EmailTypoInput
+              enforce-allowed-domain v-model="auth.email" type="email" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.emailPlaceholder')" @keydown.enter="handleAuthSubmit" />
           <Input v-if="guestPasswordRequired" v-model="auth.order_password" type="password" class="h-11 rounded-[12px]" :placeholder="t('guestOrders.passwordPlaceholder')" @keydown.enter="handleAuthSubmit" />
         </div>
         <Alert v-if="authError" variant="destructive" class="mt-4">

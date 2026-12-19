@@ -41,6 +41,8 @@ type AuthLoginResult struct {
 	ChallengeExpiresAt time.Time
 	InviteRequired     bool
 	InviteTicket       string
+	EmailBindRequired  bool
+	EmailBindTicket    string
 }
 
 // LoginRecorder 记录用户登录审计日志。
@@ -142,6 +144,14 @@ func (h *UserTelegramOIDCHandler) TelegramOIDCLoginCallback(c *gin.Context) {
 	if err != nil {
 		h.recordLogin(c, "", 0, constants.LoginLogStatusFailed, constants.LoginLogFailReasonTelegramInvalid, constants.LoginLogSourceTelegram)
 		respondTelegramOIDCError(c, err)
+		return
+	}
+	if res.EmailBindRequired {
+		response.Success(c, gin.H{
+			"requires_totp":                false,
+			"telegram_email_bind_required": true,
+			"telegram_email_bind_ticket":   res.EmailBindTicket,
+		})
 		return
 	}
 	if respondInviteRequired(c, res) {

@@ -161,7 +161,9 @@
     "loginRequired": "登录后可开启到货提醒",
     "failed": "到货提醒设置失败，请稍后再试",
     "enableAria": "开启到货提醒",
-    "disableAria": "关闭到货提醒"
+    "disableAria": "关闭到货提醒",
+    "emailDomainRequired": "请先换绑为支持的邮箱",
+    "goChangeEmail": "去换绑"
   },
   "prism": {
     "trustAuto": "7×24h 自动化秒级发货",
