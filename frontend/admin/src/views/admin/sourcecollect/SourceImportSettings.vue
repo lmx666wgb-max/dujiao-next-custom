@@ -111,7 +111,7 @@ onMounted(load)
       <p class="mt-0.5 text-ui-xs text-muted-foreground">{{ L.hint }}</p>
     </div>
 
-    <div class="max-w-3xl rounded-xl border border-border bg-background">
+    <div class="w-full rounded-xl border border-border bg-background">
       <div class="flex items-center gap-2 border-b border-border px-4 py-3 text-sm font-medium text-foreground">
         <SlidersHorizontal class="h-4 w-4 text-muted-foreground" />
         {{ L.title }}
