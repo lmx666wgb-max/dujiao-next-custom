@@ -41,6 +41,8 @@ func (s *WriteService) syncSingleProductSKU(
 			ProductID:         productID,
 			SKUCode:           productdomain.DefaultSKUCode,
 			SpecValuesJSON:    jsonmap.JSON{},
+			SpecKey:           "",
+			SpecKeyValuesJSON: jsonmap.JSON{},
 			PriceAmount:       money.FromDecimal(priceAmount),
 			CostPriceAmount:   money.FromDecimal(costPriceAmount),
 			ManualStockTotal:  derefStock(manualStockTotal),
@@ -74,6 +76,8 @@ func (s *WriteService) syncSingleProductSKU(
 	}
 	target.IsActive = true
 	target.SpecValuesJSON = jsonmap.JSON{}
+		target.SpecKey = ""
+		target.SpecKeyValuesJSON = jsonmap.JSON{}
 	// 切回单规格后这行 SKU 在后台编辑框里是隐藏的（只有一行且编码为 DEFAULT），
 	// 残留的返利比例既看不到也清不掉，却仍会被 ResolveAffiliateRate 优先采用。
 	// 因此合并时清空，回到「跟随商品 / 全站」语义。
@@ -142,6 +146,8 @@ type normalizedProductSKU struct {
 	ID               uint
 	SKUCode          string
 	SpecValuesJSON   jsonmap.JSON
+	SpecKey          string
+	SpecKeyValuesJSON jsonmap.JSON
 	PriceAmount      money.Amount
 	CostPriceAmount  money.Amount
 	ManualStockTotal int
@@ -164,11 +170,18 @@ func validateProductAffiliateRate(rate *money.Amount) error {
 	return nil
 }
 
-func (s *WriteService) normalizeProductSKUInputs(inputs []ProductSKUInput, fulfillmentType string, existingSKUMap map[uint]productdomain.ProductSKU) ([]normalizedProductSKU, decimal.Decimal, int, error) {
+func (s *WriteService) normalizeProductSKUInputs(
+	inputs []ProductSKUInput,
+	fulfillmentType string,
+	existingSKUMap map[uint]productdomain.ProductSKU,
+	combo *comboSpecSchema,
+	existingBySpecKey map[string]productdomain.ProductSKU,
+) ([]normalizedProductSKU, decimal.Decimal, int, error) {
 	if len(inputs) == 0 {
 		return nil, decimal.Zero, 0, productcontract.ErrProductSKUInvalid
 	}
 	seenCode := make(map[string]struct{}, len(inputs))
+	seenSpecKey := make(map[string]struct{}, len(inputs))
 	normalized := make([]normalizedProductSKU, 0, len(inputs))
 	hasActive := false
 	minActivePrice := decimal.Zero
@@ -197,6 +210,24 @@ func (s *WriteService) normalizeProductSKUInputs(inputs []ProductSKUInput, fulfi
 
 		var existing productdomain.ProductSKU
 		hasExisting := false
+		var comboSpecKey string
+		var comboSpecValues, comboDisplayValues jsonmap.JSON
+		if combo != nil {
+			var err error
+			comboSpecKey, comboSpecValues, comboDisplayValues, err = combo.normalizeSKU(input)
+			if err != nil {
+				return nil, decimal.Zero, 0, err
+			}
+			if _, duplicate := seenSpecKey[comboSpecKey]; duplicate {
+				return nil, decimal.Zero, 0, productcontract.ErrProductSKUInvalid
+			}
+			seenSpecKey[comboSpecKey] = struct{}{}
+			if input.ID == 0 && existingBySpecKey != nil {
+				if matched, ok := existingBySpecKey[comboSpecKey]; ok {
+					input.ID = matched.ID
+				}
+			}
+		}
 		if existingSKUMap != nil && input.ID > 0 {
 			existing, hasExisting = existingSKUMap[input.ID]
 			if !hasExisting {
@@ -222,7 +253,9 @@ func (s *WriteService) normalizeProductSKUInputs(inputs []ProductSKUInput, fulfi
 			isActive = *input.IsActive
 		}
 		specValues := jsonmap.JSON{}
-		if input.SpecValuesJSON != nil {
+		if combo != nil {
+			specValues = comboDisplayValues
+		} else if input.SpecValuesJSON != nil {
 			specValues = jsonmap.JSON(input.SpecValuesJSON)
 		}
 		if err := validateProductAffiliateRate(input.AffiliateRatePercent); err != nil {
@@ -233,6 +266,8 @@ func (s *WriteService) normalizeProductSKUInputs(inputs []ProductSKUInput, fulfi
 			ID:                      input.ID,
 			SKUCode:                 skuCode,
 			SpecValuesJSON:          specValues,
+			SpecKey:                 comboSpecKey,
+			SpecKeyValuesJSON:       comboSpecValues,
 			PriceAmount:             money.FromDecimal(priceAmount),
 			CostPriceAmount:         money.FromDecimal(costPriceAmount),
 			ManualStockTotal:        manualTotal,
@@ -319,6 +354,8 @@ func (s *WriteService) applyProductSKUsWithStockGuard(
 			}
 			existing.SKUCode = row.SKUCode
 			existing.SpecValuesJSON = row.SpecValuesJSON
+			existing.SpecKey = row.SpecKey
+			existing.SpecKeyValuesJSON = row.SpecKeyValuesJSON
 			existing.PriceAmount = row.PriceAmount
 			existing.CostPriceAmount = row.CostPriceAmount
 			// 未携带返利比例时保留 SKU 现有值，避免旧页面提交时清空配置。
@@ -341,6 +378,8 @@ func (s *WriteService) applyProductSKUsWithStockGuard(
 		codeKey := strings.ToLower(strings.TrimSpace(row.SKUCode))
 		if existing, ok := existingByCode[codeKey]; ok {
 			existing.SpecValuesJSON = row.SpecValuesJSON
+			existing.SpecKey = row.SpecKey
+			existing.SpecKeyValuesJSON = row.SpecKeyValuesJSON
 			existing.PriceAmount = row.PriceAmount
 			existing.CostPriceAmount = row.CostPriceAmount
 			if row.AffiliateRatePercentSet {
@@ -366,6 +405,8 @@ func (s *WriteService) applyProductSKUsWithStockGuard(
 			ProductID:            productID,
 			SKUCode:              row.SKUCode,
 			SpecValuesJSON:       row.SpecValuesJSON,
+			SpecKey:              row.SpecKey,
+			SpecKeyValuesJSON:    row.SpecKeyValuesJSON,
 			PriceAmount:          row.PriceAmount,
 			CostPriceAmount:      row.CostPriceAmount,
 			ManualStockTotal:     row.ManualStockTotal,

@@ -1847,6 +1847,8 @@
     "skuTitle": "选择规格",
     "skuRequired": "请选择商品规格后再购买",
     "skuFallback": "默认规格",
+    "skuSelected": "已选",
+    "skuStockOutShort": "缺货",
     "skuStockUnlimited": "库存不限",
     "skuStockOut": "已售罄",
     "skuStockRemaining": "剩余 {count} 件",

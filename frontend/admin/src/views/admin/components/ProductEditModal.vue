@@ -141,6 +141,7 @@ type SKUFormItem = {
   id: number
   sku_code: string
   spec_values: Record<string, string>
+  spec_key_values: Record<string, string>
   price_amount: number
   cost_price_amount: number
   manual_stock_total: number
@@ -153,6 +154,19 @@ type SKUFormItem = {
 }
 
 type AffiliateMode = 'inherit' | 'disabled' | 'custom'
+
+type ComboDimensionValue = {
+  key: string
+  label: Record<string, string>
+}
+
+type ComboDimension = {
+  key: string
+  label: Record<string, string>
+  values: ComboDimensionValue[]
+}
+
+type ComboMode = 'flat' | 'combo'
 
 // 后端用 NULL 表示继承、0 表示不参与，接口以两位小数字符串返回，缺省/null 都视为继承。
 const parseOptionalRate = (raw: unknown): number | '' => {
@@ -201,7 +215,7 @@ const resolveEditableSKURows = (product: AdminProduct): SKUFormItem[] => {
   return rows.map((item: AdminProductSKU) => createSKUFormItem(item))
 }
 
-const createSKUFormItem = (raw?: Partial<AdminProductSKU>): SKUFormItem => ({
+const createSKUFormItem = (raw?: Partial<AdminProductSKU> & { spec_key_values?: Record<string, unknown> }): SKUFormItem => ({
   id: Number(raw?.id || 0),
   sku_code: String(raw?.sku_code || '').trim(),
   spec_values: {
@@ -214,6 +228,11 @@ const createSKUFormItem = (raw?: Partial<AdminProductSKU>): SKUFormItem => ({
       return result
     }, {}),
   },
+  spec_key_values: Object.keys(raw?.spec_key_values || {}).reduce((result: Record<string, string>, key) => {
+    const value = String(raw?.spec_key_values?.[key] ?? '').trim()
+    if (value) result[key] = value
+    return result
+  }, {}),
   price_amount: Number(raw?.price_amount || 0),
   cost_price_amount: Number(raw?.cost_price_amount || 0),
   manual_stock_total: toSafeStockTotal(raw?.manual_stock_total),
@@ -241,6 +260,8 @@ const form = reactive({
   stock_display_mode: 'exact',
   fulfillment_type: 'manual',
   manual_stock_total: 0,
+  spec_mode: 'flat' as ComboMode,
+  spec_dimensions: [] as ComboDimension[],
   skus: [] as SKUFormItem[],
   category_id: null as number | null,
   payment_channel_ids: [] as number[],
@@ -525,6 +546,270 @@ const removeSKU = (index: number) => {
   form.skus.splice(index, 1)
 }
 
+const COMBO_LOCALES = ['zh-CN', 'zh-TW', 'en-US'] as const
+let comboKeySeq = 0
+const createComboKey = (prefix: string) =>
+  `${prefix}_${Date.now().toString(36)}${(++comboKeySeq).toString(36)}${Math.random().toString(36).slice(2, 5)}`
+
+const createEmptyComboLabel = (): Record<string, string> => ({ 'zh-CN': '', 'zh-TW': '', 'en-US': '' })
+
+const normalizeComboLabelForEdit = (raw: unknown): Record<string, string> => {
+  if (typeof raw === 'string') {
+    return { 'zh-CN': raw.trim(), 'zh-TW': raw.trim(), 'en-US': raw.trim() }
+  }
+  const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const result: Record<string, string> = {}
+  for (const locale of COMBO_LOCALES) {
+    const text = String(source[locale] ?? '').trim()
+    if (text) result[locale] = text
+  }
+  if (!result['zh-CN']) {
+    const fallback = Object.values(source).map((item) => String(item ?? '').trim()).find(Boolean)
+    if (fallback) result['zh-CN'] = fallback
+  }
+  if (result['zh-CN']) {
+    for (const locale of COMBO_LOCALES) {
+      if (!result[locale]) result[locale] = result['zh-CN']
+    }
+  }
+  return result
+}
+
+const normalizeComboLabelForSubmit = (label: Record<string, string>): Record<string, string> => {
+  const zh = String(label?.['zh-CN'] || '').trim()
+  const current = String(label?.[currentLang.value] || '').trim()
+  const base = zh || current
+  if (!base) {
+    throw new Error(t('admin.products.errors.comboIncomplete'))
+  }
+  const result: Record<string, string> = { 'zh-CN': base }
+  for (const locale of COMBO_LOCALES) {
+    const text = String(label?.[locale] || '').trim()
+    result[locale] = text || base
+  }
+  return result
+}
+
+const createComboDimension = (): ComboDimension => ({
+  key: createComboKey('d'),
+  label: { ...createEmptyComboLabel(), 'zh-CN': '' },
+  values: [{ key: createComboKey('v'), label: createEmptyComboLabel() }],
+})
+
+const parseComboDimensionsForEdit = (raw: unknown): ComboDimension[] => {
+  let source = raw
+  if (typeof source === 'string') {
+    try {
+      source = JSON.parse(source)
+    } catch {
+      source = null
+    }
+  }
+  const rows = Array.isArray(source)
+    ? source
+    : source && typeof source === 'object' && Array.isArray((source as Record<string, unknown>).dimensions)
+      ? ((source as Record<string, unknown>).dimensions as unknown[])
+      : []
+  return rows.map((row) => {
+    const dim = (row && typeof row === 'object' ? row : {}) as Record<string, unknown>
+    const valueRows = Array.isArray(dim.values) ? dim.values : []
+    const values = valueRows.map((valueRow) => {
+      const value = (valueRow && typeof valueRow === 'object' ? valueRow : {}) as Record<string, unknown>
+      return {
+        key: String(value.key || '').trim() || createComboKey('v'),
+        label: normalizeComboLabelForEdit(value.label),
+      }
+    })
+    return {
+      key: String(dim.key || '').trim() || createComboKey('d'),
+      label: normalizeComboLabelForEdit(dim.label),
+      values: values.length ? values : [{ key: createComboKey('v'), label: createEmptyComboLabel() }],
+    }
+  })
+}
+
+const addComboDimension = () => {
+  if (editingIsMapped.value) return
+  if (form.spec_dimensions.length >= 3) return
+  form.spec_dimensions.push(createComboDimension())
+}
+
+const removeComboDimension = (index: number) => {
+  if (editingIsMapped.value) return
+  form.spec_dimensions.splice(index, 1)
+}
+
+const addComboValue = (dimensionIndex: number) => {
+  if (editingIsMapped.value) return
+  const dim = form.spec_dimensions[dimensionIndex]
+  if (!dim || dim.values.length >= 30) return
+  dim.values.push({ key: createComboKey('v'), label: createEmptyComboLabel() })
+}
+
+const removeComboValue = (dimensionIndex: number, valueIndex: number) => {
+  if (editingIsMapped.value) return
+  form.spec_dimensions[dimensionIndex]?.values.splice(valueIndex, 1)
+}
+
+const setSpecMode = (mode: ComboMode) => {
+  if (editingIsMapped.value || form.spec_mode === mode) return
+  form.spec_mode = mode
+  if (mode === 'combo' && form.spec_dimensions.length === 0) {
+    form.spec_dimensions.push(createComboDimension())
+  }
+}
+
+const comboCandidateCount = computed(() => {
+  if (!form.spec_dimensions.length) return 0
+  return form.spec_dimensions.reduce((total, dim) => total * Math.max(dim.values.length, 0), 1)
+})
+
+const activeComboCount = computed(() => form.skus.filter((sku) => Boolean(sku.is_active)).length)
+
+const comboKeyValuesKey = (values: Record<string, string>) =>
+  Object.keys(values).sort().map((key) => `${key}=${values[key]}`).join('|')
+
+const comboDisplayLabelForSku = (sku: SKUFormItem) => {
+  const parts: string[] = []
+  for (const dim of form.spec_dimensions) {
+    const valueKey = sku.spec_key_values?.[dim.key]
+    if (!valueKey) continue
+    const value = dim.values.find((item) => item.key === valueKey)
+    if (!value) continue
+    const label = value.label?.[currentLang.value] || value.label?.['zh-CN'] || valueKey
+    if (label) parts.push(label)
+  }
+  return parts.join(' / ') || sku.sku_code || '-'
+}
+
+const buildComboDimensionsForSubmit = () => {
+  if (form.spec_mode !== 'combo') return {} as Record<string, unknown>
+  if (!form.spec_dimensions.length) {
+    throw new Error(t('admin.products.errors.comboIncomplete'))
+  }
+  if (form.spec_dimensions.length > 3) {
+    throw new Error(t('admin.products.errors.comboIncomplete'))
+  }
+  if (comboCandidateCount.value > 200) {
+    throw new Error(t('admin.products.errors.comboTooMany'))
+  }
+  const dimensions = form.spec_dimensions.map((dim) => {
+    const label = normalizeComboLabelForSubmit(dim.label)
+    if (!dim.values.length) {
+      throw new Error(t('admin.products.errors.comboIncomplete'))
+    }
+    const seenLabels = new Set<string>()
+    const values = dim.values.map((value) => {
+      const valueLabel = normalizeComboLabelForSubmit(value.label)
+      const labelKey = (valueLabel['zh-CN'] || '').toLowerCase()
+      if (seenLabels.has(labelKey)) {
+        throw new Error(t('admin.products.errors.comboDuplicateValue'))
+      }
+      seenLabels.add(labelKey)
+      return { key: value.key, label: valueLabel }
+    })
+    return { key: dim.key, label, values }
+  })
+  return { version: 1, dimensions }
+}
+
+const generateComboSKUs = () => {
+  if (editingIsMapped.value) return
+  try {
+    const payload = buildComboDimensionsForSubmit() as { dimensions?: Array<{ key: string; values: Array<{ key: string; label: Record<string, string> }> }> }
+    const dims = payload.dimensions || []
+    if (!dims.length) return
+    const combos: Array<Record<string, string>> = []
+    const walk = (dimensionIndex: number, picked: Record<string, string>) => {
+      if (dimensionIndex >= dims.length) {
+        combos.push({ ...picked })
+        return
+      }
+      const dim = dims[dimensionIndex]!
+      for (const value of dim.values) {
+        walk(dimensionIndex + 1, { ...picked, [dim.key]: value.key })
+      }
+    }
+    walk(0, {})
+    if (combos.length > 200) {
+      throw new Error(t('admin.products.errors.comboTooMany'))
+    }
+
+    const existingByKey = new Map<string, SKUFormItem>()
+    for (const sku of form.skus) {
+      if (sku.spec_key_values && Object.keys(sku.spec_key_values).length) {
+        existingByKey.set(comboKeyValuesKey(sku.spec_key_values), sku)
+      }
+    }
+    const usedCodes = new Set(form.skus.map((sku) => String(sku.sku_code || '').trim().toLowerCase()).filter(Boolean))
+    let codeSeq = form.skus.length + 1
+    const nextCode = () => {
+      let candidate = `SKU-${codeSeq++}`
+      while (usedCodes.has(candidate.toLowerCase())) {
+        candidate = `SKU-${codeSeq++}`
+      }
+      usedCodes.add(candidate.toLowerCase())
+      return candidate
+    }
+
+    const firstExisting = form.skus.find((sku) => Number(sku.price_amount || 0) > 0)
+    const defaultPrice = Number(form.price_amount || 0) || Number(firstExisting?.price_amount || 0) || 0
+    const defaultCost = Number(form.cost_price_amount || 0) || Number(firstExisting?.cost_price_amount || 0) || 0
+    const defaultStock = form.fulfillment_type === 'manual' ? toSafeStockTotal(form.manual_stock_total) : 0
+
+    const displayByLocale: Record<string, Record<string, string>> = { 'zh-CN': {}, 'zh-TW': {}, 'en-US': {} }
+    for (const dim of dims) {
+      for (const value of dim.values) {
+        for (const locale of COMBO_LOCALES) {
+          const text = value.label[locale] || value.label['zh-CN'] || value.key
+          const localeMap = displayByLocale[locale]
+          if (localeMap) localeMap[`${dim.key}:${value.key}`] = text
+        }
+      }
+    }
+
+    const nextSkus = combos.map((selection, index) => {
+      const key = comboKeyValuesKey(selection)
+      const existing = existingByKey.get(key)
+      const specValues: Record<string, string> = {}
+      for (const locale of COMBO_LOCALES) {
+        const localeMap = displayByLocale[locale] || {}
+        const parts = dims.map((dim) => {
+          const valueKey = selection[dim.key] || ''
+          return localeMap[`${dim.key}:${valueKey}`] || ''
+        }).filter(Boolean)
+        specValues[locale] = parts.join(' / ')
+      }
+      if (existing) {
+        return {
+          ...existing,
+          spec_key_values: { ...selection },
+          spec_values: specValues,
+          sort_order: existing.sort_order || index,
+        }
+      }
+      return createSKUFormItem({
+        sku_code: nextCode(),
+        spec_values: specValues,
+        spec_key_values: { ...selection },
+        price_amount: defaultPrice,
+        cost_price_amount: defaultCost,
+        manual_stock_total: defaultStock,
+        is_active: true,
+        sort_order: index,
+      })
+    })
+    form.skus = nextSkus
+  } catch (error) {
+    notifyError(error instanceof Error ? error.message : t('admin.products.errors.comboIncomplete'))
+  }
+}
+
+const removeComboSKU = (index: number) => {
+  if (editingIsMapped.value) return
+  form.skus.splice(index, 1)
+}
+
 // 商品级返利比例：继承 → null，不参与 → 0，自定义 → 校验后的数值。
 // 必须显式提交 null：后端把缺省/null 都视为继承，但 0 必须与它区分开。
 const resolveAffiliateRateForSubmit = (): number | null => {
@@ -563,6 +848,21 @@ const normalizeSKUsForSubmit = () => {
     const manualStockTotal = form.fulfillment_type === 'manual' ? toSafeStockTotal(item.manual_stock_total) : 0
     const stockUnchanged = item.id > 0 && form.fulfillment_type === 'manual' && manualStockTotal === item.original_manual_stock_total
     const specValues = normalizeSpecValues(item.spec_values)
+    const specKeyValues = Object.keys(item.spec_key_values || {}).reduce((result: Record<string, string>, key) => {
+      const value = String(item.spec_key_values?.[key] || '').trim()
+      if (value) result[key] = value
+      return result
+    }, {})
+    if (form.spec_mode === 'combo') {
+      if (!form.spec_dimensions.length) {
+        throw new Error(t('admin.products.errors.comboIncomplete'))
+      }
+      for (const dim of form.spec_dimensions) {
+        if (!specKeyValues[dim.key]) {
+          throw new Error(t('admin.products.errors.comboNeedGenerate'))
+        }
+      }
+    }
     const skuAffiliateRate = parseOptionalRate(item.affiliate_rate_percent)
     if (skuAffiliateRate !== '' && !isValidAffiliateRate(skuAffiliateRate)) {
       throw new Error(t('admin.products.errors.skuAffiliateRateInvalid', { index: index + 1 }))
@@ -572,6 +872,7 @@ const normalizeSKUsForSubmit = () => {
       id: item.id > 0 ? item.id : undefined,
       sku_code: skuCode,
       spec_values: specValues,
+      ...(form.spec_mode === 'combo' ? { spec_key_values: specKeyValues } : {}),
       price_amount: priceAmount,
       cost_price_amount: Number(item.cost_price_amount) || 0,
       manual_stock_total: stockUnchanged ? undefined : manualStockTotal,
@@ -633,6 +934,8 @@ const resetForm = async () => {
     stock_display_mode: 'exact',
     fulfillment_type: 'manual',
     manual_stock_total: 0,
+    spec_mode: 'flat',
+    spec_dimensions: [],
     skus: [],
     category_id: null,
     payment_channel_ids: [],
@@ -655,6 +958,8 @@ const resetForm = async () => {
     form.manual_stock_total = Number(source.suggested_stock ?? 0)
     form.is_active = !source.default_inactive
     form.fulfillment_type = 'manual'
+    form.spec_mode = 'flat'
+    form.spec_dimensions = []
     form.skus = []
   }
   captureInitialSnapshot()
@@ -683,7 +988,10 @@ const populateForm = (product: AdminProduct) => {
     }
   }
 
+  const comboDims = parseComboDimensionsForEdit((product as any).spec_dimensions)
   Object.assign(form, {
+    spec_mode: (comboDims.length ? 'combo' : 'flat') as ComboMode,
+    spec_dimensions: comboDims,
     id: product.id,
     title: product.title || { 'zh-CN': '', 'zh-TW': '', 'en-US': '' },
     slug: product.slug,
@@ -814,6 +1122,7 @@ const handleSubmit = async () => {
     const productStockUnchanged = isEditing.value && !normalizedSKUs.length && effectiveManualStockTotal === originalManualStockTotal.value
 
     const payload = {
+      spec_dimensions: buildComboDimensionsForSubmit(),
       slug: String(form.slug || '').trim(),
       category_id: Math.floor(normalizedCategoryID),
       seo_meta: form.seo_meta,
@@ -1295,68 +1604,243 @@ watch(
           </div>
 
           <div class="col-span-1 md:col-span-2 rounded-xl border border-border bg-muted/20 p-4 space-y-4">
-            <div class="flex items-center justify-between">
+            <div class="flex items-start justify-between gap-3">
               <div>
                 <h3 class="text-ui-sm font-semibold text-foreground">{{ t('admin.products.form.skuTitle') }}</h3>
                 <p class="text-ui-xs text-muted-foreground mt-1">{{ t('admin.products.form.skuTip') }}</p>
                 <p v-if="editingIsMapped" class="mt-1 text-ui-xs text-indigo-600">{{ t('admin.products.mappedSkuLocked') }}</p>
               </div>
-              <Button v-if="!editingIsMapped" type="button" size="sm" variant="outline" @click="addSKU">
-                {{ t('admin.products.form.skuAdd') }}
-              </Button>
+              <div v-if="!editingIsMapped" class="inline-flex shrink-0 rounded-lg border border-border bg-background p-0.5" role="group">
+                <button
+                  type="button"
+                  data-combo-mode="flat"
+                  class="h-8 rounded-md px-3 text-ui-xs font-semibold transition-colors"
+                  :class="form.spec_mode !== 'combo' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+                  @click="setSpecMode('flat')"
+                >
+                  {{ t('admin.products.form.specModeFlat') }}
+                </button>
+                <button
+                  type="button"
+                  data-combo-mode="combo"
+                  class="h-8 rounded-md px-3 text-ui-xs font-semibold transition-colors"
+                  :class="form.spec_mode === 'combo' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
+                  @click="setSpecMode('combo')"
+                >
+                  {{ t('admin.products.form.specModeCombo') }}
+                </button>
+              </div>
             </div>
 
-            <div v-for="(sku, index) in form.skus" :key="`sku-${index}-${sku.id || 0}`" class="rounded-lg border border-border bg-background p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuItemTitle', { index: index + 1 }) }}</div>
-                <Button v-if="!editingIsMapped" type="button" size="sm" variant="destructive-soft" @click="removeSKU(index)">
-                  {{ t('admin.products.form.skuRemove') }}
+            <!-- 普通规格：保持现有逐行 SKU 编辑 -->
+            <template v-if="form.spec_mode !== 'combo'">
+              <div v-if="!editingIsMapped" class="flex justify-end">
+                <Button type="button" size="sm" variant="outline" @click="addSKU">
+                  {{ t('admin.products.form.skuAdd') }}
                 </Button>
               </div>
 
-              <div class="grid grid-cols-1 gap-x-4 gap-y-3.5 md:grid-cols-12">
-                <div class="md:col-span-3">
-                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuCode') }}</label>
-                  <Input v-model="sku.sku_code" :placeholder="t('admin.products.form.skuCodePlaceholder')" :disabled="editingIsMapped" />
+              <div v-for="(sku, index) in form.skus" :key="`sku-${index}-${sku.id || 0}`" class="rounded-lg border border-border bg-background p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuItemTitle', { index: index + 1 }) }}</div>
+                  <Button v-if="!editingIsMapped" type="button" size="sm" variant="destructive-soft" @click="removeSKU(index)">
+                    {{ t('admin.products.form.skuRemove') }}
+                  </Button>
                 </div>
-                <div class="md:col-span-5">
-                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuSpec', { lang: getCurrentLangName() }) }}</label>
-                  <Input v-model="sku.spec_values[currentLang]" :placeholder="t('admin.products.form.skuSpecPlaceholder')" :disabled="editingIsMapped" />
-                </div>
-                <div class="md:col-span-2">
-                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuPrice') }}</label>
-                  <Input v-model.number="sku.price_amount" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuPricePlaceholder')" />
-                </div>
-                <div class="md:col-span-2">
-                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuCostPrice') }}</label>
-                  <Input v-model.number="sku.cost_price_amount" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuCostPricePlaceholder')" :disabled="editingIsMapped" />
-                  <p v-if="editingIsMapped" class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.costPriceAutoFromUpstream') }}</p>
-                </div>
-                <div v-if="form.fulfillment_type === 'manual'" class="md:col-span-3">
-                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuManualStock') }}</label>
-                  <Input v-model.number="sku.manual_stock_total" type="number" min="-1" :placeholder="t('admin.products.form.skuManualStockPlaceholder')" />
-                </div>
-                <div :class="form.fulfillment_type === 'manual' ? 'md:col-span-4' : 'md:col-span-7'">
-                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuAffiliateRate') }}</label>
-                  <Input v-model.number="sku.affiliate_rate_percent" type="number" min="0" max="100" step="0.01" :placeholder="t('admin.products.form.skuAffiliateRatePlaceholder')" :disabled="form.affiliate_mode === 'disabled'" />
-                  <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.skuAffiliateRateTip') }}</p>
-                </div>
-                <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:col-span-5">
-                  <div>
-                    <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuSort') }}</label>
-                    <Input v-model.number="sku.sort_order" type="number" :placeholder="t('admin.products.form.skuSortPlaceholder')" />
-                    <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.skuSortTip') }}</p>
+
+                <div class="grid grid-cols-1 gap-x-4 gap-y-3.5 md:grid-cols-12">
+                  <div class="md:col-span-3">
+                    <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuCode') }}</label>
+                    <Input v-model="sku.sku_code" :placeholder="t('admin.products.form.skuCodePlaceholder')" :disabled="editingIsMapped" />
                   </div>
-                  <div>
-                    <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuStatus') }}</label>
-                    <div class="flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-background px-3">
-                      <span class="whitespace-nowrap text-ui-sm text-foreground">{{ t('admin.products.form.skuActive') }}</span>
-                      <Switch v-model="sku.is_active" />
+                  <div class="md:col-span-5">
+                    <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuSpec', { lang: getCurrentLangName() }) }}</label>
+                    <Input v-model="sku.spec_values[currentLang]" :placeholder="t('admin.products.form.skuSpecPlaceholder')" :disabled="editingIsMapped" />
+                  </div>
+                  <div class="md:col-span-2">
+                    <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuPrice') }}</label>
+                    <Input v-model.number="sku.price_amount" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuPricePlaceholder')" />
+                  </div>
+                  <div class="md:col-span-2">
+                    <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuCostPrice') }}</label>
+                    <Input v-model.number="sku.cost_price_amount" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuCostPricePlaceholder')" :disabled="editingIsMapped" />
+                    <p v-if="editingIsMapped" class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.costPriceAutoFromUpstream') }}</p>
+                  </div>
+                  <div v-if="form.fulfillment_type === 'manual'" class="md:col-span-3">
+                    <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuManualStock') }}</label>
+                    <Input v-model.number="sku.manual_stock_total" type="number" min="-1" :placeholder="t('admin.products.form.skuManualStockPlaceholder')" />
+                  </div>
+                  <div :class="form.fulfillment_type === 'manual' ? 'md:col-span-4' : 'md:col-span-7'">
+                    <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuAffiliateRate') }}</label>
+                    <Input v-model.number="sku.affiliate_rate_percent" type="number" min="0" max="100" step="0.01" :placeholder="t('admin.products.form.skuAffiliateRatePlaceholder')" :disabled="form.affiliate_mode === 'disabled'" />
+                    <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.skuAffiliateRateTip') }}</p>
+                  </div>
+                  <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:col-span-5">
+                    <div>
+                      <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuSort') }}</label>
+                      <Input v-model.number="sku.sort_order" type="number" :placeholder="t('admin.products.form.skuSortPlaceholder')" />
+                      <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.skuSortTip') }}</p>
+                    </div>
+                    <div>
+                      <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuStatus') }}</label>
+                      <div class="flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-background px-3">
+                        <span class="whitespace-nowrap text-ui-sm text-foreground">{{ t('admin.products.form.skuActive') }}</span>
+                        <Switch v-model="sku.is_active" />
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </template>
+
+            <!-- 组合规格：维度 + 一键生成全部组合 + 逐行停用/删除 -->
+            <template v-else>
+              <div class="rounded-xl border border-border bg-background p-3.5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="text-ui-xs font-semibold text-foreground">{{ t('admin.products.form.comboDimensionsTitle') }}</h4>
+                  <span class="text-ui-xs text-muted-foreground">
+                    {{ t('admin.products.form.comboDimensionCount', { dims: form.spec_dimensions.length, count: comboCandidateCount }) }}
+                  </span>
+                </div>
+
+                <div
+                  v-for="(dim, dimIndex) in form.spec_dimensions"
+                  :key="`dim-${dim.key}`"
+                  class="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/10 p-3 lg:flex-row lg:items-start"
+                >
+                  <div class="flex items-center gap-2 lg:w-14 lg:pt-6">
+                    <span class="inline-flex h-6 items-center rounded-full bg-primary/10 px-2 text-[11px] font-semibold text-primary">
+                      {{ t('admin.products.form.comboDimensionIndex', { index: dimIndex + 1 }) }}
+                    </span>
+                  </div>
+                  <div class="w-full shrink-0 lg:w-36">
+                    <label class="mb-1.5 block text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.comboDimensionName') }}</label>
+                    <Input v-model="dim.label[currentLang]" :placeholder="t('admin.products.form.comboDimensionNamePlaceholder')" :disabled="editingIsMapped" class="h-8" />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <label class="mb-1.5 block text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.comboDimensionValues') }}</label>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <div
+                        v-for="(value, valueIndex) in dim.values"
+                        :key="`value-${value.key}`"
+                        class="inline-flex h-8 items-center gap-0.5 rounded-md border border-border bg-background pl-2 pr-0.5"
+                      >
+                        <input
+                          v-model="value.label[currentLang]"
+                          class="h-7 w-24 min-w-0 border-0 bg-transparent px-0.5 text-ui-xs text-foreground outline-none"
+                          :placeholder="t('admin.products.form.comboDimensionValuePlaceholder')"
+                          :disabled="editingIsMapped"
+                        />
+                        <button
+                          v-if="!editingIsMapped"
+                          type="button"
+                          class="grid h-6 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                          :aria-label="t('admin.products.form.comboRemoveValue')"
+                          @click="removeComboValue(dimIndex, valueIndex)"
+                        >
+                          ×
+                        </button>
+                      </div>
+                      <Button v-if="!editingIsMapped" type="button" size="sm" variant="outline" class="h-8" @click="addComboValue(dimIndex)">
+                        {{ t('admin.products.form.comboAddValue') }}
+                      </Button>
+                    </div>
+                  </div>
+                  <Button
+                    v-if="!editingIsMapped"
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    class="self-end text-muted-foreground lg:self-start lg:mt-5"
+                    @click="removeComboDimension(dimIndex)"
+                  >
+                    {{ t('admin.products.form.comboRemoveDimension') }}
+                  </Button>
+                </div>
+
+                <div v-if="!form.spec_dimensions.length" class="rounded-lg border border-dashed border-border px-3 py-4 text-center text-ui-xs text-muted-foreground">
+                  {{ t('admin.products.form.comboEmptyDimensions') }}
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+                  <span class="text-ui-xs text-muted-foreground">{{ t('admin.products.form.comboHint') }}</span>
+                  <div v-if="!editingIsMapped" class="flex flex-wrap items-center gap-2">
+                    <Button type="button" size="sm" variant="outline" @click="addComboDimension">
+                      {{ t('admin.products.form.comboAddDimension') }}
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" class="border-primary/50 text-primary hover:bg-primary/5" data-combo-generate @click="generateComboSKUs">
+                      {{ t('admin.products.form.comboGenerate') }}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="mb-2 flex items-center justify-between gap-2">
+                  <div class="flex items-baseline gap-2">
+                    <h4 class="text-ui-xs font-semibold text-foreground">{{ t('admin.products.form.comboListTitle') }}</h4>
+                    <span class="text-ui-xs text-muted-foreground">
+                      {{ t('admin.products.form.comboListCount', { total: form.skus.length, active: activeComboCount }) }}
+                    </span>
+                  </div>
+                </div>
+                <div class="overflow-x-auto rounded-lg border border-border bg-background">
+                  <div class="min-w-[820px]">
+                    <div class="grid grid-cols-[minmax(140px,1.3fr)_minmax(118px,1fr)_82px_82px_72px_76px_58px_64px_32px] items-center gap-2 bg-muted/40 px-3 py-2 text-[11px] font-medium text-muted-foreground">
+                      <span>{{ t('admin.products.form.comboColumnSpec') }}</span>
+                      <span>{{ t('admin.products.form.skuCode') }}</span>
+                      <span>{{ t('admin.products.form.skuPrice') }}</span>
+                      <span>{{ t('admin.products.form.skuCostPrice') }}</span>
+                      <span>{{ t('admin.products.form.skuManualStockShort') }}</span>
+                      <span>{{ t('admin.products.form.skuAffiliateShort') }}</span>
+                      <span>{{ t('admin.products.form.skuSortShort') }}</span>
+                      <span>{{ t('admin.products.form.skuStatus') }}</span>
+                      <span></span>
+                    </div>
+                    <div
+                      v-for="(sku, index) in form.skus"
+                      :key="`combo-sku-${index}-${sku.id || 0}`"
+                      class="grid grid-cols-[minmax(140px,1.3fr)_minmax(118px,1fr)_82px_82px_72px_76px_58px_64px_32px] items-center gap-2 border-t border-border/60 px-3 py-2"
+                      :class="!sku.is_active ? 'bg-muted/20' : ''"
+                      data-combo-row
+                    >
+                      <div class="flex min-w-0 flex-wrap gap-1">
+                        <span
+                          v-for="(part, partIndex) in comboDisplayLabelForSku(sku).split(' / ')"
+                          :key="partIndex"
+                          class="inline-flex h-6 max-w-full items-center truncate rounded-md border border-border bg-muted/40 px-1.5 text-[11.5px] font-semibold text-foreground"
+                        >
+                          {{ part }}
+                        </span>
+                      </div>
+                      <Input v-model="sku.sku_code" :placeholder="t('admin.products.form.skuCodePlaceholder')" :disabled="editingIsMapped" class="h-8 text-xs" />
+                      <Input v-model.number="sku.price_amount" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuPricePlaceholder')" class="h-8 text-xs" />
+                      <Input v-model.number="sku.cost_price_amount" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuCostPricePlaceholder')" :disabled="editingIsMapped" class="h-8 text-xs" />
+                      <Input v-model.number="sku.manual_stock_total" type="number" min="-1" :disabled="form.fulfillment_type !== 'manual'" :placeholder="t('admin.products.form.skuManualStockPlaceholder')" class="h-8 text-xs" />
+                      <Input v-model.number="sku.affiliate_rate_percent" type="number" min="0" max="100" step="0.01" :disabled="form.affiliate_mode === 'disabled'" :placeholder="t('admin.products.form.skuAffiliateRatePlaceholder')" class="h-8 text-xs" />
+                      <Input v-model.number="sku.sort_order" type="number" :placeholder="t('admin.products.form.skuSortPlaceholder')" class="h-8 text-xs" />
+                      <div class="flex justify-center">
+                        <Switch v-model="sku.is_active" :disabled="editingIsMapped" />
+                      </div>
+                      <button
+                        v-if="!editingIsMapped"
+                        type="button"
+                        class="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        :aria-label="t('admin.products.form.skuRemove')"
+                        @click="removeComboSKU(index)"
+                      >
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" /><path d="M9 7V4h6v3" />
+                        </svg>
+                      </button>
+                    </div>
+                    <div v-if="!form.skus.length" class="border-t border-border/60 px-3 py-6 text-center text-ui-xs text-muted-foreground">
+                      {{ t('admin.products.form.comboListEmpty') }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </template>
           </div>
           </div>
 

@@ -185,9 +185,20 @@
                 </span>
               </h2>
 
+              <!-- 组合规格：按维度分组选择，仍以 sku_id 为唯一选中值 -->
+              <PrismComboSkuPicker
+                v-if="isComboProduct"
+                v-model="selectedSkuId"
+                :dimensions-source="product.spec_dimensions"
+                :skus="activeSkus"
+                :is-sku-purchasable="isSkuPurchasable"
+                :stock-text="skuStockText"
+                :price-text="comboSummaryPriceText"
+              />
+
               <!-- 单 SKU 不展开网格：一行显示默认规格、库存与单价 -->
               <div
-                v-if="activeSkus.length === 1"
+                v-else-if="activeSkus.length === 1"
                 class="flex min-h-[56px] items-center justify-between gap-3 rounded-[12px] border border-border bg-secondary/40 px-4 py-3"
               >
                 <div class="flex min-w-0 items-center gap-2.5">
@@ -605,6 +616,7 @@ import {
   hasSkuOverflow as hasSkuOverflowForViewport,
   selectVisibleSkuRows,
 } from '../../utils/skuSelection'
+import { resolveComboDimensionsForSkus } from '../../utils/skuCombo'
 import { useProductDetail } from '../../composables/useProductDetail'
 import { useArrivalReminder } from '../../features/arrival-reminder/useArrivalReminder'
 import { useFeatureFlags } from '../../features/feature-flags/useFeatureFlags'
@@ -612,6 +624,7 @@ import { flyToCart as prismFlyToCart } from '../../features/fly-to-cart/useFlyTo
 import PrismProductStage from './components/PrismProductStage.vue'
 import PrismPrice from './components/PrismPrice.vue'
 import PrismPromotionSummary from './components/PrismPromotionSummary.vue'
+import PrismComboSkuPicker from './components/PrismComboSkuPicker.vue'
 import PrismProductBar from './components/PrismProductBar.vue'
 import ProductMobileBar from './components/product/ProductMobileBar.vue'
 import BreadcrumbNav from './components/BreadcrumbNav.vue'
@@ -754,6 +767,9 @@ const promotionSummary = computed(() => {
   return firstText
 })
 
+const comboDimensions = computed(() => resolveComboDimensionsForSkus(product.value?.spec_dimensions, activeSkus.value))
+const isComboProduct = computed(() => comboDimensions.value.length > 0)
+
 const visibleSkus = computed(() => selectVisibleSkuRows<any>(activeSkus.value, selectedSkuId.value, {
   isDesktop: isSkuDesktopViewport.value,
   expanded: skuExpanded.value,
@@ -853,6 +869,12 @@ const price = computed(() => {
 })
 
 /** 实时预计小计（基于真实单价 × 当前数量，不编造任何额外费用） */
+const comboSummaryPriceText = computed(() => {
+  if (!selectedSku.value) return ''
+  const finalPrice = price.value?.final ?? selectedSku.value.price_amount
+  return finalPrice !== undefined && finalPrice !== null ? formatPrice(finalPrice, siteCurrency.value) : ''
+})
+
 const subtotalAmount = computed(() => {
   const unit = Number(price.value.final)
   const qty = Number(quantity.value) || 1

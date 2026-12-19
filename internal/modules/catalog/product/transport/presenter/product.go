@@ -35,6 +35,7 @@ type Product struct {
 	StockQuantityHidden  bool              `json:"stock_quantity_hidden"`
 	FulfillmentType      string            `json:"fulfillment_type"`
 	ManualFormSchema     jsonmap.JSON      `json:"manual_form_schema"`
+	SpecDimensions       jsonmap.JSON      `json:"spec_dimensions,omitempty"`
 	ManualStockAvailable int               `json:"manual_stock_available"`
 	AutoStockAvailable   int64             `json:"auto_stock_available"`
 	StockStatus          string            `json:"stock_status"`
@@ -99,6 +100,7 @@ type SKU struct {
 	ID                  uint         `json:"id"`
 	SKUCode             string       `json:"sku_code"`
 	SpecValues          jsonmap.JSON `json:"spec_values"`
+	SpecKeyValues       jsonmap.JSON `json:"spec_key_values,omitempty"`
 	PriceAmount         money.Amount `json:"price_amount"`
 	ManualStockTotal    int          `json:"manual_stock_total"`
 	ManualStockSold     int          `json:"manual_stock_sold"`

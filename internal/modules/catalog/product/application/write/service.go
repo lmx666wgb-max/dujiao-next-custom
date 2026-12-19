@@ -95,6 +95,7 @@ type CreateProductInput struct {
 	ContentJSON          map[string]interface{}
 	InstructionsJSON     map[string]interface{}
 	ManualFormSchemaJSON map[string]interface{}
+	SpecDimensionsJSON   map[string]interface{}
 	PriceAmount          decimal.Decimal
 	CostPriceAmount      decimal.Decimal
 	// WholesalePrices 为可选字段：nil 表示更新时保留，非 nil 表示整体覆盖。
@@ -123,6 +124,7 @@ type ProductSKUInput struct {
 	ID              uint
 	SKUCode         string
 	SpecValuesJSON  map[string]interface{}
+	SpecKeyValuesJSON map[string]interface{}
 	PriceAmount     decimal.Decimal
 	CostPriceAmount decimal.Decimal
 	// ManualStockTotal 为 nil 表示保持该 SKU 现有的实时库存（新建 SKU 视为 0），

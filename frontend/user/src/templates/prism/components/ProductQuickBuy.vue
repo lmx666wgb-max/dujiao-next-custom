@@ -195,11 +195,20 @@
             />
 
             <!-- SKU Selection -->
-            <div v-if="activeSkus.length > 1" class="mb-4">
+            <div v-if="activeSkus.length > 1 || isComboProduct" class="mb-4">
               <div class="mb-2 text-xs font-medium text-muted-foreground">
                 {{ t('quickBuy.selectSku') }}
               </div>
-              <div class="flex flex-wrap gap-2">
+              <PrismComboSkuPicker
+                v-if="isComboProduct"
+                v-model="selectedSkuId"
+                :dimensions-source="product.spec_dimensions"
+                :skus="activeSkus"
+                :is-sku-purchasable="isSkuPurchasable"
+                :stock-text="skuStockText"
+                :price-text="comboSummaryPriceText"
+              />
+              <div v-else class="flex flex-wrap gap-2">
                 <button
                   v-for="sku in activeSkus"
                   :key="sku.id"
@@ -340,6 +349,8 @@ import { flyToCart } from '@/features/fly-to-cart/useFlyToCart'
 import { useFeatureFlags } from '@/features/feature-flags/useFeatureFlags'
 import { X, Image as ImageIcon, Minus, Plus, ShoppingCart } from 'lucide-vue-next'
 import PrismPromotionSummary from './PrismPromotionSummary.vue'
+import PrismComboSkuPicker from './PrismComboSkuPicker.vue'
+import { resolveComboDimensionsForSkus } from '@/utils/skuCombo'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
@@ -417,6 +428,23 @@ const productImage = computed(() => {
 const activeSkus = computed(() => {
   const rows = Array.isArray(props.product?.skus) ? props.product.skus : []
   return rows.filter((sku: any) => Boolean(sku?.is_active))
+})
+
+const comboDimensions = computed(() => resolveComboDimensionsForSkus(props.product?.spec_dimensions, activeSkus.value))
+const isComboProduct = computed(() => comboDimensions.value.length > 0)
+
+const comboSummaryPriceText = computed(() => {
+  const sku = selectedSku.value
+  if (!sku) return ''
+  let amount: any = sku.price_amount
+  if (hasSelectedSkuWholesalePrice.value && selectedSkuWholesaleFinalPrice.value !== null) {
+    amount = selectedSkuWholesaleFinalPrice.value
+  } else if (hasSkuPromotionPrice(sku) && selectedSkuPromotionFinalPrice.value !== null) {
+    amount = selectedSkuPromotionFinalPrice.value
+  } else if (hasMemberPrice.value && selectedSkuMemberPrice.value !== null) {
+    amount = selectedSkuMemberPrice.value
+  }
+  return amount !== undefined && amount !== null ? formatPrice(amount, siteCurrency.value) : ''
 })
 
 const selectedSku = computed(() => {

@@ -128,6 +128,16 @@ func (s *WriteService) Update(id string, input CreateProductInput) (*productdoma
 		return nil, productcontract.ErrManualStockInvalid
 	}
 
+	rawSpecDimensions := input.SpecDimensionsJSON
+	if rawSpecDimensions == nil && len(product.SpecDimensionsJSON) > 0 {
+		rawSpecDimensions = map[string]interface{}(product.SpecDimensionsJSON)
+	}
+	comboSchema, normalizedDimensions, err := normalizeComboSpecDimensions(rawSpecDimensions)
+	if err != nil {
+		return nil, err
+	}
+	product.SpecDimensionsJSON = normalizedDimensions
+
 	var normalizedSKUs []normalizedProductSKU
 	if len(input.SKUs) > 0 {
 		if s.skus == nil {
@@ -138,11 +148,15 @@ func (s *WriteService) Update(id string, input CreateProductInput) (*productdoma
 			return nil, listErr
 		}
 		existingSKUMap := make(map[uint]productdomain.ProductSKU, len(existingSKUs))
+		existingBySpecKey := make(map[string]productdomain.ProductSKU, len(existingSKUs))
 		for _, sku := range existingSKUs {
 			existingSKUMap[sku.ID] = sku
+			if sku.SpecKey != "" {
+				existingBySpecKey[sku.SpecKey] = sku
+			}
 		}
 		var normalizeErr error
-		normalizedSKUs, priceAmount, manualStockTotal, normalizeErr = s.normalizeProductSKUInputs(input.SKUs, fulfillmentType, existingSKUMap)
+		normalizedSKUs, priceAmount, manualStockTotal, normalizeErr = s.normalizeProductSKUInputs(input.SKUs, fulfillmentType, existingSKUMap, comboSchema, existingBySpecKey)
 		if normalizeErr != nil {
 			return nil, normalizeErr
 		}

@@ -31,6 +31,8 @@ export interface AdminProductSKU {
   product_id: number
   sku_code: string
   spec_values: Record<string, string>
+  spec_key_values?: Record<string, string>
+  spec_key?: string
   price_amount: number
   cost_price_amount: number
   manual_stock_total: number
@@ -72,6 +74,7 @@ export interface AdminProduct {
   stock_display_mode: string
   fulfillment_type: string
   manual_form_schema: Record<string, unknown> | null
+  spec_dimensions?: Record<string, unknown> | null
   manual_stock_total: number
   manual_stock_locked: number
   manual_stock_sold: number

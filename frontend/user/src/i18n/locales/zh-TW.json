@@ -240,6 +240,8 @@
     "skuTitle": "選擇規格",
     "skuRequired": "請先選擇商品規格再購買",
     "skuFallback": "預設規格",
+    "skuSelected": "已選",
+    "skuStockOutShort": "缺貨",
     "skuStockUnlimited": "庫存不限",
     "skuStockOut": "已售罄",
     "skuStockRemaining": "剩餘 {count} 件",

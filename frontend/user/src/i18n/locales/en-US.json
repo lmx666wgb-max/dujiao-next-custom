@@ -240,6 +240,8 @@
     "skuTitle": "Choose SKU",
     "skuRequired": "Please select a SKU before purchase",
     "skuFallback": "Default SKU",
+    "skuSelected": "Selected",
+    "skuStockOutShort": "Out",
     "skuStockUnlimited": "Unlimited stock",
     "skuStockOut": "Out of stock",
     "skuStockRemaining": "{count} left",

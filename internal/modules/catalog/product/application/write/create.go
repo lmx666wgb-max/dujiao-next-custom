@@ -93,13 +93,18 @@ func (s *WriteService) Create(input CreateProductInput) (*productdomain.Product,
 		wholesaleInputs = *input.WholesalePrices
 	}
 
+	comboSchema, normalizedDimensions, err := normalizeComboSpecDimensions(input.SpecDimensionsJSON)
+	if err != nil {
+		return nil, err
+	}
+
 	var normalizedSKUs []normalizedProductSKU
 	if len(input.SKUs) > 0 {
 		if s.skus == nil {
 			return nil, productcontract.ErrProductSKUInvalid
 		}
 		var normalizeErr error
-		normalizedSKUs, priceAmount, manualStockTotal, normalizeErr = s.normalizeProductSKUInputs(input.SKUs, fulfillmentType, nil)
+		normalizedSKUs, priceAmount, manualStockTotal, normalizeErr = s.normalizeProductSKUInputs(input.SKUs, fulfillmentType, nil, comboSchema, nil)
 		if normalizeErr != nil {
 			return nil, normalizeErr
 		}
@@ -119,6 +124,7 @@ func (s *WriteService) Create(input CreateProductInput) (*productdomain.Product,
 		ContentJSON:          jsonmap.JSON(input.ContentJSON),
 		InstructionsJSON:     jsonmap.JSON(input.InstructionsJSON),
 		ManualFormSchemaJSON: jsonmap.JSON{},
+		SpecDimensionsJSON:   normalizedDimensions,
 		PriceAmount:          money.FromDecimal(priceAmount),
 		CostPriceAmount:      money.FromDecimal(costPriceAmount),
 		WholesalePrices:      productdomain.WholesalePriceTiers{},

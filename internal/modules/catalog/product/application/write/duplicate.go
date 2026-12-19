@@ -68,6 +68,7 @@ func buildDuplicateProductInput(source *productdomain.Product) (CreateProductInp
 		skus = append(skus, ProductSKUInput{
 			SKUCode:                 sku.SKUCode,
 			SpecValuesJSON:          cloneJSONMap(sku.SpecValuesJSON),
+			SpecKeyValuesJSON:       cloneJSONMap(sku.SpecKeyValuesJSON),
 			PriceAmount:             sku.PriceAmount.Decimal,
 			CostPriceAmount:         sku.CostPriceAmount.Decimal,
 			ManualStockTotal:        &skuStockTotal,
@@ -86,6 +87,7 @@ func buildDuplicateProductInput(source *productdomain.Product) (CreateProductInp
 		ContentJSON:             cloneJSONMap(source.ContentJSON),
 		InstructionsJSON:        cloneJSONMap(source.InstructionsJSON),
 		ManualFormSchemaJSON:    cloneJSONMap(source.ManualFormSchemaJSON),
+		SpecDimensionsJSON:      cloneJSONMap(source.SpecDimensionsJSON),
 		PriceAmount:             source.PriceAmount.Decimal,
 		CostPriceAmount:         source.CostPriceAmount.Decimal,
 		WholesalePrices:         wholesalePrices,

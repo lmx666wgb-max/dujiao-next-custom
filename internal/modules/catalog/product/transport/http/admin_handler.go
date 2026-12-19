@@ -200,6 +200,7 @@ type ProductSKURequest struct {
 	ID               uint                   `json:"id"`
 	SKUCode          string                 `json:"sku_code" binding:"required"`
 	SpecValuesJSON   map[string]interface{} `json:"spec_values"`
+	SpecKeyValuesJSON map[string]interface{} `json:"spec_key_values"`
 	PriceAmount      float64                `json:"price_amount" binding:"required"`
 	CostPriceAmount  float64                `json:"cost_price_amount"`
 	ManualStockTotal *int                   `json:"manual_stock_total"`
@@ -226,6 +227,7 @@ type CreateProductRequest struct {
 	ContentJSON         map[string]interface{}   `json:"content"`
 	InstructionsJSON    map[string]interface{}   `json:"instructions"`
 	ManualFormSchema    map[string]interface{}   `json:"manual_form_schema"`
+	SpecDimensionsJSON  map[string]interface{}   `json:"spec_dimensions"`
 	PriceAmount         float64                  `json:"price_amount" binding:"required"`
 	CostPriceAmount     float64                  `json:"cost_price_amount"`
 	WholesalePrices     *[]WholesalePriceRequest `json:"wholesale_prices"`
@@ -304,6 +306,7 @@ func toProductSKUInputs(items []ProductSKURequest) ([]productwrite.ProductSKUInp
 			ID:                      item.ID,
 			SKUCode:                 item.SKUCode,
 			SpecValuesJSON:          item.SpecValuesJSON,
+			SpecKeyValuesJSON:       item.SpecKeyValuesJSON,
 			PriceAmount:             decimal.NewFromFloat(item.PriceAmount),
 			CostPriceAmount:         decimal.NewFromFloat(item.CostPriceAmount),
 			ManualStockTotal:        item.ManualStockTotal,
@@ -343,6 +346,7 @@ func toCreateProductInput(req *CreateProductRequest) (productwrite.CreateProduct
 		ContentJSON:             req.ContentJSON,
 		InstructionsJSON:        req.InstructionsJSON,
 		ManualFormSchemaJSON:    req.ManualFormSchema,
+		SpecDimensionsJSON:      req.SpecDimensionsJSON,
 		PriceAmount:             decimal.NewFromFloat(req.PriceAmount),
 		CostPriceAmount:         decimal.NewFromFloat(req.CostPriceAmount),
 		WholesalePrices:         toWholesalePriceInputs(req.WholesalePrices),
