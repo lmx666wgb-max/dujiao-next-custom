@@ -165,23 +165,13 @@
                 </div>
               </div>
 
-              <!-- 真实活动规则：仅展示适用于当前所选规格的活动 -->
-              <div v-if="applicablePromotionRules.length" class="mt-3 rounded-[12px] border border-warning/30 bg-warning-soft px-3.5 py-2.5">
-                <h2 class="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-warning">
-                  <Tag class="h-3.5 w-3.5" />
-                  {{ t('products.promotionRulesTitle') }}
-                </h2>
-                <ul class="space-y-1">
-                  <li
-                    v-for="rule in applicablePromotionRules"
-                    :key="rule.id"
-                    class="flex items-center gap-1.5 text-xs text-warning"
-                  >
-                    <span class="h-1 w-1 shrink-0 rounded-full bg-warning"></span>
-                    <span>{{ formatPromotionRule(rule) }}</span>
-                  </li>
-                </ul>
-              </div>
+              <!-- 固定高度活动摘要：是否存在活动按整个商品判断，切换规格时高度始终 38px 不顶动 SKU -->
+              <PrismPromotionSummary
+                :visible="hasAnyPromotionRules"
+                :active="applicablePromotionRules.length > 0"
+                :summary="promotionSummary"
+                :rules="applicablePromotionRuleTexts"
+              />
             </section>
 
             <!-- 步骤 01：真实 SKU 规格选择 -->
@@ -212,13 +202,15 @@
               </div>
 
               <template v-else>
-                <div class="grid grid-cols-1 gap-2.5" :class="skuGridClass">
+                <!-- 手机端两列紧凑卡；桌面端保持原网格与字号（sm: 起恢复原样式） -->
+                <div class="grid grid-cols-2 gap-2 sm:gap-2.5" :class="skuGridClass">
                   <button
                     v-for="sku in visibleSkus"
                     :key="sku.id"
                     type="button"
                     :title="skuDisplayText(sku)"
-                    class="relative flex min-h-[60px] flex-col items-start rounded-[12px] border-[1.5px] px-3.5 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-primary sm:min-h-[66px] sm:px-3 sm:py-2.5"
+                    :data-sku-id="normalizeSkuId(sku.id)"
+                    class="relative flex min-h-[54px] flex-col items-start justify-center rounded-[11px] border-[1.5px] px-2.5 py-[7px] text-left transition-all focus-visible:outline-2 focus-visible:outline-primary sm:min-h-[66px] sm:justify-start sm:rounded-[12px] sm:px-3 sm:py-2.5"
                     :class="[
                       normalizeSkuId(sku.id) === selectedSkuId
                         ? 'border-primary bg-primary/10 shadow-xs'
@@ -229,32 +221,32 @@
                     :aria-pressed="normalizeSkuId(sku.id) === selectedSkuId"
                     @click="selectedSkuId = normalizeSkuId(sku.id)"
                   >
-                    <div class="flex w-full items-start justify-between gap-2">
-                      <span class="min-w-0 flex-1 text-[13.5px] font-semibold leading-snug text-foreground sm:line-clamp-2">{{ skuDisplayText(sku) }}</span>
+                    <div class="flex w-full items-start justify-between gap-1.5 sm:gap-2">
+                      <span class="min-w-0 flex-1 line-clamp-1 text-[12.5px] font-semibold leading-[1.2] text-foreground sm:line-clamp-2 sm:text-[13.5px] sm:leading-snug">{{ skuDisplayText(sku) }}</span>
                       <span
                         v-if="sku.price_amount != null"
-                        class="shrink-0 font-mono text-xs font-bold"
+                        class="shrink-0 font-mono text-[12.5px] font-bold leading-[1.2] sm:text-xs sm:leading-normal"
                         :class="normalizeSkuId(sku.id) === selectedSkuId ? 'text-primary' : 'text-foreground/80'"
                       >
                         {{ formatPrice(sku.price_amount, siteCurrency) }}
                       </span>
                     </div>
-                    <div class="mt-1.5 flex w-full items-center justify-between gap-2">
-                      <span class="font-mono text-[11.5px] text-muted-foreground sm:text-[12px]">{{ skuStockText(sku) }}</span>
+                    <div class="mt-[3px] flex w-full items-center justify-between gap-2 sm:mt-1.5">
+                      <span class="font-mono text-[10px] leading-none text-muted-foreground sm:text-[12px] sm:leading-normal">{{ skuStockText(sku) }}</span>
                       <span
                         v-if="normalizeSkuId(sku.id) === selectedSkuId"
-                        class="grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground"
+                        class="grid h-3.5 w-3.5 place-items-center rounded-full bg-primary text-primary-foreground sm:h-4 sm:w-4"
                         aria-hidden="true"
                       >
-                        <Check class="h-2.5 w-2.5" :stroke-width="3" />
+                        <Check class="h-2 w-2 sm:h-2.5 sm:w-2.5" :stroke-width="3" />
                       </span>
                     </div>
                   </button>
                 </div>
-                <div v-if="hasSkuOverflow" class="mt-2.5">
+                <div v-if="hasSkuOverflow" class="mt-2 sm:mt-2.5">
                   <button
                     type="button"
-                    class="flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] border bg-background text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                    class="flex h-[34px] w-full items-center justify-center gap-1.5 rounded-[9px] border bg-background text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:h-9 sm:rounded-[10px]"
                     :aria-expanded="skuExpanded"
                     @click="toggleSkuExpanded"
                   >
@@ -603,19 +595,24 @@ import {
   RotateCw,
   ShieldCheck,
   ShoppingCart,
-  Tag,
   UserPlus,
 } from 'lucide-vue-next'
 import { getImageUrl } from '../../utils/image'
 import { processHtmlForDisplay } from '../../utils/content'
 import { resolveDetailPrice } from '../../utils/detailPrice'
 import { formatCurrencyParts } from '../../utils/currency'
+import {
+  getSkuGridClass,
+  hasSkuOverflow as hasSkuOverflowForViewport,
+  selectVisibleSkuRows,
+} from '../../utils/skuSelection'
 import { useProductDetail } from '../../composables/useProductDetail'
 import { useArrivalReminder } from '../../features/arrival-reminder/useArrivalReminder'
 import { useFeatureFlags } from '../../features/feature-flags/useFeatureFlags'
 import { flyToCart as prismFlyToCart } from '../../features/fly-to-cart/useFlyToCart'
 import PrismProductStage from './components/PrismProductStage.vue'
 import PrismPrice from './components/PrismPrice.vue'
+import PrismPromotionSummary from './components/PrismPromotionSummary.vue'
 import PrismProductBar from './components/PrismProductBar.vue'
 import ProductMobileBar from './components/product/ProductMobileBar.vue'
 import BreadcrumbNav from './components/BreadcrumbNav.vue'
@@ -693,17 +690,18 @@ watch(product, (value) => {
   if (arrivalReminderEnabled.value && value?.id) ensureStatus(value.id)
 }, { immediate: true })
 
-// 多规格：桌面端每行最多 4 个；超过 8 个默认折叠两行。
-// 移动端保持原样，不启用折叠。
-const SKU_COLLAPSE_LIMIT = 8
+// 多规格折叠：
+// - 桌面端（>=640px）保持原规则：每行最多 4 个，超过 8 个默认折叠两行；
+// - 手机端（<640px）固定 2 列，最多显示 6 个；超过 6 个默认收起为前 4 个。
+// 下一版组合 SKU 仍以唯一 sku_id 作为选中值，仅替换选项来源，复用这里的折叠/置顶规则。
 const skuExpanded = ref(false)
-const isSkuCollapseViewport = ref(
+const isSkuDesktopViewport = ref(
   typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
 )
 let skuViewportQuery: MediaQueryList | null = null
 
 const syncSkuViewport = (event?: MediaQueryListEvent) => {
-  isSkuCollapseViewport.value = event
+  isSkuDesktopViewport.value = event
     ? event.matches
     : Boolean(window.matchMedia('(min-width: 640px)').matches)
 }
@@ -716,16 +714,14 @@ onMounted(() => {
   window.addEventListener('scroll', syncDesktopBarVisibility, { passive: true })
 })
 
-const hasSkuOverflow = computed(
-  () => isSkuCollapseViewport.value && activeSkus.value.length > SKU_COLLAPSE_LIMIT
-)
+const hasSkuOverflow = computed(() => hasSkuOverflowForViewport(activeSkus.value.length, isSkuDesktopViewport.value))
 
-const selectedSkuIndex = computed(() =>
-  activeSkus.value.findIndex((sku: any) => normalizeSkuId(sku?.id) === selectedSkuId.value)
-)
+const productPromotionRules = computed(() => getPromotionRules(product.value))
+
+const hasAnyPromotionRules = computed(() => productPromotionRules.value.length > 0)
 
 const applicablePromotionRules = computed(() => {
-  const rules = getPromotionRules(product.value)
+  const rules = productPromotionRules.value
   const skuId = normalizeSkuId(selectedSkuId.value)
   return rules.filter((rule: any) => {
     const scoped = Array.isArray(rule?.scope_sku_ids)
@@ -735,24 +731,36 @@ const applicablePromotionRules = computed(() => {
   })
 })
 
-const visibleSkus = computed(() => {
-  if (!hasSkuOverflow.value || skuExpanded.value) return activeSkus.value
-  const firstPage = activeSkus.value.slice(0, SKU_COLLAPSE_LIMIT)
-  const selected = activeSkus.value[selectedSkuIndex.value]
-  // 已选规格在折叠区之外时，收起后把它置顶，避免选中态被折叠隐藏。
-  if (selected && selectedSkuIndex.value >= SKU_COLLAPSE_LIMIT) {
-    return [selected, ...firstPage.slice(0, SKU_COLLAPSE_LIMIT - 1)]
+const applicablePromotionRuleTexts = computed(() => applicablePromotionRules.value.map((rule: any) => formatPromotionRule(rule)))
+
+const promotionSummary = computed(() => {
+  const rules = applicablePromotionRules.value
+  if (!rules.length) return ''
+  const sku = selectedSku.value
+  const skuHasPromo = Boolean(sku && hasSkuPromotionPrice(sku))
+  const productHasPromo = Boolean(!sku && product.value && hasPromotionPrice(product.value))
+  const promoPrice = skuHasPromo
+    ? (selectedSkuPromotionFinalPrice.value ?? selectedSkuPromotionPrice.value)
+    : (productHasPromo ? getPromotionPriceAmount(product.value) : null)
+  const saveAmount = skuHasPromo
+    ? getSkuPromotionSaveAmount(sku)
+    : (productHasPromo ? getPromotionSaveAmount(product.value) : null)
+  if (promoPrice !== null && saveAmount !== null && Number(saveAmount) > 0) {
+    return `${t('products.promotionTag')} ${formatPrice(promoPrice, siteCurrency.value)} · ${t('products.saveAmount')} ${formatPrice(saveAmount, siteCurrency.value)}`
   }
-  return firstPage
+  const firstText = applicablePromotionRuleTexts.value[0] || formatPromotionRule(rules[0])
+  if (rules.length > 1) {
+    return `${firstText} · ${t('products.promotionMoreRules', { n: rules.length - 1 })}`
+  }
+  return firstText
 })
 
-const skuGridClass = computed(() => {
-  const count = activeSkus.value.length
-  if (count <= 1) return ''
-  if (count === 2) return 'sm:grid-cols-2'
-  if (count === 3) return 'sm:grid-cols-3'
-  return 'sm:grid-cols-2 lg:grid-cols-4'
-})
+const visibleSkus = computed(() => selectVisibleSkuRows<any>(activeSkus.value, selectedSkuId.value, {
+  isDesktop: isSkuDesktopViewport.value,
+  expanded: skuExpanded.value,
+}))
+
+const skuGridClass = computed(() => getSkuGridClass(activeSkus.value.length))
 
 const skuCountLabel = computed(() => {
   if (activeSkus.value.length === 1) return t('productDetail.skuSingle')
@@ -778,17 +786,12 @@ watch(
 )
 
 watch(
-  [() => product.value?.id, () => activeSkus.value.length, selectedSkuId, isSkuCollapseViewport],
+  [() => activeSkus.value.length, isSkuDesktopViewport],
   () => {
     if (!hasSkuOverflow.value) {
       skuExpanded.value = false
-      return
     }
-    if (selectedSkuIndex.value >= SKU_COLLAPSE_LIMIT) {
-      skuExpanded.value = true
-    }
-  },
-  { immediate: true }
+  }
 )
 
 const TONE = {

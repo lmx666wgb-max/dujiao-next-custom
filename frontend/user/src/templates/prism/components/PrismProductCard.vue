@@ -103,6 +103,14 @@
         <b class="text-[16px] font-bold leading-none tracking-tight">{{ priceParts.amount }}</b>
         <span v-if="priceParts.suffix" class="ml-1 font-sans text-[12px] font-semibold text-muted-foreground">{{ priceParts.suffix }}</span>
       </span>
+      <!-- 手机端行模式：主标签放在价格列下方，不占标题宽度；只显示一个互斥主标签 -->
+      <span
+        v-if="flag"
+        class="mt-[3px] inline-flex h-[17px] items-center justify-center whitespace-nowrap rounded-[4px] border px-1.5 text-[9.5px] font-extrabold leading-none md:hidden"
+        :class="flag.chipClass"
+      >
+        {{ flag.compactLabel }}
+      </span>
     </div>
 
     <!-- 操作按钮：售罄为铃铛，有货为购物车；32px 视觉 + 44px 热区 -->
@@ -357,24 +365,28 @@ const deal = computed(() => {
   if (exclusivePrice.value !== null) {
     return {
       label: t('products.memberPriceTag'),
+      compactLabel: t('products.memberPriceTag'),
       chipClass: 'border-warning/35 bg-warning-soft text-warning',
     }
   }
   if (hasPromotionPrice(p)) {
     return {
       label: t('products.promotionTag'),
+      compactLabel: t('products.promotionTag'),
       chipClass: 'border-danger/35 bg-danger-soft text-danger',
     }
   }
   if (hasWholesalePrices(p)) {
     return {
       label: t('products.wholesaleTag'),
+      compactLabel: t('products.wholesaleTag'),
       chipClass: 'border-success/35 bg-success-soft text-success',
     }
   }
   if (hasPromotionRules(p)) {
     return {
       label: t('products.promotionBadge'),
+      compactLabel: t('products.promotionShortTag'),
       chipClass: 'border-primary/35 bg-primary/10 text-primary',
     }
   }

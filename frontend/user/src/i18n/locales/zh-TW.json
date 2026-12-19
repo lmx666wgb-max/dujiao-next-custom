@@ -212,6 +212,9 @@
     "promotionHintFixedNoMin": "每件立減{value}",
     "promotionHintSpecialNoMin": "單價降至{value}",
     "promotionBadge": "有活動",
+    "promotionShortTag": "活動",
+    "promotionNoRuleForSku": "當前規格暫無活動",
+    "promotionMoreRules": "另有 {n} 項",
     "searchBoxPlaceholder": "搜尋商品名稱或關鍵詞...",
     "viewDetails": "查看詳情",
     "quickBuy": "購買"

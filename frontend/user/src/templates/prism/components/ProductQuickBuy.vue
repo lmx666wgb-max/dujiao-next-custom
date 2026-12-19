@@ -186,20 +186,14 @@
               </div>
             </div>
 
-            <div v-if="applicablePromotionRules.length" class="mb-4 rounded-lg border border-orange-200 dark:border-orange-800/50 bg-orange-50/50 dark:bg-orange-950/20 px-3 py-2">
-              <div class="flex items-center gap-1 mb-1">
-                <Tag class="w-3.5 h-3.5 text-orange-500 dark:text-orange-400 shrink-0" />
-                <span class="text-[11px] font-semibold text-orange-700 dark:text-orange-300">
-                  {{ t('products.promotionRulesTitle') }}
-                </span>
-              </div>
-              <ul class="space-y-0.5">
-                <li v-for="rule in applicablePromotionRules" :key="rule.id" class="text-[11px] text-orange-600 dark:text-orange-300/90 flex items-center gap-1">
-                  <span class="w-1 h-1 rounded-full bg-orange-400 dark:bg-orange-500 shrink-0"></span>
-                  <span>{{ formatPromotionRule(rule) }}</span>
-                </li>
-              </ul>
-            </div>
+            <!-- 固定高度活动摘要：切换规格时高度不变；完整规则点击后底部弹层查看 -->
+            <PrismPromotionSummary
+              root-class="mb-4"
+              :visible="hasAnyPromotionRules"
+              :active="applicablePromotionRules.length > 0"
+              :summary="promotionSummary"
+              :rules="applicablePromotionRuleTexts"
+            />
 
             <!-- SKU Selection -->
             <div v-if="activeSkus.length > 1" class="mb-4">
@@ -345,7 +339,8 @@ import { useLocalized, useProductLabels } from '@/composables/useProduct'
 import { toast } from '@/composables/useToast'
 import { flyToCart } from '@/features/fly-to-cart/useFlyToCart'
 import { useFeatureFlags } from '@/features/feature-flags/useFeatureFlags'
-import { X, Image as ImageIcon, Tag, Minus, Plus, ShoppingCart } from 'lucide-vue-next'
+import { X, Image as ImageIcon, Minus, Plus, ShoppingCart } from 'lucide-vue-next'
+import PrismPromotionSummary from './PrismPromotionSummary.vue'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
@@ -376,8 +371,10 @@ const {
   isSoldOut,
   hasPromotionPrice,
   getPromotionPriceAmount,
+  getPromotionSaveAmount,
   hasSkuPromotionPrice,
   getSkuPromotionPriceAmount,
+  getSkuPromotionSaveAmount,
   getPromotionRules,
   getWholesalePrices,
   resolveWholesalePriceAmount,
@@ -428,8 +425,12 @@ const selectedSku = computed(() => {
   return activeSkus.value.find((sku: any) => normalizeSkuId(sku?.id) === selectedSkuId.value) || null
 })
 
+const productPromotionRules = computed(() => getPromotionRules(props.product))
+
+const hasAnyPromotionRules = computed(() => productPromotionRules.value.length > 0)
+
 const applicablePromotionRules = computed(() => {
-  const rules = getPromotionRules(props.product)
+  const rules = productPromotionRules.value
   const skuId = normalizeSkuId(selectedSkuId.value)
   return rules.filter((rule: any) => {
     const scoped = Array.isArray(rule?.scope_sku_ids)
@@ -437,6 +438,30 @@ const applicablePromotionRules = computed(() => {
       : []
     return scoped.length === 0 || (skuId > 0 && scoped.includes(skuId))
   })
+})
+
+const applicablePromotionRuleTexts = computed(() => applicablePromotionRules.value.map((rule: any) => formatPromotionRule(rule)))
+
+const promotionSummary = computed(() => {
+  const rules = applicablePromotionRules.value
+  if (!rules.length) return ''
+  const sku = selectedSku.value
+  const skuHasPromo = Boolean(sku && hasSkuPromotionPrice(sku))
+  const productHasPromo = Boolean(!sku && props.product && hasPromotionPrice(props.product))
+  const promoPrice = skuHasPromo
+    ? (selectedSkuPromotionFinalPrice.value ?? selectedSkuPromotionPrice.value)
+    : (productHasPromo ? getPromotionPriceAmount(props.product) : null)
+  const saveAmount = skuHasPromo
+    ? getSkuPromotionSaveAmount(sku)
+    : (productHasPromo ? getPromotionSaveAmount(props.product) : null)
+  if (promoPrice !== null && saveAmount !== null && Number(saveAmount) > 0) {
+    return `${t('products.promotionTag')} ${formatPrice(promoPrice, siteCurrency.value)} · ${t('products.saveAmount')} ${formatPrice(saveAmount, siteCurrency.value)}`
+  }
+  const firstText = applicablePromotionRuleTexts.value[0] || formatPromotionRule(rules[0])
+  if (rules.length > 1) {
+    return `${firstText} · ${t('products.promotionMoreRules', { n: rules.length - 1 })}`
+  }
+  return firstText
 })
 
 const userMemberLevelId = computed(() => Number(userAuthStore.user?.member_level_id || 0))
