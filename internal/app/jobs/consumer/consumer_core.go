@@ -78,4 +78,5 @@ func (c *Consumer) Register(mux *asynq.ServeMux) {
 	mux.HandleFunc(queue.TaskTelegramBroadcast, withPanicRecovery(queue.TaskTelegramBroadcast, c.handleTelegramBroadcast))
 	mux.HandleFunc(queue.TaskArrivalReminderCheck, withPanicRecovery(queue.TaskArrivalReminderCheck, c.handleArrivalReminderCheck))
 	mux.HandleFunc(queue.TaskMediaOrphanCleanup, withPanicRecovery(queue.TaskMediaOrphanCleanup, c.handleMediaOrphanCleanup))
+	mux.HandleFunc(queue.TaskSourceCollectSync, withPanicRecovery(queue.TaskSourceCollectSync, c.handleSourceCollectSync))
 }

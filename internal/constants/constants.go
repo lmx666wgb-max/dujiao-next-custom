@@ -410,6 +410,7 @@ const (
 	TaskTelegramBroadcast           = "telegram:broadcast"
 	TaskArrivalReminderCheck        = "catalog:arrival_reminder_check"
 	TaskMediaOrphanCleanup          = "content:media_orphan_cleanup"
+	TaskSourceCollectSync           = "sourcecollect:sync_due"
 )
 
 // Telegram Bot 群发常量

@@ -581,6 +581,37 @@ const navGroups = computed<NavGroup[]>(() => {
       ],
     },
     {
+      id: 'sourceCollect',
+      label: t('admin.navGroups.sourceCollectManagement'),
+      icon: Package,
+      items: [
+        {
+          label: t('admin.navItems.sourcePicker'),
+          to: '/source-picker',
+          icon: Package,
+          permission: 'GET:/admin/source-goods',
+        },
+        {
+          label: t('admin.navItems.sourceBindings'),
+          to: '/source-bindings',
+          icon: Link,
+          permission: 'GET:/admin/source-bindings/products',
+        },
+        {
+          label: t('admin.navItems.sourceImportSettings'),
+          to: '/source-import-settings',
+          icon: SlidersHorizontal,
+          permission: 'GET:/admin/source-import-settings',
+        },
+        {
+          label: t('admin.navItems.sourceSites'),
+          to: '/source-sites',
+          icon: Wifi,
+          permission: 'GET:/admin/source-sites',
+        },
+      ],
+    },
+    {
       id: 'system',
       label: t('admin.navGroups.systemSettings'),
       icon: Settings,

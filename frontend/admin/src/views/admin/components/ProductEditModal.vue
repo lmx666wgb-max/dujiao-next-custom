@@ -3,6 +3,7 @@ import { computed, ref, reactive, watch, nextTick, onMounted, onBeforeUnmount } 
 import { onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { adminAPI } from '@/api/admin'
+import { sourceCollectAPI, type SourcePrefill } from '@/api/sourcecollect'
 import type { AdminProduct, AdminCategory, AdminProductSKU, AdminPaymentChannel, LocalizedText } from '@/api/types'
 import MediaPicker from '@/components/admin/MediaPicker.vue'
 import RichEditor from '@/components/RichEditor.vue'
@@ -27,6 +28,7 @@ const props = defineProps<{
   categories: AdminCategory[]
   siteCurrency: string
   supportedLocales: string[]
+  sourceContext?: SourcePrefill | null
 }>()
 
 const emit = defineEmits<{
@@ -37,6 +39,12 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const submitting = ref(false)
 const isEditing = ref(false)
+const bindSourceOnCreate = ref(true)
+const sourceLabel = computed(() => {
+  if (locale.value === 'en-US') return { title: 'Source', bind: 'Bind this source after saving', linked: 'Prefilled from source' }
+  if (locale.value === 'zh-TW') return { title: '貨源', bind: '保存後綁定此貨源', linked: '已從貨源帶入資料' }
+  return { title: '货源', bind: '保存后绑定此货源', linked: '已从货源带入资料' }
+})
 const originalManualStockTotal = ref<number | null>(null)
 const paymentChannels = ref<AdminPaymentChannel[]>([])
 const editingIsMapped = ref(false)
@@ -635,6 +643,20 @@ const resetForm = async () => {
     manual_form_schema: { fields: [] },
   })
   await fillAutoSlug()
+  const source = props.sourceContext
+  if (source) {
+    bindSourceOnCreate.value = source.default_bind_on_create !== false
+    form.title['zh-CN'] = String(source.name || '')
+    const html = String(source.description_html || source.description || '')
+    form.content['zh-CN'] = html
+    form.description['zh-CN'] = String(source.description || '').slice(0, 300)
+    form.price_amount = Number(source.suggested_price || 0)
+    form.cost_price_amount = Number(source.source_price || 0)
+    form.manual_stock_total = Number(source.suggested_stock ?? 0)
+    form.is_active = !source.default_inactive
+    form.fulfillment_type = 'manual'
+    form.skus = []
+  }
   captureInitialSnapshot()
 }
 
@@ -817,10 +839,40 @@ const handleSubmit = async () => {
       manual_form_schema: normalizeManualFormSchemaForSubmit(),
     }
 
+    let createdProductId = 0
     if (isEditing.value) {
       await adminAPI.updateProduct(form.id, payload as unknown as Partial<AdminProduct>)
     } else {
-      await adminAPI.createProduct(payload as unknown as Partial<AdminProduct>)
+      const createRes: any = await adminAPI.createProduct(payload as unknown as Partial<AdminProduct>)
+      const created = createRes?.data?.data
+      createdProductId = Number(created?.id || 0)
+      if (createdProductId && props.sourceContext && bindSourceOnCreate.value) {
+        let createdSkus: any[] = Array.isArray(created?.skus) ? created.skus : []
+        if (!createdSkus.length) {
+          try {
+            const detailRes: any = await adminAPI.getProduct(createdProductId)
+            createdSkus = Array.isArray(detailRes?.data?.data?.skus) ? detailRes.data.data.skus : []
+          } catch { /* 商品已创建，规格读取失败时保留未绑定状态 */ }
+        }
+        const activeSkus = createdSkus.filter((sku: any) => sku && Number(sku.id) > 0 && sku.is_active !== false)
+        let bound = 0
+        for (const sku of activeSkus) {
+          try {
+            await sourceCollectAPI.createBinding({
+              local_sku_id: Number(sku.id),
+              source_goods_id: props.sourceContext.goods_id,
+            })
+            bound++
+          } catch (bindErr: any) {
+            if (!isNotifiedError(bindErr)) {
+              notifyError(bindErr?.message || '货源绑定失败')
+            }
+          }
+        }
+        if (activeSkus.length && bound === 0) {
+          notifyError('商品已创建，但货源绑定失败，请到货源绑定页重试')
+        }
+      }
     }
     closeModal()
     emit('success')
@@ -938,6 +990,19 @@ watch(
           >
             {{ lang.name }}
           </button>
+        </div>
+        <div
+          v-if="sourceContext && !isEditing"
+          class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs"
+        >
+          <div class="flex min-w-0 items-center gap-2">
+            <span class="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">{{ sourceLabel.linked }}</span>
+            <span class="truncate text-muted-foreground">{{ sourceLabel.title }}：{{ sourceContext.site_name }} · {{ sourceContext.name }}</span>
+          </div>
+          <label class="flex shrink-0 cursor-pointer items-center gap-2 text-foreground">
+            <Checkbox v-model="bindSourceOnCreate" />
+            <span>{{ sourceLabel.bind }}</span>
+          </label>
         </div>
       </header>
       <form id="product-edit-form" class="flex min-h-0 flex-1 flex-col" @submit.prevent="handleSubmit">

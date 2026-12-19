@@ -326,6 +326,30 @@ const routes = [
         meta: { permission: 'GET:/admin/site-connections' },
       },
       {
+        path: 'source-picker',
+        name: 'source-picker',
+        component: () => import('@/views/admin/sourcecollect/SourcePicker.vue'),
+        meta: { permission: 'GET:/admin/source-goods' },
+      },
+      {
+        path: 'source-bindings',
+        name: 'source-bindings',
+        component: () => import('@/views/admin/sourcecollect/SourceBindings.vue'),
+        meta: { permission: 'GET:/admin/source-bindings/products' },
+      },
+      {
+        path: 'source-import-settings',
+        name: 'source-import-settings',
+        component: () => import('@/views/admin/sourcecollect/SourceImportSettings.vue'),
+        meta: { permission: 'GET:/admin/source-import-settings' },
+      },
+      {
+        path: 'source-sites',
+        name: 'source-sites',
+        component: () => import('@/views/admin/sourcecollect/SourceSites.vue'),
+        meta: { permission: 'GET:/admin/source-sites' },
+      },
+      {
         path: 'product-mappings',
         name: 'product-mappings',
         component: () => import('@/views/admin/ProductMappings.vue'),

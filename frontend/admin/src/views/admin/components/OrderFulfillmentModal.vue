@@ -13,6 +13,7 @@ import { formatDate, formatMoney, getLocalizedText } from '@/utils/format'
 import { fulfillmentStatusLabel, fulfillmentTypeLabel } from '@/utils/fulfillment'
 import { canEditFulfillment, resolveFulfillmentEntry } from '@/utils/fulfillmentEntry'
 import { orderStatusClass, orderStatusLabel } from '@/utils/status'
+import OrderUpstreamLinks from '@/components/admin/OrderUpstreamLinks.vue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -100,6 +101,11 @@ const orderItems = computed(() => {
   if (direct.length) return direct
   return (selectedOrder.value?.children || []).flatMap((child) => child.items || [])
 })
+const orderSkuIds = computed(() =>
+  orderItems.value
+    .map((item: any) => Number(item?.sku_id || item?.sku_snapshot?.sku_id || 0))
+    .filter((id) => Number.isFinite(id) && id > 0)
+)
 const productTitle = computed(() => {
   const title = orderItems.value[0]?.title
   return getLocalizedText(title) || '-'
@@ -575,6 +581,10 @@ onBeforeUnmount(() => {
                 {{ isEdit ? t('admin.orders.fulfillmentStatusCardHint') : t('admin.orders.fulfillmentStatusCardHintCreate') }}
               </div>
             </div>
+          </div>
+
+          <div v-if="orderSkuIds.length" class="rounded-xl border border-border bg-background px-3 py-2.5">
+            <OrderUpstreamLinks :sku-ids="orderSkuIds" compact />
           </div>
 
           <div

@@ -28,6 +28,7 @@ import { providerTypeLabel as providerTypeLabelMap, paymentChannelTypeLabel as p
 import { resolveSkuCodeFromSnapshot, resolveSkuSpecFromSnapshot } from '@/utils/sku'
 import { adminUrl } from '@/utils/adminBase'
 import { confirmAction } from '@/utils/confirm'
+import OrderUpstreamLinks from '@/components/admin/OrderUpstreamLinks.vue'
 import { buildItemRefundAllocation, calcItemProfit, toNumber } from '@/utils/orderProfit'
 
 const props = defineProps<{
@@ -806,6 +807,7 @@ watch(
                       </div>
                       <div class="mt-1 break-words text-xs text-muted-foreground">{{ t('admin.orders.itemSkuSpec') }}：{{ orderItemSkuSpecText(item) }}</div>
                     </div>
+                    <OrderUpstreamLinks :sku-ids="[parseOrderItemSkuId(item)]" />
                     <div class="text-xs text-muted-foreground mt-1">
                       {{ t('admin.orders.itemCouponCode') }}：
                       <a v-if="selectedOrder.coupon_code" :href="couponCodeLink(selectedOrder.coupon_code)" target="_blank" rel="noopener" class="text-primary underline-offset-4 hover:underline">
@@ -922,6 +924,7 @@ watch(
                           </div>
                           <div class="mt-1 break-words text-xs text-muted-foreground">{{ t('admin.orders.itemSkuSpec') }}：{{ orderItemSkuSpecText(item) }}</div>
                         </div>
+                        <OrderUpstreamLinks :sku-ids="[parseOrderItemSkuId(item)]" />
                         <div v-if="manualSubmissionRows(item.manual_form_submission, item.manual_form_schema_snapshot).length" class="mt-3 rounded-lg border border-[var(--paper-line)] bg-[var(--paper-panel-2)] p-3">
                           <div class="text-xs font-semibold text-muted-foreground mb-2">{{ t('admin.orders.manualSubmissionTitle') }}</div>
                           <div class="space-y-1 text-xs text-muted-foreground">

@@ -43,6 +43,7 @@ import (
 	resellerstore "github.com/dujiao-next/internal/modules/reseller/infrastructure/gormstore"
 	settingsstore "github.com/dujiao-next/internal/modules/settings/infrastructure/gormstore"
 	siteconnectiondomain "github.com/dujiao-next/internal/modules/siteconnection/domain"
+	sourcecollectdomain "github.com/dujiao-next/internal/modules/sourcecollect/domain"
 	broadcastdomain "github.com/dujiao-next/internal/modules/telegram/broadcast/domain"
 	walletdomain "github.com/dujiao-next/internal/modules/wallet/domain"
 )
@@ -99,6 +100,11 @@ func AutoMigrate() error {
 		&settingsstore.SettingRecord{},
 		&apicredentialdomain.ApiCredential{},
 		&siteconnectiondomain.Connection{},
+		&sourcecollectdomain.Site{},
+		&sourcecollectdomain.Category{},
+		&sourcecollectdomain.Goods{},
+		&sourcecollectdomain.Binding{},
+		&sourcecollectdomain.ImportSettings{},
 		&mappingdomain.Mapping{},
 		&mappingdomain.SKUMapping{},
 		&procurementdomain.Order{},

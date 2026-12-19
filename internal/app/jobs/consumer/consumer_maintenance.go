@@ -12,6 +12,18 @@ import (
 	"github.com/hibiken/asynq"
 )
 
+// handleSourceCollectSync 检查采集默认设置周期，同步到期货源站点并直写绑定库存。
+func (c *Consumer) handleSourceCollectSync(ctx context.Context, _ *asynq.Task) error {
+	if c == nil || c.Container == nil || c.SourceCollectService == nil {
+		return nil
+	}
+	if err := c.SourceCollectService.SyncDueSites(ctx); err != nil {
+		logger.Warnw("worker_source_collect_sync_failed", "error", err)
+		return err
+	}
+	return nil
+}
+
 // handleMediaOrphanCleanup 定时清理上传目录中无素材记录对应的文件。
 // 只处理修改时间超过 24 小时的孤儿文件，避免误删正在上传、尚未写入素材表的文件。
 func (c *Consumer) handleMediaOrphanCleanup(ctx context.Context, _ *asynq.Task) error {

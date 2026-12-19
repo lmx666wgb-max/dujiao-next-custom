@@ -61,4 +61,7 @@ type SKURepository interface {
 	ReserveManualStock(skuID uint, quantity int) (int64, error)
 	ReleaseManualStock(skuID uint, quantity int) (int64, error)
 	ConsumeManualStock(skuID uint, quantity int) (int64, error)
+	// UpdateManualStockWithSummary 仅更新 SKU 人工剩余库存，并在同一事务内重算商品级人工库存汇总。
+	// 任一启用 SKU 为不限（-1）时商品级汇总为 -1；否则为启用 SKU 库存之和（全部售罄时为 0）。
+	UpdateManualStockWithSummary(skuID uint, stock int) (int, error)
 }

@@ -39,6 +39,8 @@ import (
 	reconciliationupstream "github.com/dujiao-next/internal/modules/reconciliation/infrastructure/upstreamreader"
 	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	siteconnectionapp "github.com/dujiao-next/internal/modules/siteconnection/application"
+	sourcecollectapp "github.com/dujiao-next/internal/modules/sourcecollect/application"
+	upstreamclient "github.com/dujiao-next/internal/modules/sourcecollect/infrastructure/upstreamclient"
 	broadcastapp "github.com/dujiao-next/internal/modules/telegram/broadcast/application"
 	notifyapp "github.com/dujiao-next/internal/modules/telegram/notify/application"
 	notifybotapi "github.com/dujiao-next/internal/modules/telegram/notify/infrastructure/botapi"
@@ -76,6 +78,12 @@ func (c *Container) initIntegrationServices() {
 	})
 	c.ApiCredentialService = apicredentialapp.NewService(c.ApiCredentialRepo)
 	c.SiteConnectionService = siteconnectionapp.NewService(c.SiteConnectionRepo, c.Config.App.SecretKey, uploadDirOrDefault(c.Config.Upload.Dir))
+	c.SourceCollectService = sourcecollectapp.NewService(sourcecollectapp.Options{
+		Repo:      c.SourceCollectRepo,
+		Catalog:   newSourceCatalogAdapter(c.ProductRepo, c.ProductSKURepo),
+		Client:    upstreamclient.New(nil),
+		AppSecret: c.Config.App.SecretKey,
+	})
 	mediaCore := contentapp.NewMediaService(
 		contentgormstore.NewMediaStore(gormdb.DB),
 		localfilestore.New(uploadDirOrDefault(c.Config.Upload.Dir)),

@@ -158,3 +158,63 @@ func (r *SKUStore) ReleaseManualStock(skuID uint, quantity int) (int64, error) {
 func (r *SKUStore) ConsumeManualStock(skuID uint, quantity int) (int64, error) {
 	return gormutil.ConsumeManualStock(r.db, &productdomain.ProductSKU{}, skuID, quantity)
 }
+
+// UpdateManualStockWithSummary 仅更新指定 SKU 的人工剩余库存，并同步重算商品级人工库存汇总。
+func (r *SKUStore) UpdateManualStockWithSummary(skuID uint, stock int) (int, error) {
+	if skuID == 0 {
+		return 0, errors.New("invalid sku id")
+	}
+	if stock < -1 {
+		stock = 0
+	}
+	productStock := 0
+	err := r.db.Transaction(func(tx *gorm.DB) error {
+		var sku productdomain.ProductSKU
+		if err := tx.Where("deleted_at IS NULL").First(&sku, skuID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return gorm.ErrRecordNotFound
+			}
+			return err
+		}
+		now := time.Now()
+		if err := tx.Model(&productdomain.ProductSKU{}).
+			Where("id = ? AND deleted_at IS NULL", skuID).
+			Updates(map[string]interface{}{
+				"manual_stock_total": stock,
+				"updated_at":         now,
+			}).Error; err != nil {
+			return err
+		}
+		var activeSKUs []productdomain.ProductSKU
+		if err := tx.Where("deleted_at IS NULL AND product_id = ? AND is_active = ?", sku.ProductID, true).
+			Find(&activeSKUs).Error; err != nil {
+			return err
+		}
+		summary := 0
+		unlimited := false
+		for _, item := range activeSKUs {
+			if item.ManualStockTotal == -1 {
+				unlimited = true
+				break
+			}
+			if item.ManualStockTotal > 0 {
+				summary += item.ManualStockTotal
+			}
+		}
+		if unlimited {
+			productStock = -1
+		} else {
+			productStock = summary
+		}
+		return tx.Model(&productdomain.Product{}).
+			Where("id = ? AND deleted_at IS NULL", sku.ProductID).
+			Updates(map[string]interface{}{
+				"manual_stock_total": productStock,
+				"updated_at":         now,
+			}).Error
+	})
+	if err != nil {
+		return 0, err
+	}
+	return productStock, nil
+}

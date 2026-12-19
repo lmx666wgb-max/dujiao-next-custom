@@ -46,6 +46,8 @@ const (
 	TaskArrivalReminderCheck = constants.TaskArrivalReminderCheck
 	// TaskMediaOrphanCleanup 上传目录无主文件清理任务
 	TaskMediaOrphanCleanup = constants.TaskMediaOrphanCleanup
+	// TaskSourceCollectSync 货源采集定时同步检查任务
+	TaskSourceCollectSync = constants.TaskSourceCollectSync
 )
 
 // WalletRechargeRefundEmailPayload 钱包充值退款邮件载荷，退款流水用于定位本次退款金额与备注。
@@ -293,4 +295,9 @@ func NewArrivalReminderCheckTask() *asynq.Task {
 // NewMediaOrphanCleanupTask 创建上传目录无主文件清理任务。
 func NewMediaOrphanCleanupTask() *asynq.Task {
 	return asynq.NewTask(TaskMediaOrphanCleanup, nil)
+}
+
+// NewSourceCollectSyncTask 创建货源采集定时同步检查任务。
+func NewSourceCollectSyncTask() *asynq.Task {
+	return asynq.NewTask(TaskSourceCollectSync, nil)
 }

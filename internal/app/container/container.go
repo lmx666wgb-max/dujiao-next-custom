@@ -76,6 +76,8 @@ import (
 	siteconnectionapp "github.com/dujiao-next/internal/modules/siteconnection/application"
 	siteconnectioncontract "github.com/dujiao-next/internal/modules/siteconnection/contract"
 	sitemapapp "github.com/dujiao-next/internal/modules/sitemap/application"
+	sourcecollectapp "github.com/dujiao-next/internal/modules/sourcecollect/application"
+	sourcecollectcontract "github.com/dujiao-next/internal/modules/sourcecollect/contract"
 	supportmodule "github.com/dujiao-next/internal/modules/support"
 	broadcastapp "github.com/dujiao-next/internal/modules/telegram/broadcast/application"
 	broadcastcontract "github.com/dujiao-next/internal/modules/telegram/broadcast/contract"
@@ -125,6 +127,7 @@ type Container struct {
 	ResellerStore          *resellergormstore.Store
 	ApiCredentialRepo      apicredentialcontract.Repository
 	SiteConnectionRepo     siteconnectioncontract.Repository
+	SourceCollectRepo      sourcecollectcontract.Repository
 	ProductMappingRepo     *mappinggormstore.MappingStore
 	SKUMappingRepo         *mappinggormstore.SKUMappingStore
 	ProcurementOrderRepo   *procurementgormstore.Store
@@ -193,6 +196,7 @@ type Container struct {
 	ResellerOperationsService     *reseller.OperationsService
 	ApiCredentialService          *apicredentialapp.Service
 	SiteConnectionService         *siteconnectionapp.Service
+	SourceCollectService          *sourcecollectapp.Service
 	ProductMappingService         *mappingapp.Service
 	ProcurementOrderService       *procurementapp.Service
 	DownstreamCallbackService     *downstreamcallbackapp.Service
