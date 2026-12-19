@@ -68,11 +68,20 @@ func (s *Service) GetProductPromotions(productID uint) ([]promotiondomain.Promot
 }
 
 // ApplyPromotion 应用活动价规则（支持阶梯匹配），兼容商品列表/详情等旧调用。
+// 未指定规格时仅匹配不限制规格的活动，避免把指定规格的专享价误用到其他规格。
 func (s *Service) ApplyPromotion(product *productdomain.Product, quantity int) (*promotiondomain.Promotion, money.Amount, error) {
 	if product == nil {
 		return nil, money.Amount{}, promotioncontract.ErrInvalid
 	}
 	return s.resolvePromotion(product, 0, quantity, 0, false, time.Now())
+}
+
+// ApplyPromotionForSKU 按指定规格计算展示/购物车活动价（不校验用户限购与名额）。
+func (s *Service) ApplyPromotionForSKU(product *productdomain.Product, skuID uint, quantity int) (*promotiondomain.Promotion, money.Amount, error) {
+	if product == nil {
+		return nil, money.Amount{}, promotioncontract.ErrInvalid
+	}
+	return s.resolvePromotion(product, skuID, quantity, 0, false, time.Now())
 }
 
 // ResolvePromotion 按 SKU 与用户校验活动价；userID>0 时校验每日/累计限购，所有角色均校验每单/总名额。
@@ -105,7 +114,7 @@ func (s *Service) resolvePromotion(product *productdomain.Product, skuID uint, q
 		if strings.ToLower(strings.TrimSpace(p.ScopeType)) != constants.ScopeTypeProduct {
 			continue
 		}
-		if skuID > 0 && !promotionMatchesSKU(p, skuID) {
+		if !promotionMatchesSKU(p, skuID) {
 			continue
 		}
 		if p.MinAmount.Decimal.LessThanOrEqual(decimal.Zero) || subtotal.Cmp(p.MinAmount.Decimal) >= 0 {

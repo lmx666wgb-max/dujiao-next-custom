@@ -205,7 +205,18 @@ func (h *PublicHandler) decoratePublicProduct(product *productdomain.Product, pr
 		if promotions != nil && sku.IsActive {
 			priceCarrier := *product
 			priceCarrier.PriceAmount = sku.PriceAmount
-			promotion, discountedPrice, err := promotions.ApplyPromotion(&priceCarrier, 1)
+			var (
+				promotion       *promotiondomain.Promotion
+				discountedPrice money.Amount
+				err             error
+			)
+			if applier, ok := promotions.(interface {
+				ApplyPromotionForSKU(*productdomain.Product, uint, int) (*promotiondomain.Promotion, money.Amount, error)
+			}); ok {
+				promotion, discountedPrice, err = applier.ApplyPromotionForSKU(&priceCarrier, sku.ID, 1)
+			} else {
+				promotion, discountedPrice, err = promotions.ApplyPromotion(&priceCarrier, 1)
+			}
 			if err != nil && !errors.Is(err, promotioncontract.ErrInvalid) {
 				return productpresenter.Product{}, err
 			}
