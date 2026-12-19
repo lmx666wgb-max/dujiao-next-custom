@@ -30,7 +30,13 @@ const L = computed(() => {
     edit: en ? 'Edit' : tw ? '編輯' : '编辑',
     empty: en ? 'No source sites yet' : tw ? '尚未新增貨源站點' : '还没有货源站点',
     emptyHint: en ? 'Add a site to start collecting goods.' : tw ? '新增站點後即可同步並選品。' : '新增站点后即可同步并选品。',
-    goods: en ? 'goods' : tw ? '件商品' : '件商品',
+    goods: en ? 'items' : tw ? '件' : '件',
+    goodsCol: en ? 'Goods' : tw ? '商品數量' : '商品数量',
+    lastSync: en ? 'Last sync' : tw ? '最近同步' : '最近同步',
+    actions: en ? 'Actions' : tw ? '操作' : '操作',
+    connected: en ? 'Connected' : tw ? '連線正常' : '连接正常',
+    checkFailed: en ? 'Check failed' : tw ? '檢測失敗' : '检测失败',
+    checkedAt: en ? 'last checked' : tw ? '最近檢測' : '最近检测',
     neverSynced: en ? 'Not synced yet' : tw ? '暂未同步' : '暂未同步',
     save: en ? 'Save' : tw ? '儲存' : '保存',
     cancel: en ? 'Cancel' : tw ? '取消' : '取消',
@@ -173,19 +179,19 @@ onMounted(loadSites)
     </div>
 
     <div v-else class="overflow-hidden rounded-xl border border-border bg-background">
-      <div class="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_140px_160px_auto] gap-3 border-b border-border bg-muted/30 px-4 py-2 text-[11px] font-medium text-muted-foreground md:grid">
+      <div class="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_120px_180px_260px] gap-4 border-b border-border bg-muted/30 px-4 py-2.5 text-[11px] font-medium text-muted-foreground md:grid">
         <span>{{ L.name }}</span>
         <span>{{ L.baseUrl }}</span>
-        <span>{{ L.goods }}</span>
-        <span>{{ L.sync }}</span>
-        <span class="text-right">~</span>
+        <span>{{ L.goodsCol }}</span>
+        <span>{{ L.lastSync }}</span>
+        <span class="text-right">{{ L.actions }}</span>
       </div>
       <div v-if="loading" class="px-4 py-10 text-center text-sm text-muted-foreground">...</div>
       <div v-else>
         <div
           v-for="site in sites"
           :key="site.id"
-          class="grid grid-cols-1 gap-3 border-b border-border px-4 py-3 last:border-b-0 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_140px_160px_auto] md:items-center"
+          class="grid grid-cols-1 gap-3 border-b border-border px-4 py-3.5 last:border-b-0 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_120px_180px_260px] md:items-center md:gap-4"
         >
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
@@ -196,15 +202,15 @@ onMounted(loadSites)
               >{{ L.active }} · {{ site.is_active ? 'ON' : 'OFF' }}</span>
             </div>
             <div v-if="site.last_check_at" class="mt-0.5 text-[11px]" :class="site.last_check_ok ? 'text-status-ok-fg' : 'text-status-danger-fg'">
-              {{ site.last_check_ok ? L.test : L.testFail }} · {{ formatTime(site.last_check_at) }}
+              {{ site.last_check_ok ? L.connected : L.checkFailed }} · {{ L.checkedAt }} {{ formatTime(site.last_check_at) }}
             </div>
           </div>
           <div class="min-w-0 truncate font-mono text-xs text-muted-foreground" :title="site.base_url">{{ site.base_url }}</div>
-          <div class="text-xs text-foreground">
+          <div class="whitespace-nowrap text-xs tabular-nums text-foreground">
             {{ site.goods_count ?? site.last_goods_count ?? 0 }} {{ L.goods }}
           </div>
-          <div class="text-xs text-muted-foreground">{{ formatTime(site.last_synced_at) }}</div>
-          <div class="flex flex-wrap items-center gap-1.5 md:justify-end">
+          <div class="whitespace-nowrap text-xs tabular-nums text-muted-foreground">{{ formatTime(site.last_synced_at) }}</div>
+          <div class="flex flex-wrap items-center gap-2 md:justify-end">
             <Button size="xs" variant="outline" :disabled="busyMap[`test-${site.id}`]" @click="testSite(site)">
               <Wifi class="mr-1 h-3.5 w-3.5" />{{ busyMap[`test-${site.id}`] ? L.testing : L.test }}
             </Button>

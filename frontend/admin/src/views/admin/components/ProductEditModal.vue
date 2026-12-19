@@ -1314,43 +1314,44 @@ watch(
                 </Button>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-                <div class="md:col-span-1">
-                  <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuCode') }}</label>
+              <div class="grid grid-cols-1 gap-x-4 gap-y-3.5 md:grid-cols-12">
+                <div class="md:col-span-3">
+                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuCode') }}</label>
                   <Input v-model="sku.sku_code" :placeholder="t('admin.products.form.skuCodePlaceholder')" :disabled="editingIsMapped" />
                 </div>
-                <div :class="form.fulfillment_type === 'manual' ? 'md:col-span-1' : 'md:col-span-2'">
-                  <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuSpec', { lang: getCurrentLangName() }) }}</label>
+                <div class="md:col-span-5">
+                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuSpec', { lang: getCurrentLangName() }) }}</label>
                   <Input v-model="sku.spec_values[currentLang]" :placeholder="t('admin.products.form.skuSpecPlaceholder')" :disabled="editingIsMapped" />
                 </div>
-                <div class="md:col-span-1">
-                  <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuPrice') }}</label>
+                <div class="md:col-span-2">
+                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuPrice') }}</label>
                   <Input v-model.number="sku.price_amount" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuPricePlaceholder')" />
                 </div>
-                <div class="md:col-span-1">
-                  <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuCostPrice') }}</label>
+                <div class="md:col-span-2">
+                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuCostPrice') }}</label>
                   <Input v-model.number="sku.cost_price_amount" type="number" step="0.01" min="0" :placeholder="t('admin.products.form.skuCostPricePlaceholder')" :disabled="editingIsMapped" />
                   <p v-if="editingIsMapped" class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.costPriceAutoFromUpstream') }}</p>
                 </div>
-                <div v-if="form.fulfillment_type === 'manual'" class="md:col-span-1">
-                  <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuManualStock') }}</label>
+                <div v-if="form.fulfillment_type === 'manual'" class="md:col-span-3">
+                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuManualStock') }}</label>
                   <Input v-model.number="sku.manual_stock_total" type="number" min="-1" :placeholder="t('admin.products.form.skuManualStockPlaceholder')" />
                 </div>
-                <div class="md:col-span-1">
-                  <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuAffiliateRate') }}</label>
+                <div :class="form.fulfillment_type === 'manual' ? 'md:col-span-4' : 'md:col-span-7'">
+                  <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuAffiliateRate') }}</label>
                   <Input v-model.number="sku.affiliate_rate_percent" type="number" min="0" max="100" step="0.01" :placeholder="t('admin.products.form.skuAffiliateRatePlaceholder')" :disabled="form.affiliate_mode === 'disabled'" />
                   <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.skuAffiliateRateTip') }}</p>
                 </div>
-                <div class="md:col-span-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:col-span-5">
                   <div>
-                    <label class="block text-ui-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.skuSort') }}</label>
+                    <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuSort') }}</label>
                     <Input v-model.number="sku.sort_order" type="number" :placeholder="t('admin.products.form.skuSortPlaceholder')" />
                     <p class="mt-1 text-ui-xs text-muted-foreground">{{ t('admin.products.form.skuSortTip') }}</p>
                   </div>
-                  <div class="flex items-end">
-                    <div class="inline-flex items-center gap-2">
+                  <div>
+                    <label class="mb-1.5 block whitespace-nowrap text-ui-xs font-medium text-muted-foreground">{{ t('admin.products.form.skuStatus') }}</label>
+                    <div class="flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-background px-3">
+                      <span class="whitespace-nowrap text-ui-sm text-foreground">{{ t('admin.products.form.skuActive') }}</span>
                       <Switch v-model="sku.is_active" />
-                      <Label class="text-ui-sm text-muted-foreground">{{ t('admin.products.form.skuActive') }}</Label>
                     </div>
                   </div>
                 </div>
