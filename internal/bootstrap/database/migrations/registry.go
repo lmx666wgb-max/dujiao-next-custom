@@ -86,6 +86,8 @@ func AutoMigrate() error {
 		&coupondomain.Coupon{},
 		&coupondomain.CouponUsage{},
 		&promotiondomain.Promotion{},
+		&promotiondomain.PromotionOrderUsage{},
+		&promotiondomain.PromotionUserCounter{},
 		&categorydomain.Category{},
 		&productdomain.Product{},
 		&productdomain.ProductSKU{},
@@ -155,6 +157,9 @@ func AutoMigrate() error {
 		return err
 	}
 	if err := ensureOrderItemOriginalPriceMigration(); err != nil {
+		return err
+	}
+	if err := ensurePromotionActivityDefaults(db); err != nil {
 		return err
 	}
 	if err := ensureProductAffiliateRateMigration(); err != nil {
