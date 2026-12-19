@@ -60,11 +60,14 @@ func (s *Service) ApplyCoupon(subtotal money.Amount, code string, userID uint, i
 	if coupon.UsageLimit > 0 && coupon.UsedCount >= coupon.UsageLimit {
 		return money.Amount{}, coupon, couponcontract.ErrUsageLimit
 	}
-	if roleErr := resolveCouponPaymentRoleError(coupon, isGuest); roleErr != nil {
-		return money.Amount{}, coupon, roleErr
-	}
-	if !matchesCouponMemberLevel(coupon, memberLevelID) {
-		return money.Amount{}, coupon, couponcontract.ErrMemberLevelNotAllowed
+	// 所有优惠券仅登录用户可享；游客仅用于价格试算，不校验付款角色与会员等级限制，真实下单由订单层拦截。
+	if !isGuest {
+		if roleErr := resolveCouponPaymentRoleError(coupon, false); roleErr != nil {
+			return money.Amount{}, coupon, roleErr
+		}
+		if !matchesCouponMemberLevel(coupon, memberLevelID) {
+			return money.Amount{}, coupon, couponcontract.ErrMemberLevelNotAllowed
+		}
 	}
 
 	if coupon.PerUserLimit > 0 && userID != 0 {
@@ -104,15 +107,13 @@ func (s *Service) ApplyCoupon(subtotal money.Amount, code string, userID uint, i
 
 // matchesCouponRole 判断当前下单角色是否满足优惠券付款角色限制；未配置限制时默认允许。
 func matchesCouponRole(coupon *coupondomain.Coupon, isGuest bool) bool {
-	if coupon == nil || len(coupon.PaymentRoles) == 0 {
+	if isGuest || len(coupon.PaymentRoles) == 0 {
 		return true
 	}
-	targetRole := constants.PaymentRoleMember
-	if isGuest {
-		targetRole = constants.PaymentRoleGuest
-	}
+	// 所有优惠券仅登录用户可用；历史 guest 角色视为 member，因此任一合法角色即允许登录用户。
 	for _, role := range coupon.PaymentRoles {
-		if strings.EqualFold(strings.TrimSpace(role), targetRole) {
+		normalized := strings.ToLower(strings.TrimSpace(role))
+		if normalized == constants.PaymentRoleMember || normalized == constants.PaymentRoleGuest {
 			return true
 		}
 	}

@@ -365,6 +365,8 @@ export function useCheckout() {
 
   // 有推广归因时不允许游客下单，默认进入会员登录流程；无归因保留游客购买。
   const checkoutMode = ref<'guest' | 'member'>(getAffiliateCode() ? 'member' : 'guest')
+  const guestPriceMode = ref<'standard' | 'original'>('standard')
+  const showDiscountLoginModal = ref(false)
   const guestEmail = ref('')
   const guestPassword = ref('')
   const guestPasswordRequired = computed(() => resolveGuestPasswordRequired(appStore.config))
@@ -764,7 +766,8 @@ export function useCheckout() {
   }))
 
   const buildOrderPayload = () => ({
-    coupon_code: normalizedCouponCode.value || undefined,
+    coupon_code: guestPriceMode.value === 'original' ? undefined : (normalizedCouponCode.value || undefined),
+    price_mode: guestPriceMode.value === 'original' ? 'original' : undefined,
     affiliate_code: getAffiliateCode() || undefined,
     affiliate_visitor_key: getAffiliateVisitorKey() || undefined,
     items: buildItemsPayload(),
@@ -960,6 +963,11 @@ export function useCheckout() {
         error.value = previewError.value
         return
       }
+      if (!userAuthStore.isAuthenticated && preview.value?.requires_login_for_discount && guestPriceMode.value !== 'original') {
+        submitting.value = false
+        showDiscountLoginModal.value = true
+        return
+      }
 
       const payload = {
         ...buildOrderPayload(),
@@ -991,6 +999,7 @@ export function useCheckout() {
       }
 
       clearSourceStore()
+      guestPriceMode.value = 'standard'
 
       // 统一先进入站内支付页：历史栈变成「商品页 → 干净的 /pay → 外部收银台」，
       // 用户从支付密码页返回时会落在发起支付页，而不是购物车已清空的结算页。
@@ -1306,6 +1315,7 @@ export function useCheckout() {
     guestTurnstileRef,
     handleGuestCaptchaConfigStale,
     // preview amounts
+    preview,
     previewCurrency,
     previewOriginal,
     previewCoupon,
@@ -1346,6 +1356,18 @@ export function useCheckout() {
     // submit
     submitting,
     canSubmit,
+    guestPriceMode,
+    showDiscountLoginModal,
+    goLoginForDiscount: () => {
+      showDiscountLoginModal.value = false
+      router.push({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } })
+    },
+    buyAtOriginalPrice: async () => {
+      showDiscountLoginModal.value = false
+      guestPriceMode.value = 'original'
+      await loadPreviewNow()
+      await handleSubmit()
+    },
     handleSubmit,
   }
 }

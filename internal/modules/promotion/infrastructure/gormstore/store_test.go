@@ -22,7 +22,7 @@ func setupPromotionRepositoryTest(t *testing.T) (*gormstore.Store, *gorm.DB) {
 	if err != nil {
 		t.Fatalf("open sqlite failed: %v", err)
 	}
-	if err := db.AutoMigrate(&promotiondomain.Promotion{}); err != nil {
+	if err := db.AutoMigrate(&promotiondomain.Promotion{}, &promotiondomain.PromotionOrderUsage{}, &promotiondomain.PromotionUserCounter{}); err != nil {
 		t.Fatalf("migrate promotion failed: %v", err)
 	}
 	return gormstore.New(db), db
@@ -123,5 +123,61 @@ func TestPromotionRepositorySoftDeleteHidesPromotionFromEveryReadPath(t *testing
 	}
 	if raw.DeletedAt == nil {
 		t.Fatal("deleted promotion must retain a non-nil deleted_at marker")
+	}
+}
+
+func TestPromotionQuotaReserveConsumeRelease(t *testing.T) {
+	repo, db := setupPromotionRepositoryTest(t)
+	promo := &promotiondomain.Promotion{
+		Name: "限购特价", ScopeType: constants.ScopeTypeProduct, ScopeRefID: 1,
+		Type: constants.PromotionTypePercent, Value: money.FromDecimal(decimal.NewFromInt(80)),
+		IsActive: true, PerOrderLimit: 2, DailyLimit: 3, PerUserTotalLimit: 4, TotalQuota: 5,
+	}
+	if err := repo.Create(promo); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 19, 10, 0, 0, 0, time.UTC)
+	in := promotioncontract.QuotaReserveInput{PromotionID: promo.ID, UserID: 7, OrderID: 101, Quantity: 2, Now: now}
+	if err := repo.ReserveQuota(in); err != nil {
+		t.Fatalf("first reserve: %v", err)
+	}
+	in.OrderID = 102
+	if err := repo.ReserveQuota(in); err == nil {
+		t.Fatal("daily limit should reject 2+2")
+	}
+	if err := repo.ConsumeByOrder(101, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.ConsumeByOrder(101, now); err != nil {
+		t.Fatal(err)
+	}
+	var got promotiondomain.Promotion
+	if err := db.First(&got, promo.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got.LockedQuantity != 0 || got.SoldQuantity != 2 {
+		t.Fatalf("unexpected consumed quota locked=%d sold=%d", got.LockedQuantity, got.SoldQuantity)
+	}
+	in.OrderID = 103
+	in.Quantity = 1
+	if err := repo.ReserveQuota(in); err != nil {
+		t.Fatalf("reserve after consume: %v", err)
+	}
+	if err := repo.ReleaseByOrder(103, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.ReleaseByOrder(103, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.First(&got, promo.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got.LockedQuantity != 0 || got.SoldQuantity != 2 {
+		t.Fatalf("unexpected released quota locked=%d sold=%d", got.LockedQuantity, got.SoldQuantity)
+	}
+	daily, _ := repo.GetUserCounter(promo.ID, 7, promotiondomain.DailyPeriodKey(promotiondomain.StatDate(now)))
+	total, _ := repo.GetUserCounter(promo.ID, 7, promotiondomain.TotalPeriodKey())
+	if daily != 2 || total != 2 {
+		t.Fatalf("unexpected counters daily=%d total=%d", daily, total)
 	}
 }

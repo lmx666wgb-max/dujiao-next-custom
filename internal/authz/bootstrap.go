@@ -56,6 +56,7 @@ func BuiltinRoleSeeds() []RoleSeed {
 				{Object: "/admin/coupons/:id", Action: "*"},
 				{Object: "/admin/promotions", Action: "*"},
 				{Object: "/admin/promotions/:id", Action: "*"},
+				{Object: "/admin/promotions/:id/usages", Action: "*"},
 				{Object: "/admin/card-secrets", Action: "*"},
 				{Object: "/admin/card-secrets/:id", Action: "*"},
 				{Object: "/admin/card-secrets/batch", Action: "POST"},

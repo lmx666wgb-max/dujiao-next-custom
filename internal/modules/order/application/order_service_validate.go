@@ -60,6 +60,12 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 	memberDiscountAmount := decimal.Zero
 	promotionDiscountAmount := decimal.Zero
 	wholesaleDiscountAmount := decimal.Zero
+	originalOnly := normalizePriceMode(input.PriceMode) == PriceModeOriginal
+	resultPricingMode := PriceModeStandard
+	if originalOnly {
+		resultPricingMode = "original_price_explicit"
+	}
+	activityLimits := make([]ActivityLimit, 0)
 	currency := resolveSiteCurrency(s.settingService)
 	now := time.Now()
 	var promotionIDValue uint
@@ -148,13 +154,33 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 		priceCarrier.PriceAmount = sku.PriceAmount
 		var promotion *promotiondomain.Promotion
 		promoUnitPriceAmount := basePrice
-		if promotionService != nil {
+		if !originalOnly && promotionService != nil {
 			var promoUnitPrice money.Amount
-			promotion, promoUnitPrice, err = promotionService.ApplyPromotion(&priceCarrier, item.Quantity)
+			promotion, promoUnitPrice, err = promotionService.ResolvePromotion(&priceCarrier, sku.ID, item.Quantity, input.UserID, now)
 			if err != nil {
 				return nil, err
 			}
 			promoUnitPriceAmount = promoUnitPrice.Decimal.Round(2)
+			if promotion != nil {
+				used := 0
+				if input.UserID > 0 {
+					if promotion.PerUserTotalLimit > 0 {
+						used, _ = s.promotionRepo.GetUserCounter(promotion.ID, input.UserID, promotiondomain.TotalPeriodKey())
+						activityLimits = append(activityLimits, ActivityLimit{PromotionID: promotion.ID, Name: promotion.Name, Period: "total_per_user", Limit: promotion.PerUserTotalLimit, Used: used, Remaining: maxInt(0, promotion.PerUserTotalLimit-used)})
+					}
+					if promotion.DailyLimit > 0 {
+						du, _ := s.promotionRepo.GetUserCounter(promotion.ID, input.UserID, promotiondomain.DailyPeriodKey(promotiondomain.StatDate(now)))
+						activityLimits = append(activityLimits, ActivityLimit{PromotionID: promotion.ID, Name: promotion.Name, Period: "daily", Limit: promotion.DailyLimit, Used: du, Remaining: maxInt(0, promotion.DailyLimit-du)})
+					}
+				}
+				if promotion.PerOrderLimit > 0 {
+					activityLimits = append(activityLimits, ActivityLimit{PromotionID: promotion.ID, Name: promotion.Name, Period: "per_order", Limit: promotion.PerOrderLimit, Used: 0, Remaining: maxInt(0, promotion.PerOrderLimit-item.Quantity)})
+				}
+				if promotion.TotalQuota > 0 {
+					usedAll := promotion.LockedQuantity + promotion.SoldQuantity
+					activityLimits = append(activityLimits, ActivityLimit{PromotionID: promotion.ID, Name: promotion.Name, Period: "total", Limit: promotion.TotalQuota, Used: usedAll, Remaining: maxInt(0, promotion.TotalQuota-usedAll)})
+				}
+			}
 		}
 
 		// 2. 活动价与批发价取更优单价，避免两个商品级阶梯价叠加造成不可预期折扣。
@@ -173,7 +199,7 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 		var wholesaleUnitPrice decimal.Decimal
 		wholesaleDiscount := decimal.Zero
 		wholesaleMatched := false
-		if !resellerOrder {
+		if !resellerOrder && !originalOnly {
 			wholesaleUnitPrice, wholesaleDiscount, wholesaleMatched = productdomain.ResolveWholesaleUnitPriceForSKU(product, basePrice, sku.ID, sku.SKUCode, wholesaleMatchQuantity, item.Quantity)
 		}
 		if wholesaleMatched && wholesaleUnitPrice.LessThan(unitPriceAmount) {
@@ -186,7 +212,7 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 
 		// 3. 在已命中的商品级优惠单价基础上应用会员价。
 		itemMemberDiscount := decimal.Zero
-		if !resellerOrder && userMemberLevelID > 0 && s.memberLevelService != nil {
+		if !resellerOrder && !originalOnly && userMemberLevelID > 0 && s.memberLevelService != nil {
 			memberUnitPrice, _ := s.memberLevelService.ResolveMemberPrice(userMemberLevelID, product.ID, sku.ID, unitPriceAmount)
 			if memberUnitPrice.LessThan(unitPriceAmount) {
 				itemMemberDiscount = unitPriceAmount.Sub(memberUnitPrice).
@@ -199,7 +225,7 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 		// 4. 用户专属一口价：只有比上面算出的最终单价更低时才生效。
 		// 一口价不与活动价、批发价、会员等级价叠加，命中后把本行的三项商品级优惠清零，
 		// 差额统一记入会员优惠，保持 原价 - 优惠 = 实付 的账目口径。
-		if userPriceHit && userUnitPrice.LessThan(unitPriceAmount) {
+		if !originalOnly && userPriceHit && userUnitPrice.LessThan(unitPriceAmount) {
 			unitPriceAmount = userUnitPrice
 			promotion = nil
 			promotionDiscount = decimal.Zero
@@ -321,6 +347,9 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 			PromotionDiscount:            money.FromDecimal(promotionDiscount),
 			WholesaleDiscount:            money.FromDecimal(wholesaleDiscount),
 			PromotionID:                  promotionID,
+			PromotionName:                promotionNameSnapshot(promotion),
+			PromotionNameSnapshot:        promotionNameSnapshot(promotion),
+			ActivityRuleSnapshotJSON:     promotionRuleSnapshot(promotion),
 			FulfillmentType:              fulfillmentType,
 			ManualFormSchemaSnapshotJSON: manualSchemaSnapshot,
 			ManualFormSubmissionJSON:     manualSubmission,
@@ -352,7 +381,14 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 	discountAmount := decimal.Zero
 	var appliedCoupon *coupondomain.Coupon
 	couponCode := strings.TrimSpace(input.CouponCode)
-	if !resellerOrder && couponCode != "" {
+	if !resellerOrder && !originalOnly && couponCode != "" {
+		for _, plan := range plans {
+			if plan.Item.PromotionID != nil {
+				if p, _ := s.promotionRepo.GetByID(*plan.Item.PromotionID); p != nil && !p.AllowCouponStack {
+					return nil, ErrPromotionStackNotAllowed
+				}
+			}
+		}
 		couponService := couponapp.NewService(s.couponRepo, s.couponUsageRepo)
 		couponItems := make([]couponcontract.EligibilityItem, 0, len(orderItems))
 		for _, item := range orderItems {
@@ -406,21 +442,65 @@ func (s *OrderService) buildOrderResult(input orderCreateParams) (*orderBuildRes
 	if totalAmount.LessThanOrEqual(decimal.Zero) {
 		return nil, ErrInvalidOrderAmount
 	}
+	hasDiscount := promotionDiscountAmount.GreaterThan(decimal.Zero) ||
+		wholesaleDiscountAmount.GreaterThan(decimal.Zero) ||
+		memberDiscountAmount.GreaterThan(decimal.Zero) ||
+		discountAmount.GreaterThan(decimal.Zero) ||
+		originalAmount.GreaterThan(totalAmount)
+	requiresLogin := input.IsGuest && !originalOnly && hasDiscount
+	if requiresLogin {
+		resultPricingMode = "discount_preview_guest"
+	}
 
 	return &orderBuildResult{
-		Plans:                   plans,
-		OrderItems:              orderItems,
-		OriginalAmount:          originalAmount,
-		MemberDiscountAmount:    memberDiscountAmount,
-		PromotionDiscountAmount: promotionDiscountAmount,
-		WholesaleDiscountAmount: wholesaleDiscountAmount,
-		DiscountAmount:          discountAmount,
-		TotalAmount:             totalAmount,
-		Currency:                currency,
-		OrderPromotionID:        orderPromotionID,
-		MemberLevelID:           memberLevelIDSnapshot,
-		AppliedCoupon:           appliedCoupon,
+		Plans:                    plans,
+		OrderItems:               orderItems,
+		OriginalAmount:           originalAmount,
+		MemberDiscountAmount:     memberDiscountAmount,
+		PromotionDiscountAmount:  promotionDiscountAmount,
+		WholesaleDiscountAmount:  wholesaleDiscountAmount,
+		DiscountAmount:           discountAmount,
+		TotalAmount:              totalAmount,
+		Currency:                 currency,
+		OrderPromotionID:         orderPromotionID,
+		MemberLevelID:            memberLevelIDSnapshot,
+		AppliedCoupon:            appliedCoupon,
+		PricingMode:              resultPricingMode,
+		RequiresLoginForDiscount: requiresLogin,
+		ActivityLimits:           activityLimits,
 	}, nil
+}
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func promotionNameSnapshot(p *promotiondomain.Promotion) string {
+	if p == nil {
+		return ""
+	}
+	return p.Name
+}
+
+func promotionRuleSnapshot(p *promotiondomain.Promotion) jsonmap.JSON {
+	if p == nil {
+		return nil
+	}
+	return jsonmap.JSON{
+		"promotion_id":         p.ID,
+		"name":                 p.Name,
+		"type":                 p.Type,
+		"value":                p.Value.Decimal.String(),
+		"min_amount":           p.MinAmount.Decimal.String(),
+		"per_order_limit":      p.PerOrderLimit,
+		"daily_limit":          p.DailyLimit,
+		"per_user_total_limit": p.PerUserTotalLimit,
+		"total_quota":          p.TotalQuota,
+		"allow_coupon_stack":   p.AllowCouponStack,
+	}
 }
 
 func (s *OrderService) normalizeGuestEmail(raw string) (string, error) {

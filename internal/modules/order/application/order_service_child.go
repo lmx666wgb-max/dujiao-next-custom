@@ -72,6 +72,9 @@ func (s *OrderService) cancelOrderWithChildren(order *orderdomain.Order, rollbac
 			}
 		}
 
+		if err := releasePromotionQuota(tx, order.ID, now); err != nil {
+			return err
+		}
 		if rollbackCoupon {
 			couponRepo := tx.Coupons()
 			usageRepo := tx.CouponUsages()

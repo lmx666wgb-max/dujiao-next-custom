@@ -7,4 +7,9 @@ var (
 	ErrNotFound     = errors.New("promotion not found")
 	ErrUpdateFailed = errors.New("promotion update failed")
 	ErrDeleteFailed = errors.New("promotion delete failed")
+
+	ErrActivityLimitExceeded = errors.New("promotion activity limit exceeded")
+	ErrActivitySoldOut       = errors.New("promotion activity sold out")
+	ErrPromotionTimeOverlap  = errors.New("promotion time overlap")
+	ErrPromotionQuotaInvalid = errors.New("promotion quota invalid")
 )

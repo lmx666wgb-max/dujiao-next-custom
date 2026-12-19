@@ -47,6 +47,10 @@ var (
 	ErrRiskProductQuantityLimit  = errors.New("risk: product quantity limit")
 	ErrRiskPendingProductLimit   = errors.New("risk: pending product quantity limit")
 	ErrRiskOrderRateLimited      = errors.New("risk: order rate limited")
+	ErrLoginRequiredForDiscount  = errors.New("login required for discount")
+	ErrActivityLimitExceeded     = errors.New("activity limit exceeded")
+	ErrActivitySoldOut           = errors.New("activity sold out")
+	ErrPromotionStackNotAllowed  = errors.New("promotion coupon stack not allowed")
 )
 
 type riskRateLimitedError struct {
@@ -91,6 +95,7 @@ type OrderItemRequest struct {
 type CreateOrderRequest struct {
 	Items               []OrderItemRequest      `json:"items" binding:"required"`
 	CouponCode          string                  `json:"coupon_code"`
+	PriceMode           string                  `json:"price_mode"`
 	AffiliateCode       string                  `json:"affiliate_code"`
 	AffiliateVisitorKey string                  `json:"affiliate_visitor_key"`
 	ManualFormData      map[string]jsonmap.JSON `json:"manual_form_data"`
@@ -102,6 +107,7 @@ type CreateGuestOrderRequest struct {
 	OrderPassword       string                            `json:"order_password"`
 	Items               []OrderItemRequest                `json:"items" binding:"required"`
 	CouponCode          string                            `json:"coupon_code"`
+	PriceMode           string                            `json:"price_mode"`
 	AffiliateCode       string                            `json:"affiliate_code"`
 	AffiliateVisitorKey string                            `json:"affiliate_visitor_key"`
 	ManualFormData      map[string]jsonmap.JSON           `json:"manual_form_data"`
@@ -122,6 +128,7 @@ type CreateOrderInput struct {
 	Tenant              resellermodule.TenantContext
 	Items               []CreateOrderItem
 	CouponCode          string
+	PriceMode           string
 	AffiliateCode       string
 	AffiliateVisitorKey string
 	ClientIP            string
@@ -136,6 +143,7 @@ type CreateGuestOrderInput struct {
 	Tenant              resellermodule.TenantContext
 	Items               []CreateOrderItem
 	CouponCode          string
+	PriceMode           string
 	AffiliateCode       string
 	AffiliateVisitorKey string
 	ClientIP            string
@@ -144,14 +152,27 @@ type CreateGuestOrderInput struct {
 
 // OrderPreview 订单金额预览。
 type OrderPreview struct {
-	Currency                string             `json:"currency"`
-	OriginalAmount          money.Amount       `json:"original_amount"`
-	MemberDiscountAmount    money.Amount       `json:"member_discount_amount"`
-	DiscountAmount          money.Amount       `json:"discount_amount"`
-	PromotionDiscountAmount money.Amount       `json:"promotion_discount_amount"`
-	WholesaleDiscountAmount money.Amount       `json:"wholesale_discount_amount"`
-	TotalAmount             money.Amount       `json:"total_amount"`
-	Items                   []OrderPreviewItem `json:"items"`
+	Currency                 string             `json:"currency"`
+	PricingMode              string             `json:"pricing_mode"`
+	RequiresLoginForDiscount bool               `json:"requires_login_for_discount"`
+	OriginalAmount           money.Amount       `json:"original_amount"`
+	MemberDiscountAmount     money.Amount       `json:"member_discount_amount"`
+	DiscountAmount           money.Amount       `json:"discount_amount"`
+	PromotionDiscountAmount  money.Amount       `json:"promotion_discount_amount"`
+	WholesaleDiscountAmount  money.Amount       `json:"wholesale_discount_amount"`
+	TotalAmount              money.Amount       `json:"total_amount"`
+	ActivityLimits           []ActivityLimit    `json:"activity_limits,omitempty"`
+	Items                    []OrderPreviewItem `json:"items"`
+}
+
+// ActivityLimit 当前活动限购状态。
+type ActivityLimit struct {
+	PromotionID uint   `json:"promotion_id"`
+	Name        string `json:"name"`
+	Period      string `json:"period"`
+	Limit       int    `json:"limit"`
+	Used        int    `json:"used"`
+	Remaining   int    `json:"remaining"`
 }
 
 // OrderPreviewItem 订单项金额预览。
@@ -170,6 +191,8 @@ type OrderPreviewItem struct {
 	CouponDiscount     money.Amount      `json:"coupon_discount_amount"`
 	PromotionDiscount  money.Amount      `json:"promotion_discount_amount"`
 	WholesaleDiscount  money.Amount      `json:"wholesale_discount_amount"`
+	PromotionID        *uint             `json:"promotion_id,omitempty"`
+	PromotionName      string            `json:"promotion_name,omitempty"`
 	FulfillmentType    string            `json:"fulfillment_type"`
 }
 
@@ -209,6 +232,7 @@ func (h *PreviewHandler) PreviewOrder(c *gin.Context) {
 		Tenant:              tenantFromRequest(c),
 		Items:               mapOrderItems(req.Items),
 		CouponCode:          req.CouponCode,
+		PriceMode:           req.PriceMode,
 		AffiliateCode:       req.AffiliateCode,
 		AffiliateVisitorKey: req.AffiliateVisitorKey,
 		ClientIP:            c.ClientIP(),
@@ -236,6 +260,7 @@ func (h *PreviewHandler) PreviewGuestOrder(c *gin.Context) {
 		Tenant:              tenantFromRequest(c),
 		Items:               mapOrderItems(req.Items),
 		CouponCode:          req.CouponCode,
+		PriceMode:           req.PriceMode,
 		AffiliateCode:       req.AffiliateCode,
 		AffiliateVisitorKey: req.AffiliateVisitorKey,
 		ClientIP:            c.ClientIP(),
@@ -310,12 +335,23 @@ func respondGuestOrderPreviewError(c *gin.Context, err error) {
 	respondWithMappedError(c, err, rules, response.CodeInternal, "error.order_create_failed")
 }
 
+var activityPricingErrorRules = []mappedError{
+	{target: ErrLoginRequiredForDiscount, code: response.CodeForbidden, key: "error.login_required_for_discount"},
+	{target: ErrActivityLimitExceeded, code: response.CodeBadRequest, key: "error.activity_limit_exceeded"},
+	{target: ErrActivitySoldOut, code: response.CodeBadRequest, key: "error.activity_sold_out"},
+	{target: ErrPromotionStackNotAllowed, code: response.CodeBadRequest, key: "error.promotion_coupon_stack_not_allowed"},
+}
+
 func respondUserOrderCreateError(c *gin.Context, err error) {
-	respondWithMappedError(c, err, append(orderRiskControlErrorRules, userOrderCommonErrorRules...), response.CodeInternal, "error.order_create_failed")
+	rules := append([]mappedError{}, activityPricingErrorRules...)
+	rules = append(rules, orderRiskControlErrorRules...)
+	rules = append(rules, userOrderCommonErrorRules...)
+	respondWithMappedError(c, err, rules, response.CodeInternal, "error.order_create_failed")
 }
 
 func respondGuestOrderCreateError(c *gin.Context, err error) {
-	rules := append([]mappedError{}, orderRiskControlErrorRules...)
+	rules := append([]mappedError{}, activityPricingErrorRules...)
+	rules = append(rules, orderRiskControlErrorRules...)
 	rules = append(rules, guestOrderCommonErrorRules...)
 	rules = append(rules, guestOrderCreateExtraErrorRules...)
 	respondWithMappedError(c, err, rules, response.CodeInternal, "error.order_create_failed")

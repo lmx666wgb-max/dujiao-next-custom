@@ -67,6 +67,7 @@ type OrderPaymentCreator interface {
 type CreateOrderAndPayRequest struct {
 	Items               []OrderItemRequest      `json:"items" binding:"required"`
 	CouponCode          string                  `json:"coupon_code"`
+	PriceMode           string                  `json:"price_mode"`
 	AffiliateCode       string                  `json:"affiliate_code"`
 	AffiliateVisitorKey string                  `json:"affiliate_visitor_key"`
 	ManualFormData      map[string]jsonmap.JSON `json:"manual_form_data"`
@@ -80,6 +81,7 @@ type CreateGuestOrderAndPayRequest struct {
 	OrderPassword       string                            `json:"order_password"`
 	Items               []OrderItemRequest                `json:"items" binding:"required"`
 	CouponCode          string                            `json:"coupon_code"`
+	PriceMode           string                            `json:"price_mode"`
 	AffiliateCode       string                            `json:"affiliate_code"`
 	AffiliateVisitorKey string                            `json:"affiliate_visitor_key"`
 	ManualFormData      map[string]jsonmap.JSON           `json:"manual_form_data"`
@@ -120,6 +122,7 @@ func (h *CreateHandler) CreateOrder(c *gin.Context) {
 		Tenant:              tenantFromRequest(c),
 		Items:               mapOrderItems(req.Items),
 		CouponCode:          req.CouponCode,
+		PriceMode:           req.PriceMode,
 		AffiliateCode:       req.AffiliateCode,
 		AffiliateVisitorKey: req.AffiliateVisitorKey,
 		ClientIP:            c.ClientIP(),
@@ -153,6 +156,7 @@ func (h *CreateHandler) CreateGuestOrder(c *gin.Context) {
 		Tenant:              tenantFromRequest(c),
 		Items:               mapOrderItems(req.Items),
 		CouponCode:          req.CouponCode,
+		PriceMode:           req.PriceMode,
 		AffiliateCode:       req.AffiliateCode,
 		AffiliateVisitorKey: req.AffiliateVisitorKey,
 		ClientIP:            c.ClientIP(),
@@ -185,6 +189,7 @@ func (h *CreateHandler) CreateOrderAndPay(c *gin.Context) {
 		Tenant:              tenantFromRequest(c),
 		Items:               mapOrderItems(req.Items),
 		CouponCode:          req.CouponCode,
+		PriceMode:           req.PriceMode,
 		AffiliateCode:       req.AffiliateCode,
 		AffiliateVisitorKey: req.AffiliateVisitorKey,
 		ClientIP:            c.ClientIP(),
@@ -227,6 +232,7 @@ func (h *CreateHandler) CreateGuestOrderAndPay(c *gin.Context) {
 		Tenant:              tenantFromRequest(c),
 		Items:               mapOrderItems(req.Items),
 		CouponCode:          req.CouponCode,
+		PriceMode:           req.PriceMode,
 		AffiliateCode:       req.AffiliateCode,
 		AffiliateVisitorKey: req.AffiliateVisitorKey,
 		ClientIP:            c.ClientIP(),

@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { adminAPI } from '@/api/admin'
-import type { AdminPromotion, AdminProduct } from '@/api/types'
+import type { AdminPromotion, AdminPromotionUsage, AdminProduct } from '@/api/types'
 import IdCell from '@/components/IdCell.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -56,7 +56,30 @@ const form = reactive({
   starts_at: '',
   ends_at: '',
   is_active: true,
+  per_order_limit: 0,
+  daily_limit: 0,
+  per_user_total_limit: 0,
+  total_quota: 0,
+  allow_coupon_stack: true,
 })
+const usagesVisible = ref(false)
+const usagesLoading = ref(false)
+const usages = ref<AdminPromotionUsage[]>([])
+const usagesPromotionName = ref('')
+const openUsages = async (promo: AdminPromotion) => {
+  usagesVisible.value = true
+  usagesPromotionName.value = promo.name
+  usagesLoading.value = true
+  try {
+    const res = await adminAPI.getPromotionUsages(promo.id, { page: 1, page_size: 50 })
+    usages.value = Array.isArray(res.data.data) ? res.data.data : []
+  } catch {
+    usages.value = []
+  } finally {
+    usagesLoading.value = false
+  }
+}
+const usageStatusLabel = (status: string) => ({ locked: '待支付', consumed: '已支付', released: '已释放' }[status] || status)
 const { t } = useI18n()
 const route = useRoute()
 
@@ -150,6 +173,11 @@ const resetForm = () => {
   form.starts_at = ''
   form.ends_at = ''
   form.is_active = true
+  form.per_order_limit = 0
+  form.daily_limit = 0
+  form.per_user_total_limit = 0
+  form.total_quota = 0
+  form.allow_coupon_stack = true
   modalScopeValue.value = '__none__'
 }
 
@@ -337,6 +365,11 @@ const openEditModal = (promo: AdminPromotion) => {
   form.starts_at = toLocalInput(promo.starts_at)
   form.ends_at = toLocalInput(promo.ends_at)
   form.is_active = Boolean(promo.is_active)
+  form.per_order_limit = Number(promo.per_order_limit || 0)
+  form.daily_limit = Number(promo.daily_limit || 0)
+  form.per_user_total_limit = Number(promo.per_user_total_limit || 0)
+  form.total_quota = Number(promo.total_quota || 0)
+  form.allow_coupon_stack = promo.allow_coupon_stack !== false
   showModal.value = true
   void loadProductOptions()
 }
@@ -368,6 +401,11 @@ const handleSubmit = async () => {
       starts_at: form.starts_at ? toISO(form.starts_at) : '',
       ends_at: form.ends_at ? toISO(form.ends_at) : '',
       is_active: form.is_active,
+      per_order_limit: Number(form.per_order_limit || 0),
+      daily_limit: Number(form.daily_limit || 0),
+      per_user_total_limit: Number(form.per_user_total_limit || 0),
+      total_quota: Number(form.total_quota || 0),
+      allow_coupon_stack: form.allow_coupon_stack,
     }
     if (isEditing.value && editingId.value) {
       await adminAPI.updatePromotion(editingId.value, payload)
@@ -554,6 +592,7 @@ watch(
             <TableCell class="min-w-[90px] px-6 py-4 text-right">
               <div class="flex items-center justify-end gap-2">
                 <Button size="sm" variant="outline" @click="openEditModal(promo)">{{ t('admin.promotions.actions.edit') }}</Button>
+                <Button size="sm" variant="outline" @click="openUsages(promo)">使用记录</Button>
                 <Button size="sm" variant="destructive-soft" @click="handleDelete(promo)">{{ t('admin.promotions.actions.delete') }}</Button>
               </div>
             </TableCell>
@@ -659,6 +698,26 @@ watch(
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.promotions.modal.endsAt') }}</label>
               <Input v-model="form.ends_at" type="datetime-local" />
             </div>
+            <div>
+              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">每单限购（0 不限）</label>
+              <Input v-model.number="form.per_order_limit" type="number" min="0" step="1" />
+            </div>
+            <div>
+              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">每日限购（0 不限）</label>
+              <Input v-model.number="form.daily_limit" type="number" min="0" step="1" />
+            </div>
+            <div>
+              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">每人累计限购（0 不限）</label>
+              <Input v-model.number="form.per_user_total_limit" type="number" min="0" step="1" />
+            </div>
+            <div>
+              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">活动总名额（0 不限）</label>
+              <Input v-model.number="form.total_quota" type="number" min="0" step="1" />
+            </div>
+            <div class="flex flex-col gap-2 md:col-span-2 sm:flex-row sm:items-center">
+              <Switch v-model="form.allow_coupon_stack" />
+              <span class="text-xs text-muted-foreground">允许与优惠券叠加</span>
+            </div>
             <div class="flex flex-col gap-2 md:col-span-2 sm:flex-row sm:items-center">
               <Switch v-model="form.is_active" />
               <span class="text-xs text-muted-foreground">{{ t('admin.common.enabled') }}</span>
@@ -674,6 +733,24 @@ watch(
             <Button class="w-full sm:w-auto" type="submit" :disabled="submitting">{{ t('admin.common.save') }}</Button>
           </div>
         </form>
+      </DialogScrollContent>
+    </Dialog>
+
+    <Dialog v-model:open="usagesVisible">
+      <DialogScrollContent class="w-[calc(100vw-1rem)] max-w-2xl p-4 sm:p-6">
+        <DialogHeader><DialogTitle>使用记录 · {{ usagesPromotionName }}</DialogTitle></DialogHeader>
+        <div class="max-h-[60vh] overflow-auto">
+          <Table>
+            <TableHeader><TableRow><TableHead>订单</TableHead><TableHead>用户</TableHead><TableHead>数量</TableHead><TableHead>日期</TableHead><TableHead>状态</TableHead></TableRow></TableHeader>
+            <TableBody>
+              <TableRow v-if="usagesLoading"><TableCell colspan="5" class="py-6 text-center text-muted-foreground">加载中…</TableCell></TableRow>
+              <TableRow v-else-if="usages.length === 0"><TableCell colspan="5" class="py-6 text-center text-muted-foreground">暂无使用记录</TableCell></TableRow>
+              <TableRow v-for="row in usages" :key="row.id">
+                <TableCell>#{{ row.order_id }}</TableCell><TableCell>{{ row.user_id }}</TableCell><TableCell>{{ row.quantity }}</TableCell><TableCell>{{ row.stat_date }}</TableCell><TableCell>{{ usageStatusLabel(row.status) }}</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
       </DialogScrollContent>
     </Dialog>
   </div>

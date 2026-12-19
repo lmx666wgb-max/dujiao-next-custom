@@ -43,4 +43,8 @@ var (
 	ErrResellerPriceBelowBase     = resellercontract.ErrPriceBelowBase
 	ErrResellerMarkupExceeded     = resellercontract.ErrMarkupExceeded
 	ErrResellerPricingModeInvalid = resellercontract.ErrPricingModeInvalid
+	ErrLoginRequiredForDiscount   = errors.New("login required for discount")
+	ErrActivityLimitExceeded      = errors.New("activity limit exceeded")
+	ErrActivitySoldOut            = errors.New("activity sold out")
+	ErrPromotionStackNotAllowed   = errors.New("promotion coupon stack not allowed")
 )

@@ -680,6 +680,7 @@ export const adminAPI = {
   getPromotions: (params?: Record<string, unknown>) => api.get('/admin/promotions', { params }),
   updatePromotion: (id: number, data: Partial<AdminPromotion>) => api.put(`/admin/promotions/${id}`, data),
   deletePromotion: (id: number) => api.delete(`/admin/promotions/${id}`),
+  getPromotionUsages: (id: number, params?: Record<string, unknown>) => api.get(`/admin/promotions/${id}/usages`, { params }),
 
   // 会员等级
   getMemberLevels: (params?: Record<string, unknown>) => api.get('/admin/member-levels', { params }),

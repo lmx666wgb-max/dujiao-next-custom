@@ -70,7 +70,8 @@
                     <span v-if="checkoutItemCurrencyParts.prefix" class="mr-1 text-[12px] font-semibold opacity-75">{{ checkoutItemCurrencyParts.prefix }}</span>{{ checkoutItemPriceParts(item).integer }}<span class="text-xs opacity-75">{{ checkoutItemPriceParts(item).decimal }}</span>
                     <span v-if="checkoutItemCurrencyParts.suffix" class="ml-1 text-[12px] font-semibold text-muted-foreground">{{ checkoutItemCurrencyParts.suffix.trim() }}</span>
                   </p>
-                  <p v-if="checkoutItemHasPriceDiscount(item)" class="mt-1 whitespace-nowrap text-[12px] text-muted-foreground">
+                  <p v-if="checkoutItemHasPriceDiscount(item) && preview?.requires_login_for_discount" class="mt-1 text-[11px] font-semibold text-warning">登录后享</p>
+                  <p v-else-if="checkoutItemHasPriceDiscount(item)" class="mt-1 whitespace-nowrap text-[12px] text-muted-foreground">
                     <span class="line-through">{{ checkoutItemOriginalPriceParts(item).integer }}{{ checkoutItemOriginalPriceParts(item).decimal }}</span>
                     {{ t('checkout.discountedPriceLabel') }}
                   </p>
@@ -329,6 +330,17 @@
         </aside>
       </div>
     </div>
+
+    <div v-if="showDiscountLoginModal" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true">
+      <div class="w-full max-w-[360px] rounded-[18px] border bg-card p-5 shadow-xl">
+        <h3 class="text-base font-bold text-foreground">登录后享受优惠</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">当前价格已包含活动价或优惠券，登录后即可按优惠价支付。</p>
+        <div class="mt-5 flex flex-col gap-2.5">
+          <Button class="h-10 w-full rounded-[10px]" @click="goLoginForDiscount">登录后享受优惠</Button>
+          <Button variant="outline" class="h-10 w-full rounded-[10px]" @click="buyAtOriginalPrice">按原价购买</Button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -373,6 +385,7 @@ const {
   paymentBlocked, paymentBlockedReason,
   handleSelectChannel,
   submitting, canSubmit, handleSubmit,
+  preview, showDiscountLoginModal, goLoginForDiscount, buyAtOriginalPrice,
 } = useCheckout()
 
 void guestImageCaptchaRef

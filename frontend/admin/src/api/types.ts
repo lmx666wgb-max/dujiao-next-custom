@@ -419,8 +419,28 @@ export interface AdminPromotion {
   starts_at?: string
   ends_at?: string
   is_active: boolean
+  scope_sku_ids?: string
+  per_order_limit?: number
+  daily_limit?: number
+  per_user_total_limit?: number
+  total_quota?: number
+  locked_quantity?: number
+  sold_quantity?: number
+  allow_coupon_stack?: boolean
   created_at: string
   updated_at: string
+}
+
+export interface AdminPromotionUsage {
+  id: number
+  promotion_id: number
+  user_id: number
+  order_id: number
+  order_item_id: number
+  quantity: number
+  stat_date: string
+  status: string
+  created_at: string
 }
 
 // --- Banner ---

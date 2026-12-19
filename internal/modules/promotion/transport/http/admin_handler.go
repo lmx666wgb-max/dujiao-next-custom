@@ -20,6 +20,7 @@ type AdminService interface {
 	Update(id uint, input promotionapp.UpdatePromotionInput) (*promotiondomain.Promotion, error)
 	Delete(id uint) error
 	List(filter promotioncontract.ListFilter) ([]promotiondomain.Promotion, int64, error)
+	ListUsages(filter promotioncontract.UsageListFilter) ([]promotiondomain.PromotionOrderUsage, int64, error)
 }
 
 // AdminHandler 处理活动价管理端请求。
@@ -36,14 +37,20 @@ func NewAdminHandler(service AdminService) *AdminHandler {
 
 // CreatePromotionRequest 创建活动价请求
 type CreatePromotionRequest struct {
-	Name       string  `json:"name" binding:"required"`
-	Type       string  `json:"type" binding:"required"`
-	ScopeRefID uint    `json:"scope_ref_id" binding:"required"`
-	Value      float64 `json:"value" binding:"required"`
-	MinAmount  float64 `json:"min_amount"`
-	StartsAt   string  `json:"starts_at"`
-	EndsAt     string  `json:"ends_at"`
-	IsActive   *bool   `json:"is_active"`
+	Name              string  `json:"name" binding:"required"`
+	Type              string  `json:"type" binding:"required"`
+	ScopeRefID        uint    `json:"scope_ref_id" binding:"required"`
+	Value             float64 `json:"value" binding:"required"`
+	MinAmount         float64 `json:"min_amount"`
+	StartsAt          string  `json:"starts_at"`
+	EndsAt            string  `json:"ends_at"`
+	IsActive          *bool   `json:"is_active"`
+	ScopeSKUIDs       string  `json:"scope_sku_ids"`
+	PerOrderLimit     int     `json:"per_order_limit"`
+	DailyLimit        int     `json:"daily_limit"`
+	PerUserTotalLimit int     `json:"per_user_total_limit"`
+	TotalQuota        int     `json:"total_quota"`
+	AllowCouponStack  *bool   `json:"allow_coupon_stack"`
 }
 
 func buildCreatePromotionInputFromRequest(req CreatePromotionRequest) (promotionapp.CreatePromotionInput, error) {
@@ -56,14 +63,20 @@ func buildCreatePromotionInputFromRequest(req CreatePromotionRequest) (promotion
 		return promotionapp.CreatePromotionInput{}, err
 	}
 	return promotionapp.CreatePromotionInput{
-		Name:       req.Name,
-		Type:       req.Type,
-		ScopeRefID: req.ScopeRefID,
-		Value:      money.FromDecimal(decimal.NewFromFloat(req.Value)),
-		MinAmount:  money.FromDecimal(decimal.NewFromFloat(req.MinAmount)),
-		StartsAt:   startsAt,
-		EndsAt:     endsAt,
-		IsActive:   req.IsActive,
+		Name:              req.Name,
+		Type:              req.Type,
+		ScopeRefID:        req.ScopeRefID,
+		Value:             money.FromDecimal(decimal.NewFromFloat(req.Value)),
+		MinAmount:         money.FromDecimal(decimal.NewFromFloat(req.MinAmount)),
+		StartsAt:          startsAt,
+		EndsAt:            endsAt,
+		IsActive:          req.IsActive,
+		ScopeSKUIDs:       req.ScopeSKUIDs,
+		PerOrderLimit:     req.PerOrderLimit,
+		DailyLimit:        req.DailyLimit,
+		PerUserTotalLimit: req.PerUserTotalLimit,
+		TotalQuota:        req.TotalQuota,
+		AllowCouponStack:  req.AllowCouponStack,
 	}, nil
 }
 
@@ -93,6 +106,10 @@ func (h *AdminHandler) CreatePromotion(c *gin.Context) {
 	if err != nil {
 		switch {
 		case errors.Is(err, promotioncontract.ErrInvalid):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.promotion_invalid", nil)
+		case errors.Is(err, promotioncontract.ErrPromotionTimeOverlap):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.promotion_time_overlap", nil)
+		case errors.Is(err, promotioncontract.ErrPromotionQuotaInvalid):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.promotion_invalid", nil)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.promotion_create_failed", err)
@@ -129,6 +146,10 @@ func (h *AdminHandler) UpdatePromotion(c *gin.Context) {
 			ginutil.RespondError(c, response.CodeNotFound, "error.promotion_not_found", nil)
 		case errors.Is(err, promotioncontract.ErrInvalid):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.promotion_invalid", nil)
+		case errors.Is(err, promotioncontract.ErrPromotionTimeOverlap):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.promotion_time_overlap", nil)
+		case errors.Is(err, promotioncontract.ErrPromotionQuotaInvalid):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.promotion_invalid", nil)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.promotion_update_failed", err)
 		}
@@ -150,6 +171,10 @@ func (h *AdminHandler) DeletePromotion(c *gin.Context) {
 		case errors.Is(err, promotioncontract.ErrNotFound):
 			ginutil.RespondError(c, response.CodeNotFound, "error.promotion_not_found", nil)
 		case errors.Is(err, promotioncontract.ErrInvalid):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.promotion_invalid", nil)
+		case errors.Is(err, promotioncontract.ErrPromotionTimeOverlap):
+			ginutil.RespondError(c, response.CodeBadRequest, "error.promotion_time_overlap", nil)
+		case errors.Is(err, promotioncontract.ErrPromotionQuotaInvalid):
 			ginutil.RespondError(c, response.CodeBadRequest, "error.promotion_invalid", nil)
 		default:
 			ginutil.RespondError(c, response.CodeInternal, "error.promotion_delete_failed", err)
@@ -194,4 +219,27 @@ func (h *AdminHandler) GetAdminPromotions(c *gin.Context) {
 
 	pagination := response.BuildPagination(page, pageSize, total)
 	response.SuccessWithPage(c, promotions, pagination)
+}
+
+// GetPromotionUsages 获取活动使用记录
+func (h *AdminHandler) GetPromotionUsages(c *gin.Context) {
+	id, err := ginutil.ParseParamUint(c, "id")
+	if err != nil {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", err)
+		return
+	}
+	page, pageSize := ginutil.ParsePagination(c)
+	rows, total, err := h.service.ListUsages(promotioncontract.UsageListFilter{
+		PromotionID: id,
+		Status:      c.Query("status"),
+		DateFrom:    c.Query("date_from"),
+		DateTo:      c.Query("date_to"),
+		Page:        page,
+		PageSize:    pageSize,
+	})
+	if err != nil {
+		ginutil.RespondError(c, response.CodeInternal, "error.promotion_fetch_failed", err)
+		return
+	}
+	response.SuccessWithPage(c, rows, response.BuildPagination(page, pageSize, total))
 }

@@ -541,10 +541,16 @@ func (s *PaymentService) markOrderPaid(tx paymentcontract.Transaction, order *or
 			}
 			order.Status = parentStatus
 		}
+		if err := orderapp.ConsumePromotionQuota(tx, order.ID, now); err != nil {
+			return err
+		}
 		return nil
 	}
 
 	if err := orderapp.ConsumeManualStockByItems(productRepo, productSKURepo, order.Items); err != nil {
+		return err
+	}
+	if err := orderapp.ConsumePromotionQuota(tx, order.ID, now); err != nil {
 		return err
 	}
 	return nil

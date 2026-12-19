@@ -379,6 +379,7 @@ func (a orderCreateAdapter) CreateOrder(input ordertransport.CreateOrderInput) (
 		Tenant:              input.Tenant,
 		Items:               mapServiceOrderItems(input.Items),
 		CouponCode:          input.CouponCode,
+		PriceMode:           input.PriceMode,
 		AffiliateCode:       input.AffiliateCode,
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
@@ -395,6 +396,7 @@ func (a orderCreateAdapter) CreateGuestOrder(input ordertransport.CreateGuestOrd
 		Tenant:              input.Tenant,
 		Items:               mapServiceOrderItems(input.Items),
 		CouponCode:          input.CouponCode,
+		PriceMode:           input.PriceMode,
 		AffiliateCode:       input.AffiliateCode,
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
@@ -457,6 +459,7 @@ func (a orderPreviewAdapter) PreviewOrder(input ordertransport.CreateOrderInput)
 		Tenant:              input.Tenant,
 		Items:               mapServiceOrderItems(input.Items),
 		CouponCode:          input.CouponCode,
+		PriceMode:           input.PriceMode,
 		AffiliateCode:       input.AffiliateCode,
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
@@ -476,6 +479,7 @@ func (a orderPreviewAdapter) PreviewGuestOrder(input ordertransport.CreateGuestO
 		Tenant:              input.Tenant,
 		Items:               mapServiceOrderItems(input.Items),
 		CouponCode:          input.CouponCode,
+		PriceMode:           input.PriceMode,
 		AffiliateCode:       input.AffiliateCode,
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
@@ -520,20 +524,36 @@ func mapOrderPreview(preview *orderapp.OrderPreview) *ordertransport.OrderPrevie
 			MemberDiscount:     item.MemberDiscount,
 			CouponDiscount:     item.CouponDiscount,
 			PromotionDiscount:  item.PromotionDiscount,
+			PromotionID:        item.PromotionID,
+			PromotionName:      item.PromotionName,
 			WholesaleDiscount:  item.WholesaleDiscount,
 			FulfillmentType:    item.FulfillmentType,
 		})
 	}
 	return &ordertransport.OrderPreview{
-		Currency:                preview.Currency,
-		OriginalAmount:          preview.OriginalAmount,
-		MemberDiscountAmount:    preview.MemberDiscountAmount,
-		DiscountAmount:          preview.DiscountAmount,
-		PromotionDiscountAmount: preview.PromotionDiscountAmount,
-		WholesaleDiscountAmount: preview.WholesaleDiscountAmount,
-		TotalAmount:             preview.TotalAmount,
-		Items:                   items,
+		Currency:                 preview.Currency,
+		PricingMode:              preview.PricingMode,
+		RequiresLoginForDiscount: preview.RequiresLoginForDiscount,
+		OriginalAmount:           preview.OriginalAmount,
+		MemberDiscountAmount:     preview.MemberDiscountAmount,
+		DiscountAmount:           preview.DiscountAmount,
+		PromotionDiscountAmount:  preview.PromotionDiscountAmount,
+		WholesaleDiscountAmount:  preview.WholesaleDiscountAmount,
+		TotalAmount:              preview.TotalAmount,
+		ActivityLimits:           mapActivityLimits(preview.ActivityLimits),
+		Items:                    items,
 	}
+}
+
+func mapActivityLimits(limits []orderapp.ActivityLimit) []ordertransport.ActivityLimit {
+	if len(limits) == 0 {
+		return nil
+	}
+	out := make([]ordertransport.ActivityLimit, 0, len(limits))
+	for _, l := range limits {
+		out = append(out, ordertransport.ActivityLimit{PromotionID: l.PromotionID, Name: l.Name, Period: l.Period, Limit: l.Limit, Used: l.Used, Remaining: l.Remaining})
+	}
+	return out
 }
 
 func mapOrderTransportError(err error) error {
@@ -570,6 +590,12 @@ func mapOrderTransportError(err error) error {
 		{orderapp.ErrOrderCurrencyMismatch, ordertransport.ErrOrderCurrencyMismatch},
 		{orderapp.ErrProductNotAvailable, ordertransport.ErrProductNotAvailable},
 		{orderapp.ErrResellerCouponNotAllowed, ordertransport.ErrResellerCouponNotAllowed},
+		{orderapp.ErrLoginRequiredForDiscount, ordertransport.ErrLoginRequiredForDiscount},
+		{orderapp.ErrActivityLimitExceeded, ordertransport.ErrActivityLimitExceeded},
+		{orderapp.ErrActivitySoldOut, ordertransport.ErrActivitySoldOut},
+		{orderapp.ErrPromotionStackNotAllowed, ordertransport.ErrPromotionStackNotAllowed},
+		{promotioncontract.ErrActivityLimitExceeded, ordertransport.ErrActivityLimitExceeded},
+		{promotioncontract.ErrActivitySoldOut, ordertransport.ErrActivitySoldOut},
 		{orderapp.ErrQueueUnavailable, ordertransport.ErrQueueUnavailable},
 		{orderriskcontract.ErrIPBlacklisted, ordertransport.ErrRiskIPBlacklisted},
 		{orderriskcontract.ErrClientIPUnavailable, ordertransport.ErrRiskClientIPUnavailable},

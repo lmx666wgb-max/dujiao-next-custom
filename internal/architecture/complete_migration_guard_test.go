@@ -20,6 +20,8 @@ var packageFileBudgetOverrides = map[string]packageFileBudget{
 	"internal/architecture": {production: 0, total: 51},
 	// 模板变量 CRUD 与既有设置编解码测试共用包内 mock；生产文件仍受 12 个上限约束。
 	"internal/modules/settings/application": {production: 12, total: 22},
+	// 支付回调在既有预算外保留 1 个生产文件，仅用于当前支付消耗接入，不新增测试文件。
+	"internal/modules/payment/application": {production: 13, total: 22},
 }
 
 // completedMigrationPaths are deleted compatibility-free entry points. Once a

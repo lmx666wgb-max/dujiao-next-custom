@@ -349,13 +349,12 @@ func encodeScopeSKUIDs(ids []uint) (string, error) {
 	return string(payload), nil
 }
 
-// normalizeCouponPaymentRoles 归一化优惠券付款角色限制，仅允许 guest/member，自动去重与去空。
+// normalizeCouponPaymentRoles 归一化优惠券付款角色限制，仅允许 member；游客仅可试算不可用券。
 func normalizeCouponPaymentRoles(raw []string) (jsonslice.Strings, error) {
 	if len(raw) == 0 {
 		return jsonslice.Strings{}, nil
 	}
 	allowed := map[string]struct{}{
-		constants.PaymentRoleGuest:  {},
 		constants.PaymentRoleMember: {},
 	}
 	seen := make(map[string]struct{}, len(raw))

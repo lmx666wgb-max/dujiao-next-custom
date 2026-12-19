@@ -71,20 +71,18 @@ func TestCouponServiceApplyCoupon_RespectsPaymentRoleAndMemberLevel(t *testing.T
 			memberLevelID: 0,
 		},
 		{
-			name:          "member-only coupon blocks guest",
+			name:          "member-only coupon allows guest preview",
 			code:          "MEMBER_ONLY",
 			roles:         jsonslice.Strings{constants.PaymentRoleMember},
 			isGuest:       true,
 			memberLevelID: 0,
-			expectErr:     couponcontract.ErrPaymentRoleMemberOnly,
 		},
 		{
-			name:          "guest-only coupon blocks member",
+			name:          "legacy guest-only role normalized to member",
 			code:          "GUEST_ONLY",
 			roles:         jsonslice.Strings{constants.PaymentRoleGuest},
 			isGuest:       false,
 			memberLevelID: 1,
-			expectErr:     couponcontract.ErrPaymentRoleGuestOnly,
 		},
 		{
 			name:          "member-level limited coupon blocks other levels",

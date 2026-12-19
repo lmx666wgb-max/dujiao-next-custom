@@ -9,6 +9,7 @@ func RegisterAdminRoutes(admin gin.IRoutes, handler *AdminHandler) {
 	}
 	admin.POST("/promotions", handler.CreatePromotion)
 	admin.GET("/promotions", handler.GetAdminPromotions)
+	admin.GET("/promotions/:id/usages", handler.GetPromotionUsages)
 	admin.PUT("/promotions/:id", handler.UpdatePromotion)
 	admin.DELETE("/promotions/:id", handler.DeletePromotion)
 }

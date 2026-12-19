@@ -17,6 +17,8 @@ import (
 	fulfillmentcontract "github.com/dujiao-next/internal/modules/fulfillment/contract"
 	fulfillmentgormstore "github.com/dujiao-next/internal/modules/fulfillment/infrastructure/gormstore"
 	ordercontract "github.com/dujiao-next/internal/modules/order/contract"
+	promotioncontract "github.com/dujiao-next/internal/modules/promotion/contract"
+	promotiongormstore "github.com/dujiao-next/internal/modules/promotion/infrastructure/gormstore"
 	resellercontract "github.com/dujiao-next/internal/modules/reseller/contract"
 	resellergormstore "github.com/dujiao-next/internal/modules/reseller/infrastructure/gormstore"
 	walletcontract "github.com/dujiao-next/internal/modules/wallet/contract"
@@ -76,6 +78,11 @@ func (tx transaction) Coupons() couponcontract.Repository {
 
 func (tx transaction) CouponUsages() couponcontract.UsageRepository {
 	return coupongormstore.NewUsageStore(tx.db)
+}
+
+// Promotions 暴露同一事务内的活动名额存储，供订单创建/取消通过可选接口调用。
+func (tx transaction) Promotions() promotioncontract.Repository {
+	return promotiongormstore.New(tx.db)
 }
 
 func (tx transaction) Fulfillments() fulfillmentcontract.Store {

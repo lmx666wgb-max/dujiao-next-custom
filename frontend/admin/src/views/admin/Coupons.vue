@@ -114,10 +114,6 @@ const discountTypeLabel = (type: string) => {
   return map[type] || type
 }
 
-const paymentRoleOptions = computed(() => [
-  { value: 'guest', label: t('admin.coupons.paymentRoles.guest') },
-  { value: 'member', label: t('admin.coupons.paymentRoles.member') },
-])
 
 const memberLevelOptions = computed(() =>
   memberLevels.value.map((item) => ({
@@ -199,7 +195,7 @@ const normalizeScopeIDs = (raw: unknown) => {
 
 const normalizePaymentRoles = (raw: unknown) => {
   if (Array.isArray(raw)) {
-    const allowed = new Set(['guest', 'member'])
+    const allowed = new Set(['member'])
     return Array.from(
       new Set(
         raw
@@ -972,12 +968,7 @@ watch(
               <Input v-model.number="form.per_user_limit" type="number" placeholder="0" />
             </div>
             <div class="md:col-span-2">
-              <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.coupons.modal.paymentRoles') }}</label>
-              <MultiSelect
-                v-model="form.payment_roles"
-                :options="paymentRoleOptions"
-                :placeholder="t('admin.coupons.modal.paymentRolesPlaceholder')"
-              />
+              <p class="text-xs text-muted-foreground">使用身份：仅登录用户（不限新老用户）</p>
             </div>
             <div class="md:col-span-2">
               <label class="mb-1.5 block text-xs font-medium text-muted-foreground">{{ t('admin.coupons.modal.memberLevels') }}</label>

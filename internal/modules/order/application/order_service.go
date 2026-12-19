@@ -16,6 +16,7 @@ import (
 	orderdomain "github.com/dujiao-next/internal/modules/order/domain"
 	orderriskcontract "github.com/dujiao-next/internal/modules/orderrisk/contract"
 	promotioncontract "github.com/dujiao-next/internal/modules/promotion/contract"
+	promotiondomain "github.com/dujiao-next/internal/modules/promotion/domain"
 	resellercontract "github.com/dujiao-next/internal/modules/reseller/contract"
 	settingsapp "github.com/dujiao-next/internal/modules/settings/application"
 	walletapp "github.com/dujiao-next/internal/modules/wallet/application"
@@ -154,12 +155,25 @@ type CreateOrderInput struct {
 	Tenant              resellercontract.TenantContext
 	Items               []CreateOrderItem
 	CouponCode          string
+	PriceMode           string
 	AffiliateCode       string
 	AffiliateVisitorKey string
 	ClientIP            string
 	ManualFormData      map[string]jsonmap.JSON
 	SkipRiskControl     bool // 完全跳过风控（下游订单）
 	SkipIPRiskControl   bool // 跳过 IP 维度风控（渠道/Bot 订单）
+}
+
+const (
+	PriceModeStandard = "standard"
+	PriceModeOriginal = "original"
+)
+
+func normalizePriceMode(raw string) string {
+	if strings.EqualFold(strings.TrimSpace(raw), PriceModeOriginal) {
+		return PriceModeOriginal
+	}
+	return PriceModeStandard
 }
 
 // CreateGuestOrderInput 游客创建订单输入
@@ -170,6 +184,7 @@ type CreateGuestOrderInput struct {
 	Tenant              resellercontract.TenantContext
 	Items               []CreateOrderItem
 	CouponCode          string
+	PriceMode           string
 	AffiliateCode       string
 	AffiliateVisitorKey string
 	ClientIP            string
@@ -245,6 +260,7 @@ func (s *OrderService) CreateOrder(input CreateOrderInput) (*orderdomain.Order, 
 		Tenant:              input.Tenant,
 		Items:               input.Items,
 		CouponCode:          input.CouponCode,
+		PriceMode:           input.PriceMode,
 		AffiliateCode:       input.AffiliateCode,
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
@@ -279,6 +295,7 @@ func (s *OrderService) CreateGuestOrder(input CreateGuestOrderInput) (*orderdoma
 		Tenant:                input.Tenant,
 		Items:                 input.Items,
 		CouponCode:            input.CouponCode,
+		PriceMode:             input.PriceMode,
 		AffiliateCode:         input.AffiliateCode,
 		AffiliateVisitorKey:   input.AffiliateVisitorKey,
 		ClientIP:              input.ClientIP,
@@ -296,6 +313,7 @@ type orderCreateParams struct {
 	Tenant                   resellercontract.TenantContext
 	Items                    []CreateOrderItem
 	CouponCode               string
+	PriceMode                string
 	AffiliateCode            string
 	AffiliateVisitorKey      string
 	ClientIP                 string
@@ -309,16 +327,29 @@ type orderCreateParams struct {
 	SkipIPRiskControl        bool
 }
 
+// ActivityLimit 当前活动对用户的限购/名额状态。
+type ActivityLimit struct {
+	PromotionID uint   `json:"promotion_id"`
+	Name        string `json:"name"`
+	Period      string `json:"period"`
+	Limit       int    `json:"limit"`
+	Used        int    `json:"used"`
+	Remaining   int    `json:"remaining"`
+}
+
 // OrderPreview 订单金额预览
 type OrderPreview struct {
-	Currency                string             `json:"currency"`
-	OriginalAmount          money.Amount       `json:"original_amount"`
-	MemberDiscountAmount    money.Amount       `json:"member_discount_amount"`
-	DiscountAmount          money.Amount       `json:"discount_amount"`
-	PromotionDiscountAmount money.Amount       `json:"promotion_discount_amount"`
-	WholesaleDiscountAmount money.Amount       `json:"wholesale_discount_amount"`
-	TotalAmount             money.Amount       `json:"total_amount"`
-	Items                   []OrderPreviewItem `json:"items"`
+	Currency                 string             `json:"currency"`
+	PricingMode              string             `json:"pricing_mode"`
+	RequiresLoginForDiscount bool               `json:"requires_login_for_discount"`
+	OriginalAmount           money.Amount       `json:"original_amount"`
+	MemberDiscountAmount     money.Amount       `json:"member_discount_amount"`
+	DiscountAmount           money.Amount       `json:"discount_amount"`
+	PromotionDiscountAmount  money.Amount       `json:"promotion_discount_amount"`
+	WholesaleDiscountAmount  money.Amount       `json:"wholesale_discount_amount"`
+	TotalAmount              money.Amount       `json:"total_amount"`
+	ActivityLimits           []ActivityLimit    `json:"activity_limits,omitempty"`
+	Items                    []OrderPreviewItem `json:"items"`
 }
 
 // OrderPreviewItem 订单项金额预览
@@ -337,22 +368,27 @@ type OrderPreviewItem struct {
 	CouponDiscount     money.Amount      `json:"coupon_discount_amount"`
 	PromotionDiscount  money.Amount      `json:"promotion_discount_amount"`
 	WholesaleDiscount  money.Amount      `json:"wholesale_discount_amount"`
+	PromotionID        *uint             `json:"promotion_id,omitempty"`
+	PromotionName      string            `json:"promotion_name,omitempty"`
 	FulfillmentType    string            `json:"fulfillment_type"`
 }
 
 type orderBuildResult struct {
-	Plans                   []childOrderPlan
-	OrderItems              []orderdomain.OrderItem
-	OriginalAmount          decimal.Decimal
-	MemberDiscountAmount    decimal.Decimal
-	PromotionDiscountAmount decimal.Decimal
-	WholesaleDiscountAmount decimal.Decimal
-	DiscountAmount          decimal.Decimal
-	TotalAmount             decimal.Decimal
-	Currency                string
-	OrderPromotionID        *uint
-	MemberLevelID           *uint
-	AppliedCoupon           *coupondomain.Coupon
+	Plans                    []childOrderPlan
+	OrderItems               []orderdomain.OrderItem
+	OriginalAmount           decimal.Decimal
+	MemberDiscountAmount     decimal.Decimal
+	PromotionDiscountAmount  decimal.Decimal
+	WholesaleDiscountAmount  decimal.Decimal
+	DiscountAmount           decimal.Decimal
+	TotalAmount              decimal.Decimal
+	Currency                 string
+	OrderPromotionID         *uint
+	MemberLevelID            *uint
+	AppliedCoupon            *coupondomain.Coupon
+	PricingMode              string
+	RequiresLoginForDiscount bool
+	ActivityLimits           []ActivityLimit
 }
 
 // PreviewOrder 用户订单金额预览
@@ -365,6 +401,7 @@ func (s *OrderService) PreviewOrder(input CreateOrderInput) (*OrderPreview, erro
 		Tenant:              input.Tenant,
 		Items:               input.Items,
 		CouponCode:          input.CouponCode,
+		PriceMode:           input.PriceMode,
 		AffiliateCode:       input.AffiliateCode,
 		AffiliateVisitorKey: input.AffiliateVisitorKey,
 		ClientIP:            input.ClientIP,
@@ -400,6 +437,7 @@ func (s *OrderService) PreviewGuestOrder(input CreateGuestOrderInput) (*OrderPre
 		Tenant:                input.Tenant,
 		Items:                 input.Items,
 		CouponCode:            input.CouponCode,
+		PriceMode:             input.PriceMode,
 		AffiliateCode:         input.AffiliateCode,
 		AffiliateVisitorKey:   input.AffiliateVisitorKey,
 		ClientIP:              input.ClientIP,
@@ -443,18 +481,23 @@ func (s *OrderService) previewOrder(input orderCreateParams) (*OrderPreview, err
 			CouponDiscount:     item.CouponDiscount,
 			PromotionDiscount:  item.PromotionDiscount,
 			WholesaleDiscount:  item.WholesaleDiscount,
+			PromotionID:        item.PromotionID,
+			PromotionName:      item.PromotionNameSnapshot,
 			FulfillmentType:    item.FulfillmentType,
 		})
 	}
 	return &OrderPreview{
-		Currency:                result.Currency,
-		OriginalAmount:          money.FromDecimal(result.OriginalAmount),
-		MemberDiscountAmount:    money.FromDecimal(result.MemberDiscountAmount),
-		DiscountAmount:          money.FromDecimal(result.DiscountAmount),
-		PromotionDiscountAmount: money.FromDecimal(result.PromotionDiscountAmount),
-		WholesaleDiscountAmount: money.FromDecimal(result.WholesaleDiscountAmount),
-		TotalAmount:             money.FromDecimal(result.TotalAmount),
-		Items:                   items,
+		Currency:                 result.Currency,
+		PricingMode:              result.PricingMode,
+		RequiresLoginForDiscount: result.RequiresLoginForDiscount,
+		OriginalAmount:           money.FromDecimal(result.OriginalAmount),
+		MemberDiscountAmount:     money.FromDecimal(result.MemberDiscountAmount),
+		DiscountAmount:           money.FromDecimal(result.DiscountAmount),
+		PromotionDiscountAmount:  money.FromDecimal(result.PromotionDiscountAmount),
+		WholesaleDiscountAmount:  money.FromDecimal(result.WholesaleDiscountAmount),
+		TotalAmount:              money.FromDecimal(result.TotalAmount),
+		ActivityLimits:           result.ActivityLimits,
+		Items:                    items,
 	}, nil
 }
 
@@ -478,6 +521,9 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 	result, err := s.buildOrderResult(input)
 	if err != nil {
 		return nil, err
+	}
+	if input.IsGuest && result.RequiresLoginForDiscount {
+		return nil, ErrLoginRequiredForDiscount
 	}
 	var pricingCtx *resellercontract.OrderPricingContext
 	if s.resellerPricingResolver != nil {
@@ -566,6 +612,7 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 		GuestLocale:             input.GuestLocale,
 		Status:                  constants.OrderStatusPendingPayment,
 		Currency:                result.Currency,
+		PricingMode:             result.PricingMode,
 		OriginalAmount:          money.FromDecimal(result.OriginalAmount),
 		MemberDiscountAmount:    money.FromDecimal(result.MemberDiscountAmount),
 		DiscountAmount:          money.FromDecimal(result.DiscountAmount),
@@ -664,6 +711,9 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 				}
 			}
 
+			if err := reservePromotionQuota(tx, order.ID, input.UserID, plan.Item, now); err != nil {
+				return err
+			}
 			if strings.TrimSpace(plan.Item.FulfillmentType) == constants.FulfillmentTypeAuto {
 				secretRepo := tx.CardSecrets()
 				rows, err := secretRepo.ListAvailableByProductForUpdate(plan.Item.ProductID, plan.Item.SKUID, plan.Item.Quantity)
@@ -743,6 +793,20 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
 		return nil
 	})
 	if err != nil {
+		for _, promoErr := range []error{
+			ErrLoginRequiredForDiscount,
+			ErrActivityLimitExceeded,
+			ErrActivitySoldOut,
+			ErrPromotionStackNotAllowed,
+		} {
+			if errors.Is(err, promoErr) {
+				return nil, err
+			}
+		}
+		var quotaErr *promotioncontract.QuotaError
+		if errors.As(err, &quotaErr) {
+			return nil, err
+		}
 		for _, couponErr := range []error{
 			couponcontract.ErrNotFound,
 			couponcontract.ErrUsageLimit,
@@ -864,6 +928,59 @@ func validateGuestPassword(password string) error {
 	}
 	if len([]rune(password)) < guestPasswordMinLength {
 		return ErrGuestPasswordTooShort
+	}
+	return nil
+}
+
+// reservePromotionQuota 在订单事务内占用活动名额；仅登录用户可享活动价，故 userID 必为登录用户。
+func reservePromotionQuota(tx ordercontract.Transaction, orderID, userID uint, item orderdomain.OrderItem, now time.Time) error {
+	if item.PromotionID == nil || *item.PromotionID == 0 || item.Quantity <= 0 {
+		return nil
+	}
+	pt, ok := tx.(ordercontract.PromotionTransaction)
+	if !ok || pt.Promotions() == nil {
+		return nil
+	}
+	return pt.Promotions().ReserveQuota(promotioncontract.QuotaReserveInput{
+		PromotionID: *item.PromotionID,
+		UserID:      userID,
+		OrderID:     orderID,
+		OrderItemID: item.ID,
+		Quantity:    item.Quantity,
+		StatDate:    promotiondomain.StatDate(now),
+		Now:         now,
+	})
+}
+
+func releasePromotionQuota(tx ordercontract.Transaction, orderID uint, now time.Time) error {
+	if orderID == 0 {
+		return nil
+	}
+	if pt, ok := tx.(ordercontract.PromotionTransaction); ok && pt.Promotions() != nil {
+		err := pt.Promotions().ReleaseByOrder(orderID, now)
+		if err != nil && strings.Contains(strings.ToLower(err.Error()), "no such table") {
+			return nil
+		}
+		return err
+	}
+	return nil
+}
+
+// ConsumePromotionQuota 支付成功后将活动占用转为已消耗（幂等）。
+func ConsumePromotionQuota(tx ordercontract.Transaction, orderID uint, now time.Time) error {
+	err := consumePromotionQuota(tx, orderID, now)
+	if err != nil && strings.Contains(strings.ToLower(err.Error()), "no such table") {
+		return nil
+	}
+	return err
+}
+
+func consumePromotionQuota(tx ordercontract.Transaction, orderID uint, now time.Time) error {
+	if orderID == 0 {
+		return nil
+	}
+	if pt, ok := tx.(ordercontract.PromotionTransaction); ok && pt.Promotions() != nil {
+		return pt.Promotions().ConsumeByOrder(orderID, now)
 	}
 	return nil
 }
