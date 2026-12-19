@@ -100,7 +100,8 @@ func (r *SKUStore) Create(item *productdomain.ProductSKU) error {
 	if item == nil {
 		return errors.New("sku is nil")
 	}
-	return r.db.Create(item).Error
+	// is_active 带 gorm default:true，显式 Select("*") 才能让新建时传入的 false 生效。
+	return r.db.Select("*").Create(item).Error
 }
 
 // CreateBatch 批量创建 SKU
