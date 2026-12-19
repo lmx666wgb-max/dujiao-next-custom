@@ -13,9 +13,13 @@ export interface UseProductListOptions {
   categoryRouteName?: string
   /** 分类选择是否同步到 /categories/:slug（Prism 首页关闭，原地筛选） */
   syncCategoryToRoute?: boolean
+  /** 分类选择是否写入当前路由 query（Prism 首页原地筛选时用于返回/刷新恢复） */
+  syncCategoryToQuery?: boolean
   /** 无限滚动模式：滚动到底部时追加下一页，不把页码写入 URL */
   infinite?: boolean
 }
+
+const CATEGORY_QUERY_KEY = 'category'
 
 export function useProductList(options: UseProductListOptions = {}) {
   const {
@@ -24,6 +28,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     getScrollTop = () => 0,
     categoryRouteName = 'category-products',
     syncCategoryToRoute = true,
+    syncCategoryToQuery = false,
     infinite = false,
   } = options
 
@@ -252,6 +257,30 @@ export function useProductList(options: UseProductListOptions = {}) {
     return true
   }
 
+  const readCategorySlugFromQuery = (): string => {
+    const raw = route.query[CATEGORY_QUERY_KEY]
+    const value = Array.isArray(raw) ? raw[0] : raw
+    return typeof value === 'string' ? value.trim() : ''
+  }
+
+  const resolveCategoryIDFromQuery = (): number | null => {
+    const slug = readCategorySlugFromQuery()
+    if (!slug) return null
+    const matched = categories.value.find((category) => category.slug === slug)
+    return matched ? matched.id : null
+  }
+
+  const syncSelectedCategoryFromQuery = () => {
+    if (!syncCategoryToQuery) return false
+    const matchedID = resolveCategoryIDFromQuery()
+    if (matchedID === null) {
+      if (selectedCategory.value !== null) selectedCategory.value = null
+      return false
+    }
+    if (selectedCategory.value !== matchedID) selectedCategory.value = matchedID
+    return true
+  }
+
   /** 从 URL query.page 读取页码，非法值回落到 1 */
   const readPageFromQuery = (): number => {
     const raw = route.query.page
@@ -265,17 +294,32 @@ export function useProductList(options: UseProductListOptions = {}) {
     syncExpandedCategoryState()
     debouncedLoadProducts()
 
-    if (!syncCategoryToRoute) return
-
-    if (selectedCategory.value) {
-      const matched = categories.value.find((category) => category.id === selectedCategory.value)
-      if (matched?.slug && route.params.slug !== matched.slug) {
-        // 切分类时保留关键词、丢掉页码，让 URL 简洁
-        router.replace({ name: categoryRouteName, params: { slug: matched.slug }, query: buildQuery() })
+    if (syncCategoryToRoute) {
+      if (selectedCategory.value) {
+        const matched = categories.value.find((category) => category.id === selectedCategory.value)
+        if (matched?.slug && route.params.slug !== matched.slug) {
+          // 切分类时保留关键词、丢掉页码，让 URL 简洁
+          router.replace({ name: categoryRouteName, params: { slug: matched.slug }, query: buildQuery() })
+        }
+      } else if (route.name === categoryRouteName) {
+        router.replace({ name: homeRouteName, query: buildQuery() })
       }
-    } else if (route.name === categoryRouteName) {
-      router.replace({ name: homeRouteName, query: buildQuery() })
+      return
     }
+
+    if (!syncCategoryToQuery) return
+    const matched = selectedCategory.value
+      ? categories.value.find((category) => category.id === selectedCategory.value)
+      : undefined
+    const nextSlug = matched?.slug || ''
+    if (nextSlug === readCategorySlugFromQuery()) return
+    const query = buildQuery()
+    if (nextSlug) {
+      query[CATEGORY_QUERY_KEY] = nextSlug
+    } else {
+      delete query[CATEGORY_QUERY_KEY]
+    }
+    router.replace({ query }).catch(() => {})
   })
 
   /**
@@ -305,6 +349,14 @@ export function useProductList(options: UseProductListOptions = {}) {
     },
   )
 
+  watch(
+    () => route.query[CATEGORY_QUERY_KEY],
+    () => {
+      if (initializing || !syncCategoryToQuery) return
+      syncSelectedCategoryFromQuery()
+    },
+  )
+
   // URL 里的 page / q 变化时（包括浏览器后退/前进）同步状态并加载
   watch(
     () => [route.query.page, route.query.q] as const,
@@ -330,7 +382,9 @@ export function useProductList(options: UseProductListOptions = {}) {
 
   const initialize = async () => {
     await loadCategories()
-    if (syncSelectedCategoryFromRoute()) {
+    const restoredFromRoute = syncSelectedCategoryFromRoute()
+    const restoredFromQuery = syncSelectedCategoryFromQuery()
+    if (restoredFromRoute || restoredFromQuery) {
       syncExpandedCategoryState()
     }
     // 初始化时从 URL 恢复关键词和页码

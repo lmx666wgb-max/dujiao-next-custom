@@ -550,6 +550,7 @@ const {
   infinite: true,
   homeRouteName: props.homeRouteName,
   syncCategoryToRoute: !props.inlineCategories,
+  syncCategoryToQuery: props.inlineCategories,
   getScrollTop: () => Math.max(0, (shelfRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - (92 + (subnavOpen.value && window.matchMedia('(min-width: 1280px)').matches ? 98 : 0) + mobileDockOffset)),
 })
 
