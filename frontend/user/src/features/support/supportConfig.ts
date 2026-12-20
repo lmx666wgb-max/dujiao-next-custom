@@ -104,7 +104,7 @@ export const launcherEdgeVars = (side: SupportSideConfig, suffix = ''): Record<s
   return vars
 }
 
-/** 面板锚点，仅在电脑端使用；手机端面板始终全屏。 */
+/** 面板锚点，仅在电脑端使用；手机端为悬浮半屏卡片，不使用桌面锚点。 */
 export const panelEdgeVars = (side: SupportSideConfig): Record<string, string> => {
   const x = `${side.offsetX}px`
   const y = `${side.offsetY}px`

@@ -1,6 +1,20 @@
 <template>
-  <div class="dj-support dj-support-panel" role="dialog" aria-label="在线客服">
+  <div
+    ref="panelEl"
+    v-bind="$attrs"
+    class="dj-support dj-support-panel"
+    :class="{ 'is-mobile-sheet': isMobile, 'is-closing': closing, 'is-keyboard-open': keyboardOpen }"
+    role="dialog"
+    :aria-modal="isMobile ? 'true' : undefined"
+    aria-label="在线客服"
+  >
     <header class="dj-support-head">
+      <button type="button" class="dj-support-icon-btn dj-support-back-btn" aria-label="返回" @click="requestClose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
+
       <div class="dj-support-avatar">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path fill="currentColor" d="M7.9 20A9 9 0 1 0 4 16.1L2 22 7.9 20Z" />
@@ -11,10 +25,15 @@
         <span class="dj-support-avatar-dot" :class="{ 'is-online': serviceReady }"></span>
       </div>
 
-      <div class="dj-support-title">在线客服</div>
+      <div class="dj-support-title-wrap">
+        <div class="dj-support-title">在线客服</div>
+        <div class="dj-support-mobile-status" :class="{ 'is-online': serviceReady }">
+          <span class="dj-support-status-dot"></span>{{ serviceReady ? '在线' : '离线' }}
+        </div>
+      </div>
 
       <div class="dj-support-head-actions">
-        <button type="button" class="dj-support-icon-btn" aria-label="关闭" @click="$emit('close')">
+        <button type="button" class="dj-support-icon-btn dj-support-close-btn" aria-label="关闭" @click="requestClose">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
@@ -142,6 +161,8 @@
           placeholder="输入消息"
           enterkeyhint="send"
           @input="handleInput"
+          @focus="handleComposerFocus"
+          @blur="handleComposerBlur"
           @select="rememberSelection"
           @click="rememberSelection"
           @keydown="handleKeydown"
@@ -152,6 +173,8 @@
           class="dj-support-send"
           aria-label="发送"
           :disabled="!canSend"
+          @mousedown.prevent
+          @pointerdown="handleSendPointerDown"
           @click="send"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -173,6 +196,15 @@
     </div>
 
     <Teleport to="body">
+      <div
+        v-if="isMobile"
+        class="dj-support-sheet-backdrop"
+        :class="{ 'is-closing': closing }"
+        aria-hidden="true"
+        @pointerdown="onBackdropPointerDown"
+        @pointerup="onBackdropPointerUp"
+        @pointercancel="onBackdropPointerCancel"
+      ></div>
       <div v-if="previewImage" class="dj-support dj-support-lightbox" @click="previewImage = ''">
         <img :src="previewImage" alt="" />
       </div>
@@ -183,6 +215,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SupportEmojiPicker from './SupportEmojiPicker.vue'
+import {
+  SUPPORT_HISTORY_MARKER,
+  SUPPORT_MOBILE_MAX_WIDTH,
+  resolveSupportSheetLayout,
+} from './supportSheet'
 import {
   createSupportSession,
   getConversation,
@@ -218,8 +255,13 @@ import {
   unlockSupportAudio,
 } from './support.utils'
 
+defineOptions({ inheritAttrs: false })
 const emit = defineEmits<{ close: [] }>()
 
+const isMobile = ref(false)
+const closing = ref(false)
+const keyboardOpen = ref(false)
+const panelEl = ref<HTMLElement | null>(null)
 const session = ref<SupportSession | null>(null)
 const conversation = ref<SupportConversation | null>(null)
 const messages = ref<SupportMessage[]>([])
@@ -245,6 +287,20 @@ let typingTimer: number | undefined
 let noticeTimer: number | undefined
 let markSeenTimer: number | undefined
 let previousBodyOverflow = ''
+let bodyLocked = false
+let mobileMedia: MediaQueryList | null = null
+let layerOpen = false
+let layerHistoryActive = false
+let layerHref = ''
+let savedScrollY = 0
+let restoreScrollOnUnmount = true
+let viewportBaseline = 0
+let closeTimer: number | undefined
+let backdropPressed = false
+let backdropStartX = 0
+let backdropStartY = 0
+let closeRequested = false
+let composerFocusedOnSend = false
 
 const serviceReady = computed(() => !!session.value && !loadError.value)
 const canSend = computed(() => {
@@ -451,8 +507,208 @@ function handleImageLoad(): void {
 }
 
 function focusComposer(): void {
-  if (!window.matchMedia('(min-width: 641px)').matches) return
+  if (!window.matchMedia(`(min-width: ${SUPPORT_MOBILE_MAX_WIDTH + 1}px)`).matches) return
   void nextTick(() => textareaEl.value?.focus())
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function viewportSnapshot(): { layoutHeight: number; visualHeight: number; offsetTop: number } {
+  const visualViewport = window.visualViewport
+  const layoutHeight = window.innerHeight
+  return {
+    layoutHeight,
+    visualHeight: visualViewport?.height ?? layoutHeight,
+    offsetTop: visualViewport?.offsetTop ?? 0,
+  }
+}
+
+function captureViewportBaseline(): void {
+  const { visualHeight, offsetTop } = viewportSnapshot()
+  viewportBaseline = visualHeight + offsetTop
+}
+
+function updateMobileViewport(): void {
+  if (!isMobile.value || !panelEl.value) return
+  const { layoutHeight, visualHeight, offsetTop } = viewportSnapshot()
+  const editing = document.activeElement === textareaEl.value
+  const layout = resolveSupportSheetLayout({
+    layoutHeight,
+    visualHeight,
+    visualOffsetTop: offsetTop,
+    baselineHeight: viewportBaseline || visualHeight + offsetTop,
+    editing,
+  })
+  const wasKeyboardOpen = keyboardOpen.value
+  const nearBottom = isNearBottom(bodyEl.value)
+  keyboardOpen.value = layout.keyboardOpen
+  panelEl.value.style.setProperty('--dj-sheet-top', `${layout.top}px`)
+  panelEl.value.style.setProperty('--dj-sheet-bottom', `${layout.bottom}px`)
+  if (layout.keyboardOpen !== wasKeyboardOpen || nearBottom) {
+    void nextTick(() => {
+      if (nearBottom) scrollToBottom(bodyEl.value)
+    })
+  }
+}
+
+function handleViewportChange(): void {
+  updateMobileViewport()
+}
+
+function handleOrientationChange(): void {
+  window.setTimeout(() => {
+    if (!isMobile.value || !layerOpen) return
+    if (document.activeElement !== textareaEl.value) captureViewportBaseline()
+    updateMobileViewport()
+  }, 280)
+}
+
+function handleComposerFocus(): void {
+  if (!isMobile.value || !layerOpen) return
+  captureViewportBaseline()
+  updateMobileViewport()
+}
+
+function handleComposerBlur(): void {
+  if (!isMobile.value) return
+  window.setTimeout(() => {
+    if (!isMobile.value) return
+    updateMobileViewport()
+  }, 120)
+}
+
+function handleSendPointerDown(): void {
+  if (!isMobile.value) return
+  composerFocusedOnSend = document.activeElement === textareaEl.value
+}
+
+function setupMobileLayer(): void {
+  if (layerOpen || !isMobile.value) return
+  layerOpen = true
+  closeRequested = false
+  closing.value = false
+  restoreScrollOnUnmount = true
+  layerHref = window.location.href
+  savedScrollY = window.scrollY
+  previousBodyOverflow = document.body.style.overflow
+  document.body.style.overflow = 'hidden'
+  bodyLocked = true
+  captureViewportBaseline()
+  try {
+    const baseState = window.history.state && typeof window.history.state === 'object'
+      ? window.history.state
+      : {}
+    window.history.pushState({ ...baseState, [SUPPORT_HISTORY_MARKER]: true }, '', window.location.href)
+    layerHistoryActive = true
+  } catch {
+    layerHistoryActive = false
+  }
+  window.addEventListener('popstate', handlePopState)
+  window.addEventListener('resize', handleViewportChange)
+  window.addEventListener('orientationchange', handleOrientationChange)
+  window.visualViewport?.addEventListener('resize', handleViewportChange)
+  window.visualViewport?.addEventListener('scroll', handleViewportChange)
+  updateMobileViewport()
+}
+
+function teardownMobileLayer(options: { consumeHistory?: boolean } = {}): void {
+  window.removeEventListener('popstate', handlePopState)
+  window.removeEventListener('resize', handleViewportChange)
+  window.removeEventListener('orientationchange', handleOrientationChange)
+  window.visualViewport?.removeEventListener('resize', handleViewportChange)
+  window.visualViewport?.removeEventListener('scroll', handleViewportChange)
+
+  if (bodyLocked) {
+    document.body.style.overflow = previousBodyOverflow
+    bodyLocked = false
+  }
+
+  const shouldRestoreScroll = restoreScrollOnUnmount
+    && savedScrollY >= 0
+    && window.location.href === layerHref
+  if (options.consumeHistory && layerHistoryActive && window.history.state?.[SUPPORT_HISTORY_MARKER]) {
+    layerHistoryActive = false
+    window.history.back()
+  }
+  layerOpen = false
+  layerHistoryActive = false
+  keyboardOpen.value = false
+
+  if (shouldRestoreScroll) {
+    window.scrollTo(0, savedScrollY)
+    window.requestAnimationFrame(() => window.scrollTo(0, savedScrollY))
+  }
+}
+
+function finishClose(): void {
+  if (closing.value) return
+  closing.value = true
+  closeRequested = true
+  keyboardOpen.value = false
+  layerOpen = false
+  layerHistoryActive = false
+  const delay = prefersReducedMotion() ? 0 : 180
+  closeTimer = window.setTimeout(() => {
+    closeTimer = undefined
+    emit('close')
+  }, delay)
+}
+
+function requestClose(): void {
+  if (closing.value || closeRequested) return
+  if (!isMobile.value) {
+    layerOpen = false
+    closeRequested = true
+    emit('close')
+    return
+  }
+  if (layerOpen && layerHistoryActive) {
+    layerOpen = false
+    layerHistoryActive = false
+    window.history.back()
+  }
+  finishClose()
+}
+
+function handlePopState(): void {
+  if (!layerOpen) return
+  layerOpen = false
+  layerHistoryActive = false
+  if (window.location.href !== layerHref) {
+    restoreScrollOnUnmount = false
+  }
+  finishClose()
+}
+
+function handleMobileMediaChange(event: MediaQueryListEvent): void {
+  if (event.matches === isMobile.value) return
+  isMobile.value = event.matches
+  if (event.matches) {
+    setupMobileLayer()
+  } else {
+    teardownMobileLayer({ consumeHistory: true })
+  }
+}
+
+function onBackdropPointerDown(event: PointerEvent): void {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  backdropPressed = true
+  backdropStartX = event.clientX
+  backdropStartY = event.clientY
+}
+
+function onBackdropPointerUp(event: PointerEvent): void {
+  if (!backdropPressed) return
+  backdropPressed = false
+  const moved = Math.hypot(event.clientX - backdropStartX, event.clientY - backdropStartY)
+  if (moved <= 8) requestClose()
+}
+
+function onBackdropPointerCancel(): void {
+  backdropPressed = false
 }
 
 function handleKeydown(event: KeyboardEvent): void {
@@ -552,6 +808,9 @@ async function downloadAttachment(attachment: SupportAttachment): Promise<void> 
 
 async function send(): Promise<void> {
   const activeSession = session.value
+  const keepComposerKeyboard = isMobile.value
+    && (composerFocusedOnSend || document.activeElement === textareaEl.value)
+  composerFocusedOnSend = false
   if (!canSend.value || !activeSession) return
   const text = draft.value.trim()
   const file = pendingFile.value
@@ -561,6 +820,9 @@ async function send(): Promise<void> {
     return
   }
 
+  if (keepComposerKeyboard) {
+    textareaEl.value?.focus({ preventScroll: true })
+  }
   unlockSupportAudio()
   sending.value = true
   notice.value = ''
@@ -604,19 +866,23 @@ async function send(): Promise<void> {
     }
   } finally {
     sending.value = false
+    if (keepComposerKeyboard && isMobile.value && layerOpen) {
+      textareaEl.value?.focus({ preventScroll: true })
+    }
   }
 }
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' || previewImage.value) return
-  emit('close')
+  requestClose()
 }
 
 onMounted(() => {
   previousBodyOverflow = document.body.style.overflow
-  if (window.matchMedia('(max-width: 640px)').matches) {
-    document.body.style.overflow = 'hidden'
-  }
+  mobileMedia = window.matchMedia(`(max-width: ${SUPPORT_MOBILE_MAX_WIDTH}px)`)
+  isMobile.value = mobileMedia.matches
+  mobileMedia.addEventListener('change', handleMobileMediaChange)
+  if (isMobile.value) setupMobileLayer()
   window.addEventListener('keydown', onKeydown)
   unlockSupportAudio()
   void initialize()
@@ -627,8 +893,13 @@ onBeforeUnmount(() => {
   if (typingTimer) window.clearTimeout(typingTimer)
   if (noticeTimer) window.clearTimeout(noticeTimer)
   if (markSeenTimer) window.clearTimeout(markSeenTimer)
+  if (closeTimer) window.clearTimeout(closeTimer)
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
-  document.body.style.overflow = previousBodyOverflow
+  if (mobileMedia) {
+    mobileMedia.removeEventListener('change', handleMobileMediaChange)
+    mobileMedia = null
+  }
+  teardownMobileLayer()
   window.removeEventListener('keydown', onKeydown)
 })
 

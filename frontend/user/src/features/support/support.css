@@ -190,6 +190,11 @@
   background: #10b981;
 }
 
+.dj-support-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
 .dj-support-title {
   min-width: 0;
   flex: 1;
@@ -197,6 +202,17 @@
   font-weight: 720;
   letter-spacing: -0.015em;
   line-height: 1.2;
+}
+
+.dj-support-mobile-status {
+  display: none;
+}
+
+.dj-support-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd5e1;
 }
 
 .dj-support-head-actions {
@@ -236,6 +252,10 @@
 .dj-support-icon-btn svg {
   width: 16px;
   height: 16px;
+}
+
+.dj-support-back-btn {
+  display: none;
 }
 
 .dj-support-body {
@@ -720,6 +740,43 @@
   50% { opacity: 0.9; }
 }
 
+/* ---------- mobile sheet backdrop ---------- */
+.dj-support-sheet-backdrop {
+  position: fixed;
+  z-index: 9490;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.16);
+  -webkit-backdrop-filter: blur(6px) brightness(0.88) saturate(1.05);
+  backdrop-filter: blur(6px) brightness(0.88) saturate(1.05);
+  animation: dj-support-sheet-backdrop-in 180ms ease-out both;
+  touch-action: none;
+}
+
+.dj-support-sheet-backdrop.is-closing {
+  animation: dj-support-sheet-backdrop-out 180ms ease-in both;
+  pointer-events: none;
+}
+
+@keyframes dj-support-sheet-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dj-support-sheet-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dj-support-sheet-backdrop {
+    background: rgba(15, 23, 42, 0.48);
+  }
+}
+
+.dark .dj-support-sheet-backdrop {
+  background: rgba(0, 0, 0, 0.3);
+}
+
 /* ---------- login ---------- */
 .dj-support-backdrop {
   position: fixed;
@@ -916,29 +973,87 @@
   }
 
   .dj-support-panel {
-    inset: 0;
-    width: 100%;
-    height: 100dvh;
+    top: var(--dj-sheet-top, 84px);
+    right: 8px;
+    bottom: var(--dj-sheet-bottom, 8px);
+    left: 8px;
+    width: auto;
+    height: auto;
     max-height: none;
-    border: 0;
-    border-radius: 0;
-    animation: dj-support-mobile-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    border: 1px solid var(--dj-line);
+    border-radius: 26px;
+    background: var(--dj-panel);
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.04), 0 -10px 40px rgba(15, 23, 42, 0.28), 0 24px 60px -18px rgba(15, 23, 42, 0.35);
+    transform-origin: center bottom;
+    animation: dj-support-sheet-in 240ms cubic-bezier(0.22, 0.8, 0.3, 1);
   }
 
-  @keyframes dj-support-mobile-in {
-    from { opacity: 0.6; transform: translateY(14px); }
+  /* 模板的全局 [role="dialog"] 圆角/阴影规则优先级更高，这里显式覆盖为半屏卡片规格 */
+  body .dj-support.dj-support-panel[role="dialog"] {
+    border: 1px solid var(--dj-line);
+    border-radius: 26px;
+    background: var(--dj-panel);
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.04), 0 -10px 40px rgba(15, 23, 42, 0.28), 0 24px 60px -18px rgba(15, 23, 42, 0.35);
+  }
+
+  .dj-support-panel.is-closing {
+    animation: dj-support-sheet-out 180ms ease-in both;
+    pointer-events: none;
+  }
+
+  @keyframes dj-support-sheet-in {
+    from { opacity: 0; transform: translateY(28px); }
     to { opacity: 1; transform: translateY(0); }
   }
 
+  @keyframes dj-support-sheet-out {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(28px); }
+  }
+
   .dj-support-head {
-    height: calc(58px + env(safe-area-inset-top));
-    padding-top: env(safe-area-inset-top);
-    padding-left: 15px;
-    padding-right: 10px;
+    height: 58px;
+    padding: 0 12px 0 4px;
+    gap: 8px;
+  }
+
+  .dj-support-back-btn {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    color: var(--dj-text-2);
+  }
+
+  .dj-support-back-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .dj-support-head-actions,
+  .dj-support-close-btn,
+  .dj-support-avatar-dot {
+    display: none;
+  }
+
+  .dj-support-mobile-status {
+    margin-top: 3px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--dj-text-2);
+    font-size: 11px;
+    line-height: 1.1;
+  }
+
+  .dj-support-mobile-status.is-online .dj-support-status-dot {
+    background: #10b981;
   }
 
   .dj-support-body {
-    padding: 15px 12px;
+    padding: 14px 12px 15px;
+    gap: 8px;
   }
 
   .dj-support-bubble {
@@ -951,11 +1066,42 @@
   }
 
   .dj-support-input-row {
-    padding: 8px 9px calc(10px + env(safe-area-inset-bottom));
+    padding: 8px 8px max(10px, env(safe-area-inset-bottom));
+    gap: 2px;
+  }
+
+  .dj-support-panel.is-keyboard-open .dj-support-input-row {
+    padding-bottom: 10px;
+  }
+
+  .dj-support-tool {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .dj-support-tool svg {
+    width: 19px;
+    height: 19px;
   }
 
   .dj-support-input {
+    min-height: 40px;
+    padding: 8px 11px;
+    border-radius: 12px;
     font-size: 16px;
+    line-height: 1.375;
+  }
+
+  .dj-support-send {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .dj-support-send svg {
+    width: 16px;
+    height: 16px;
   }
 
   .dj-support-emoji {
@@ -979,6 +1125,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dj-support-panel,
+  .dj-support-panel.is-closing,
+  .dj-support-sheet-backdrop,
+  .dj-support-sheet-backdrop.is-closing,
   .dj-support-login,
   .dj-support-backdrop,
   .dj-support-lightbox,

@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, watch, watchEffect } from 'vue'
+import { computed, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserAuthStore } from '../../stores/userAuth'
 import { useAppStore } from '../../stores/app'
@@ -106,20 +106,18 @@ function goRegister(): void {
   void router.push(`/auth/register?redirect=${encodeURIComponent(redirect)}`)
 }
 
-function clearSupportQuery(): void {
-  if (route.query.support !== '1') return
-  const query = { ...route.query }
-  delete query.support
-  void router.replace({ path: route.path, query, hash: route.hash })
-}
-
 watch(
   () => route.query.support,
-  (value) => {
+  async (value) => {
     if (value !== '1') return
-    open.value = true
-    unlockSupportAudio()
-    void nextTick(clearSupportQuery)
+    const query = { ...route.query }
+    delete query.support
+    try {
+      await router.replace({ path: route.path, query, hash: route.hash })
+    } catch {
+      // 清理参数失败也继续打开客服，避免登录回跳后入口失效。
+    }
+    openSupport()
   },
   { immediate: true },
 )
