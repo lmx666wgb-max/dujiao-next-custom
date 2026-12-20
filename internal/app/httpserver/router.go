@@ -50,7 +50,7 @@ import (
 	settingstransport "github.com/dujiao-next/internal/modules/settings/transport/http"
 	sitemapbrand "github.com/dujiao-next/internal/modules/sitemap/infrastructure/settingsbrand"
 	sitemaptransport "github.com/dujiao-next/internal/modules/sitemap/transport/http"
-	"github.com/dujiao-next/internal/modules/support"
+	supporthttp "github.com/dujiao-next/internal/modules/support/transport/http"
 	telegramchanneltransport "github.com/dujiao-next/internal/modules/telegram/channelbot/transport/http"
 	"github.com/dujiao-next/internal/shared/imageproc"
 	"github.com/dujiao-next/internal/web"
@@ -252,7 +252,7 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
 	r.Use(middleware.CORSMiddleware(cfg.CORS))
 	r.Use(middleware.CallbackRouteMiddleware(c.SettingService, paymentCallbackHandler, paymentWebhookHandler, upstreamHandler, middleware.NewRateLimitChecker(redisClient, callbackRule, middleware.KeyByIP)))
 
-	if err := support.RegisterProxy(r, c.SupportConfig); err != nil {
+	if err := supporthttp.RegisterProxy(r, c.SupportConfig); err != nil {
 		log.Sugar().Warnf("support.proxy 初始化异常: %v", err)
 	}
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -14,7 +15,16 @@ import (
 	"github.com/dujiao-next/internal/shared/jsonmap"
 )
 
-const supportSecretCipherPrefix = "enc:v1:"
+const (
+	supportSecretCipherPrefix = "enc:v1:"
+
+	// SupportAPIPrefix 是访客组件访问 Libredesk 代理 API 的同源前缀。
+	SupportAPIPrefix = "/support-api"
+	// SupportMediaPrefix 是访客组件访问代理媒体文件的前缀。
+	SupportMediaPrefix = "/support-media"
+	// SupportWSPath 是访客组件连接代理 WebSocket 的路径。
+	SupportWSPath = "/support-ws"
+)
 
 // SettingsStore 是客服连接配置所需的设置存储端口。
 type SettingsStore interface {
@@ -80,11 +90,30 @@ func (s *ConfigStore) Runtime() (Config, error) {
 		LibredeskURL:   setting.LibredeskURL,
 		InboxID:        setting.InboxID,
 		InboxSecret:    setting.InboxSecret,
-		APIBase:        supportAPIPrefix,
-		WSPath:         supportWSPath,
+		APIBase:        SupportAPIPrefix,
+		WSPath:         SupportWSPath,
 		SessionTTL:     time.Duration(setting.SessionTTLSeconds) * time.Second,
 		RequestTimeout: time.Duration(setting.RequestTimeoutSeconds) * time.Second,
 	}, nil
+}
+
+// ProxyTargetURL 校验当前运行时配置并返回可用于反向代理的 Libredesk 基础地址。
+func (s *ConfigStore) ProxyTargetURL() (*url.URL, error) {
+	if s == nil {
+		return nil, ErrNotConfigured
+	}
+	cfg, err := s.Runtime()
+	if err != nil {
+		return nil, err
+	}
+	if err := validateRuntimeConfig(cfg, true); err != nil {
+		return nil, err
+	}
+	base, err := normalizeBaseURL(cfg.LibredeskURL)
+	if err != nil {
+		return nil, err
+	}
+	return url.Parse(base)
 }
 
 // GetAdminView 返回后台展示用的脱敏配置。

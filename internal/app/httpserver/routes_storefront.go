@@ -23,6 +23,7 @@ import (
 	resellertransport "github.com/dujiao-next/internal/modules/reseller/transport/http/user"
 	publicconfigtransport "github.com/dujiao-next/internal/modules/settings/transport/http/public"
 	"github.com/dujiao-next/internal/modules/support"
+	supporthttp "github.com/dujiao-next/internal/modules/support/transport/http"
 	wallettransport "github.com/dujiao-next/internal/modules/wallet/transport/http"
 
 	"github.com/gin-gonic/gin"
@@ -73,7 +74,7 @@ func registerStorefrontRoutes(
 	storefront := apiV1.Group("")
 	storefront.Use(middleware.ResellerTenantMiddleware(c.ResellerDomainResolver))
 	affiliateHandler := affiliatebootstrap.NewStorefrontHandler(c)
-	supportHandler := support.NewHandler(support.NewServiceWithStore(c.SupportConfig, c.UserStore))
+	supportHandler := supporthttp.NewHandler(support.NewServiceWithStore(c.SupportConfig, c.UserStore))
 	supportRule := middleware.RateLimitRule{
 		Prefix:        loginRule.Prefix + ":support",
 		WindowSeconds: 60,

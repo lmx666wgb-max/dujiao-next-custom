@@ -95,10 +95,10 @@ func NewServiceWithStore(store *ConfigStore, users usercontract.Store) *Service 
 
 func normalizeRuntimeConfig(cfg Config) Config {
 	if cfg.APIBase == "" {
-		cfg.APIBase = "/support-api"
+		cfg.APIBase = SupportAPIPrefix
 	}
 	if cfg.WSPath == "" {
-		cfg.WSPath = "/support-ws"
+		cfg.WSPath = SupportWSPath
 	}
 	if cfg.SessionTTL <= 0 {
 		cfg.SessionTTL = 5 * time.Minute

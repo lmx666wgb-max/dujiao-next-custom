@@ -1,4 +1,4 @@
-package support
+package supporthttp
 
 import (
 	"net"
@@ -7,24 +7,20 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/gin-gonic/gin"
-)
+	"github.com/dujiao-next/internal/modules/support"
 
-const (
-	supportAPIPrefix   = "/support-api"
-	supportMediaPrefix = "/support-media"
-	supportWSPath      = "/support-ws"
+	"github.com/gin-gonic/gin"
 )
 
 // RegisterProxy mounts the same-origin Libredesk proxy used by the visitor widget.
 // Routes are always registered and resolve the current connection settings per
 // request, so saving new settings in the admin panel takes effect immediately.
-func RegisterProxy(engine *gin.Engine, store *ConfigStore) error {
+func RegisterProxy(engine *gin.Engine, store *support.ConfigStore) error {
 	if engine == nil {
 		return nil
 	}
 
-	engine.Any(supportAPIPrefix+"/*path", func(c *gin.Context) {
+	engine.Any(support.SupportAPIPrefix+"/*path", func(c *gin.Context) {
 		if strings.TrimSpace(c.GetHeader("Authorization")) == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "authorization required"})
 			return
@@ -38,10 +34,10 @@ func RegisterProxy(engine *gin.Engine, store *ConfigStore) error {
 		if !ok {
 			return
 		}
-		newLibredeskProxy(target, false, supportAPIPrefix).ServeHTTP(c.Writer, c.Request)
+		newLibredeskProxy(target, false, support.SupportAPIPrefix).ServeHTTP(c.Writer, c.Request)
 	})
 
-	engine.GET(supportMediaPrefix+"/*path", func(c *gin.Context) {
+	engine.GET(support.SupportMediaPrefix+"/*path", func(c *gin.Context) {
 		if !strings.HasPrefix(c.Param("path"), "/uploads/") {
 			c.AbortWithStatus(http.StatusNotFound)
 			return
@@ -50,10 +46,10 @@ func RegisterProxy(engine *gin.Engine, store *ConfigStore) error {
 		if !ok {
 			return
 		}
-		newLibredeskProxy(target, false, supportMediaPrefix).ServeHTTP(c.Writer, c.Request)
+		newLibredeskProxy(target, false, support.SupportMediaPrefix).ServeHTTP(c.Writer, c.Request)
 	})
 
-	engine.GET(supportWSPath, func(c *gin.Context) {
+	engine.GET(support.SupportWSPath, func(c *gin.Context) {
 		if !sameOrigin(c.Request) {
 			c.AbortWithStatus(http.StatusForbidden)
 			return
@@ -67,22 +63,12 @@ func RegisterProxy(engine *gin.Engine, store *ConfigStore) error {
 	return nil
 }
 
-func resolveProxyTarget(c *gin.Context, store *ConfigStore) (*url.URL, bool) {
+func resolveProxyTarget(c *gin.Context, store *support.ConfigStore) (*url.URL, bool) {
 	if store == nil {
 		abortSupportUnavailable(c)
 		return nil, false
 	}
-	cfg, err := store.Runtime()
-	if err != nil || validateRuntimeConfig(cfg, true) != nil {
-		abortSupportUnavailable(c)
-		return nil, false
-	}
-	base, err := normalizeBaseURL(cfg.LibredeskURL)
-	if err != nil {
-		abortSupportUnavailable(c)
-		return nil, false
-	}
-	target, err := url.Parse(base)
+	target, err := store.ProxyTargetURL()
 	if err != nil {
 		abortSupportUnavailable(c)
 		return nil, false

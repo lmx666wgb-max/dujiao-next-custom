@@ -1,10 +1,11 @@
-package support
+package supporthttp
 
 import (
 	"errors"
 
 	"github.com/dujiao-next/internal/i18n"
 	"github.com/dujiao-next/internal/logger"
+	"github.com/dujiao-next/internal/modules/support"
 	"github.com/dujiao-next/internal/platform/http/response"
 
 	"github.com/gin-gonic/gin"
@@ -12,11 +13,11 @@ import (
 
 // Handler exposes the storefront support session endpoint.
 type Handler struct {
-	service *Service
+	service *support.Service
 }
 
 // NewHandler builds the visitor session HTTP handler.
-func NewHandler(service *Service) *Handler {
+func NewHandler(service *support.Service) *Handler {
 	return &Handler{service: service}
 }
 
@@ -47,17 +48,17 @@ func (h *Handler) CreateSession(c *gin.Context) {
 	session, err := h.service.CreateSession(c.Request.Context(), userID)
 	if err != nil {
 		switch {
-		case errors.Is(err, ErrDisabled):
+		case errors.Is(err, support.ErrDisabled):
 			response.Error(c, response.CodeForbidden, i18n.T(locale, "error.support_disabled"))
-		case errors.Is(err, ErrEmailRequired):
+		case errors.Is(err, support.ErrEmailRequired):
 			response.Error(c, response.CodeBadRequest, i18n.T(locale, "error.support_email_required"))
-		case errors.Is(err, ErrNotConfigured):
+		case errors.Is(err, support.ErrNotConfigured):
 			logger.Errorw("support_service_not_configured", "error", err)
 			response.Error(c, response.CodeServiceUnavailable, i18n.T(locale, "error.support_unavailable"))
-		case errors.Is(err, ErrUpstreamRejected):
+		case errors.Is(err, support.ErrUpstreamRejected):
 			logger.Warnw("support_exchange_rejected", "error", err)
 			response.Error(c, response.CodeServiceUnavailable, i18n.T(locale, "error.support_unavailable"))
-		case errors.Is(err, ErrUpstreamUnavailable):
+		case errors.Is(err, support.ErrUpstreamUnavailable):
 			logger.Warnw("support_exchange_unavailable", "error", err)
 			response.Error(c, response.CodeServiceUnavailable, i18n.T(locale, "error.support_unavailable"))
 		default:

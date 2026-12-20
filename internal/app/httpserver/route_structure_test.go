@@ -14,6 +14,7 @@ import (
 
 	settingsstorefront "github.com/dujiao-next/internal/modules/settings/schema/storefront"
 	"github.com/dujiao-next/internal/modules/support"
+	supporthttp "github.com/dujiao-next/internal/modules/support/transport/http"
 	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/gin-gonic/gin"
 )
@@ -283,7 +284,7 @@ func TestSupportProxyResolvesLatestConfigWithoutRestart(t *testing.T) {
 	}
 
 	engine := gin.New()
-	if err := support.RegisterProxy(engine, configStore); err != nil {
+	if err := supporthttp.RegisterProxy(engine, configStore); err != nil {
 		t.Fatalf("register proxy failed: %v", err)
 	}
 	gateway := httptest.NewServer(engine)
