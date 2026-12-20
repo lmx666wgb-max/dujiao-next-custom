@@ -295,7 +295,6 @@ const props = withDefaults(defineProps<{
 })
 
 defineEmits<{
-  click: [slug: string]
   quickBuy: [product: any]
 }>()
 

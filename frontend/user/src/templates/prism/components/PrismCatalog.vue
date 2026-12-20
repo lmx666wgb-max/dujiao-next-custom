@@ -391,7 +391,6 @@
                 :product="product"
                 :category-name="group.categoryName"
                 row
-                @click="goToProduct"
                 @quick-buy="openQuickBuy"
               />
             </div>
@@ -403,7 +402,6 @@
               :key="product.id"
               :product="product"
               :category-name="group.categoryName"
-              @click="goToProduct"
               @quick-buy="openQuickBuy"
             />
           </div>
@@ -448,7 +446,6 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight, Image as ImageIcon, LayoutGrid, List, Search, X } from 'lucide-vue-next'
 import { getImageUrl, placeholderHue } from '../../../utils/image'
@@ -486,7 +483,6 @@ const emit = defineEmits<{
   categoryName: [name: string]
 }>()
 
-const router = useRouter()
 const { t, locale } = useI18n()
 const appStore = useAppStore()
 const { brandSiteName } = useFooterConfig()
@@ -850,10 +846,6 @@ const quickBuyVisible = ref(false)
 const openQuickBuy = (product: any) => {
   quickBuyProduct.value = product
   quickBuyVisible.value = true
-}
-
-const goToProduct = (slug: string) => {
-  router.push(`/products/${slug}`)
 }
 
 // 点某个分类区块的「查看全部商品」：切到该分类并落到商品列表标题，而不是页面最顶
