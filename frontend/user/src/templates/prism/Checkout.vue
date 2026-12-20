@@ -72,7 +72,7 @@
                   </p>
                   <p v-if="checkoutItemHasPriceDiscount(item)" class="mt-1 whitespace-nowrap text-[12px] text-muted-foreground">
                     <span class="line-through">{{ checkoutItemOriginalPriceParts(item).integer }}{{ checkoutItemOriginalPriceParts(item).decimal }}</span>
-                    {{ t('checkout.previewPromotion') }}
+                    {{ checkoutItemPromotionLabel(item) }}
                   </p>
                 </div>
               </div>
@@ -82,7 +82,7 @@
               v-if="!userAuthStore.isAuthenticated && preview?.requires_login_for_discount"
               class="mt-3 rounded-[12px] border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-xs font-medium text-primary"
             >
-              登录后享 · 当前展示活动价，登录后即可按活动价结算
+              登录后享 · 当前展示优惠价，登录后即可按优惠价结算
             </p>
 
             <div v-if="activityLimitRows.length" class="mt-3 space-y-1.5 rounded-[12px] border bg-background px-3.5 py-2.5">
@@ -196,7 +196,7 @@
                 class="text-xs font-semibold text-primary hover:underline"
                 @click="resetOriginalPriceMode"
               >
-                恢复活动价
+                恢复优惠价
               </button>
             </div>
             <p v-if="isOriginalPriceMode" class="mt-3 rounded-[10px] bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
@@ -213,7 +213,7 @@
               v-if="!isOriginalPriceMode && couponStackBlocked && couponCode.trim()"
               class="mt-2 text-xs leading-relaxed text-warning"
             >
-              该活动商品不支持叠加优惠券，优惠券暂不生效，应付金额已按活动价重算。
+              该活动商品不支持叠加优惠券，优惠券暂不生效，应付金额已按优惠价重算。
             </p>
           </section>
         </div>
@@ -402,7 +402,7 @@
     <div v-if="showDiscountLoginModal" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true">
       <div class="w-full max-w-[360px] rounded-[18px] border bg-card p-5 shadow-xl">
         <h3 class="text-base font-bold text-foreground">登录后享受优惠</h3>
-        <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">当前价格已包含活动价，登录后即可按活动价结算。</p>
+        <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground">当前价格已包含活动优惠，登录后即可按优惠价结算。</p>
         <div class="mt-5 flex flex-col gap-2.5">
           <Button class="h-10 w-full rounded-[10px]" @click="goLoginForDiscount">登录后享受优惠</Button>
           <Button variant="outline" class="h-10 w-full rounded-[10px]" @click="buyAtOriginalPrice">按原价购买</Button>
@@ -473,7 +473,7 @@ const {
   userAuthStore, getLocalizedText, formatPrice, getImageUrl,
   isBuyNowMode, cartItems, totalItems, cartItemKey, checkoutItemImage, itemSkuDisplay,
   itemStockExceeded, itemStockHint,
-  checkoutItemCurrencyParts, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount,
+  checkoutItemCurrencyParts, checkoutItemPriceParts, checkoutItemOriginalPriceParts, checkoutItemHasPriceDiscount, checkoutItemPromotionLabel,
   manualFormProducts, manualFormData, submitAttempted, getManualFieldLabel, getManualFieldPlaceholder, manualFieldError,
   couponCode, isResellerTenant,
   checkoutMode, guestEmail, guestPassword, guestPasswordRequired, guestEmailValid,

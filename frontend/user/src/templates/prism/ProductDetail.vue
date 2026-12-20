@@ -363,7 +363,7 @@
                   <span class="text-xs font-medium text-muted-foreground">{{ t('prism.receiptSubtotal') }}</span>
                   <div class="flex flex-wrap items-center gap-1.5">
                     <Badge v-if="(selectedSku && hasSkuPromotionPrice(selectedSku)) || (!selectedSku && hasPromotionPrice(product))" variant="danger" size="sm">
-                      {{ t('products.promotionTag') }}
+                      {{ activePromotionLabel }}
                     </Badge>
                     <Badge v-if="showSelectedSkuMemberBadge" variant="warning" size="sm">{{ t('products.memberPriceTag') }}</Badge>
                     <Badge v-if="hasSelectedSkuWholesalePrice" variant="success" size="sm">{{ t('products.wholesaleTag') }}</Badge>
@@ -617,6 +617,7 @@ import {
   selectVisibleSkuRows,
 } from '../../utils/skuSelection'
 import { resolveComboDimensionsForSkus } from '../../utils/skuCombo'
+import { pickPromotionRuleForSku, resolvePromotionLabel } from '../../utils/promotionLabel'
 import { useProductDetail } from '../../composables/useProductDetail'
 import { useArrivalReminder } from '../../features/arrival-reminder/useArrivalReminder'
 import { useFeatureFlags } from '../../features/feature-flags/useFeatureFlags'
@@ -745,6 +746,14 @@ const applicablePromotionRules = computed(() => {
 
 const applicablePromotionRuleTexts = computed(() => applicablePromotionRules.value.map((rule: any) => formatPromotionRule(rule)))
 
+const activePromotionLabel = computed(() => {
+  const sku = selectedSku.value
+  const hasPromo = sku ? hasSkuPromotionPrice(sku) : Boolean(product.value && hasPromotionPrice(product.value))
+  if (!hasPromo) return ''
+  const rule = pickPromotionRuleForSku(product.value, sku, applicablePromotionRules.value)
+  return resolvePromotionLabel(rule, t)
+})
+
 const promotionSummary = computed(() => {
   const rules = applicablePromotionRules.value
   if (!rules.length) return ''
@@ -758,7 +767,8 @@ const promotionSummary = computed(() => {
     ? getSkuPromotionSaveAmount(sku)
     : (productHasPromo ? getPromotionSaveAmount(product.value) : null)
   if (promoPrice !== null && saveAmount !== null && Number(saveAmount) > 0) {
-    return `${t('products.promotionTag')} ${formatPrice(promoPrice, siteCurrency.value)} · ${t('products.saveAmount')} ${formatPrice(saveAmount, siteCurrency.value)}`
+    const promoLabel = activePromotionLabel.value || t('products.promotionTag')
+    return `${promoLabel} ${formatPrice(promoPrice, siteCurrency.value)} · ${t('products.saveAmount')} ${formatPrice(saveAmount, siteCurrency.value)}`
   }
   const firstText = applicablePromotionRuleTexts.value[0] || formatPromotionRule(rules[0])
   if (rules.length > 1) {
@@ -852,11 +862,12 @@ const price = computed(() => {
       : undefined,
   })
   const saved = `${t('products.saveAmount')} ${formatPrice(resolved.saved, siteCurrency.value)}`
+  const promotionLabel = activePromotionLabel.value || t('products.promotionTag')
   const kindLabel = resolved.kind
     ? {
         member: t('products.memberPriceTag'),
         wholesale: t('products.wholesaleTag'),
-        promotion: t('products.promotionTag'),
+        promotion: promotionLabel,
       }[resolved.kind]
     : ''
   return {

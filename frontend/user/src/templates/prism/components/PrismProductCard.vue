@@ -282,6 +282,7 @@ import { useFeatureFlags } from '../../../features/feature-flags/useFeatureFlags
 import { isFeatureFlagEnabled } from '../../../features/feature-flags/featureFlags'
 import { useAppStore } from '../../../stores/app'
 import { formatCurrencyParts } from '../../../utils/currency'
+import { pickPromotionRuleForProduct, resolvePromotionLabel } from '../../../utils/promotionLabel'
 
 const props = withDefaults(defineProps<{
   product: any
@@ -372,9 +373,10 @@ const deal = computed(() => {
     }
   }
   if (hasPromotionPrice(p)) {
+    const label = resolvePromotionLabel(pickPromotionRuleForProduct(p), t)
     return {
-      label: t('products.promotionTag'),
-      compactLabel: t('products.promotionTag'),
+      label,
+      compactLabel: label,
       chipClass: 'border-danger/35 bg-danger-soft text-danger',
     }
   }

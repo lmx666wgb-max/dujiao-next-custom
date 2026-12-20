@@ -14,6 +14,7 @@ import { isFeatureFlagEnabled } from '../features/feature-flags/featureFlags'
 import { buildSkuDisplayText, normalizeSkuId } from '../utils/sku'
 import { refreshCartStockSnapshots, cartItemPurchaseLimit as itemPurchaseLimit, cartItemPurchaseMin as itemPurchaseMin } from '../utils/cartStock'
 import { getImageUrl } from '../utils/image'
+import { resolvePromotionLabel } from '../utils/promotionLabel'
 import { getAffiliateCode, getAffiliateVisitorKey } from '../utils/affiliate'
 import { saveGuestOrderAuth } from '../utils/guestOrderAuth'
 import { resolveCheckoutPaymentRedirectURL } from '../utils/paymentResumePolicy'
@@ -1333,6 +1334,18 @@ export function useCheckout() {
     return originalCents !== null && payableCents !== null && originalCents > payableCents
   }
 
+  const checkoutItemPromotionLabel = (item: CartItem) => {
+    const previewItem = checkoutItemPreview(item)
+    if (!previewItem || !previewItem.promotion_type) return t('products.promotionTag')
+    return resolvePromotionLabel({
+      promotion_type: previewItem.promotion_type,
+      promotion_per_order_limit: previewItem.promotion_per_order_limit,
+      promotion_daily_limit: previewItem.promotion_daily_limit,
+      promotion_per_user_total_limit: previewItem.promotion_per_user_total_limit,
+      promotion_total_quota: previewItem.promotion_total_quota,
+    }, t)
+  }
+
   const normalizeStockNumber = (value: unknown) => {
     const numberValue = Number(value)
     if (!Number.isFinite(numberValue)) return 0
@@ -1441,6 +1454,7 @@ export function useCheckout() {
     checkoutItemPriceParts,
     checkoutItemOriginalPriceParts,
     checkoutItemHasPriceDiscount,
+    checkoutItemPromotionLabel,
     // manual form
     manualFormProducts,
     manualFormData,

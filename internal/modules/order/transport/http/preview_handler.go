@@ -178,23 +178,28 @@ type ActivityLimit struct {
 
 // OrderPreviewItem 订单项金额预览。
 type OrderPreviewItem struct {
-	ProductID          uint              `json:"product_id"`
-	SKUID              uint              `json:"sku_id"`
-	TitleJSON          jsonmap.JSON      `json:"title"`
-	SKUSnapshotJSON    jsonmap.JSON      `json:"sku_snapshot"`
-	Tags               jsonslice.Strings `json:"tags"`
-	OriginalUnitPrice  money.Amount      `json:"original_unit_price"`
-	UnitPrice          money.Amount      `json:"unit_price"`
-	Quantity           int               `json:"quantity"`
-	OriginalTotalPrice money.Amount      `json:"original_total_price"`
-	TotalPrice         money.Amount      `json:"total_price"`
-	MemberDiscount     money.Amount      `json:"member_discount_amount"`
-	CouponDiscount     money.Amount      `json:"coupon_discount_amount"`
-	PromotionDiscount  money.Amount      `json:"promotion_discount_amount"`
-	WholesaleDiscount  money.Amount      `json:"wholesale_discount_amount"`
-	PromotionID        *uint             `json:"promotion_id,omitempty"`
-	PromotionName      string            `json:"promotion_name,omitempty"`
-	FulfillmentType    string            `json:"fulfillment_type"`
+	ProductID                  uint              `json:"product_id"`
+	SKUID                      uint              `json:"sku_id"`
+	TitleJSON                  jsonmap.JSON      `json:"title"`
+	SKUSnapshotJSON            jsonmap.JSON      `json:"sku_snapshot"`
+	Tags                       jsonslice.Strings `json:"tags"`
+	OriginalUnitPrice          money.Amount      `json:"original_unit_price"`
+	UnitPrice                  money.Amount      `json:"unit_price"`
+	Quantity                   int               `json:"quantity"`
+	OriginalTotalPrice         money.Amount      `json:"original_total_price"`
+	TotalPrice                 money.Amount      `json:"total_price"`
+	MemberDiscount             money.Amount      `json:"member_discount_amount"`
+	CouponDiscount             money.Amount      `json:"coupon_discount_amount"`
+	PromotionDiscount          money.Amount      `json:"promotion_discount_amount"`
+	WholesaleDiscount          money.Amount      `json:"wholesale_discount_amount"`
+	PromotionID                *uint             `json:"promotion_id,omitempty"`
+	PromotionName              string            `json:"promotion_name,omitempty"`
+	PromotionType              string            `json:"promotion_type,omitempty"`
+	PromotionPerOrderLimit     int               `json:"promotion_per_order_limit,omitempty"`
+	PromotionDailyLimit        int               `json:"promotion_daily_limit,omitempty"`
+	PromotionPerUserTotalLimit int               `json:"promotion_per_user_total_limit,omitempty"`
+	PromotionTotalQuota        int               `json:"promotion_total_quota,omitempty"`
+	FulfillmentType            string            `json:"fulfillment_type"`
 }
 
 // OrderPreviewService 订单金额预览端口。

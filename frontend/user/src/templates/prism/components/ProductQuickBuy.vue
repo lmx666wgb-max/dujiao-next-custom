@@ -351,6 +351,7 @@ import { X, Image as ImageIcon, Minus, Plus, ShoppingCart } from 'lucide-vue-nex
 import PrismPromotionSummary from './PrismPromotionSummary.vue'
 import PrismComboSkuPicker from './PrismComboSkuPicker.vue'
 import { resolveComboDimensionsForSkus } from '@/utils/skuCombo'
+import { pickPromotionRuleForSku, resolvePromotionLabel } from '@/utils/promotionLabel'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
@@ -469,6 +470,14 @@ const applicablePromotionRules = computed(() => {
 
 const applicablePromotionRuleTexts = computed(() => applicablePromotionRules.value.map((rule: any) => formatPromotionRule(rule)))
 
+const activePromotionLabel = computed(() => {
+  const sku = selectedSku.value
+  const hasPromo = sku ? hasSkuPromotionPrice(sku) : Boolean(props.product && hasPromotionPrice(props.product))
+  if (!hasPromo) return ''
+  const rule = pickPromotionRuleForSku(props.product, sku, applicablePromotionRules.value)
+  return resolvePromotionLabel(rule, t)
+})
+
 const promotionSummary = computed(() => {
   const rules = applicablePromotionRules.value
   if (!rules.length) return ''
@@ -482,7 +491,8 @@ const promotionSummary = computed(() => {
     ? getSkuPromotionSaveAmount(sku)
     : (productHasPromo ? getPromotionSaveAmount(props.product) : null)
   if (promoPrice !== null && saveAmount !== null && Number(saveAmount) > 0) {
-    return `${t('products.promotionTag')} ${formatPrice(promoPrice, siteCurrency.value)} · ${t('products.saveAmount')} ${formatPrice(saveAmount, siteCurrency.value)}`
+    const promoLabel = activePromotionLabel.value || t('products.promotionTag')
+    return `${promoLabel} ${formatPrice(promoPrice, siteCurrency.value)} · ${t('products.saveAmount')} ${formatPrice(saveAmount, siteCurrency.value)}`
   }
   const firstText = applicablePromotionRuleTexts.value[0] || formatPromotionRule(rules[0])
   if (rules.length > 1) {

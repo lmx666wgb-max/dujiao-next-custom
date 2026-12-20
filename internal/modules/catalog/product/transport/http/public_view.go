@@ -22,6 +22,7 @@ import (
 // publicSKUView 内部 SKU 计算结构，用于装饰逻辑
 type publicSKUView struct {
 	productdomain.ProductSKU
+	PromotionID          *uint
 	PromotionPriceAmount *money.Amount
 	MemberPriceAmount    *money.Amount
 }
@@ -70,6 +71,7 @@ func (v *publicProductView) toProductResp() productpresenter.Product {
 			StockQuantityHidden:  skuDisplay.QuantityHidden,
 			IsSoldOut:            skuStatus == constants.ProductStockStatusOutOfStock,
 			IsActive:             sv.IsActive,
+			PromotionID:          sv.PromotionID,
 			PromotionPriceAmount: sv.PromotionPriceAmount,
 			MemberPriceAmount:    sv.MemberPriceAmount,
 		})
@@ -161,12 +163,16 @@ func (h *PublicHandler) decoratePublicProduct(product *productdomain.Product, pr
 					_ = json.Unmarshal([]byte(raw), &scopeSKUIDs)
 				}
 				rules = append(rules, productpresenter.PromotionRule{
-					ID:          r.ID,
-					Name:        strings.TrimSpace(r.Name),
-					Type:        strings.TrimSpace(r.Type),
-					Value:       r.Value,
-					MinAmount:   r.MinAmount,
-					ScopeSKUIDs: scopeSKUIDs,
+					ID:                r.ID,
+					Name:              strings.TrimSpace(r.Name),
+					Type:              strings.TrimSpace(r.Type),
+					Value:             r.Value,
+					MinAmount:         r.MinAmount,
+					PerOrderLimit:     r.PerOrderLimit,
+					DailyLimit:        r.DailyLimit,
+					PerUserTotalLimit: r.PerUserTotalLimit,
+					TotalQuota:        r.TotalQuota,
+					ScopeSKUIDs:       scopeSKUIDs,
 				})
 			}
 			item.PromotionRules = rules
@@ -229,6 +235,8 @@ func (h *PublicHandler) decoratePublicProduct(product *productdomain.Product, pr
 				return productpresenter.Product{}, err
 			}
 			if promotion != nil && discountedPrice.Decimal.LessThan(sku.PriceAmount.Decimal) {
+				promoID := promotion.ID
+				sv.PromotionID = &promoID
 				sv.PromotionPriceAmount = &discountedPrice
 				if displaySKUID != 0 && sku.ID == displaySKUID {
 					displayPromotion = promotion
