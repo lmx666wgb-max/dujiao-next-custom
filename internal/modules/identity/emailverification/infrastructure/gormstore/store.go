@@ -56,3 +56,43 @@ func (store *Store) ReserveAttempt(id uint, maxAttempts int) (bool, error) {
 	result := query.UpdateColumn("attempt_count", gorm.Expr("attempt_count + 1"))
 	return result.RowsAffected == 1, result.Error
 }
+
+func (store *Store) CountActiveAttempts(email, purpose string, now time.Time) (int64, error) {
+	var count int64
+	err := store.db.Transaction(func(tx *gorm.DB) error {
+		var latestVerified struct {
+			VerifiedAt *time.Time
+		}
+		if err := tx.Model(&emailverificationdomain.Code{}).
+			Select("verified_at").
+			Where("email = ? AND purpose = ? AND deleted_at IS NULL AND verified_at IS NOT NULL", email, purpose).
+			Order("verified_at DESC").
+			Limit(1).
+			Scan(&latestVerified).Error; err != nil {
+			return err
+		}
+
+		baseQuery := func() *gorm.DB {
+			query := tx.Model(&emailverificationdomain.Code{}).
+				Where("email = ? AND purpose = ? AND deleted_at IS NULL AND verified_at IS NULL", email, purpose)
+			if latestVerified.VerifiedAt != nil {
+				query = query.Where("sent_at > ?", *latestVerified.VerifiedAt)
+			}
+			return query
+		}
+
+		// 只要当前仍有未过期的验证码，就视为同一轮连续重发：统计自上次验证成功以来的
+		// 全部未核销发送次数（包含已先过期的旧记录），避免第 3 次切到备用通道后，
+		// 因前两次先过期导致计数回落而误切回主通道。
+		var activeCount int64
+		if err := baseQuery().Where("expires_at > ?", now).Count(&activeCount).Error; err != nil {
+			return err
+		}
+		if activeCount == 0 {
+			count = 0
+			return nil
+		}
+		return baseQuery().Count(&count).Error
+	})
+	return count, err
+}

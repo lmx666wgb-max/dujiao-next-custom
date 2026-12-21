@@ -16,6 +16,11 @@ type VerificationEmailSender interface {
 	SendVerifyCode(toEmail, code, purpose, locale string, brand mailbrand.Brand) error
 }
 
+// VerificationEmailChannelPreferenceSender 可选能力：验证码重发时优先使用备用发信通道。
+type VerificationEmailChannelPreferenceSender interface {
+	SendVerifyCodeWithChannelPreference(toEmail, code, purpose, locale string, brand mailbrand.Brand, preferBackup bool) error
+}
+
 // AuthTransaction is the persistence surface required by cross-aggregate
 // authentication mutations. Implementations must execute every method on the
 // same database transaction.

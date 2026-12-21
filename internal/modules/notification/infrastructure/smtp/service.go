@@ -11,6 +11,7 @@ import (
 	"net/mail"
 	"net/smtp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dujiao-next/internal/config"
@@ -50,14 +51,23 @@ func generateMessageID(from string) string {
 	return fmt.Sprintf("<%s@%s>", hex.EncodeToString(b[:]), domain)
 }
 
+// deliverFunc 仅用于测试替换真实 SMTP 投递。
+type deliverFunc func(channel string, cfg config.SMTPChannelConfig, envelopeFrom, toEmail string, msg []byte) error
+
 // Service 邮件发送服务
 type Service struct {
-	cfg *config.EmailConfig
+	mu        sync.RWMutex
+	cfg       *config.EmailConfig
+	deliverFn deliverFunc
 }
 
 // New 创建邮件服务
 func New(cfg *config.EmailConfig) *Service {
-	return &Service{cfg: cfg}
+	svc := &Service{}
+	if cfg != nil {
+		svc.cfg = cloneEmailConfig(cfg)
+	}
+	return svc
 }
 
 // SetConfig 更新运行时邮件配置
@@ -65,13 +75,41 @@ func (s *Service) SetConfig(cfg *config.EmailConfig) {
 	if cfg == nil {
 		return
 	}
-	s.cfg = cfg
+	s.mu.Lock()
+	s.cfg = cloneEmailConfig(cfg)
+	s.mu.Unlock()
+}
+
+func (s *Service) snapshotConfig() config.EmailConfig {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if s.cfg == nil {
+		return config.EmailConfig{}
+	}
+	copied := cloneEmailConfig(s.cfg)
+	return *copied
+}
+
+func cloneEmailConfig(cfg *config.EmailConfig) *config.EmailConfig {
+	if cfg == nil {
+		return nil
+	}
+	copied := *cfg
+	copied.Routing.DomesticDomains = append([]string(nil), cfg.Routing.DomesticDomains...)
+	copied.Routing.OverseasDomains = append([]string(nil), cfg.Routing.OverseasDomains...)
+	return &copied
 }
 
 // SendVerifyCode 发送邮箱验证码
 func (s *Service) SendVerifyCode(toEmail, code, purpose, locale string, brand mailbrand.Brand) error {
+	return s.SendVerifyCodeWithChannelPreference(toEmail, code, purpose, locale, brand, false)
+}
+
+// SendVerifyCodeWithChannelPreference 发送验证码，可指定优先使用备用通道（用于同一邮箱第 N 次重发切换）。
+func (s *Service) SendVerifyCodeWithChannelPreference(toEmail, code, purpose, locale string, brand mailbrand.Brand, preferBackup bool) error {
 	subject, body := buildVerifyCodeContent(code, purpose, locale, brand)
-	return s.sendTextEmail(toEmail, subject, body, brand)
+	_, err := s.sendTextEmailWithResult(toEmail, subject, body, sendOptions{PreferBackup: preferBackup}, brand)
+	return err
 }
 
 // SendOrderStatusEmail 发送订单状态通知
@@ -179,6 +217,21 @@ func buildOrderStatusContentFromTemplate(input notificationcontract.OrderStatusE
 
 // SendCustomEmail 发送测试邮件或自定义邮件
 func (s *Service) SendCustomEmail(toEmail, subject, body string) error {
+	subject, body = normalizeCustomEmailContent(subject, body)
+	return s.sendTextEmail(toEmail, subject, body)
+}
+
+// SendCustomEmailWithResult 发送自定义邮件并返回路由结果；mode 支持 auto/domestic/overseas。
+func (s *Service) SendCustomEmailWithResult(toEmail, subject, body, mode string) (SendResult, error) {
+	subject, body = normalizeCustomEmailContent(subject, body)
+	normalizedMode := normalizeSendMode(mode)
+	if normalizedMode == "" {
+		return s.sendTextEmailWithResult(toEmail, subject, body, sendOptions{})
+	}
+	return s.sendTextEmailForcedChannel(toEmail, subject, body, normalizedMode)
+}
+
+func normalizeCustomEmailContent(subject, body string) (string, string) {
 	subject = strings.TrimSpace(subject)
 	if subject == "" {
 		subject = "SMTP 配置测试邮件"
@@ -187,20 +240,20 @@ func (s *Service) SendCustomEmail(toEmail, subject, body string) error {
 	if body == "" {
 		body = "这是一封来自 喵喵小店 的 SMTP 测试邮件，说明当前配置可正常发送。"
 	}
-	return s.sendTextEmail(toEmail, subject, body)
+	return subject, body
 }
 
 func (s *Service) sendTextEmail(toEmail, subject, body string, brands ...mailbrand.Brand) error {
+	_, err := s.sendTextEmailWithResult(toEmail, subject, body, sendOptions{}, brands...)
+	return err
+}
+
+func (s *Service) sendTextEmailWithResult(toEmail, subject, body string, opts sendOptions, brands ...mailbrand.Brand) (SendResult, error) {
 	if telegramidentity.IsPlaceholderEmail(toEmail) {
-		return nil
+		return SendResult{}, nil
 	}
 	brand := firstMailBrand(brands)
-	from, addr, err := s.prepareSMTPEnvelope(toEmail, brand.FromName)
-	if err != nil {
-		return err
-	}
-	msg := buildEmailMessage(from, toEmail, subject, body, brand.ReplyTo)
-	return s.sendSMTPMessage(addr, toEmail, []byte(msg))
+	return s.sendMessage(toEmail, subject, body, nil, brand, opts)
 }
 
 func (s *Service) sendEmailWithAttachment(toEmail, subject, body, attachName, attachContent string, brands ...mailbrand.Brand) error {
@@ -208,44 +261,24 @@ func (s *Service) sendEmailWithAttachment(toEmail, subject, body, attachName, at
 		return nil
 	}
 	brand := firstMailBrand(brands)
-	from, addr, err := s.prepareSMTPEnvelope(toEmail, brand.FromName)
-	if err != nil {
-		return err
-	}
-	msg := buildEmailMessageWithAttachment(from, toEmail, subject, body, attachName, attachContent, brand.ReplyTo)
-	return s.sendSMTPMessage(addr, toEmail, []byte(msg))
+	_, err := s.sendMessage(toEmail, subject, body, &emailAttachment{Name: attachName, Content: attachContent}, brand, sendOptions{})
+	return err
 }
 
-// prepareSMTPEnvelope 校验配置与收件人，并返回发件地址与 SMTP 服务器地址。
-func (s *Service) prepareSMTPEnvelope(toEmail, fromNameOverride string) (string, string, error) {
-	if s.cfg == nil || !s.cfg.Enabled {
-		return "", "", notificationcontract.ErrEmailServiceDisabled
+// deliver 使用指定通道配置投递邮件；测试环境可替换 deliverFn。
+func (s *Service) deliver(channelName string, channel config.SMTPChannelConfig, envelopeFrom, toEmail string, msg []byte) error {
+	if s.deliverFn != nil {
+		return normalizeEmailSendError(s.deliverFn(channelName, channel, envelopeFrom, toEmail, msg))
 	}
-	if s.cfg.Host == "" || s.cfg.Port == 0 || s.cfg.From == "" {
-		return "", "", notificationcontract.ErrEmailNotConfigured
-	}
-	if _, err := mail.ParseAddress(toEmail); err != nil {
-		return "", "", notificationcontract.ErrInvalidEmail
-	}
-	fromName := strings.TrimSpace(fromNameOverride)
-	if fromName == "" {
-		fromName = s.cfg.FromName
-	}
-	from := buildFromAddress(s.cfg.From, fromName)
-	addr := fmt.Sprintf("%s:%d", s.cfg.Host, s.cfg.Port)
-	return from, addr, nil
-}
-
-// sendSMTPMessage 根据配置选择 SSL/STARTTLS/明文通道发送邮件。
-func (s *Service) sendSMTPMessage(addr, toEmail string, msg []byte) error {
+	addr := fmt.Sprintf("%s:%d", channel.Host, channel.Port)
 	recipients := []string{toEmail}
-	if s.cfg.UseSSL {
-		return normalizeEmailSendError(sendMailWithSSL(addr, s.cfg.Host, s.cfg.From, recipients, msg, s.cfg.Username, s.cfg.Password))
+	if channel.UseSSL {
+		return normalizeEmailSendError(sendMailWithSSL(addr, channel.Host, envelopeFrom, recipients, msg, channel.Username, channel.Password))
 	}
-	if s.cfg.UseTLS {
-		return normalizeEmailSendError(sendMailWithStartTLS(addr, s.cfg.Host, s.cfg.From, recipients, msg, s.cfg.Username, s.cfg.Password))
+	if channel.UseTLS {
+		return normalizeEmailSendError(sendMailWithStartTLS(addr, channel.Host, envelopeFrom, recipients, msg, channel.Username, channel.Password))
 	}
-	return normalizeEmailSendError(sendMailPlain(addr, s.cfg.Host, s.cfg.From, recipients, msg, s.cfg.Username, s.cfg.Password))
+	return normalizeEmailSendError(sendMailPlain(addr, channel.Host, envelopeFrom, recipients, msg, channel.Username, channel.Password))
 }
 
 func buildEmailMessageWithAttachment(from, to, subject, body, attachName, attachContent, replyTo string) string {

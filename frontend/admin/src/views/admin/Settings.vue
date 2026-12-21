@@ -17,6 +17,7 @@ import { notifyError, notifySuccess } from '@/utils/notify'
 import { applySiteIcon } from '@/utils/favicon'
 import { getImageUrl } from '@/utils/image'
 import { orderEmailSceneKeys } from '@/utils/orderEmailTemplates'
+import { createDefaultSMTPData, normalizeSMTPData, type SMTPAdminData } from '@/utils/smtpSettings'
 import MediaPicker from '@/components/admin/MediaPicker.vue'
 import SettingsSMTPTab from './components/SettingsSMTPTab.vue'
 import SettingsCaptchaTab from './components/SettingsCaptchaTab.vue'
@@ -262,25 +263,7 @@ const handleStorefrontTemplateChange = (value: unknown) => {
   }
 }
 
-const smtpData = reactive({
-  enabled: false,
-  host: '',
-  port: 587,
-  username: '',
-  password: '',
-  has_password: false,
-  from: '',
-  from_name: '',
-  use_tls: true,
-  use_ssl: false,
-  order_notification_enabled: true,
-  verify_code: {
-    expire_minutes: 10,
-    send_interval_seconds: 60,
-    max_attempts: 5,
-    length: 6,
-  },
-})
+const smtpData = ref<SMTPAdminData>(createDefaultSMTPData())
 
 const captchaData = reactive({
   provider: 'none',
@@ -550,23 +533,7 @@ const fetchSettings = async () => {
     }
 
     if (smtpRes.data && smtpRes.data.data) {
-      const smtp = smtpRes.data.data as Record<string, unknown>
-      smtpData.enabled = !!smtp.enabled
-      smtpData.host = String(smtp.host || '')
-      smtpData.port = normalizeNumber(smtp.port, 587)
-      smtpData.username = String(smtp.username || '')
-      smtpData.password = ''
-      smtpData.has_password = !!smtp.has_password
-      smtpData.from = String(smtp.from || '')
-      smtpData.from_name = String(smtp.from_name || '')
-      smtpData.use_tls = !!smtp.use_tls
-      smtpData.use_ssl = !!smtp.use_ssl
-      smtpData.order_notification_enabled = smtp.order_notification_enabled !== false
-      const verifyCode = smtp.verify_code as Record<string, unknown> | undefined
-      smtpData.verify_code.expire_minutes = normalizeNumber(verifyCode?.expire_minutes, 10)
-      smtpData.verify_code.send_interval_seconds = normalizeNumber(verifyCode?.send_interval_seconds, 60)
-      smtpData.verify_code.max_attempts = normalizeNumber(verifyCode?.max_attempts, 5)
-      smtpData.verify_code.length = normalizeNumber(verifyCode?.length, 6)
+      smtpData.value = normalizeSMTPData(smtpRes.data.data)
     }
 
 

@@ -104,19 +104,85 @@ func TestPatchSMTPSettingKeepsPasswordWhenEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("patch smtp setting failed: %v", err)
 	}
-	if updated.Password != "default-secret" {
-		t.Fatalf("expected password keep default-secret, got %q", updated.Password)
+	if updated.Password != "default-secret" || updated.Channels.Domestic.Password != "default-secret" {
+		t.Fatalf("expected password keep default-secret, got legacy=%q channel=%q", updated.Password, updated.Channels.Domestic.Password)
 	}
 
 	saved, ok := repo.store[constants.SettingKeySMTPConfig]
 	if !ok {
 		t.Fatalf("smtp setting was not saved")
 	}
-	if saved["password"] != "default-secret" {
-		t.Fatalf("expected saved password keep old value, got %v", saved["password"])
+	channels, ok := saved["channels"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("smtp setting should be saved in v2 channels structure: %#v", saved)
+	}
+	domestic, ok := channels["domestic"].(map[string]interface{})
+	if !ok || domestic["password"] != "default-secret" {
+		t.Fatalf("expected saved domestic channel password keep old value, got %#v", channels["domestic"])
+	}
+	if domestic["host"] != "smtp.custom.com" {
+		t.Fatalf("expected legacy host patch applied to domestic channel, got %v", domestic["host"])
+	}
+}
+
+func TestGetAndPatchSMTPSettingMigratesLegacyStoredConfig(t *testing.T) {
+	repo := newMockSettingRepo()
+	repo.store[constants.SettingKeySMTPConfig] = jsonmap.JSON{
+		"enabled":                    true,
+		"host":                       "smtp.gmail.com",
+		"port":                       float64(587),
+		"username":                   "sender@gmail.com",
+		"password":                   "gmail-secret",
+		"from":                       "sender@gmail.com",
+		"from_name":                  "Shop",
+		"use_tls":                    true,
+		"use_ssl":                    false,
+		"order_notification_enabled": true,
+		"verify_code": map[string]interface{}{
+			"expire_minutes": float64(10), "send_interval_seconds": float64(60), "max_attempts": float64(5), "length": float64(6),
+		},
+	}
+	svc := NewService(repo)
+	setting, err := svc.GetSMTPSetting(config.EmailConfig{})
+	if err != nil {
+		t.Fatalf("get legacy smtp setting failed: %v", err)
+	}
+	if setting.LegacyMigration == nil || setting.LegacyMigration.TargetChannel != settingsmessaging.SMTPChannelOverseas {
+		t.Fatalf("legacy gmail config should migrate to overseas channel: %+v", setting.LegacyMigration)
+	}
+	if !setting.Channels.Overseas.Enabled || setting.Channels.Overseas.Password != "gmail-secret" {
+		t.Fatalf("overseas channel not migrated correctly: %+v", setting.Channels.Overseas)
+	}
+
+	updated, err := svc.PatchSMTPSetting(config.EmailConfig{}, settingsmessaging.SMTPSettingPatch{
+		OrderNotificationEnabled: ptrBool(false),
+	})
+	if err != nil {
+		t.Fatalf("patch migrated smtp setting failed: %v", err)
+	}
+	if updated.LegacyMigration != nil {
+		t.Fatalf("migration notice should clear after save")
+	}
+	saved := repo.store[constants.SettingKeySMTPConfig]
+	if _, ok := saved["channels"]; !ok {
+		t.Fatalf("saved setting should be canonical v2 structure")
+	}
+	reloaded, err := svc.GetSMTPSetting(config.EmailConfig{})
+	if err != nil {
+		t.Fatalf("reload smtp setting failed: %v", err)
+	}
+	if reloaded.LegacyMigration != nil {
+		t.Fatalf("reloaded canonical setting should not show migration notice")
+	}
+	if reloaded.Channels.Overseas.Password != "gmail-secret" || reloaded.OrderNotificationEnabled {
+		t.Fatalf("reloaded setting lost migrated channel data: %+v", reloaded)
 	}
 }
 
 func ptrString(value string) *string {
+	return &value
+}
+
+func ptrBool(value bool) *bool {
 	return &value
 }

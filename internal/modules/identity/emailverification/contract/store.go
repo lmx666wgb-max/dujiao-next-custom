@@ -15,4 +15,6 @@ type Store interface {
 	ReserveAttempt(id uint, maxAttempts int) (bool, error)
 	// Delete 软删除验证码（如邮件未发出），使其不再占用发送间隔、也不遮挡之前已送达的验证码。
 	Delete(id uint) error
+	// CountActiveAttempts 统计自最近一次验证成功之后、仍未核销且未过期的验证码数量。
+	CountActiveAttempts(email, purpose string, now time.Time) (int64, error)
 }

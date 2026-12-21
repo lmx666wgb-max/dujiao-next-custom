@@ -33,22 +33,32 @@ func (a settingsSMTPAdapter) ApplyRuntime(setting settingsmessaging.SMTPSetting)
 	}
 }
 
-func (a settingsSMTPAdapter) SendTest(setting settingsmessaging.SMTPSetting, toEmail, subject, body string) error {
+func (a settingsSMTPAdapter) SendTest(setting settingsmessaging.SMTPSetting, toEmail, subject, body, mode string) (settingstransport.SMTPTestResult, error) {
 	configForSend := settingsmessaging.SMTPSettingToConfig(setting)
 	configForSend.Enabled = true
-	err := notificationsmtp.New(&configForSend).SendCustomEmail(toEmail, subject, body)
-	switch {
-	case err == nil:
-		return nil
-	case errors.Is(err, notificationcontract.ErrInvalidEmail):
-		return settingstransport.ErrSMTPTestInvalidEmail
-	case errors.Is(err, notificationcontract.ErrEmailRecipientRejected):
-		return settingstransport.ErrSMTPTestRecipientRejected
-	case errors.Is(err, notificationcontract.ErrEmailServiceDisabled):
-		return settingstransport.ErrSMTPTestServiceDisabled
-	case errors.Is(err, notificationcontract.ErrEmailNotConfigured):
-		return settingstransport.ErrSMTPTestServiceNotConfigured
-	default:
-		return err
+	result, err := notificationsmtp.New(&configForSend).SendCustomEmailWithResult(toEmail, subject, body, mode)
+	if err != nil {
+		switch {
+		case errors.Is(err, notificationcontract.ErrInvalidEmail):
+			return settingstransport.SMTPTestResult{}, settingstransport.ErrSMTPTestInvalidEmail
+		case errors.Is(err, notificationcontract.ErrEmailRecipientRejected):
+			return settingstransport.SMTPTestResult{}, settingstransport.ErrSMTPTestRecipientRejected
+		case errors.Is(err, notificationcontract.ErrEmailServiceDisabled):
+			return settingstransport.SMTPTestResult{}, settingstransport.ErrSMTPTestServiceDisabled
+		case errors.Is(err, notificationcontract.ErrEmailNotConfigured):
+			return settingstransport.SMTPTestResult{}, settingstransport.ErrSMTPTestServiceNotConfigured
+		default:
+			return settingstransport.SMTPTestResult{}, err
+		}
 	}
+	return settingstransport.SMTPTestResult{
+		Sent:              true,
+		RecipientDomain:   result.RecipientDomain,
+		Channel:           result.Channel,
+		PrimaryChannel:    result.PrimaryChannel,
+		MatchedDomain:     result.MatchedDomain,
+		Reason:            result.Reason,
+		FailoverUsed:      result.FailoverUsed,
+		AttemptedChannels: append([]string(nil), result.AttemptedChannels...),
+	}, nil
 }

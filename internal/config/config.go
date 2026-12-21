@@ -160,6 +160,44 @@ type EmailConfig struct {
 	UseTLS     bool             `mapstructure:"use_tls"`
 	UseSSL     bool             `mapstructure:"use_ssl"`
 	VerifyCode VerifyCodeConfig `mapstructure:"verify_code"`
+
+	Channels        EmailChannelsConfig    `mapstructure:"channels"`
+	Routing         SMTPRoutingConfig      `mapstructure:"routing"`
+	VerifyCodeRetry VerifyCodeRetryConfig  `mapstructure:"verify_code_retry"`
+}
+
+// SMTPChannelConfig 单个发信通道配置。
+type SMTPChannelConfig struct {
+	Enabled  bool   `mapstructure:"enabled"`
+	Host     string `mapstructure:"host"`
+	Port     int    `mapstructure:"port"`
+	Username string `mapstructure:"username"`
+	Password string `mapstructure:"password"`
+	From     string `mapstructure:"from"`
+	FromName string `mapstructure:"from_name"`
+	UseTLS   bool   `mapstructure:"use_tls"`
+	UseSSL   bool   `mapstructure:"use_ssl"`
+}
+
+// EmailChannelsConfig 国内/海外双通道配置。
+type EmailChannelsConfig struct {
+	Domestic SMTPChannelConfig `mapstructure:"domestic"`
+	Overseas SMTPChannelConfig `mapstructure:"overseas"`
+}
+
+// SMTPRoutingConfig 按收件人邮箱后缀分流配置。
+type SMTPRoutingConfig struct {
+	Enabled         bool     `mapstructure:"enabled"`
+	DefaultChannel  string   `mapstructure:"default_channel"`
+	DomesticDomains []string `mapstructure:"domestic_domains"`
+	OverseasDomains []string `mapstructure:"overseas_domains"`
+}
+
+// VerifyCodeRetryConfig 验证码重发切换与通道失败兜底配置。
+type VerifyCodeRetryConfig struct {
+	Enabled         bool `mapstructure:"enabled"`
+	SwitchOnAttempt int  `mapstructure:"switch_on_attempt"`
+	FailoverEnabled bool `mapstructure:"failover_enabled"`
 }
 
 // VerifyCodeConfig 邮箱验证码配置

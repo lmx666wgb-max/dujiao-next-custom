@@ -675,6 +675,8 @@ func (s *Service) sendVerifyCode(ctx context.Context, email, purpose, locale str
 		}
 	}
 
+	preferBackup := s.shouldPreferBackupVerifyChannel(email, purpose, now)
+
 	code, err := randomNumericCode(resolveCodeLength(s.cfg.Email.VerifyCode))
 	if err != nil {
 		return err
@@ -700,12 +702,36 @@ func (s *Service) sendVerifyCode(ctx context.Context, email, purpose, locale str
 	if err := s.codeRepo.Create(record); err != nil {
 		return err
 	}
-	if err := s.emailService.SendVerifyCode(email, code, purpose, locale, brand); err != nil {
+	var sendErr error
+	if sender, ok := s.emailService.(VerificationEmailChannelPreferenceSender); ok {
+		sendErr = sender.SendVerifyCodeWithChannelPreference(email, code, purpose, locale, brand, preferBackup)
+	} else {
+		sendErr = s.emailService.SendVerifyCode(email, code, purpose, locale, brand)
+	}
+	if sendErr != nil {
 		// 未送达的验证码不能占用发送间隔，也不能顶替用户手里仍有效的上一封；删除失败只退回旧行为，不掩盖发信错误
 		_ = s.codeRepo.Delete(record.ID)
-		return err
+		return sendErr
 	}
 	return nil
+}
+
+// shouldPreferBackupVerifyChannel 同一邮箱+用途累计达到第 N 次发送时切换另一通道。
+// 仅统计当前有效期内的未核销验证码；验证成功或过期后自然从第 1 次重新开始。
+func (s *Service) shouldPreferBackupVerifyChannel(email, purpose string, now time.Time) bool {
+	if s.cfg == nil || s.codeRepo == nil {
+		return false
+	}
+	retryCfg := s.cfg.Email.VerifyCodeRetry
+	if !retryCfg.Enabled || retryCfg.SwitchOnAttempt < 2 {
+		return false
+	}
+	count, err := s.codeRepo.CountActiveAttempts(email, strings.ToLower(purpose), now)
+	if err != nil {
+		logger.Warnw("verify_code_active_attempt_count_failed", "purpose", purpose, "error", err)
+		return false
+	}
+	return count+1 >= int64(retryCfg.SwitchOnAttempt)
 }
 
 func normalizeEmail(email string) (string, error) {
