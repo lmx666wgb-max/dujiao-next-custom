@@ -59,6 +59,13 @@
     <div v-else ref="bodyEl" class="dj-support-body" aria-live="polite">
       <div v-if="messages.length === 0" class="dj-support-time">今天</div>
 
+      <div v-if="messages.length === 0" class="dj-support-row dj-support-welcome" role="status">
+        <div class="dj-support-bubble">
+          您好，欢迎来到喵喵小店！<br />
+          有问题请直接留言，客服看到后会尽快回复；回复稍慢时，还请您耐心等待，感谢理解。
+        </div>
+      </div>
+
       <template v-for="(message, index) in messages" :key="message.uuid">
         <div v-if="showDivider(index)" class="dj-support-time">{{ formatMessageTime(message.created_at) }}</div>
 

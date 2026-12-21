@@ -362,6 +362,10 @@
   box-shadow: 0 8px 18px -14px rgba(79, 70, 229, 0.9);
 }
 
+.dj-support-welcome .dj-support-bubble {
+  max-width: 88%;
+}
+
 .dj-support-row.is-own .dj-support-bubble.is-html a {
   color: #fff;
 }
