@@ -342,6 +342,36 @@ func TestBuildEmailMessageSupportsPerMessageFromNameAndReplyTo(t *testing.T) {
 	}
 }
 
+func TestBuildFromAddressUsesBase64ForNonASCIIFromName(t *testing.T) {
+	got := buildFromAddress("lmx666wgb@gmail.com", "喵喵小店")
+	want := "=?utf-8?B?5Za15Za15bCP5bqX?= <lmx666wgb@gmail.com>"
+	if got != want {
+		t.Fatalf("buildFromAddress() = %q, want %q", got, want)
+	}
+
+	parsed, err := mail.ParseAddress(got)
+	if err != nil {
+		t.Fatalf("parse from address failed: %v", err)
+	}
+	if parsed.Name != "喵喵小店" || parsed.Address != "lmx666wgb@gmail.com" {
+		t.Fatalf("parsed from address = %q <%s>, want 喵喵小店 <lmx666wgb@gmail.com>", parsed.Name, parsed.Address)
+	}
+}
+
+func TestBuildFromAddressKeepsASCIIFromNameReadable(t *testing.T) {
+	got := buildFromAddress("service@example.com", "Overseas Shop")
+	parsed, err := mail.ParseAddress(got)
+	if err != nil {
+		t.Fatalf("parse from address failed: %v", err)
+	}
+	if parsed.Name != "Overseas Shop" || parsed.Address != "service@example.com" {
+		t.Fatalf("parsed from address = %q <%s>, want Overseas Shop <service@example.com>", parsed.Name, parsed.Address)
+	}
+	if strings.Contains(got, "=?") {
+		t.Fatalf("ASCII display name should not be MIME encoded: %q", got)
+	}
+}
+
 func TestPickSMTPAuthMechanism(t *testing.T) {
 	tests := []struct {
 		name       string

@@ -499,9 +499,22 @@ func buildFromAddress(from, name string) string {
 	if name == "" {
 		return from
 	}
-	// mail.Address.String performs the required RFC 2047 encoding itself.
-	// Pre-encoding here would make clients display the encoded-word literally.
-	return (&mail.Address{Name: name, Address: from}).String()
+	if isASCIIString(name) {
+		return (&mail.Address{Name: name, Address: from}).String()
+	}
+	// QQ 邮箱等客户端对非 ASCII 发件人昵称更容易正确识别 Base64 编码（RFC 2047 B 编码）。
+	// Go 标准库的 mail.Address.String 会生成 Q 编码，QQ 邮箱详情页会退化为只显示邮箱地址。
+	encodedName := "=?utf-8?B?" + base64.StdEncoding.EncodeToString([]byte(name)) + "?="
+	return fmt.Sprintf("%s <%s>", encodedName, from)
+}
+
+func isASCIIString(value string) bool {
+	for i := 0; i < len(value); i++ {
+		if value[i] >= 0x80 {
+			return false
+		}
+	}
+	return true
 }
 
 func normalizeReplyToHeader(raw string) string {
